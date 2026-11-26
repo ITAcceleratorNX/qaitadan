@@ -1,0 +1,36 @@
+### Health
+GET http://localhost:3000/api/health
+
+### Login
+# @name login
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@qaitadan.local",
+  "password": "Admin123!"
+}
+
+### Me
+GET http://localhost:3000/api/auth/me
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Logout
+POST http://localhost:3000/api/auth/logout
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Create user (Admin)
+POST http://localhost:3000/api/users
+Authorization: Bearer {{login.response.body.data.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "ops@qaitadan.local",
+  "password": "SecurePass1!",
+  "fullName": "Ops Director",
+  "role": "OPERATIONS_DIRECTOR"
+}
+
+### List users
+GET http://localhost:3000/api/users
+Authorization: Bearer {{login.response.body.data.accessToken}}

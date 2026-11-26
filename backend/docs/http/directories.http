@@ -1,0 +1,107 @@
+@base = http://localhost:3000/api
+
+### Login admin
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@qaitadan.local",
+  "password": "Admin123!"
+}
+
+### Roles meta
+GET {{base}}/meta/roles
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Create service
+# @name createService
+POST {{base}}/catalog/services
+Authorization: Bearer {{login.response.body.data.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Таргет",
+  "type": "MONTHLY",
+  "unitPrice": 200000,
+  "billingUnit": "месяц",
+  "workScope": "ведение рекламы",
+  "validFrom": "2026-01-01",
+  "validTo": "2026-12-31"
+}
+
+### Assignees for manager field
+GET {{base}}/users/assignees
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### List active services
+GET {{base}}/catalog/services?status=active&q=таргет
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Create package mixed
+# @name createPackage
+POST {{base}}/catalog/packages
+Authorization: Bearer {{login.response.body.data.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Пакет тест",
+  "price": 500000,
+  "items": [
+    {
+      "source": "CATALOG",
+      "serviceId": "{{createService.response.body.data.id}}",
+      "name": "Таргет в пакете",
+      "workScope": "расширенный",
+      "quantity": 1,
+      "unitPrice": 220000
+    },
+    {
+      "source": "MANUAL",
+      "name": "Аудит",
+      "quantity": 1,
+      "unitPrice": 30000
+    }
+  ]
+}
+
+### Estimated total
+GET {{base}}/catalog/packages/{{createPackage.response.body.data.id}}/estimated-total
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Add package item
+POST {{base}}/catalog/packages/{{createPackage.response.body.data.id}}/items
+Authorization: Bearer {{login.response.body.data.accessToken}}
+Content-Type: application/json
+
+{
+  "source": "MANUAL",
+  "name": "Доп. работа",
+  "quantity": 1,
+  "unitPrice": 10000
+}
+
+### Create employee
+POST {{base}}/employees
+Authorization: Bearer {{login.response.body.data.accessToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Тест Исполнитель",
+  "category": "FREELANCER",
+  "specializations": ["Дизайн", "Motion"],
+  "baseRate": 90000,
+  "rateUnit": "проект",
+  "position": "Motion-дизайнер",
+  "email": "freelancer@example.com",
+  "phone": "+77001234567",
+  "notes": "демо"
+}
+
+### Archive service
+POST {{base}}/catalog/services/{{createService.response.body.data.id}}/archive
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Restore service
+POST {{base}}/catalog/services/{{createService.response.body.data.id}}/restore
+Authorization: Bearer {{login.response.body.data.accessToken}}

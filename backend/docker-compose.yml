@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qaitadan-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: qaitadan
+      POSTGRES_PASSWORD: qaitadan
+      POSTGRES_DB: qaitadan_crm
+    ports:
+      - "5432:5432"
+    volumes:
+      - qaitadan_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qaitadan -d qaitadan_crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  qaitadan_pg_data:
