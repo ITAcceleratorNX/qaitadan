@@ -1,0 +1,105 @@
+import { hashSync } from 'bcrypt';
+import {
+  EmployeeCategory,
+  PackageItemSource,
+  Prisma,
+  type PrismaClient,
+  Role,
+  ServiceType,
+} from '@prisma/client';
+
+/**
+ * Фабрики тестовых данных (§11.11): каждый тест создаёт то, что ему нужно, а не опирается
+ * на общий seed. Значения по умолчанию валидны; тест переопределяет только важное для него.
+ */
+let sequence = 0;
+const next = (): number => (sequence += 1);
+
+export const TEST_PASSWORD = 'Test-password-1';
+/** Стоимость bcrypt 4 — только для тестов: проверка пароля работает с любой стоимостью. */
+const TEST_PASSWORD_HASH = hashSync(TEST_PASSWORD, 4);
+
+type Db = PrismaClient | Prisma.TransactionClient;
+
+export function createUser(
+  db: Db,
+  overrides: Partial<Prisma.UserUncheckedCreateInput> = {},
+) {
+  const n = next();
+  return db.user.create({
+    data: {
+      email: `user${n}@test.local`,
+      fullName: `Test User ${n}`,
+      role: Role.SALES,
+      passwordHash: TEST_PASSWORD_HASH,
+      ...overrides,
+    },
+  });
+}
+
+export function createEmployee(
+  db: Db,
+  overrides: Partial<Prisma.EmployeeUncheckedCreateInput> = {},
+) {
+  const n = next();
+  return db.employee.create({
+    data: {
+      fullName: `Test Employee ${n}`,
+      category: EmployeeCategory.STAFF,
+      baseRate: new Prisma.Decimal('250000.00'),
+      rateUnit: 'месяц',
+      ...overrides,
+    },
+  });
+}
+
+export function createService(
+  db: Db,
+  overrides: Partial<Prisma.ServiceUncheckedCreateInput> = {},
+) {
+  const n = next();
+  return db.service.create({
+    data: {
+      name: `Test Service ${n}`,
+      type: ServiceType.MONTHLY,
+      unitPrice: new Prisma.Decimal('150000.00'),
+      ...overrides,
+    },
+  });
+}
+
+/** Пакет из одной позиции каталога и одной ручной позиции. */
+export async function createPackage(
+  db: Db,
+  overrides: Partial<Prisma.PackageUncheckedCreateInput> = {},
+) {
+  const n = next();
+  const service = await createService(db);
+  return db.package.create({
+    data: {
+      name: `Test Package ${n}`,
+      price: new Prisma.Decimal('400000.00'),
+      ...overrides,
+      items: {
+        create: [
+          {
+            source: PackageItemSource.CATALOG,
+            serviceId: service.id,
+            name: service.name,
+            quantity: new Prisma.Decimal('1'),
+            unitPrice: new Prisma.Decimal('160000.00'),
+            sortOrder: 0,
+          },
+          {
+            source: PackageItemSource.MANUAL,
+            name: 'Настройка кабинета',
+            quantity: new Prisma.Decimal('1'),
+            unitPrice: new Prisma.Decimal('50000.00'),
+            sortOrder: 1,
+          },
+        ],
+      },
+    },
+    include: { items: { orderBy: { sortOrder: 'asc' } } },
+  });
+}

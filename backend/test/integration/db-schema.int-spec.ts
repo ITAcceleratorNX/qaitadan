@@ -1,0 +1,100 @@
+import { PrismaClient } from '@prisma/client';
+import { type TestDatabase, createTestDatabase } from '../support/database';
+import {
+  EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS,
+  EXPECTED_TRIGGERS,
+  KNOWN_UNINDEXED_FOREIGN_KEYS,
+  REQUIRED_EXTENSIONS,
+} from './expected-schema';
+
+const sorted = (values: readonly string[]): string[] => [...values].sort();
+
+describe('Схема БД после миграций: то, чего не видит проверка дрейфа Prisma', () => {
+  let database: TestDatabase;
+  let prisma: PrismaClient;
+
+  beforeAll(async () => {
+    database = await createTestDatabase();
+    prisma = new PrismaClient({ datasourceUrl: database.url });
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+    await database.drop();
+  });
+
+  async function names(query: Promise<{ name: string }[]>): Promise<string[]> {
+    return (await query).map((row) => row.name).sort();
+  }
+
+  it('содержит ровно ожидаемые CHECK и EXCLUDE ограничения (§5.4)', async () => {
+    const actual = await names(prisma.$queryRaw<{ name: string }[]>`
+      SELECT conrelid::regclass::text || '.' || conname AS name
+      FROM pg_constraint
+      WHERE connamespace = 'public'::regnamespace AND contype IN ('c', 'x')`);
+
+    expect(actual).toEqual(sorted(EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS));
+  });
+
+  it('содержит ровно ожидаемые триггеры', async () => {
+    const actual = await names(prisma.$queryRaw<{ name: string }[]>`
+      SELECT tgrelid::regclass::text || '.' || tgname AS name
+      FROM pg_trigger
+      WHERE NOT tgisinternal`);
+
+    expect(actual).toEqual(sorted(EXPECTED_TRIGGERS));
+  });
+
+  it('хранит моменты времени только в timestamptz (ADR-19)', async () => {
+    const plainTimestamps = await names(prisma.$queryRaw<{ name: string }[]>`
+      SELECT table_name || '.' || column_name AS name
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND data_type = 'timestamp without time zone'
+        AND table_name <> '_prisma_migrations'`);
+
+    // Новое поле DateTime без @db.Timestamptz(3) попадёт сюда
+    expect(plainTimestamps).toEqual([]);
+  });
+
+  it('индексирует каждый внешний ключ (§5.1); исключения — только известные из DATA-7', async () => {
+    const unindexed = await names(prisma.$queryRaw<{ name: string }[]>`
+      SELECT c.conrelid::regclass::text || '.' || c.conname AS name
+      FROM pg_constraint c
+      WHERE c.contype = 'f'
+        AND c.connamespace = 'public'::regnamespace
+        AND NOT EXISTS (
+          SELECT 1 FROM pg_index i
+          WHERE i.indrelid = c.conrelid
+            AND (SELECT array_agg(x ORDER BY x)
+                 FROM unnest((string_to_array(i.indkey::text, ' ')::int2[])[1:array_length(c.conkey, 1)]) x)
+              = (SELECT array_agg(x ORDER BY x) FROM unnest(c.conkey) x))`);
+
+    const known = new Set(KNOWN_UNINDEXED_FOREIGN_KEYS);
+    const newlyUnindexed = unindexed.filter((fk) => !known.has(fk));
+    const nowIndexed = [...known].filter((fk) => !unindexed.includes(fk));
+
+    expect({ newlyUnindexed, nowIndexed }).toEqual({
+      newlyUnindexed: [],
+      // Индекс добавлен — удалите строку из KNOWN_UNINDEXED_FOREIGN_KEYS
+      nowIndexed: [],
+    });
+  });
+
+  it('устанавливает нужные расширения PostgreSQL', async () => {
+    const installed = await names(
+      prisma.$queryRaw<
+        { name: string }[]
+      >`SELECT extname AS name FROM pg_extension`,
+    );
+
+    expect(installed).toEqual(expect.arrayContaining([...REQUIRED_EXTENSIONS]));
+  });
+
+  it('работает с кириллицей без учёта регистра (база создана с UTF-8 локалью)', async () => {
+    const [row] = await prisma.$queryRaw<{ ok: boolean }[]>`
+      SELECT lower('Съёмка Reels') = 'съёмка reels' AS ok`;
+
+    expect(row?.ok).toBe(true);
+  });
+});

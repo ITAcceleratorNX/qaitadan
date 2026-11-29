@@ -20,6 +20,7 @@
     "format": "npm run format --workspaces --if-present",
     "format:check": "npm run format:check --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm run test"
   },
@@ -44,6 +45,9 @@
     "esbuild@0.25.12": true,
     "@parcel/watcher@2.6.0": true,
     "@scarf/scarf": false,
-    "fsevents@2.3.3": true
+    "fsevents@2.3.3": true,
+    "cpu-features": false,
+    "ssh2": false,
+    "protobufjs": false
   }
 }

@@ -181,7 +181,8 @@ npm run dev -w frontend
 | `npm run lint` | ESLint без автоисправления (`npm run lint:fix` — с исправлением) |
 | `npm run typecheck` | Проверка типов TypeScript (strict) |
 | `npm run format` / `npm run format:check` | Prettier: отформатировать / проверить |
-| `npm test` | Unit-тесты |
+| `npm test` | Unit-тесты (`npm run test:cov -w backend` — с порогами покрытия) |
+| `npm run test:e2e` | Интеграционные и e2e-тесты на настоящем PostgreSQL 16: нужен запущенный Docker (Testcontainers поднимет базу сам) или своя база в `TEST_DATABASE_URL` (подключение с правом CREATE DATABASE) |
 | `npm run build` | Сборка backend и frontend |
 
 Перед каждым коммитом husky запускает ESLint и Prettier для изменённых файлов, а commitlint проверяет сообщение коммита по [Conventional Commits](https://www.conventionalcommits.org/ru/): `feat(sales): deals and stage history`.
@@ -192,7 +193,8 @@ npm run dev -w frontend
 
 | Job | Что проверяет |
 |---|---|
-| Lint, types, tests, build | то же, что `npm run check`, плюс `npm run build` |
+| Lint, types, tests, build | то же, что `npm run check`, unit-тесты с порогами покрытия и `npm run build` |
+| Integration and e2e tests | на PostgreSQL 16: e2e по HTTP (вход, роли, справочники, ошибки, health) и проверка схемы БД; пороги покрытия |
 | Migrations and schema | на чистом PostgreSQL 16: `prisma validate`, `prisma format --check`, применение всех миграций, дрейф между `schema.prisma` и миграциями, seed; в PR — squawk для новых миграций |
 | Dependencies and secrets | `npm audit` (падает на high и critical), gitleaks по истории git |
 
@@ -319,6 +321,8 @@ qaitadan/
 | Вход на фронте не работает, в терминале Vite `http proxy error ... ECONNREFUSED` | Backend не запущен на `:3000`. Проверьте http://localhost:3000/api/health |
 | `401 Unauthorized` | Нет токена или он истёк (живёт 8 часов, см. `JWT_EXPIRES_IN`). Войдите заново |
 | Пароль админа «сбросился» | `prisma db seed` при каждом запуске заново выставляет пароль из `ADMIN_PASSWORD` в `.env` |
+| Поиск по русским названиям не находит запись, если регистр отличается | База создана с локалью `C`: PostgreSQL не меняет регистр кириллицы. Создайте базу с UTF-8 локалью (`en_US.UTF-8`); при старте backend пишет об этом предупреждение `DatabaseLocale` |
+| `npm run test:e2e`: `Could not find a working container runtime strategy` | Не запущен Docker. Запустите Docker Desktop или укажите свою базу: `TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/postgres npm run test:e2e` |
 
 ---
 
