@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
 // platform — сквозная инфраструктура без бизнес-логики (§4.2)
+import { AppConfigModule } from './platform/config/config.module';
 import { PrismaModule } from './platform/database/prisma.module';
 import { HealthModule } from './platform/health/health.module';
 // access — аутентификация, пользователи, политика доступа
@@ -17,7 +17,7 @@ import { DocumentsModule } from './modules/documents';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    AppConfigModule,
     PrismaModule,
     HealthModule,
     AuthModule,
