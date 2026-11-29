@@ -1,16 +1,19 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { PrismaModule } from './prisma/prisma.module';
-import { HealthModule } from './health/health.module';
-import { AuthModule } from './auth/auth.module';
-import { UsersModule } from './users/users.module';
-import { ClientsModule } from './clients/clients.module';
-import { CatalogModule } from './catalog/catalog.module';
-import { EmployeesModule } from './employees/employees.module';
-import { ReportingModule } from './reporting/reporting.module';
-import { FinanceModule } from './finance/finance.module';
-import { DocumentsModule } from './documents/documents.module';
-import { MetaModule } from './meta/meta.module';
+// platform — сквозная инфраструктура без бизнес-логики (§4.2)
+import { PrismaModule } from './platform/database/prisma.module';
+import { HealthModule } from './platform/health/health.module';
+// access — аутентификация, пользователи, политика доступа
+import { AuthModule } from './access/auth/auth.module';
+import { UsersModule } from './access/users/users.module';
+import { MetaModule } from './access/policy/meta.module';
+// modules — бизнес-модули, подключаются только через публичный API (index.ts)
+import { SalesModule } from './modules/sales';
+import { ProjectsModule } from './modules/projects';
+import { DirectoryModule } from './modules/directory';
+import { ReportingModule } from './modules/reporting';
+import { FinanceModule } from './modules/finance';
+import { DocumentsModule } from './modules/documents';
 
 @Module({
   imports: [
@@ -20,9 +23,9 @@ import { MetaModule } from './meta/meta.module';
     AuthModule,
     UsersModule,
     MetaModule,
-    ClientsModule,
-    CatalogModule,
-    EmployeesModule,
+    SalesModule,
+    ProjectsModule,
+    DirectoryModule,
     ReportingModule,
     FinanceModule,
     DocumentsModule,
