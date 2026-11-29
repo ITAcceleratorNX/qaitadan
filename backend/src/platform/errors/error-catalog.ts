@@ -42,6 +42,10 @@ export const ERRORS = {
     status: 422,
     message: 'Действие нарушает правило системы',
   },
+  CURRENCY_MISMATCH: {
+    status: 422,
+    message: 'Нельзя складывать или сравнивать суммы в разных валютах',
+  },
   PAYLOAD_TOO_LARGE: { status: 413, message: 'Слишком большой запрос' },
   TOO_MANY_REQUESTS: {
     status: 429,

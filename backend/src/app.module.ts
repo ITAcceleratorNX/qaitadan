@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { AppConfigModule } from './platform/config/config.module';
 import { LoggingModule } from './platform/logging/logging.module';
 import { RequestContextModule } from './platform/context/request-context.module';
+import { TimeModule } from './platform/time/time.module';
 import { PrismaModule } from './platform/database/prisma.module';
 import { HealthModule } from './platform/health/health.module';
 // access — аутентификация, пользователи, политика доступа
@@ -22,6 +23,7 @@ import { DocumentsModule } from './modules/documents';
     AppConfigModule,
     LoggingModule,
     RequestContextModule,
+    TimeModule,
     PrismaModule,
     HealthModule,
     AuthModule,
