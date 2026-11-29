@@ -188,6 +188,16 @@ npm run dev -w frontend
 
 > npm 11 запускает install-скрипты пакетов только из списка `allowScripts` в корневом `package.json`. Если после обновления Prisma, bcrypt или esbuild npm пишет «install scripts not yet covered by allowScripts», проверьте пакет и выполните `npm install-scripts approve <пакет>`.
 
+**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) запускается на каждый PR и на push в `main` и `feat/tz01-implementation`:
+
+| Job | Что проверяет |
+|---|---|
+| Lint, types, tests, build | то же, что `npm run check`, плюс `npm run build` |
+| Migrations and schema | на чистом PostgreSQL 16: `prisma validate`, `prisma format --check`, применение всех миграций, дрейф между `schema.prisma` и миграциями, seed; в PR — squawk для новых миграций |
+| Dependencies and secrets | `npm audit` (падает на high и critical), gitleaks по истории git |
+
+Новые миграции локально проверяются так же, как в CI: `scripts/lint-new-migrations.sh` (правила — в `.squawk.toml`).
+
 **Из папки `backend`** (если не указано иное):
 
 | Команда | Что делает |

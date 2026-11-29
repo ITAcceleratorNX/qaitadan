@@ -27,7 +27,14 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.3"
+    "lint-staged": "^17.6.3",
+    "squawk-cli": "^2.74.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "^3.22.5",
+      "deepmerge-ts": "^8.0.2"
+    }
   },
   "allowScripts": {
     "prisma@6.19.3": true,
