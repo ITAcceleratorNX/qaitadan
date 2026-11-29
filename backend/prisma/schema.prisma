@@ -31,10 +31,10 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  createdClients       Client[]            @relation("ClientCreatedBy")
-  createdProjects      Project[]           @relation("ProjectCreatedBy")
-  confirmedReports     ReportConfirmation[]
-  managedEmployees     Employee[]          @relation("EmployeeManager")
+  createdClients   Client[]             @relation("ClientCreatedBy")
+  createdProjects  Project[]            @relation("ProjectCreatedBy")
+  confirmedReports ReportConfirmation[]
+  managedEmployees Employee[]           @relation("EmployeeManager")
 
   @@map("users")
 }
@@ -62,7 +62,7 @@ model Client {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  createdBy User?     @relation("ClientCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy User?      @relation("ClientCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   projects  Project[]
   contracts Contract[]
   documents Document[]
@@ -83,18 +83,18 @@ model Project {
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
-  client             Client              @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  createdBy          User?               @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  projectServices    ProjectService[]
-  projectPackages    ProjectPackage[]
-  contracts          Contract[]
-  documents          Document[]
-  assignments        ProjectAssignment[]
-  reportingPeriods   ReportingPeriod[]
-  accruals           Accrual[]
-  paymentSchedule    PaymentScheduleItem[]
-  invoices           Invoice[]
-  payments           Payment[]
+  client           Client                @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  createdBy        User?                 @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  projectServices  ProjectService[]
+  projectPackages  ProjectPackage[]
+  contracts        Contract[]
+  documents        Document[]
+  assignments      ProjectAssignment[]
+  reportingPeriods ReportingPeriod[]
+  accruals         Accrual[]
+  paymentSchedule  PaymentScheduleItem[]
+  invoices         Invoice[]
+  payments         Payment[]
 
   @@index([clientId])
   @@index([status])
@@ -114,24 +114,24 @@ enum PackageItemSource {
 }
 
 model Service {
-  id          String      @id @default(uuid()) @db.Uuid
-  name        String
-  code        String?     @unique
-  description String?
-  type        ServiceType @default(MONTHLY)
+  id                    String      @id @default(uuid()) @db.Uuid
+  name                  String
+  code                  String?     @unique
+  description           String?
+  type                  ServiceType @default(MONTHLY)
   /// e.g. месяц, проект, разовая работа
-  billingUnit String      @default("месяц") @map("billing_unit")
+  billingUnit           String      @default("месяц") @map("billing_unit")
   /// Free-text work volume / composition
-  workScope   String?     @map("work_scope")
+  workScope             String?     @map("work_scope")
   /// Reference catalog price; changes must NOT affect ProjectService snapshots
-  unitPrice              Decimal  @map("unit_price") @db.Decimal(14, 2)
+  unitPrice             Decimal     @map("unit_price") @db.Decimal(14, 2)
   /// Catalog validity period (inclusive dates)
-  validFrom              DateTime? @map("valid_from") @db.Date
-  validTo                DateTime? @map("valid_to") @db.Date
-  responsibleEmployeeId  String?  @map("responsible_employee_id") @db.Uuid
-  isActive               Boolean  @default(true) @map("is_active")
-  createdAt              DateTime @default(now()) @map("created_at")
-  updatedAt              DateTime @updatedAt @map("updated_at")
+  validFrom             DateTime?   @map("valid_from") @db.Date
+  validTo               DateTime?   @map("valid_to") @db.Date
+  responsibleEmployeeId String?     @map("responsible_employee_id") @db.Uuid
+  isActive              Boolean     @default(true) @map("is_active")
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
 
   responsibleEmployee Employee?        @relation("ServiceResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
   packageItems        PackageItem[]
@@ -144,19 +144,19 @@ model Service {
 }
 
 model Package {
-  id                String   @id @default(uuid()) @db.Uuid
-  name              String
-  code              String?  @unique
-  description       String?
+  id                    String    @id @default(uuid()) @db.Uuid
+  name                  String
+  code                  String?   @unique
+  description           String?
   /// Independent sale price (not forced to equal sum of items)
-  price                  Decimal  @db.Decimal(14, 2)
+  price                 Decimal   @db.Decimal(14, 2)
   /// Catalog validity period (inclusive dates)
-  validFrom              DateTime? @map("valid_from") @db.Date
-  validTo                DateTime? @map("valid_to") @db.Date
-  responsibleEmployeeId  String?  @map("responsible_employee_id") @db.Uuid
-  isActive               Boolean  @default(true) @map("is_active")
-  createdAt              DateTime @default(now()) @map("created_at")
-  updatedAt              DateTime @updatedAt @map("updated_at")
+  validFrom             DateTime? @map("valid_from") @db.Date
+  validTo               DateTime? @map("valid_to") @db.Date
+  responsibleEmployeeId String?   @map("responsible_employee_id") @db.Uuid
+  isActive              Boolean   @default(true) @map("is_active")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
 
   responsibleEmployee Employee?        @relation("PackageResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
   items               PackageItem[]
@@ -169,20 +169,20 @@ model Package {
 }
 
 model PackageItem {
-  id          String            @id @default(uuid()) @db.Uuid
-  packageId   String            @map("package_id") @db.Uuid
-  source      PackageItemSource @default(CATALOG)
+  id        String            @id @default(uuid()) @db.Uuid
+  packageId String            @map("package_id") @db.Uuid
+  source    PackageItemSource @default(CATALOG)
   /// Set only for CATALOG source; null for MANUAL
-  serviceId   String?           @map("service_id") @db.Uuid
+  serviceId String?           @map("service_id") @db.Uuid
   /// Local name inside package (may override catalog)
-  name        String
-  workScope   String?           @map("work_scope")
-  quantity    Decimal           @default(1) @db.Decimal(10, 2)
+  name      String
+  workScope String?           @map("work_scope")
+  quantity  Decimal           @default(1) @db.Decimal(10, 2)
   /// Local reference unit price inside package
-  unitPrice   Decimal           @map("unit_price") @db.Decimal(14, 2)
-  sortOrder   Int               @default(0) @map("sort_order")
-  createdAt   DateTime          @default(now()) @map("created_at")
-  updatedAt   DateTime          @updatedAt @map("updated_at")
+  unitPrice Decimal           @map("unit_price") @db.Decimal(14, 2)
+  sortOrder Int               @default(0) @map("sort_order")
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
 
   package Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
   service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
@@ -194,18 +194,18 @@ model PackageItem {
 // ─── Sales (project line items with frozen contractual prices) ───────────────
 
 model ProjectService {
-  id              String   @id @default(uuid()) @db.Uuid
-  projectId       String   @map("project_id") @db.Uuid
+  id           String   @id @default(uuid()) @db.Uuid
+  projectId    String   @map("project_id") @db.Uuid
   /// Optional link to catalog; null if catalog entry removed
-  serviceId       String?  @map("service_id") @db.Uuid
+  serviceId    String?  @map("service_id") @db.Uuid
   /// Snapshot of name at sale time
-  nameSnapshot    String   @map("name_snapshot")
-  quantity        Decimal  @default(1) @db.Decimal(10, 2)
+  nameSnapshot String   @map("name_snapshot")
+  quantity     Decimal  @default(1) @db.Decimal(10, 2)
   /// Contractual unit price frozen at sale — independent of Service.unitPrice
-  unitPrice       Decimal  @map("unit_price") @db.Decimal(14, 2)
-  totalPrice      Decimal  @map("total_price") @db.Decimal(14, 2)
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  unitPrice    Decimal  @map("unit_price") @db.Decimal(14, 2)
+  totalPrice   Decimal  @map("total_price") @db.Decimal(14, 2)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
@@ -243,18 +243,18 @@ enum ContractStatus {
 }
 
 model Contract {
-  id         String         @id @default(uuid()) @db.Uuid
-  clientId   String         @map("client_id") @db.Uuid
-  projectId  String?        @map("project_id") @db.Uuid
-  number     String
-  title      String?
-  status     ContractStatus @default(DRAFT)
-  signedAt   DateTime?      @map("signed_at") @db.Date
-  startsAt   DateTime?      @map("starts_at") @db.Date
-  endsAt     DateTime?      @map("ends_at") @db.Date
-  amount     Decimal?       @db.Decimal(14, 2)
-  createdAt  DateTime       @default(now()) @map("created_at")
-  updatedAt  DateTime       @updatedAt @map("updated_at")
+  id        String         @id @default(uuid()) @db.Uuid
+  clientId  String         @map("client_id") @db.Uuid
+  projectId String?        @map("project_id") @db.Uuid
+  number    String
+  title     String?
+  status    ContractStatus @default(DRAFT)
+  signedAt  DateTime?      @map("signed_at") @db.Date
+  startsAt  DateTime?      @map("starts_at") @db.Date
+  endsAt    DateTime?      @map("ends_at") @db.Date
+  amount    Decimal?       @db.Decimal(14, 2)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
 
   client    Client     @relation(fields: [clientId], references: [id], onDelete: Restrict)
   project   Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
@@ -277,17 +277,17 @@ enum DocumentEntityType {
 }
 
 model Document {
-  id           String              @id @default(uuid()) @db.Uuid
-  entityType   DocumentEntityType  @map("entity_type")
-  entityId     String              @map("entity_id") @db.Uuid
-  type         String
-  fileName     String              @map("file_name")
+  id         String             @id @default(uuid()) @db.Uuid
+  entityType DocumentEntityType @map("entity_type")
+  entityId   String             @map("entity_id") @db.Uuid
+  type       String
+  fileName   String             @map("file_name")
   /// Storage key / URL placeholder for future file service
-  storageKey   String?             @map("storage_key")
-  mimeType     String?             @map("mime_type")
-  sizeBytes    Int?                @map("size_bytes")
-  uploadedAt   DateTime            @default(now()) @map("uploaded_at")
-  createdAt    DateTime            @default(now()) @map("created_at")
+  storageKey String?            @map("storage_key")
+  mimeType   String?            @map("mime_type")
+  sizeBytes  Int?               @map("size_bytes")
+  uploadedAt DateTime           @default(now()) @map("uploaded_at")
+  createdAt  DateTime           @default(now()) @map("created_at")
 
   /// Optional typed FKs for integrity where known
   clientId   String? @map("client_id") @db.Uuid
@@ -321,29 +321,29 @@ model Specialization {
 }
 
 model Employee {
-  id         String           @id @default(uuid()) @db.Uuid
-  fullName   String           @map("full_name")
-  category   EmployeeCategory @default(STAFF)
-  position   String?
-  email      String?
-  phone      String?
+  id            String           @id @default(uuid()) @db.Uuid
+  fullName      String           @map("full_name")
+  category      EmployeeCategory @default(STAFF)
+  position      String?
+  email         String?
+  phone         String?
   /// Catalog base rate; project assignment may snapshot/override later
-  baseRate      Decimal  @default(0) @map("base_rate") @db.Decimal(14, 2)
+  baseRate      Decimal          @default(0) @map("base_rate") @db.Decimal(14, 2)
   /// e.g. месяц, проект, объём работы, другое
-  rateUnit      String   @default("месяц") @map("rate_unit")
+  rateUnit      String           @default("месяц") @map("rate_unit")
   /// CRM user responsible for this performer (not a login for the employee)
-  managerUserId String?  @map("manager_user_id") @db.Uuid
-  isActive      Boolean  @default(true) @map("is_active")
+  managerUserId String?          @map("manager_user_id") @db.Uuid
+  isActive      Boolean          @default(true) @map("is_active")
   notes         String?
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
 
-  managerUser           User?                     @relation("EmployeeManager", fields: [managerUserId], references: [id], onDelete: SetNull)
-  specializations       EmployeeSpecialization[]
-  assignments           ProjectAssignment[]
-  accruals              Accrual[]
-  responsibleServices   Service[]                 @relation("ServiceResponsible")
-  responsiblePackages   Package[]                 @relation("PackageResponsible")
+  managerUser         User?                    @relation("EmployeeManager", fields: [managerUserId], references: [id], onDelete: SetNull)
+  specializations     EmployeeSpecialization[]
+  assignments         ProjectAssignment[]
+  accruals            Accrual[]
+  responsibleServices Service[]                @relation("ServiceResponsible")
+  responsiblePackages Package[]                @relation("PackageResponsible")
 
   @@index([isActive])
   @@index([category])
@@ -403,7 +403,7 @@ model ReportingPeriod {
   createdAt DateTime     @default(now()) @map("created_at")
   updatedAt DateTime     @updatedAt @map("updated_at")
 
-  project  Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   reports  Report[]
   accruals Accrual[]
   invoices Invoice[]
