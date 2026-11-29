@@ -11,7 +11,12 @@ import tseslint from 'typescript-eslint';
 // и из корня репозитория (lint-staged с --config backend/eslint.config.mjs).
 export default tseslint.config(
   {
-    ignores: ['**/eslint.config.mjs', '**/dist/**', '**/coverage/**'],
+    ignores: [
+      '**/eslint.config.mjs',
+      '**/.dependency-cruiser.cjs',
+      '**/dist/**',
+      '**/coverage/**',
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
