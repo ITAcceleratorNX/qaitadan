@@ -7,6 +7,7 @@ import {
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
+import { Logger as PinoLogger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AppConfig } from './platform/config/app-config';
 import { AllExceptionsFilter } from './platform/errors/all-exceptions.filter';
@@ -19,7 +20,11 @@ import {
 import { setupSwagger } from './platform/http/swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
+  // Все логи Nest идут через pino: JSON с requestId (§11.10)
+  app.useLogger(app.get(PinoLogger));
   const config = app.get(AppConfig);
   const logger = new Logger('Bootstrap');
 
