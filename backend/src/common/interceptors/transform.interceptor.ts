@@ -8,24 +8,21 @@ import { Observable, map } from 'rxjs';
 import { ApiSuccessResponse } from '../dto/api-response.dto';
 
 @Injectable()
-export class TransformInterceptor<T>
-  implements NestInterceptor<T, ApiSuccessResponse<T>>
-{
+export class TransformInterceptor<T> implements NestInterceptor<
+  T,
+  ApiSuccessResponse<T>
+> {
   intercept(
     _context: ExecutionContext,
     next: CallHandler,
   ): Observable<ApiSuccessResponse<T>> {
     return next.handle().pipe(
-      map((data) => {
-        if (
-          data &&
-          typeof data === 'object' &&
-          'success' in data &&
-          (data as { success: boolean }).success === true
-        ) {
+      map((data: unknown) => {
+        // Explicit marker instead of guessing by a `success` field (ARCH-6)
+        if (data instanceof ApiSuccessResponse) {
           return data as ApiSuccessResponse<T>;
         }
-        return new ApiSuccessResponse(data);
+        return new ApiSuccessResponse(data as T);
       }),
     );
   }

@@ -3,12 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  Employee,
-  Prisma,
-  Specialization,
-  User,
-} from '@prisma/client';
+import { Employee, Prisma, Specialization, User } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateEmployeeDto,
@@ -91,7 +86,10 @@ export class EmployeesService {
     }
     const employee = await this.prisma.$transaction(async (tx) => {
       if (dto.specializations) {
-        const specs = await this.resolveSpecializations(tx, dto.specializations);
+        const specs = await this.resolveSpecializations(
+          tx,
+          dto.specializations,
+        );
         await tx.employeeSpecialization.deleteMany({
           where: { employeeId: id },
         });
@@ -193,9 +191,7 @@ export class EmployeesService {
     tx: Prisma.TransactionClient,
     names: string[],
   ): Promise<Specialization[]> {
-    const cleaned = [
-      ...new Set(names.map((n) => n.trim()).filter(Boolean)),
-    ];
+    const cleaned = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
     if (cleaned.length === 0) {
       throw new BadRequestException('At least one specialization is required');
     }

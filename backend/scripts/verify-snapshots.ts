@@ -18,13 +18,13 @@ async function main() {
     },
   });
 
-  if (!project || project.projectServices.length === 0) {
+  const snapService = project?.projectServices[0];
+  if (!project || !snapService) {
     throw new Error(
       'Demo project DEMO-SNAPSHOT not found. Run: npx prisma db seed',
     );
   }
 
-  const snapService = project.projectServices[0];
   const snapPackage = project.projectPackages[0];
   const snapAssign = project.assignments[0];
 
@@ -63,7 +63,7 @@ async function main() {
   });
 
   const after = {
-    serviceUnit: afterProject.projectServices[0].unitPrice.toString(),
+    serviceUnit: afterProject.projectServices[0]?.unitPrice.toString(),
     packagePrice: afterProject.projectPackages[0]?.price.toString(),
     rate: afterProject.assignments[0]?.rateSnapshot?.toString(),
   };
@@ -85,7 +85,7 @@ async function main() {
 }
 
 main()
-  .catch((e) => {
+  .catch((e: unknown) => {
     console.error(e);
     process.exit(1);
   })

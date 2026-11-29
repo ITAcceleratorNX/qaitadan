@@ -46,7 +46,9 @@ export class EmployeesController {
 
   @Post()
   @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
-  @ApiOperation({ summary: 'Create employee (directory only, no user account)' })
+  @ApiOperation({
+    summary: 'Create employee (directory only, no user account)',
+  })
   create(@Body() dto: CreateEmployeeDto) {
     return this.employeesService.create(dto);
   }

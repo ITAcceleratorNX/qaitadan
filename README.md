@@ -111,22 +111,28 @@ Frontend ходит на относительный путь `/api`, а Vite п�
 
 ## Быстрый запуск
 
-**Нужно:** Node.js 20+ и Docker Desktop.
+**Нужно:** Node.js 24 LTS (версия зафиксирована в `.nvmrc`) и Docker Desktop.
 
-**1. База данных** (из папки `backend`):
+**1. Зависимости** (из корня репозитория — npm workspaces ставят backend и frontend одной командой):
+
+```bash
+nvm use
+```
+
+```bash
+npm install
+```
+
+**2. База данных:**
 
 ```bash
 cd backend && docker compose up -d
 ```
 
-**2. Backend** (первый терминал, папка `backend`):
+**3. Backend** (первый терминал, папка `backend`):
 
 ```bash
 cp .env.example .env
-```
-
-```bash
-npm install
 ```
 
 ```bash
@@ -137,13 +143,13 @@ npx prisma generate && npx prisma migrate deploy && npx prisma db seed
 npm run start:dev
 ```
 
-**3. Frontend** (второй терминал, из корня репозитория):
+**4. Frontend** (второй терминал, из корня репозитория):
 
 ```bash
-cd frontend && npm install && npm run dev
+npm run dev -w frontend
 ```
 
-**4. Открыть:**
+**5. Открыть:**
 
 | Что | Адрес |
 |---|---|
@@ -161,13 +167,28 @@ cd frontend && npm install && npm run dev
 
 Ещё seed создаёт демо-данные: услугу `SMM_MONTHLY`, пакет `START_SMM`, двух сотрудников и проект `DEMO-SNAPSHOT` для проверки снимков цен.
 
-> При последующих запусках достаточно `docker compose up -d` и `npm run start:dev` в `backend` и `npm run dev` в `frontend`.
+> При последующих запусках достаточно `docker compose up -d` и `npm run start:dev` в `backend` и `npm run dev -w frontend` из корня.
 
 ---
 
 ## Полезные команды
 
-Все команды выполняются в папке `backend`, если не указано иное.
+**Из корня репозитория** — проверки для обоих пакетов сразу (то же самое запускает CI):
+
+| Команда | Что делает |
+|---|---|
+| `npm run check` | Всё сразу: lint, типы, форматирование, тесты |
+| `npm run lint` | ESLint без автоисправления (`npm run lint:fix` — с исправлением) |
+| `npm run typecheck` | Проверка типов TypeScript (strict) |
+| `npm run format` / `npm run format:check` | Prettier: отформатировать / проверить |
+| `npm test` | Unit-тесты |
+| `npm run build` | Сборка backend и frontend |
+
+Перед каждым коммитом husky запускает ESLint и Prettier для изменённых файлов, а commitlint проверяет сообщение коммита по [Conventional Commits](https://www.conventionalcommits.org/ru/): `feat(sales): deals and stage history`.
+
+> npm 11 запускает install-скрипты пакетов только из списка `allowScripts` в корневом `package.json`. Если после обновления Prisma, bcrypt или esbuild npm пишет «install scripts not yet covered by allowScripts», проверьте пакет и выполните `npm install-scripts approve <пакет>`.
+
+**Из папки `backend`** (если не указано иное):
 
 | Команда | Что делает |
 |---|---|
@@ -179,9 +200,7 @@ cd frontend && npm install && npm run dev
 | `npx prisma studio` | Веб-просмотрщик таблиц БД (http://localhost:5555) |
 | `npm run db:reset` | ⚠️ **Удалить все данные**, заново применить миграции и seed |
 | `npm run verify:snapshots` | Проверка: изменение прайса не меняет цены в проектах |
-| `npm run lint` | ESLint с автоисправлением |
 | `docker compose down` | Остановить БД (данные сохраняются в volume) |
-| `cd frontend && npm run build` | Сборка фронтенда в `frontend/dist` |
 
 ---
 
@@ -235,6 +254,11 @@ curl -s -X POST http://localhost:3000/api/auth/login -H "Content-Type: applicati
 ```text
 qaitadan/
 ├── README.md                  ← вы здесь
+├── package.json               npm workspaces и общие команды (lint, typecheck, test)
+├── .nvmrc                     версия Node.js (24 LTS)
+├── .husky/                    pre-commit (lint-staged) и commit-msg (commitlint)
+├── .github/                   шаблон PR, CODEOWNERS
+├── renovate.json              автообновление зависимостей
 ├── backend/                   NestJS API
 │   ├── docker-compose.yml     PostgreSQL для локальной разработки
 │   ├── .env.example           шаблон настроек (скопировать в .env)

@@ -32,6 +32,11 @@ type PackageWithItems = Package & {
   > | null;
 };
 
+/** Minimal shape needed to validate an item's link to the catalog. */
+type PackageItemRef = Pick<PackageItemDto, 'source'> & {
+  serviceId?: string | null;
+};
+
 @Injectable()
 export class PackagesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -210,17 +215,7 @@ export class PackagesService {
       dto.serviceId !== undefined ? dto.serviceId : item.serviceId;
 
     await this.validateItems([
-      {
-        source: nextSource,
-        serviceId: nextServiceId ?? undefined,
-        name: dto.name ?? item.name,
-        workScope:
-          dto.workScope !== undefined
-            ? (dto.workScope ?? undefined)
-            : (item.workScope ?? undefined),
-        quantity: dto.quantity ?? Number(item.quantity),
-        unitPrice: dto.unitPrice ?? Number(item.unitPrice),
-      },
+      { source: nextSource, serviceId: nextServiceId },
     ]);
 
     await this.prisma.packageItem.update({
@@ -284,7 +279,7 @@ export class PackagesService {
     }
   }
 
-  private async validateItems(items: PackageItemDto[]) {
+  private async validateItems(items: readonly PackageItemRef[]) {
     for (const item of items) {
       if (item.source === PackageItemSource.CATALOG) {
         if (!item.serviceId) {
@@ -312,7 +307,9 @@ export class PackagesService {
     return {
       source: item.source,
       serviceId:
-        item.source === PackageItemSource.CATALOG ? item.serviceId! : null,
+        item.source === PackageItemSource.CATALOG
+          ? (item.serviceId ?? null)
+          : null,
       name: item.name.trim(),
       workScope: item.workScope?.trim() || null,
       quantity: item.quantity ?? 1,

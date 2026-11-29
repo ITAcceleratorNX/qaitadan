@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+package-lock.json
+# Документация оформлена вручную: таблицы и диаграммы не переформатируем
+*.md
+# Применённые миграции не меняются (§14.3 плана)
+backend/prisma/migrations

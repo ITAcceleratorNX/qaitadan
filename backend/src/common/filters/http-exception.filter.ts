@@ -17,7 +17,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
 
-    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let status: number = HttpStatus.INTERNAL_SERVER_ERROR;
     let code = 'INTERNAL_ERROR';
     let message = 'Internal server error';
     let details: unknown;
@@ -27,7 +27,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const body = exception.getResponse();
       if (typeof body === 'string') {
         message = body;
-      } else if (typeof body === 'object' && body !== null) {
+      } else {
         const obj = body as Record<string, unknown>;
         message = (obj.message as string) || exception.message;
         details = obj.message;
@@ -35,9 +35,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
           message = 'Validation failed';
           details = obj.message;
         }
-        code = (obj.error as string)?.toString().toUpperCase().replace(/\s+/g, '_') ||
-          HttpStatus[status] ||
-          'HTTP_ERROR';
+        const errorName =
+          typeof obj.error === 'string'
+            ? obj.error.toUpperCase().replace(/\s+/g, '_')
+            : '';
+        code = errorName || HttpStatus[status] || 'HTTP_ERROR';
       }
     } else if (exception instanceof Error) {
       message = exception.message;
