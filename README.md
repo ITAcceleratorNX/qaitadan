@@ -277,18 +277,25 @@ qaitadan/
 │   │   ├── migrations/        SQL-миграции по порядку
 │   │   └── seed.ts            тестовые учётки и демо-данные
 │   ├── scripts/
+│   │   ├── gen-module.ts      генератор бизнес-модуля (npm run gen:module -w backend -- <name>)
 │   │   └── verify-snapshots.ts
-│   ├── src/
+│   ├── .dependency-cruiser.cjs  правила зависимостей между слоями и модулями
+│   ├── src/                   структура — §4.2 плана ТЗ №1
 │   │   ├── main.ts            точка входа: префикс /api, Swagger, валидация
-│   │   ├── auth/              вход, JWT
-│   │   ├── users/             пользователи и роли
-│   │   ├── catalog/           услуги и пакеты
-│   │   ├── employees/         сотрудники и специализации
-│   │   ├── meta/              роли и права для фронтенда
-│   │   ├── health/            проверка состояния
-│   │   ├── clients/ documents/ finance/ reporting/   каркас следующих этапов
-│   │   ├── common/            guards, фильтр ошибок, формат ответа
-│   │   └── prisma/            подключение к БД
+│   │   ├── app.module.ts
+│   │   ├── platform/          инфраструктура без бизнес-логики
+│   │   │   ├── database/      PrismaService
+│   │   │   ├── http/          формат ответа, запросы списков
+│   │   │   ├── errors/        фильтр ошибок
+│   │   │   ├── time/          работа с датами
+│   │   │   └── health/        проверка состояния
+│   │   ├── access/            доступ
+│   │   │   ├── auth/          вход, JWT, текущий пользователь
+│   │   │   ├── users/         пользователи и роли
+│   │   │   └── policy/        проверка ролей, матрица ролей для фронтенда
+│   │   └── modules/           бизнес-модули: api/ application/ domain/ infrastructure/ + index.ts
+│   │       ├── directory/     справочники: услуги, пакеты, сотрудники, специализации
+│   │       └── sales/ projects/ documents/ finance/ reporting/   каркас следующих этапов
 │   └── docs/                  ERD, API, приёмка, план ТЗ №1
 └── frontend/                  React + Vite
     ├── vite.config.ts         порт 5173 и прокси /api → :3000

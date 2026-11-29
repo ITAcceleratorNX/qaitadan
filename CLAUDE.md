@@ -12,3 +12,5 @@
 - План, архитектура и стандарты: [`backend/docs/TZ01_ARCHITECTURE_AND_PLAN.md`](backend/docs/TZ01_ARCHITECTURE_AND_PLAN.md). Стандарт кода — §11, чек-лист ревью — §11.12, порядок PR — §17.
 - Node.js 24 LTS (`nvm use`). Зависимости ставятся из корня (`npm install`), npm workspaces: `backend`, `frontend`.
 - Перед коммитом из корня: `npm run check` (lint, типы, форматирование, тесты) и `npm run build`.
+- Структура backend — §4.2 плана: `platform/` (инфраструктура), `access/` (доступ), `modules/<name>/` со слоями `api/ application/ domain/ infrastructure/` и публичным `index.ts`. Межмодульный импорт — только через `index.ts`; правила проверяет dependency-cruiser в `npm run lint`.
+- Новый бизнес-модуль: `npm run gen:module -w backend -- <name>`.
