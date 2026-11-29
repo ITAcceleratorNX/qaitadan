@@ -155,7 +155,7 @@ npm run dev -w frontend
 |---|---|
 | Интерфейс CRM | http://localhost:5173 |
 | Swagger (документация API) | http://localhost:3000/api/docs |
-| Проверка, что API и БД живы | http://localhost:3000/api/health |
+| Проверка, что API и БД живы | http://localhost:3000/api/v1/health/ready |
 
 **Тестовые учётки** (создаются командой `prisma db seed`):
 
@@ -216,24 +216,25 @@ npm run dev -w frontend
 
 ## API за 1 минуту
 
-- Базовый адрес: `http://localhost:3000/api`
-- Авторизация: `POST /api/auth/login` → в ответе токен → передавать его в заголовке `Authorization: Bearer <token>`
+- Базовый адрес: `http://localhost:3000/api/v1`. Старый `/api/...` работает как алиас до contract-фазы и отвечает заголовками `Deprecation` и `Link`
+- Авторизация: `POST /api/v1/auth/login` → в ответе токен → передавать его в заголовке `Authorization: Bearer <token>`
 - Формат ответа:
   - успех: `{ "success": true, "data": ... }`
-  - ошибка: `{ "success": false, "error": { "code": "...", "message": "...", "details": ... } }`
+  - ошибка: `{ "success": false, "error": { "code": "...", "message": "...", "details": ..., "requestId": "..." } }` — `code` из каталога `backend/src/platform/errors/error-catalog.ts`, по `requestId` ошибка находится в логах
+- Каждый ответ содержит заголовок `X-Request-Id`; от reverse proxy принимается свой `X-Request-Id`
 - Готовые запросы для IDE (WebStorm / VS Code REST Client): [`backend/docs/http/`](backend/docs/http/)
 
 Пример входа через curl:
 
 ```bash
-curl -s -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" -d '{"email":"admin@qaitadan.local","password":"Admin123!"}'
+curl -s -X POST http://localhost:3000/api/v1/auth/login -H "Content-Type: application/json" -d '{"email":"admin@qaitadan.local","password":"Admin123!"}'
 ```
 
 Основные эндпоинты:
 
 | Путь | Назначение |
 |---|---|
-| `GET /health` | Состояние API и БД |
+| `GET /health/live`, `GET /health/ready` | Процесс жив; готов принимать запросы (БД, миграции), иначе 503 |
 | `POST /auth/login`, `GET /auth/me` | Вход, текущий пользователь |
 | `/users` | Пользователи и роли (ADMIN) |
 | `/catalog/services` | Услуги |

@@ -1,14 +1,16 @@
 # Qaitadan CRM — API
 
-Base URL: `http://localhost:3000/api`  
-Swagger: `http://localhost:3000/api/docs`  
+Base URL: `http://localhost:3000/api/v1` (старый `/api/...` — устаревший алиас с заголовками `Deprecation` и `Link`)  
+Swagger: `http://localhost:3000/api/docs` (только `/api/v1`; в production выключен, включается `SWAGGER_ENABLED=true`)  
 HTTP-коллекции: `docs/http/auth.http`, `docs/http/directories.http`  
 Приёмка: `docs/ACCEPTANCE.md`
 
 ## Формат
 
 Успех: `{ "success": true, "data": ... }`  
-Ошибка: `{ "success": false, "error": { "code", "message", "details?" } }`  
+Ошибка: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`  
+Коды ошибок — каталог `src/platform/errors/error-catalog.ts`: `VALIDATION_FAILED` (400, `details` — список нарушений), `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `UNIQUE_VIOLATION`/`REFERENCE_VIOLATION`/`EXCLUSION_VIOLATION` (409), `CHECK_VIOLATION`/`BUSINESS_RULE_VIOLATION` (422), `PAYLOAD_TOO_LARGE` (413), `INTERNAL_ERROR` (500, без подробностей — ищите по `requestId` в логах).  
+Каждый ответ содержит `X-Request-Id`.  
 Auth: `Authorization: Bearer <token>`
 
 ---
@@ -17,7 +19,9 @@ Auth: `Authorization: Bearer <token>`
 
 | Method | Path | Роль | Описание |
 |--------|------|------|----------|
-| GET | `/health` | — | Статус API+БД |
+| GET | `/health/live` | — | Процесс отвечает |
+| GET | `/health/ready` | — | БД доступна, миграции применены, экземпляр не останавливается; иначе 503 |
+| GET | `/health` | — | Устаревший алиас `/health/ready` |
 | POST | `/auth/login` | — | Вход |
 | POST | `/auth/logout` | JWT | Выход |
 | GET | `/auth/me` | JWT | Текущий пользователь |

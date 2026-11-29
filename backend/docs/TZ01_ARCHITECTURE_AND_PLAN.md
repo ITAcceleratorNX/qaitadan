@@ -469,7 +469,7 @@ await repo.update(id, { name: dto.name, description: dto.description, version: d
 |---|---|
 | Идентификаторы | `uuid` (как сейчас). Человекочитаемые номера — отдельное поле (`deals.number` autoincrement) |
 | Имена | Таблицы и колонки `snake_case` через `@@map/@map`; новые ограничения с явными именами `fk_/uq_/ck_/ex_/ix_` — по ним маппятся коды ошибок API |
-| Деньги и валюта | `numeric(14,2)`, в коде `Prisma.Decimal`. Основная валюта — KZT, но система мультивалютная (решение ПМ, §19): документы с ценой (`proposals`, `contract_versions`, `payment_terms`, `accruals`, `expenses`, `invoices`, `payments`) хранят `currency char(3)` (ISO 4217, по умолчанию `KZT`), позиции наследуют валюту документа. Для валюты ≠ KZT в документе фиксируются `fx_rate` и `fx_rate_date` (снимок из `exchange_rates`); маржа, отчёты и план/факт считаются в KZT. Справочник услуг и пакетов — в KZT |
+| Деньги и валюта | `numeric(14,2)`, в коде value object `Money` на `decimal.js` (§11.5). Основная валюта — KZT, но система мультивалютная (решение ПМ, §19): документы с ценой (`proposals`, `contract_versions`, `payment_terms`, `accruals`, `expenses`, `invoices`, `payments`) хранят `currency char(3)` (ISO 4217, по умолчанию `KZT`), позиции наследуют валюту документа. Для валюты ≠ KZT в документе фиксируются `fx_rate` и `fx_rate_date` (снимок из `exchange_rates`); маржа, отчёты и план/факт считаются в KZT. Справочник услуг и пакетов — в KZT |
 | Ставки и доли | `numeric(7,4)` (0.0300 = 3%), `CHECK 0 ≤ x ≤ 1` |
 | Объёмы | `numeric(12,3)` |
 | Даты | Бизнес-даты (периоды, сроки, месяц начисления) — `date`, «сегодня» считается в `Asia/Almaty`; моменты событий — `timestamptz(3)` (ADR-19, существующие колонки конвертируются в миграции 2: `ALTER … TYPE timestamptz USING col AT TIME ZONE 'UTC'`) |
@@ -1253,7 +1253,7 @@ export const envSchema = z
 export type AppConfig = z.infer<typeof envSchema>;
 ```
 
-Правила: `process.env` читается только в `platform/config`; остальной код получает типизированный `AppConfig` через DI. Секреты хранятся в менеджере секретов окружения (GitHub Environments или хранилище секретов хостинга), в репозитории только `.env.example` без настоящих значений.
+Реализовано в PR-0c (`platform/config/env.schema.ts`). До PR-0g переменные аутентификации сохраняют текущие имена `JWT_SECRET` и `JWT_EXPIRES_IN`; `JWT_ACCESS_*` и `REFRESH_TTL_DAYS` появятся вместе с refresh-токенами. Правила: `process.env` читается только в `platform/config`; остальной код получает типизированный `AppConfig` через DI. Секреты хранятся в менеджере секретов окружения (GitHub Environments или хранилище секретов хостинга), в репозитории только `.env.example` без настоящих значений.
 
 ### 11.3. Ошибки
 
@@ -1291,14 +1291,18 @@ export class DomainError extends Error {
 ### 11.5. Деньги
 
 ```ts
-// platform/money — никогда Number() для денег
-export const MONEY_RE = /^\d{1,12}(\.\d{1,2})?$/;
-export function IsMoney() { return Matches(MONEY_RE, { message: 'Сумма: до 12 цифр и 2 знаков после точки' }); }
-export const money = (v: string | Prisma.Decimal) => new Prisma.Decimal(v);
-export const roundMoney = (v: Prisma.Decimal) => v.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+// platform/money (реализовано в PR-0c) — никогда Number() для денег
+const price = Money.of('150000');                         // KZT по умолчанию
+const tax = price.multiply('0.03');                       // полная точность
+const total = price.add(tax).round();                     // ROUND_HALF_UP до тиынов — только в итоге
+total.toString();                                         // "154500.00" — для API и БД
+price.add(Money.of('100', 'USD'));                        // DomainError CURRENCY_MISMATCH
+
+class UpdateServiceDto { @IsMoney() unitPrice!: string }  // "150000" или "150000.50", не number
 ```
 
-- Вход — строка `"150000.00"`, внутри — `Prisma.Decimal`, в БД — `numeric(14,2)`, в ответе — строка.
+- Вход — строка `"150000.00"` (`@IsMoney`), внутри — `Money` на `decimal.js`, в БД — `numeric(14,2)`, в ответе — строка.
+- **Почему `decimal.js`, а не `Prisma.Decimal`:** это тот же движок (Prisma использует `decimal.js` внутри), но домен не зависит от Prisma (правило `domain-is-pure`, §4.2). В Prisma значение передаётся строкой (`money.toString()`) без потерь.
 - **Валюта** (решение ПМ): сумма в коде всегда идёт в паре с валютой — value object `Money { amount: Decimal; currency: CurrencyCode }`. Сложить суммы в разных валютах нельзя: `Money.add` бросает `CURRENCY_MISMATCH`. В API валюта — поле документа (`"currency": "USD"`), суммы остаются строками; для валюты ≠ KZT ответ содержит `fxRate` и сумму в тенге. Отчёты, маржа и план/факт — в KZT по курсу документа.
 - Промежуточные расчёты в полной точности, округление `ROUND_HALF_UP` только в итоге (правила округления единиц — финансовое ТЗ).
 - ESLint-правило `no-restricted-syntax` запрещает `Number(` и `parseFloat(` в `modules/finance/**` и `modules/sales/**`.
@@ -1307,7 +1311,7 @@ export const roundMoney = (v: Prisma.Decimal) => v.toDecimalPlaces(2, Prisma.Dec
 
 - Порт `Clock` (`now(): Date`, `today(): BusinessDate`). В домене и use case нет `new Date()` и `Date.now()`, поэтому тесты задают «сегодня» явно (DIP).
 - Бизнес-часовой пояс — `Asia/Almaty` (с 01.03.2024 весь Казахстан в UTC+5). «Сегодня», «месяц начисления», «за 5 дней до конца периода» считаются в нём, а не в UTC сервера.
-- Бизнес-даты в API — строка `YYYY-MM-DD`, моменты — ISO 8601 с `Z`. Библиотека — `date-fns` v4 + `@date-fns/tz`.
+- Бизнес-даты в API — строка `YYYY-MM-DD`, моменты — ISO 8601 с `Z`. Расчёты — `platform/time/business-date.ts` на встроенном `Intl` с `timeZone` (PR-0c): `toBusinessDate`, `addDays`, `firstDayOfMonth`; внешняя библиотека не нужна. `BusinessCalendar.today()` даёт «сегодня» для use case-ов, домен получает дату параметром.
 - Колонки: `date` для бизнес-дат, `timestamptz(3)` для моментов (ADR-19).
 
 ### 11.7. Транзакции и конкурентный доступ
@@ -1842,6 +1846,18 @@ flowchart LR
 ### 17.3. Чего в этом ТЗ сознательно НЕ делаем
 
 Сценарии воронки и автоматические задачи, генерация КП и договоров, интеграция чата, автоназначение, расчёт загрузки и начислений, процесс пролонгации, PostgreSQL RLS, outbox и брокер событий (только ADR и точки расширения), UI новых разделов. Из инженерной части: Kubernetes, полная трассировка OpenTelemetry, SSO и 2FA, нагрузочное тестирование сверх smoke, переход на Prisma 7 (ADR-20). Для каждого пункта в модели или архитектуре заложена точка расширения.
+
+### 17.4. Ход выполнения
+
+Обновляется в каждом PR. Статусы: ✅ влит в `feat/tz01-implementation`, 🔍 на ревью, ⏳ не начат.
+
+| PR | Статус | Закрытые находки аудита (§2.3) | Чем подтверждено |
+|---|---|---|---|
+| PR-0a Репозиторий и инструменты | ✅ | DX-2…DX-6, ARCH-6 | `npm run check` и сборка зелёные; smoke 11/11 на запущенном API |
+| PR-0b CI | ✅ | DX-1, SEC-11, DATA-8 | Все шаги CI прогнаны локально; спайк: Prisma 6.19 не видит CHECK/EXCLUDE/partial index |
+| PR-0d Структура модулей | ✅ | ARCH-5 (проверка границ; репозитории — PR-2) | Те же 41 маршрут и идентичный OpenAPI до и после переноса |
+| PR-0c Платформа | 🔍 | SEC-3, SEC-7, SEC-8, DATA-6, ARCH-9, OPS-3, OPS-4, OPS-5; основа DATA-1 (`Money`, `@IsMoney` — применяются в PR-2) | 47 unit-тестов; миграция 2 на данных в Asia/Almaty без сдвига времени; OpenAPI изменился только в health; smoke 11/11 на `/api` и `/api/v1`; 503 без БД; SIGTERM |
+| PR-0e, PR-0f, PR-1, PR-0g, PR-2a, PR-2, PR-3, PR-0h, PR-0i, PR-4…PR-8, PR-F | ⏳ | | |
 
 ---
 
