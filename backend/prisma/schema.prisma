@@ -28,8 +28,8 @@ model User {
   fullName     String   @map("full_name")
   role         Role
   isActive     Boolean  @default(true) @map("is_active")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   createdClients   Client[]             @relation("ClientCreatedBy")
   createdProjects  Project[]            @relation("ProjectCreatedBy")
@@ -59,8 +59,8 @@ model Client {
   contacts    Json?
   notes       String?
   createdById String?  @map("created_by_id") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   createdBy User?      @relation("ClientCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   projects  Project[]
@@ -80,8 +80,8 @@ model Project {
   startDate   DateTime?     @map("start_date") @db.Date
   endDate     DateTime?     @map("end_date") @db.Date
   createdById String?       @map("created_by_id") @db.Uuid
-  createdAt   DateTime      @default(now()) @map("created_at")
-  updatedAt   DateTime      @updatedAt @map("updated_at")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   client           Client                @relation(fields: [clientId], references: [id], onDelete: Restrict)
   createdBy        User?                 @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
@@ -130,8 +130,8 @@ model Service {
   validTo               DateTime?   @map("valid_to") @db.Date
   responsibleEmployeeId String?     @map("responsible_employee_id") @db.Uuid
   isActive              Boolean     @default(true) @map("is_active")
-  createdAt             DateTime    @default(now()) @map("created_at")
-  updatedAt             DateTime    @updatedAt @map("updated_at")
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   responsibleEmployee Employee?        @relation("ServiceResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
   packageItems        PackageItem[]
@@ -155,8 +155,8 @@ model Package {
   validTo               DateTime? @map("valid_to") @db.Date
   responsibleEmployeeId String?   @map("responsible_employee_id") @db.Uuid
   isActive              Boolean   @default(true) @map("is_active")
-  createdAt             DateTime  @default(now()) @map("created_at")
-  updatedAt             DateTime  @updatedAt @map("updated_at")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   responsibleEmployee Employee?        @relation("PackageResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
   items               PackageItem[]
@@ -181,8 +181,8 @@ model PackageItem {
   /// Local reference unit price inside package
   unitPrice Decimal           @map("unit_price") @db.Decimal(14, 2)
   sortOrder Int               @default(0) @map("sort_order")
-  createdAt DateTime          @default(now()) @map("created_at")
-  updatedAt DateTime          @updatedAt @map("updated_at")
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   package Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
   service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
@@ -204,8 +204,8 @@ model ProjectService {
   /// Contractual unit price frozen at sale — independent of Service.unitPrice
   unitPrice    Decimal  @map("unit_price") @db.Decimal(14, 2)
   totalPrice   Decimal  @map("total_price") @db.Decimal(14, 2)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
@@ -223,8 +223,8 @@ model ProjectPackage {
   price        Decimal  @db.Decimal(14, 2)
   quantity     Decimal  @default(1) @db.Decimal(10, 2)
   totalPrice   Decimal  @map("total_price") @db.Decimal(14, 2)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   package Package? @relation(fields: [packageId], references: [id], onDelete: SetNull)
@@ -253,8 +253,8 @@ model Contract {
   startsAt  DateTime?      @map("starts_at") @db.Date
   endsAt    DateTime?      @map("ends_at") @db.Date
   amount    Decimal?       @db.Decimal(14, 2)
-  createdAt DateTime       @default(now()) @map("created_at")
-  updatedAt DateTime       @updatedAt @map("updated_at")
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   client    Client     @relation(fields: [clientId], references: [id], onDelete: Restrict)
   project   Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
@@ -286,8 +286,8 @@ model Document {
   storageKey String?            @map("storage_key")
   mimeType   String?            @map("mime_type")
   sizeBytes  Int?               @map("size_bytes")
-  uploadedAt DateTime           @default(now()) @map("uploaded_at")
-  createdAt  DateTime           @default(now()) @map("created_at")
+  uploadedAt DateTime           @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
 
   /// Optional typed FKs for integrity where known
   clientId   String? @map("client_id") @db.Uuid
@@ -313,7 +313,7 @@ enum EmployeeCategory {
 model Specialization {
   id        String   @id @default(uuid()) @db.Uuid
   name      String   @unique
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   employees EmployeeSpecialization[]
 
@@ -335,8 +335,8 @@ model Employee {
   managerUserId String?          @map("manager_user_id") @db.Uuid
   isActive      Boolean          @default(true) @map("is_active")
   notes         String?
-  createdAt     DateTime         @default(now()) @map("created_at")
-  updatedAt     DateTime         @updatedAt @map("updated_at")
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   managerUser         User?                    @relation("EmployeeManager", fields: [managerUserId], references: [id], onDelete: SetNull)
   specializations     EmployeeSpecialization[]
@@ -371,11 +371,11 @@ model ProjectAssignment {
   /// Snapshot of rate at assignment; independent of Employee.baseRate
   rateSnapshot     Decimal?  @map("rate_snapshot") @db.Decimal(14, 2)
   rateUnitSnapshot String?   @map("rate_unit_snapshot")
-  assignedAt       DateTime  @default(now()) @map("assigned_at")
-  endedAt          DateTime? @map("ended_at")
+  assignedAt       DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  endedAt          DateTime? @map("ended_at") @db.Timestamptz(3)
   isActive         Boolean   @default(true) @map("is_active")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
@@ -400,8 +400,8 @@ model ReportingPeriod {
   year      Int
   month     Int
   status    PeriodStatus @default(OPEN)
-  createdAt DateTime     @default(now()) @map("created_at")
-  updatedAt DateTime     @updatedAt @map("updated_at")
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   reports  Report[]
@@ -419,8 +419,8 @@ model Report {
   title       String?
   workSummary String?  @map("work_summary")
   metrics     Json?
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   period        ReportingPeriod      @relation(fields: [periodId], references: [id], onDelete: Cascade)
   confirmations ReportConfirmation[]
@@ -433,7 +433,7 @@ model ReportConfirmation {
   id            String   @id @default(uuid()) @db.Uuid
   reportId      String   @map("report_id") @db.Uuid
   confirmedById String   @map("confirmed_by_id") @db.Uuid
-  confirmedAt   DateTime @default(now()) @map("confirmed_at")
+  confirmedAt   DateTime @default(now()) @map("confirmed_at") @db.Timestamptz(3)
   comment       String?
 
   report      Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
@@ -452,8 +452,8 @@ model Accrual {
   periodId   String   @map("period_id") @db.Uuid
   amount     Decimal  @db.Decimal(14, 2)
   comment    String?
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   employee Employee        @relation(fields: [employeeId], references: [id], onDelete: Restrict)
   project  Project         @relation(fields: [projectId], references: [id], onDelete: Restrict)
@@ -473,9 +473,9 @@ model PaymentScheduleItem {
   amount      Decimal   @db.Decimal(14, 2)
   description String?
   isPaid      Boolean   @default(false) @map("is_paid")
-  paidAt      DateTime? @map("paid_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  paidAt      DateTime? @map("paid_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
@@ -500,8 +500,8 @@ model Invoice {
   status    InvoiceStatus @default(DRAFT)
   issuedAt  DateTime?     @map("issued_at") @db.Date
   dueDate   DateTime?     @map("due_date") @db.Date
-  createdAt DateTime      @default(now()) @map("created_at")
-  updatedAt DateTime      @updatedAt @map("updated_at")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   project  Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
   period   ReportingPeriod? @relation(fields: [periodId], references: [id], onDelete: SetNull)
@@ -521,8 +521,8 @@ model Payment {
   paidAt    DateTime @map("paid_at") @db.Date
   method    String?
   comment   String?
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   project Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
   invoice Invoice?         @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
@@ -531,4 +531,32 @@ model Payment {
   @@index([projectId])
   @@index([invoiceId])
   @@map("payments")
+}
+
+// ─── Platform ────────────────────────────────────────────────────────────────
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  STATUS_CHANGE
+}
+
+/// Журнал изменений значимых сущностей (§5.3, §5.6 плана). Только добавление строк:
+/// у роли приложения нет UPDATE/DELETE на эту таблицу (PR-0h). Без FK на users —
+/// журнал не зависит от жизненного цикла пользователей.
+model AuditLog {
+  id          BigInt      @id @default(autoincrement())
+  occurredAt  DateTime    @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  actorUserId String?     @map("actor_user_id") @db.Uuid
+  requestId   String?     @map("request_id")
+  action      AuditAction
+  entityType  String      @map("entity_type")
+  entityId    String      @map("entity_id")
+  /// Diff изменённых полей: { field: { from, to } }. Без паролей и токенов
+  changes     Json?
+
+  @@index([entityType, entityId, occurredAt], map: "ix_audit_log_entity")
+  @@index([actorUserId, occurredAt], map: "ix_audit_log_actor")
+  @@map("audit_log")
 }

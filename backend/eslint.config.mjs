@@ -49,6 +49,9 @@ export default tseslint.config(
         'error',
         { allowNumber: true },
       ],
+      // Nest и его библиотеки описывают options классами (ClsModuleOptions, NestApplicationOptions),
+      // а передаются они объектными литералами — это штатный API, а не ошибка
+      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
       'no-console': 'error',
       'max-lines': [
         'warn',

@@ -16,10 +16,17 @@ export class ApiErrorResponse {
     code: string;
     message: string;
     details?: unknown;
+    /** По requestId ошибку находят в логах и Sentry (§11.10). */
+    requestId?: string;
   };
 
-  constructor(code: string, message: string, details?: unknown) {
+  constructor(
+    code: string,
+    message: string,
+    details?: unknown,
+    requestId?: string,
+  ) {
     this.success = false;
-    this.error = { code, message, details };
+    this.error = { code, message, details, requestId };
   }
 }
