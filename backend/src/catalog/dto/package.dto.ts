@@ -20,7 +20,7 @@ import { PackageItemSource } from '@prisma/client';
 export class PackageItemDto {
   @ApiProperty({ enum: PackageItemSource })
   @IsEnum(PackageItemSource)
-  source: PackageItemSource;
+  source!: PackageItemSource;
 
   @ApiPropertyOptional({
     description: 'Required when source=CATALOG',
@@ -32,12 +32,12 @@ export class PackageItemDto {
   @ApiProperty({ example: 'SMM-ведение' })
   @IsString()
   @MinLength(1)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ example: '8 Reels в месяц' })
   @IsOptional()
   @IsString()
-  workScope?: string;
+  workScope?: string | null;
 
   @ApiPropertyOptional({ example: 1, default: 1 })
   @IsOptional()
@@ -50,32 +50,32 @@ export class PackageItemDto {
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  unitPrice: number;
+  unitPrice!: number;
 }
 
 export class CreatePackageDto {
   @ApiProperty({ example: 'Старт SMM' })
   @IsString()
   @MinLength(1)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  description?: string;
+  description?: string | null;
 
   @ApiProperty({ example: 400000, minimum: 0 })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  price: number;
+  price!: number;
 
   @ApiProperty({ type: [PackageItemDto] })
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => PackageItemDto)
-  items: PackageItemDto[];
+  items!: PackageItemDto[];
 
   @ApiPropertyOptional({ description: 'Employee responsible for this package' })
   @IsOptional()
@@ -83,13 +83,19 @@ export class CreatePackageDto {
   @IsUUID()
   responsibleEmployeeId?: string | null;
 
-  @ApiPropertyOptional({ example: '2026-01-01', description: 'Valid from (inclusive)' })
+  @ApiPropertyOptional({
+    example: '2026-01-01',
+    description: 'Valid from (inclusive)',
+  })
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== undefined && v !== '')
   @IsDateString()
   validFrom?: string | null;
 
-  @ApiPropertyOptional({ example: '2026-12-31', description: 'Valid until (inclusive)' })
+  @ApiPropertyOptional({
+    example: '2026-12-31',
+    description: 'Valid until (inclusive)',
+  })
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== undefined && v !== '')
   @IsDateString()
@@ -103,13 +109,13 @@ export class UpdatePackageDto extends PartialType(CreatePackageDto) {
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => PackageItemDto)
-  items?: PackageItemDto[];
+  override items?: PackageItemDto[];
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   @IsNotEmpty()
-  name?: string;
+  override name?: string;
 }
 
 export class UpdatePackageItemDto {

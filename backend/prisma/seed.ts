@@ -10,7 +10,9 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = (process.env.ADMIN_EMAIL || 'admin@qaitadan.local').toLowerCase();
+  const email = (
+    process.env.ADMIN_EMAIL || 'admin@qaitadan.local'
+  ).toLowerCase();
   const password = process.env.ADMIN_PASSWORD || 'Admin123!';
   const fullName = process.env.ADMIN_FULL_NAME || 'Айбек Касымов';
   const passwordHash = await bcrypt.hash(password, 12);
@@ -259,7 +261,7 @@ async function main() {
 }
 
 main()
-  .catch((e) => {
+  .catch((e: unknown) => {
     console.error(e);
     process.exit(1);
   })

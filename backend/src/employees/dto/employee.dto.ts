@@ -20,11 +20,11 @@ export class CreateEmployeeDto {
   @ApiProperty({ example: 'Айгуль Нурланова' })
   @IsString()
   @MinLength(2)
-  fullName: string;
+  fullName!: string;
 
   @ApiProperty({ enum: EmployeeCategory, example: EmployeeCategory.STAFF })
   @IsEnum(EmployeeCategory)
-  category: EmployeeCategory;
+  category!: EmployeeCategory;
 
   @ApiProperty({
     type: [String],
@@ -34,38 +34,38 @@ export class CreateEmployeeDto {
   @IsArray()
   @ArrayMinSize(1)
   @IsString({ each: true })
-  specializations: string[];
+  specializations!: string[];
 
   @ApiProperty({ example: 250000, minimum: 0 })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  baseRate: number;
+  baseRate!: number;
 
   @ApiProperty({ example: 'месяц' })
   @IsString()
   @IsNotEmpty()
-  rateUnit: string;
+  rateUnit!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  position?: string;
+  position?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  email?: string;
+  email?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  phone?: string;
+  phone?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  notes?: string;
+  notes?: string | null;
 
   @ApiPropertyOptional({ description: 'CRM user managing this performer' })
   @IsOptional()
@@ -80,7 +80,7 @@ export class UpdateEmployeeDto extends PartialType(CreateEmployeeDto) {
   @IsArray()
   @ArrayMinSize(1)
   @IsString({ each: true })
-  specializations?: string[];
+  override specializations?: string[];
 }
 
 export class EmployeeListQueryDto extends StatusListQueryDto {

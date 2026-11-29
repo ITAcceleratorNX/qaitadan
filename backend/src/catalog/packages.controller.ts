@@ -71,10 +71,7 @@ export class PackagesController {
   @Post(':id/items')
   @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
   @ApiOperation({ summary: 'Add package item (catalog or manual)' })
-  addItem(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: PackageItemDto,
-  ) {
+  addItem(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PackageItemDto) {
     return this.packagesService.addItem(id, dto);
   }
 

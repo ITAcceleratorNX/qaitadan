@@ -5,5 +5,5 @@ import { Role } from '@prisma/client';
 export class UpdateRoleDto {
   @ApiProperty({ enum: Role, example: Role.TEAM_LEAD })
   @IsEnum(Role)
-  role: Role;
+  role!: Role;
 }

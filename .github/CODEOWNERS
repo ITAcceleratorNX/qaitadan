@@ -1,0 +1,12 @@
+# Владельцы кода (§15.2 плана): изменения в этих путях требуют одобрения владельца.
+# Правило, которое стоит ниже, имеет приоритет.
+#
+# TODO(PR-0a): подставить GitHub-логин тимлида (и заместителя) вместо <tech-lead> и раскомментировать.
+# GitHub не принимает несуществующие логины, поэтому до замены правила выключены.
+#
+# *                                   @<tech-lead>
+# /backend/prisma/                    @<tech-lead>
+# /backend/src/access/                @<tech-lead>
+# /backend/src/common/guards/         @<tech-lead>
+# /.github/                           @<tech-lead>
+# /package.json                       @<tech-lead>
