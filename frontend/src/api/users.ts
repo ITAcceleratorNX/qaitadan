@@ -15,6 +15,8 @@ export type RoleInfo = {
   code: string;
   nameRu: string;
   purpose: string;
+  /** Роль с доступом к деньгам: выдаёт только CEO или операционный директор */
+  privileged: boolean;
 };
 
 export function listRoles() {

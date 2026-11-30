@@ -21,6 +21,7 @@ const emptyForm = {
 export function UsersPage() {
   const { can, roleNames, roles, user } = useAuth();
   const canManageUsers = can('users.manage');
+  const canGrantPrivileged = can('users.grant_privileged');
   const [items, setItems] = useState<CrmUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -83,6 +84,14 @@ export function UsersPage() {
     }
   }
 
+  /** Учётную запись с доступом к деньгам меняет только тот, кто выдаёт такие роли */
+  function isLocked(target: CrmUser) {
+    return (
+      !canGrantPrivileged &&
+      roles.some((r) => r.privileged && target.roles.includes(r.code))
+    );
+  }
+
   function openRoles(target: CrmUser) {
     setEditing(target);
     setEditingRoles(target.roles);
@@ -115,7 +124,8 @@ export function UsersPage() {
         <div className="toolbar-left">
           <p className="hint" style={{ margin: 0 }}>
             Учётные записи CRM. У пользователя может быть несколько ролей, их
-            права объединяются. Собственные роли изменить нельзя.
+            права объединяются. Собственные роли изменить нельзя. Роли с
+            доступом к деньгам выдают только CEO и операционный директор.
           </p>
         </div>
         <button
@@ -173,7 +183,15 @@ export function UsersPage() {
                     </span>
                   </td>
                   <td className="actions-cell">
-                    {item.id !== user?.id && (
+                    {item.id !== user?.id && isLocked(item) && (
+                      <span
+                        className="muted-note"
+                        title="Роли этой учётной записи меняет только CEO или операционный директор"
+                      >
+                        Меняет CEO / опер. директор
+                      </span>
+                    )}
+                    {item.id !== user?.id && !isLocked(item) && (
                       <button
                         className="btn btn-ghost"
                         type="button"
@@ -226,6 +244,7 @@ export function UsersPage() {
             <RolePicker
               roles={roles}
               selected={form.roles}
+              canGrantPrivileged={canGrantPrivileged}
               onChange={(next) => setForm({ ...form, roles: next })}
             />
             {formError && <div className="field-error">{formError}</div>}
@@ -255,6 +274,7 @@ export function UsersPage() {
             <RolePicker
               roles={roles}
               selected={editingRoles}
+              canGrantPrivileged={canGrantPrivileged}
               onChange={setEditingRoles}
             />
             {formError && <div className="field-error">{formError}</div>}

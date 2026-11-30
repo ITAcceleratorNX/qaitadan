@@ -12,7 +12,11 @@ import { listRoles, type RoleInfo } from '../api/users';
 
 /** Разрешения, от которых зависит интерфейс. Доступ к данным проверяет backend. */
 export type Permission =
-  'catalog.write' | 'employees.write' | 'compensation.write' | 'users.manage';
+  | 'catalog.write'
+  | 'employees.write'
+  | 'compensation.write'
+  | 'users.manage'
+  | 'users.grant_privileged';
 
 export type User = {
   id: string;

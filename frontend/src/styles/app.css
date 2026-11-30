@@ -800,6 +800,16 @@ button {
   color: var(--muted);
 }
 
+.role-option.is-locked {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.muted-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .field-error {
   color: var(--danger);
   font-size: 0.85rem;
