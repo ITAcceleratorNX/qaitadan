@@ -1,6 +1,6 @@
 # Qaitadan CRM — ERD
 
-Схема соответствует миграциям Prisma (`prisma/schema.prisma`).
+Схема соответствует миграциям Prisma (`prisma/schema.prisma`). Простые справочники без связей на диаграмме не показаны: `work_units`, `deal_loss_reasons`, `prolongation_refusal_reasons`.
 
 ## Диаграмма (каталог и сотрудники)
 
@@ -12,6 +12,11 @@ erDiagram
   Package ||--o{ ProjectPackage : snapshotted
 
   User ||--o{ UserRole : has
+  UserRole ||--o{ UserRoleDirection : limited_to
+  Direction ||--o{ UserRoleDirection : granted_in
+  ProjectRole ||--o{ Direction : prolongation_owner
+  Direction ||--o{ ProjectComplexityLevel : has_five
+  User |o--o{ ExchangeRate : entered
   User ||--o{ AuthSession : has
   User |o--o| Employee : account
   Employee ||--o{ EmployeeSpecialization : has
@@ -43,6 +48,44 @@ erDiagram
     uuid userId PK
     enum role PK
     uuid grantedById
+  }
+
+  UserRoleDirection {
+    uuid userId PK
+    enum role PK
+    uuid directionId PK
+  }
+
+  Direction {
+    string code UK
+    string name UK
+    string color
+    string contractNumberPrefix UK
+    bool requiresStrategySession
+    enum teamAssignmentMode
+    uuid prolongationOwnerRoleId
+    int prolongationLeadDays
+    bool isActive
+  }
+
+  ProjectRole {
+    string code UK
+    string name UK
+    bool isActive
+  }
+
+  ProjectComplexityLevel {
+    uuid directionId
+    int level "1-5"
+    string name
+    decimal coefficient
+  }
+
+  ExchangeRate {
+    string currency
+    date rateDate
+    decimal rateToKzt
+    enum source
   }
 
   Service {

@@ -39,6 +39,11 @@ Authorization: Bearer {{login.response.body.data.accessToken}}
 POST {{base}}/auth/logout-all
 Authorization: Bearer {{login.response.body.data.accessToken}}
 
+### Directions: some roles need them
+# @name directions
+GET {{base}}/references/directions
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
 ### Create user (in the response: oneTimePassword, shown once)
 # @name createUser
 POST {{base}}/users
@@ -48,7 +53,7 @@ Content-Type: application/json
 {
   "email": "performer@qaitadan.local",
   "fullName": "Test Performer",
-  "roles": ["PERFORMER"]
+  "roles": [{ "role": "PERFORMER", "directionIds": ["{{directions.response.body.data.items[0].id}}"] }]
 }
 
 ### Replace user roles (not your own)
@@ -57,7 +62,10 @@ Authorization: Bearer {{login.response.body.data.accessToken}}
 Content-Type: application/json
 
 {
-  "roles": ["TEAM_LEAD", "PERFORMER"]
+  "roles": [
+    { "role": "TEAM_LEAD", "directionIds": ["{{directions.response.body.data.items[0].id}}"] },
+    { "role": "PERFORMER", "directionIds": ["{{directions.response.body.data.items[0].id}}"] }
+  ]
 }
 
 ### Reset password (new oneTimePassword, all sessions end)
