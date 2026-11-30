@@ -18,9 +18,16 @@ export class AccessContext {
     readonly roles: readonly Role[],
     /** Действующий сотрудник, связанный с учётной записью; null — связи нет. */
     readonly employeeId: string | null,
+    /** Сессия, в которой выполняется запрос. */
+    readonly sessionId: string | null = null,
+    /** Действует одноразовый пароль: до его смены прав нет. */
+    readonly mustChangePassword = false,
   ) {
     const scopes = new Map<Permission, Set<Scope>>();
-    for (const { permission, scope } of roles.flatMap((r) => ROLE_GRANTS[r])) {
+    const granted = mustChangePassword
+      ? []
+      : roles.flatMap((r) => ROLE_GRANTS[r]);
+    for (const { permission, scope } of granted) {
       scopes.set(
         permission,
         (scopes.get(permission) ?? new Set<Scope>()).add(scope),

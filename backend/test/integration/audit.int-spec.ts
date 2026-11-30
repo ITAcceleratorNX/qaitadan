@@ -41,6 +41,7 @@ describe('Журнал изменений audit_log (§5.6)', () => {
         action: AuditAction.UPDATE,
         actorUserId: admin.user.id,
         requestId: 'audit-request-0001',
+        ip: expect.stringMatching(/127\.0\.0\.1|::1/) as string,
         changes: { roles: { from: ['SALES'], to: ['TEAM_LEAD', 'SALES'] } },
       }),
     ]);
@@ -66,20 +67,23 @@ describe('Журнал изменений audit_log (§5.6)', () => {
       .set(admin.auth)
       .send({
         email: 'audited@test.local',
-        password: 'Very-secret-pass-1',
         fullName: 'Новый сотрудник',
         roles: [Role.SALES],
       })
       .expect(201);
 
-    const [entry] = await entriesFor(dataOf<{ id: string }>(response).id);
+    const { user, oneTimePassword } = dataOf<{
+      user: { id: string };
+      oneTimePassword: string;
+    }>(response);
+    const [entry] = await entriesFor(user.id);
     expect(entry).toMatchObject({
       action: AuditAction.CREATE,
       actorUserId: admin.user.id,
     });
     const changes = JSON.stringify(entry?.changes);
     expect(changes).toContain('audited@test.local');
-    expect(changes).not.toContain('Very-secret-pass-1');
+    expect(changes).not.toContain(oneTimePassword);
     expect(changes).not.toContain('passwordHash');
   });
 

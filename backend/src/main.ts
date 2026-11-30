@@ -5,11 +5,12 @@ import { Logger as PinoLogger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AppConfig } from './platform/config/app-config';
 import { API_PREFIX } from './platform/http/api-versioning';
-import { configureApp } from './platform/http/configure-app';
+import { APP_OPTIONS, configureApp } from './platform/http/configure-app';
 import { setupSwagger } from './platform/http/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    ...APP_OPTIONS,
     bufferLogs: true,
   });
   // Все логи Nest идут через pino: JSON с requestId (§11.10)

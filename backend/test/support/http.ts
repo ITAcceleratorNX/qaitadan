@@ -25,10 +25,55 @@ export function errorOf(response: Response): ApiErrorBody {
   return (response.body as { error: ApiErrorBody }).error;
 }
 
+/** Значение APP_ORIGIN по умолчанию: с него браузер обновляет сессию. */
+export const APP_ORIGIN = 'http://localhost:5173';
+
 export interface AuthSession {
   readonly user: User;
   readonly token: string;
   readonly auth: { Authorization: string };
+  /** Refresh-cookie «имя=значение». */
+  readonly cookie: string;
+}
+
+/** Заголовок Set-Cookie с refresh-токеном целиком или undefined. */
+export function setCookieOf(response: Response): string | undefined {
+  const header = response.headers['set-cookie'] as unknown;
+  const cookies = Array.isArray(header) ? (header as string[]) : [];
+  return cookies.find((cookie) => cookie.startsWith('qaitadan_refresh='));
+}
+
+/** Refresh-cookie «имя=значение», которую браузер отправит обратно. */
+export function cookieOf(response: Response): string {
+  const cookie = setCookieOf(response)?.split(';')[0];
+  if (!cookie) throw new Error('The response has no refresh cookie');
+  return cookie;
+}
+
+/** Сессия из ответа на вход, обновление или смену пароля. */
+export function sessionOf(response: Response, user: User): AuthSession {
+  const { accessToken } = dataOf<{ accessToken: string }>(response);
+  return {
+    user,
+    token: accessToken,
+    auth: { Authorization: `Bearer ${accessToken}` },
+    cookie: cookieOf(response),
+  };
+}
+
+export function postLogin(server: Server, email: string, password: string) {
+  return request(server).post(`${API}/auth/login`).send({ email, password });
+}
+
+export function postRefresh(server: Server, cookie: string) {
+  return request(server)
+    .post(`${API}/auth/refresh`)
+    .set('Origin', APP_ORIGIN)
+    .set('Cookie', cookie);
+}
+
+export function getMe(server: Server, session: Pick<AuthSession, 'auth'>) {
+  return request(server).get(`${API}/auth/me`).set(session.auth);
 }
 
 /** Создаёт пользователя с ролями (можно без них) и входит через настоящий POST /auth/login. */
@@ -38,14 +83,8 @@ export async function loginAs(
   ...roles: readonly Role[]
 ): Promise<AuthSession> {
   const user = await createUser(prisma, { roles });
-  const response = await request(server)
-    .post(`${API}/auth/login`)
-    .send({ email: user.email, password: TEST_PASSWORD })
-    .expect(200);
-  const { accessToken } = dataOf<{ accessToken: string }>(response);
-  return {
-    user,
-    token: accessToken,
-    auth: { Authorization: `Bearer ${accessToken}` },
-  };
+  const response = await postLogin(server, user.email, TEST_PASSWORD).expect(
+    200,
+  );
+  return sessionOf(response, user);
 }

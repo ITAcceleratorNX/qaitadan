@@ -4,6 +4,13 @@ import { ApiErrorResponse } from '../http/api-response.dto';
 import { getRequestId } from '../http/request-id';
 import { toApiError } from './to-api-error';
 
+/** Клиент узнаёт, когда повторить запрос, и из заголовка, и из details. */
+function retryAfterSeconds(details: unknown): number | undefined {
+  if (typeof details !== 'object' || details === null) return undefined;
+  const { retryAfterSeconds: seconds } = details as Record<string, unknown>;
+  return typeof seconds === 'number' ? seconds : undefined;
+}
+
 /**
  * Единая точка ответа об ошибке (§11.3). Клиент получает код из каталога, понятное сообщение
  * и requestId; подробности (стек, текст ошибки БД) пишутся только в лог.
@@ -29,6 +36,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     if (response.headersSent) return;
+    const retryAfter = retryAfterSeconds(error.details);
+    if (retryAfter !== undefined) {
+      response.setHeader('Retry-After', String(retryAfter));
+    }
     response
       .status(error.status)
       .json(

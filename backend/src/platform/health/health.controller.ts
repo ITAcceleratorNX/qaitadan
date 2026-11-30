@@ -53,20 +53,4 @@ export class HealthController {
       () => this.migrations.check('migrations'),
     ]);
   }
-
-  @Get()
-  @Public()
-  @ApiOperation({
-    summary: 'Устаревшая проверка: то же, что /health/ready (503 без БД)',
-    deprecated: true,
-  })
-  async legacy() {
-    await this.ready();
-    return {
-      status: 'ok',
-      service: 'qaitadan-crm-backend',
-      database: 'up',
-      timestamp: new Date().toISOString(),
-    };
-  }
 }

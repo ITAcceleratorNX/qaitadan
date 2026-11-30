@@ -23,20 +23,25 @@ describe('Users (e2e)', () => {
     await t.close();
   });
 
-  it('администратор создаёт пользователя; пароль не возвращается', async () => {
+  it('администратор создаёт пользователя; пароль придумывает система и показывает один раз', async () => {
     const response = await request(t.server)
       .post(`${API}/users`)
       .set(admin.auth)
       .send({
         email: 'New.Manager@Test.Local',
-        password: 'Strong-pass-1',
         fullName: 'Новый менеджер',
         roles: [Role.SALES, Role.PERFORMER],
       })
       .expect(201);
 
-    const user = dataOf<Record<string, unknown>>(response);
+    const { user, oneTimePassword } = dataOf<{
+      user: Record<string, unknown>;
+      oneTimePassword: string;
+    }>(response);
+    expect(oneTimePassword).toHaveLength(24);
     expect(user).toMatchObject({
+      mustChangePassword: true,
+      lastLoginAt: null,
       email: 'new.manager@test.local',
       roles: ['SALES', 'PERFORMER'],
       isActive: true,
@@ -52,7 +57,6 @@ describe('Users (e2e)', () => {
       .set(admin.auth)
       .send({
         email: existing.email.toUpperCase(),
-        password: 'Strong-pass-1',
         fullName: 'Дубль',
         roles: [Role.SALES],
       })
@@ -77,10 +81,10 @@ describe('Users (e2e)', () => {
       roles: [Role.PERFORMER, Role.TEAM_LEAD],
     }).expect(200);
 
-    expect(dataOf<{ roles: string[] }>(response).roles).toEqual([
-      'TEAM_LEAD',
-      'PERFORMER',
-    ]);
+    expect(dataOf<unknown>(response)).toMatchObject({
+      user: { roles: ['TEAM_LEAD', 'PERFORMER'] },
+      oneTimePassword: null,
+    });
     expect(
       await t.prisma.userRole.findMany({
         where: { userId: user.id },
@@ -203,7 +207,6 @@ describe('Users (e2e)', () => {
       .set(others.auth)
       .send({
         email: 'x@test.local',
-        password: 'Strong-pass-1',
         fullName: 'X',
         roles: [Role.ADMIN],
       })

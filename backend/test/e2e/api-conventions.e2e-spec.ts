@@ -1,6 +1,7 @@
 import { Role } from '@prisma/client';
 import request from 'supertest';
 import { type TestApp, createTestApp } from '../support/app';
+import { TEST_PASSWORD, createUser } from '../support/factories';
 import { API, dataOf, errorOf, loginAs } from '../support/http';
 
 describe('API conventions (e2e)', () => {
@@ -23,23 +24,34 @@ describe('API conventions (e2e)', () => {
     expect(dataOf<{ status: string }>(ready).status).toBe('ok');
   });
 
-  it('устаревший префикс /api работает и отдаёт Deprecation и Link', async () => {
+  it.each(['/api/health/live', '/api/auth/me', '/api/users', '/api/v1/health'])(
+    'пути без версии и старая проверка удалены: %s → 404',
+    async (path) => {
+      const response = await request(t.server).get(path).expect(404);
+
+      expect(response.headers.deprecation).toBeUndefined();
+    },
+  );
+
+  it('ответы нельзя хранить в кеше: в них токены и личные данные', async () => {
+    const session = await loginAs(t.server, t.prisma, Role.SALES);
+
     const response = await request(t.server)
-      .get('/api/health/live')
+      .get(`${API}/auth/me`)
+      .set(session.auth)
       .expect(200);
 
-    expect(response.headers.deprecation).toMatch(/^@\d+$/);
-    expect(response.headers.link).toBe(
-      '</api/v1/health/live>; rel="successor-version"',
-    );
+    expect(response.headers['cache-control']).toBe('no-store');
   });
 
-  it('у /api/v1 нет заголовка Deprecation', async () => {
-    const response = await request(t.server)
-      .get(`${API}/health/live`)
-      .expect(200);
+  it('не принимает вход через обычную форму: так её мог бы отправить чужой сайт', async () => {
+    const user = await createUser(t.prisma);
 
-    expect(response.headers.deprecation).toBeUndefined();
+    await request(t.server)
+      .post(`${API}/auth/login`)
+      .type('form')
+      .send({ email: user.email, password: TEST_PASSWORD })
+      .expect(400);
   });
 
   it('принимает корректный X-Request-Id от прокси и подменяет небезопасный', async () => {

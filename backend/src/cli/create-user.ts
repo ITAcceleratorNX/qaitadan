@@ -1,13 +1,13 @@
 import { parseArgs } from 'node:util';
 import { AuditAction, PrismaClient, Role } from '@prisma/client';
 import { normalizeEmail } from '../access/users/normalize-email';
+import { issueTemporaryPassword } from '../access/users/temporary-password';
 import { USER_ROLES_SELECT, toUserView } from '../access/users/user.view';
 import { diffChanges } from '../platform/audit/audit-diff';
-import { generatePassword, hashPassword } from '../platform/security/password';
 
 /**
  * Создаёт первого администратора или первого CEO с одноразовым паролем (SEC-9, §8.3):
- * пароль печатается один раз, в базе хранится только bcrypt-хеш. Существующего
+ * пароль печатается один раз и действует 72 часа, в базе только bcrypt-хеш. Существующего
  * пользователя команда не меняет. Создание пишется в audit_log без автора.
  *
  *   разработка:  npm run cli:create-user -w backend -- --role CEO --email ivan@agency.kz --name "Иван Петров"
@@ -58,11 +58,10 @@ export async function createBootstrapUser(
     throw new Error(`User ${email} already exists; nothing was changed`);
   }
 
-  const password = generatePassword();
-  const passwordHash = await hashPassword(password);
+  const { password, data } = await issueTemporaryPassword(new Date());
   await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
-      data: { email, fullName, passwordHash, roles: { create: { role } } },
+      data: { email, fullName, ...data, roles: { create: { role } } },
       include: { roles: USER_ROLES_SELECT },
     });
     await tx.auditLog.create({
@@ -101,7 +100,7 @@ async function main(): Promise<void> {
     console.log(`User created:      ${user.email} (${user.role})`);
     console.log(`One-time password: ${user.password}`);
     console.log(
-      'It is shown only once and is not stored. Share it over a secure channel.',
+      'It is shown only once, is not stored and must be changed within 72 hours.',
     );
   } finally {
     await prisma.$disconnect();

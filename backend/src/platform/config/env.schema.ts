@@ -15,6 +15,15 @@ const csvList = z.string().transform((value) =>
     .filter((item) => item.length > 0),
 );
 
+/** Источник без пути и завершающего «/»: так его присылает браузер в заголовке Origin. */
+const origin = z.string().refine((value) => {
+  try {
+    return new URL(value).origin === value;
+  } catch {
+    return false;
+  }
+}, 'must be an origin without a path, e.g. https://crm.example.kz');
+
 /**
  * Схема переменных окружения (§11.2 плана). Единственное место, где читается process.env:
  * остальной код получает типизированный AppConfig через DI.
@@ -29,14 +38,19 @@ export const envSchema = z
       .string()
       .regex(/^postgres(ql)?:\/\//, 'must be a PostgreSQL connection string'),
     JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
-    JWT_EXPIRES_IN: z
-      .string()
-      .regex(/^\d+[smhd]$/, 'use a duration like 15m, 8h or 1d')
-      .default('8h')
-      // Формат проверен регуляркой выше; тип нужен для signOptions.expiresIn
-      .transform((value) => value as `${number}${'s' | 'm' | 'h' | 'd'}`),
+    /** Срок access-токена. Не больше 15 минут: это предел из §12.2. */
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(60)
+      .max(900)
+      .default(900),
+    /** Срок сессии с момента входа. Обновление токена его не продлевает. */
+    SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(14),
+    /** Адрес, по которому открывают фронтенд. С других сайтов сессию обновить нельзя (CSRF). */
+    APP_ORIGIN: origin.default('http://localhost:5173'),
     /** Разрешённые источники CORS через запятую. Пусто — CORS выключен (фронт и API на одном домене). */
-    CORS_ORIGINS: csvList.default([]),
+    CORS_ORIGINS: csvList.pipe(z.array(origin)).default([]),
     /** Сколько reverse proxy стоит перед приложением (для реального IP клиента). */
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
     BODY_LIMIT: z
@@ -60,6 +74,16 @@ export const envSchema = z
         path: ['JWT_SECRET'],
         message:
           'placeholder secret from .env.example is not allowed in production',
+      });
+    }
+    const deployed =
+      env.NODE_ENV === 'staging' || env.NODE_ENV === 'production';
+    // Значение по умолчанию — http, поэтому адрес придётся задать явно
+    if (deployed && !env.APP_ORIGIN.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['APP_ORIGIN'],
+        message: 'set the public https:// address of the application',
       });
     }
   });

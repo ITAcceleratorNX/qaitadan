@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { AccessContext } from '../policy/access-context';
+import { mustChangePassword } from '../users/temporary-password';
 import { USER_ROLES_SELECT, rolesOf, toUserView } from '../users/user.view';
 
 /** Всё, что нужно для расчёта прав пользователя, одним запросом. */
@@ -8,16 +9,26 @@ export const PRINCIPAL_INCLUDE = {
   employee: { select: { id: true, isActive: true } },
 } satisfies Prisma.UserInclude;
 
-type Principal = Prisma.UserGetPayload<{ include: typeof PRINCIPAL_INCLUDE }>;
+export type Principal = Prisma.UserGetPayload<{
+  include: typeof PRINCIPAL_INCLUDE;
+}>;
 
 /** Архивный сотрудник не даёт доступа к «своим» данным. */
-export function toAccessContext(user: Principal): AccessContext {
-  const employeeId = user.employee?.isActive ? user.employee.id : null;
-  return new AccessContext(user.id, rolesOf(user), employeeId);
+export function toAccessContext(
+  user: Principal,
+  sessionId: string | null,
+): AccessContext {
+  return new AccessContext(
+    user.id,
+    rolesOf(user),
+    user.employee?.isActive ? user.employee.id : null,
+    sessionId,
+    mustChangePassword(user),
+  );
 }
 
 /** Текущий пользователь для фронтенда: по permissions он показывает разделы и кнопки. */
-export function toSessionUser(user: Principal) {
-  const { employeeId, permissions } = toAccessContext(user);
+export function toSessionUser(user: Principal, sessionId: string | null) {
+  const { employeeId, permissions } = toAccessContext(user, sessionId);
   return { ...toUserView(user), employeeId, permissions };
 }

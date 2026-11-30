@@ -13,12 +13,22 @@ const REDACTED_PATHS = [
   '*.passwordHash',
   '*.accessToken',
   '*.refreshToken',
+  '*.oneTimePassword',
+  '*.currentPassword',
+  '*.newPassword',
   '*.token',
 ];
 
-const HEALTH_PATH = /^\/api\/(v\d+\/)?health(\/|$)/;
+const HEALTH_PATH = /^\/api\/v\d+\/health(\/|$)/;
 
-type AuthenticatedRequest = IncomingMessage & { user?: { id?: unknown } };
+/**
+ * Кто выполнил запрос — для строки лога. request.user заполняет access/ (AccessContext),
+ * от которого platform не зависит, поэтому совпадение полей проверяет request-logging.int-spec.ts.
+ */
+export function requestUserId(req: object): string | undefined {
+  const { user } = req as { user?: { userId?: unknown } };
+  return typeof user?.userId === 'string' ? user.userId : undefined;
+}
 
 /**
  * Структурные JSON-логи (pino, ADR-16): одна строка на событие, у каждой строки запроса —
@@ -37,8 +47,8 @@ type AuthenticatedRequest = IncomingMessage & { user?: { id?: unknown } };
             return id;
           },
           customProps: (req: IncomingMessage) => {
-            const userId = (req as AuthenticatedRequest).user?.id;
-            return typeof userId === 'string' ? { userId } : {};
+            const userId = requestUserId(req);
+            return userId ? { userId } : {};
           },
           customLogLevel: (
             _req: IncomingMessage,

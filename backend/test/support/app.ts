@@ -4,8 +4,12 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Server } from 'node:http';
 import { AppModule } from '../../src/app.module';
 import { AppConfig } from '../../src/platform/config/app-config';
+import { Clock } from '../../src/platform/time/clock';
 import { PrismaService } from '../../src/platform/database/prisma.service';
-import { configureApp } from '../../src/platform/http/configure-app';
+import {
+  APP_OPTIONS,
+  configureApp,
+} from '../../src/platform/http/configure-app';
 import { createTestDatabase } from './database';
 
 export interface TestApp {
@@ -21,10 +25,18 @@ const TEST_JWT_SECRET = 'e2e-test-secret-not-for-production-0123456789';
 /**
  * Полноценное приложение на своей базе: тот же AppModule и та же HTTP-настройка,
  * что в production (configureApp), — тесты проверяют реальное поведение API.
- * controllers — дополнительные контроллеры для проверки глобальных guards.
+ * controllers — дополнительные контроллеры для проверки глобальных guards;
+ * clock — управляемые часы; env — переменные окружения для этого приложения.
+ *
+ * В одном процессе одновременно может работать только одно приложение: nestjs-cls хранит
+ * часть состояния глобально и сбрасывает её при закрытии любого из них.
  */
 export async function createTestApp(
-  options: { readonly controllers?: Type[] } = {},
+  options: {
+    readonly controllers?: Type[];
+    readonly clock?: Clock;
+    readonly env?: Readonly<Record<string, string>>;
+  } = {},
 ): Promise<TestApp> {
   const database = await createTestDatabase();
   Object.assign(process.env, {
@@ -32,13 +44,19 @@ export async function createTestApp(
     DATABASE_URL: database.url,
     JWT_SECRET: TEST_JWT_SECRET,
     LOG_LEVEL: 'silent',
+    ...options.env,
   });
 
-  const moduleRef = await Test.createTestingModule({
+  const builder = Test.createTestingModule({
     imports: [AppModule],
     controllers: options.controllers ?? [],
-  }).compile();
+  });
+  if (options.clock) {
+    builder.overrideProvider(Clock).useValue(options.clock);
+  }
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
+    ...APP_OPTIONS,
     logger: false,
   });
   configureApp(app, app.get(AppConfig));
