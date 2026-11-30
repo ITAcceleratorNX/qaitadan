@@ -135,6 +135,11 @@ jobs:
         working-directory: .
         run: npm ci
 
+      # npm ci оставляет заглушку клиента: без генерации seed не находит типы Prisma (TS2305)
+      - name: Generate Prisma Client
+        working-directory: .
+        run: npm run prisma:generate -w backend
+
       - name: Create shadow database
         run: psql "postgresql://qaitadan:qaitadan@localhost:5432/postgres" -c 'CREATE DATABASE qaitadan_shadow'
 
