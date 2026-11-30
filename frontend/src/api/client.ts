@@ -47,13 +47,22 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
+/** Сбой сети браузер описывает по-английски («Failed to fetch»): показываем понятный текст. */
+async function request(path: string, options: RequestInit) {
+  try {
+    return await fetch(`${API_BASE}${path}`, options);
+  } catch {
+    throw new Error('Нет связи с сервером. Проверьте интернет и повторите');
+  }
+}
+
 function send(path: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
-  return fetch(`${API_BASE}${path}`, { ...options, headers });
+  return request(path, { ...options, headers });
 }
 
 async function parse<T>(res: Response): Promise<T> {
@@ -74,7 +83,7 @@ async function parse<T>(res: Response): Promise<T> {
 }
 
 async function requestRefresh(): Promise<SessionResponse<unknown> | null> {
-  const res = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST' });
+  const res = await request('/auth/refresh', { method: 'POST' });
   if (res.status === 401) {
     accessToken = null;
     return null;

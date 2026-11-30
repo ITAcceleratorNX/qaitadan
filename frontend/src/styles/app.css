@@ -670,6 +670,12 @@ button {
   text-align: right;
 }
 
+.actions-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
 .chip-list {
   display: flex;
   flex-wrap: wrap;
@@ -803,11 +809,6 @@ button {
 .role-option.is-locked {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-.muted-note {
-  color: var(--muted);
-  font-size: 0.8rem;
 }
 
 .one-time-password {

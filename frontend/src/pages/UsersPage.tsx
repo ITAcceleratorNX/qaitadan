@@ -100,7 +100,7 @@ export function UsersPage() {
     if (isLocked(item)) {
       return (
         <span
-          className="muted-note"
+          className="muted-line"
           title="Эту учётную запись меняет только CEO или операционный директор"
         >
           Меняет CEO / опер. директор
@@ -108,7 +108,7 @@ export function UsersPage() {
       );
     }
     return (
-      <>
+      <div className="actions-stack">
         <button
           className="btn btn-ghost"
           type="button"
@@ -130,7 +130,7 @@ export function UsersPage() {
         >
           {item.isActive ? 'Отключить' : 'Включить'}
         </button>
-      </>
+      </div>
     );
   }
 
@@ -194,7 +194,7 @@ export function UsersPage() {
                   <td>
                     {formatLastLogin(item.lastLoginAt)}
                     {item.mustChangePassword && (
-                      <div className="muted-note">Одноразовый пароль</div>
+                      <div className="muted-line">Одноразовый пароль</div>
                     )}
                   </td>
                   <td>
