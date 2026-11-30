@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react';
 import { formatMoney } from '../../api/client';
 import {
   archiveService,
@@ -31,7 +37,8 @@ const emptyForm = {
 };
 
 export function ServicesTab() {
-  const { canManageDirectories } = useAuth();
+  const { can } = useAuth();
+  const canManageDirectories = can('catalog.write');
   const [items, setItems] = useState<Service[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [q, setQ] = useState('');
@@ -114,7 +121,8 @@ export function ServicesTab() {
     setFormError('');
     const price = Number(form.unitPrice);
     if (!form.name.trim()) return setFormError('Укажите название');
-    if (!form.billingUnit.trim()) return setFormError('Укажите единицу расчёта');
+    if (!form.billingUnit.trim())
+      return setFormError('Укажите единицу расчёта');
     if (Number.isNaN(price) || price < 0) {
       return setFormError('Стоимость не может быть отрицательной');
     }
@@ -388,9 +396,7 @@ export function ServicesTab() {
                 aria-label="Ответственный сотрудник"
                 value={form.responsibleEmployeeId}
                 placeholder="Не назначен"
-                onChange={(v) =>
-                  setForm({ ...form, responsibleEmployeeId: v })
-                }
+                onChange={(v) => setForm({ ...form, responsibleEmployeeId: v })}
                 options={[
                   { value: '', label: 'Не назначен' },
                   ...employees.map((e) => {

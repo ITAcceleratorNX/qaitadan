@@ -2,14 +2,12 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { Modal } from '../components/Modal';
-import { Select } from '../components/Select';
-import { MemberBadge, CRM_ROLE_LABELS } from '../components/MemberBadge';
+import { MemberBadge } from '../components/MemberBadge';
+import { RolePicker } from '../components/RolePicker';
 import {
-  CRM_ROLES,
   createUser,
   listUsers,
-  updateUserRole,
-  type CrmRole,
+  setUserRoles,
   type CrmUser,
 } from '../api/users';
 
@@ -17,11 +15,12 @@ const emptyForm = {
   fullName: '',
   email: '',
   password: '',
-  role: 'SALES' as CrmRole,
+  roles: [] as string[],
 };
 
 export function UsersPage() {
-  const { canManageUsers, user } = useAuth();
+  const { can, roleNames, roles, user } = useAuth();
+  const canManageUsers = can('users.manage');
   const [items, setItems] = useState<CrmUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,7 +28,8 @@ export function UsersPage() {
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [roleBusyId, setRoleBusyId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<CrmUser | null>(null);
+  const [editingRoles, setEditingRoles] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,6 +61,9 @@ export function UsersPage() {
     if (form.password.length < 8) {
       return setFormError('Пароль не короче 8 символов');
     }
+    if (form.roles.length === 0) {
+      return setFormError('Выберите хотя бы одну роль');
+    }
 
     setSaving(true);
     try {
@@ -68,7 +71,7 @@ export function UsersPage() {
         fullName: form.fullName.trim(),
         email: form.email.trim().toLowerCase(),
         password: form.password,
-        role: form.role,
+        roles: form.roles,
       });
       setModalOpen(false);
       setForm(emptyForm);
@@ -80,16 +83,29 @@ export function UsersPage() {
     }
   }
 
-  async function onChangeRole(id: string, role: CrmRole) {
-    setRoleBusyId(id);
-    setError('');
+  function openRoles(target: CrmUser) {
+    setEditing(target);
+    setEditingRoles(target.roles);
+    setFormError('');
+  }
+
+  async function onSaveRoles(e: FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    setFormError('');
+    if (editingRoles.length === 0) {
+      return setFormError('Выберите хотя бы одну роль');
+    }
+
+    setSaving(true);
     try {
-      await updateUserRole(id, role);
+      await setUserRoles(editing.id, editingRoles);
+      setEditing(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка смены роли');
+      setFormError(err instanceof Error ? err.message : 'Ошибка смены ролей');
     } finally {
-      setRoleBusyId(null);
+      setSaving(false);
     }
   }
 
@@ -98,8 +114,8 @@ export function UsersPage() {
       <div className="toolbar">
         <div className="toolbar-left">
           <p className="hint" style={{ margin: 0 }}>
-            Пользователи CRM (не исполнители). Создание и смена роли — только
-            администратор.
+            Учётные записи CRM. У пользователя может быть несколько ролей, их
+            права объединяются. Собственные роли изменить нельзя.
           </p>
         </div>
         <button
@@ -128,31 +144,26 @@ export function UsersPage() {
               <tr>
                 <th>Пользователь</th>
                 <th>Email</th>
-                <th>Роль</th>
+                <th>Роли</th>
                 <th>Статус</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {items.map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <MemberBadge
-                      fullName={item.fullName}
-                      role={CRM_ROLE_LABELS[item.role] ?? item.role}
-                    />
+                    <MemberBadge fullName={item.fullName} />
                   </td>
                   <td>{item.email}</td>
-                  <td style={{ minWidth: 200 }}>
-                    <Select
-                      aria-label={`Роль ${item.fullName}`}
-                      value={item.role}
-                      disabled={roleBusyId === item.id || item.id === user?.id}
-                      onChange={(v) => void onChangeRole(item.id, v as CrmRole)}
-                      options={CRM_ROLES.map((r) => ({
-                        value: r.value,
-                        label: r.label,
-                      }))}
-                    />
+                  <td>
+                    <div className="chip-list">
+                      {item.roles.map((code) => (
+                        <span className="chip" key={code}>
+                          {roleNames([code])}
+                        </span>
+                      ))}
+                    </div>
                   </td>
                   <td>
                     <span
@@ -160,6 +171,17 @@ export function UsersPage() {
                     >
                       {item.isActive ? 'Активен' : 'Выключен'}
                     </span>
+                  </td>
+                  <td className="actions-cell">
+                    {item.id !== user?.id && (
+                      <button
+                        className="btn btn-ghost"
+                        type="button"
+                        onClick={() => openRoles(item)}
+                      >
+                        Изменить роли
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -201,18 +223,11 @@ export function UsersPage() {
                 required
               />
             </div>
-            <div className="field">
-              <label>Роль *</label>
-              <Select
-                aria-label="Роль пользователя"
-                value={form.role}
-                onChange={(v) => setForm({ ...form, role: v as CrmRole })}
-                options={CRM_ROLES.map((r) => ({
-                  value: r.value,
-                  label: r.label,
-                }))}
-              />
-            </div>
+            <RolePicker
+              roles={roles}
+              selected={form.roles}
+              onChange={(next) => setForm({ ...form, roles: next })}
+            />
             {formError && <div className="field-error">{formError}</div>}
             <div className="modal-actions">
               <button
@@ -224,6 +239,35 @@ export function UsersPage() {
               </button>
               <button className="btn" type="submit" disabled={saving}>
                 {saving ? 'Создание…' : 'Создать'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {editing && (
+        <Modal
+          title={`Роли: ${editing.fullName}`}
+          onClose={() => setEditing(null)}
+        >
+          <form onSubmit={onSaveRoles}>
+            <p className="hint">Новые права начнут действовать сразу.</p>
+            <RolePicker
+              roles={roles}
+              selected={editingRoles}
+              onChange={setEditingRoles}
+            />
+            {formError && <div className="field-error">{formError}</div>}
+            <div className="modal-actions">
+              <button
+                className="btn btn-secondary"
+                type="button"
+                onClick={() => setEditing(null)}
+              >
+                Отмена
+              </button>
+              <button className="btn" type="submit" disabled={saving}>
+                {saving ? 'Сохранение…' : 'Сохранить'}
               </button>
             </div>
           </form>
