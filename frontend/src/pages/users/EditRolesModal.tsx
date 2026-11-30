@@ -1,26 +1,32 @@
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../../api/client';
+import type { Direction } from '../../api/directories';
 import {
   setUserRoles,
   type CrmUser,
+  type RoleAssignment,
   type UserWithPassword,
 } from '../../api/users';
 import { useAccountLevels } from '../../auth/accountLevels';
+import { useAuth } from '../../auth/AuthContext';
 import { Modal } from '../../components/Modal';
 import { RolePicker } from '../../components/RolePicker';
-import { MANAGEMENT_ROLE_REQUIRED } from './messages';
+import { MANAGEMENT_ROLE_REQUIRED, validateRoles } from './validateRoles';
 
 type EditRolesModalProps = {
+  directions: Direction[];
   user: CrmUser;
   onClose: () => void;
   onSaved: (result: UserWithPassword) => void;
 };
 
 export function EditRolesModal({
+  directions,
   user,
   onClose,
   onSaved,
 }: EditRolesModalProps) {
+  const { roles } = useAuth();
   const { canManage, hasManagementRole } = useAccountLevels();
   const [selected, setSelected] = useState(user.roles);
   const [error, setError] = useState('');
@@ -31,7 +37,7 @@ export function EditRolesModal({
     user.level === 'STANDARD' && hasManagementRole(selected);
   const needsManagementRole = !canManage(user.level);
 
-  function onRolesChange(next: string[]) {
+  function onRolesChange(next: RoleAssignment[]) {
     setError('');
     setSelected(next);
   }
@@ -39,7 +45,8 @@ export function EditRolesModal({
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (selected.length === 0) return setError('Выберите хотя бы одну роль');
+    const rolesError = validateRoles(selected, roles);
+    if (rolesError) return setError(rolesError);
     if (needsManagementRole && !hasManagementRole(selected)) {
       return setError(MANAGEMENT_ROLE_REQUIRED);
     }
@@ -65,6 +72,7 @@ export function EditRolesModal({
               : 'Новые права начнут действовать сразу.'}
         </p>
         <RolePicker
+          directions={directions}
           selected={selected}
           current={user.roles}
           onChange={onRolesChange}

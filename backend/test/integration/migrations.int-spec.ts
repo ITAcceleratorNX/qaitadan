@@ -26,6 +26,7 @@ const TIMESTAMP_COLUMNS = ['created_at', 'updated_at'];
 
 const ADMIN_ID = '00000000-0000-4000-8000-000000000001';
 const SALES_ID = '00000000-0000-4000-8000-000000000002';
+const LEAD_ID = '00000000-0000-4000-8000-000000000003';
 const EMPLOYEE_ID = '00000000-0000-4000-8000-000000000010';
 const SPECIALIZATION_ID = '00000000-0000-4000-8000-000000000020';
 const SERVICE_ID = '00000000-0000-4000-8000-000000000030';
@@ -69,6 +70,7 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
   async function insertRecordsBeforeTz01(): Promise<void> {
     await insertUser(ADMIN_ID, 'Admin.Person@Agency.kz', 'ADMIN');
     await insertUser(SALES_ID, 'sales@agency.kz', 'SALES');
+    await insertUser(LEAD_ID, 'lead@agency.kz', 'TEAM_LEAD');
     const statements = [
       `INSERT INTO specializations (id, name) VALUES ('${SPECIALIZATION_ID}', 'SMM')`,
       `INSERT INTO employees (id, full_name, category, position, email, phone, base_rate, rate_unit, manager_user_id, notes, updated_at)
@@ -117,23 +119,43 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
 
     const users = await prisma.user.findMany({
       orderBy: { id: 'asc' },
-      include: { roles: true },
+      include: {
+        roles: {
+          include: { directions: { include: { direction: true } } },
+        },
+      },
     });
     expect(
       users.map(({ email, roles, createdAt }) => ({
         email,
-        roles: roles.map(({ role, grantedById }) => ({ role, grantedById })),
+        roles: roles.map(({ role, grantedById, directions }) => ({
+          role,
+          grantedById,
+          directions: directions.map(({ direction }) => direction.code).sort(),
+        })),
         createdAt: createdAt.toISOString(),
       })),
     ).toEqual([
       {
         email: 'admin.person@agency.kz',
-        roles: [{ role: 'ADMIN', grantedById: null }],
+        roles: [{ role: 'ADMIN', grantedById: null, directions: [] }],
         createdAt: '2026-11-20T20:30:00.123Z',
       },
       {
         email: 'sales@agency.kz',
-        roles: [{ role: 'SALES', grantedById: null }],
+        roles: [{ role: 'SALES', grantedById: null, directions: [] }],
+        createdAt: '2026-11-20T20:30:00.123Z',
+      },
+      {
+        email: 'lead@agency.kz',
+        // Права не сузились: роль получила все направления
+        roles: [
+          {
+            role: 'TEAM_LEAD',
+            grantedById: null,
+            directions: ['ADWAVE', 'QAITADAN'],
+          },
+        ],
         createdAt: '2026-11-20T20:30:00.123Z',
       },
     ]);

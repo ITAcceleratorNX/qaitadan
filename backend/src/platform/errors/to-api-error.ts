@@ -65,14 +65,23 @@ function parseDatabaseError(message: string): {
   return { sqlState, constraint };
 }
 
+/** Ключ для CONSTRAINT_ERRORS: имя ограничения или «Модель(колонки)» для уникальности. */
+function constraintKey({
+  code,
+  meta = {},
+}: Prisma.PrismaClientKnownRequestError): string | undefined {
+  if (typeof meta.constraint === 'string') return meta.constraint;
+  if (code !== 'P2002' || !Array.isArray(meta.target)) return undefined;
+  return `${String(meta.modelName)}(${meta.target.join(',')})`;
+}
+
 function fromPrismaKnown(
   error: Prisma.PrismaClientKnownRequestError,
   registry: ConstraintRegistry,
 ): ApiError {
   const meta = error.meta ?? {};
-  const constraint =
-    typeof meta.constraint === 'string' ? meta.constraint : undefined;
-  const mapped = constraint ? registry[constraint] : undefined;
+  const key = constraintKey(error);
+  const mapped = key ? registry[key] : undefined;
   if (mapped) return fromCatalog(mapped);
 
   switch (error.code) {
@@ -84,6 +93,11 @@ function fromPrismaKnown(
       return fromCatalog('NOT_FOUND');
     case 'P2000':
       return fromCatalog('VALIDATION_FAILED');
+    case 'P2010':
+      // Ошибка raw SQL: вместо имени ограничения есть только SQLSTATE
+      return fromCatalog(
+        SQLSTATE_ERRORS[String(meta.code)] ?? 'INTERNAL_ERROR',
+      );
     default:
       return fromCatalog('INTERNAL_ERROR');
   }

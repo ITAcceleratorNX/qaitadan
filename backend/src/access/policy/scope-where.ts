@@ -7,19 +7,29 @@ import type { LimitedScope, Permission } from './permissions';
  */
 type ScopeFilter<TWhere> = (access: AccessContext) => TWhere | null;
 
+export interface ScopeFilters<TWhere> {
+  /**
+   * Запись относится к одному из направлений; null — у таких записей направления не бывает.
+   * Если направление у записи может быть ещё не выбрано, добавьте сюда и это условие.
+   */
+  readonly direction: ((directionIds: string[]) => TWhere) | null;
+  readonly scopes: Readonly<Partial<Record<LimitedScope, ScopeFilter<TWhere>>>>;
+}
+
 /** Ложно для любой записи: подходит таблицам с полем id. */
 interface Nothing {
   id: { in: never[] };
 }
 
 export interface ScopeCondition<TWhere> {
-  AND?: ({ OR: TWhere[] } | Nothing)[];
+  AND?: ({ OR: { AND: TWhere[] }[] } | Nothing)[];
 }
 
 /**
  * Область видимости как фильтр в запросе к БД, а не после выборки (ADR-8).
- * Условия описывает модуль-владелец данных, здесь — только общее правило:
- *   ALL → без ограничений; иначе объединение условий; нет ни одного → ничего не видно.
+ * Условия описывает модуль-владелец данных, здесь — только общее правило: запись видна,
+ * если входит в область и относится к направлению, в котором эта область действует.
+ * Условия разных областей объединяются; нет ни одного → ничего не видно.
  *
  * «Ничего» — это id in [], а не OR: []: внутри AND Prisma отбрасывает пустой OR, и запрос
  * возвращает все записи (access-scope.int-spec.ts). Всё лежит в AND, чтобы при
@@ -29,18 +39,24 @@ export interface ScopeCondition<TWhere> {
 export function scopeWhere<TWhere extends object>(
   access: AccessContext,
   permission: Permission,
-  filters: Readonly<Partial<Record<LimitedScope, ScopeFilter<TWhere>>>>,
+  filters: ScopeFilters<TWhere>,
 ): ScopeCondition<TWhere> {
-  const scopes = access.scopesFor(permission);
-  if (scopes.has('ALL')) return {};
+  const visible: { AND: TWhere[] }[] = [];
 
-  const conditions: TWhere[] = [];
-  for (const scope of scopes) {
-    if (scope === 'ALL') continue;
-    const condition = filters[scope]?.(access);
-    if (condition) conditions.push(condition);
+  for (const [scope, directions] of access.scopesFor(permission)) {
+    const conditions: TWhere[] = [];
+    if (scope !== 'ALL') {
+      const inScope = filters.scopes[scope]?.(access);
+      if (!inScope) continue;
+      conditions.push(inScope);
+    }
+    if (directions && filters.direction) {
+      conditions.push(filters.direction([...directions]));
+    }
+    // ALL во всех направлениях: ограничений нет, остальные области уже не важны
+    if (conditions.length === 0) return {};
+    visible.push({ AND: conditions });
   }
-  return {
-    AND: [conditions.length > 0 ? { OR: conditions } : { id: { in: [] } }],
-  };
+
+  return { AND: [visible.length > 0 ? { OR: visible } : { id: { in: [] } }] };
 }

@@ -1,6 +1,6 @@
 import { Role } from '@prisma/client';
+import { accessFor } from '../../../test/support/access';
 import { DomainError } from '../../platform/errors/domain-error';
-import { AccessContext } from './access-context';
 import {
   assertCanManageAccount,
   assertServerCanManageAccount,
@@ -19,11 +19,7 @@ function outcome(action: () => void): string {
 
 const inApp = (actor: Role[], before: Role[], after: Role[]) =>
   outcome(() => {
-    assertCanManageAccount(
-      new AccessContext('actor', actor, null),
-      before,
-      after,
-    );
+    assertCanManageAccount(accessFor(actor), before, after);
   });
 
 const STANDARD = 'STANDARD_ACCOUNT_FORBIDDEN';

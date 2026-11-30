@@ -63,3 +63,14 @@ export function firstDayOfMonth(date: BusinessDate): BusinessDate {
   assertBusinessDate(date);
   return `${date.slice(0, 7)}-01`;
 }
+
+/** Значение для колонки date: полночь UTC, без сдвига дня. */
+export function businessDateToUtc(date: BusinessDate): Date {
+  assertBusinessDate(date);
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+/** Обратно из колонки date. */
+export function utcToBusinessDate(date: Date): BusinessDate {
+  return date.toISOString().slice(0, 10);
+}

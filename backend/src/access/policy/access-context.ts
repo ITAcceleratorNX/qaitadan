@@ -1,24 +1,64 @@
 import type { Role } from '@prisma/client';
 import type { Grant, LimitedScope, Permission, Scope } from './permissions';
+import {
+  type RoleAssignment,
+  needsDirections,
+  roleCodes,
+} from './role-assignment';
 import { ROLE_GRANTS } from './role-grants';
 
-const NO_SCOPES: ReadonlySet<Scope> = new Set();
+/** Направления, в которых действует право; null — все. */
+export type Directions = ReadonlySet<string> | null;
 
 /** Входит ли запись в каждую из областей: { RESPONSIBLE: deal.responsibleUserId === userId }. */
 export type ScopeMatches = Readonly<Partial<Record<LimitedScope, boolean>>>;
 
+/** Право для фронтенда: directionIds null — во всех направлениях. */
+export interface EffectiveGrant extends Grant {
+  readonly directionIds: readonly string[] | null;
+}
+
+type ScopeMap = ReadonlyMap<Scope, Directions>;
+
+const NO_SCOPES: ScopeMap = new Map();
+
+/**
+ * Личные области не зависят от направления: участник видит свою задачу, даже если сделка
+ * или проект ему закрыты (ТЗ №2, стр. 30), а сотрудник — свои начисления за всё время.
+ */
+const PERSONAL_SCOPES: ReadonlySet<Scope> = new Set<Scope>([
+  'PARTICIPANT',
+  'SELF',
+]);
+
+/** Направления, в которых действует выданная роль; undefined — нигде. */
+function directionsOf({
+  role,
+  directionIds,
+}: RoleAssignment): Directions | undefined {
+  if (!needsDirections(role)) return null;
+  // Направления обязательны. Если их нет (например, после правки в БД), прав тоже нет
+  return directionIds?.length ? new Set(directionIds) : undefined;
+}
+
+function unite(a: Directions | undefined, b: Directions): Directions {
+  if (a === undefined) return b;
+  return a === null || b === null ? null : new Set([...a, ...b]);
+}
+
 /**
  * Кто выполняет запрос и что ему можно (§6.1). Создаётся на каждый запрос из текущих
- * данных БД, поэтому смена ролей и деактивация действуют сразу.
+ * данных БД, поэтому смена ролей, направлений и деактивация действуют сразу.
  *
- * Права нескольких ролей — объединение пар «разрешение + область», а не «старшая роль».
+ * Права нескольких ролей — объединение троек «разрешение + область + направления»:
+ * право одной роли не получает ни область, ни направления другой.
  */
 export class AccessContext {
-  private readonly scopes: ReadonlyMap<Permission, ReadonlySet<Scope>>;
+  private readonly permissions: ReadonlyMap<Permission, ScopeMap>;
 
   constructor(
     readonly userId: string,
-    readonly roles: readonly Role[],
+    readonly assignments: readonly RoleAssignment[],
     /** Действующий сотрудник, связанный с учётной записью; null — связи нет. */
     readonly employeeId: string | null,
     /** Сессия, в которой выполняется запрос. */
@@ -26,47 +66,69 @@ export class AccessContext {
     /** Действует одноразовый пароль: до его смены прав нет. */
     readonly mustChangePassword = false,
   ) {
-    const scopes = new Map<Permission, Set<Scope>>();
-    const granted = mustChangePassword
-      ? []
-      : roles.flatMap((r) => ROLE_GRANTS[r]);
-    for (const { permission, scope } of granted) {
-      scopes.set(
-        permission,
-        (scopes.get(permission) ?? new Set<Scope>()).add(scope),
-      );
+    const permissions = new Map<Permission, Map<Scope, Directions>>();
+    for (const assignment of mustChangePassword ? [] : assignments) {
+      const directions = directionsOf(assignment);
+      if (directions === undefined) continue;
+
+      for (const { permission, scope } of ROLE_GRANTS[assignment.role]) {
+        const scopes =
+          permissions.get(permission) ?? new Map<Scope, Directions>();
+        const limit = PERSONAL_SCOPES.has(scope) ? null : directions;
+        scopes.set(scope, unite(scopes.get(scope), limit));
+        permissions.set(permission, scopes);
+      }
     }
-    this.scopes = scopes;
+    this.permissions = permissions;
+  }
+
+  get roles(): Role[] {
+    return roleCodes(this.assignments);
   }
 
   /** Разрешение есть хотя бы в одной области. Какие записи видны, решает scopesFor. */
   can(permission: Permission): boolean {
-    return this.scopes.has(permission);
+    return this.permissions.has(permission);
   }
 
-  scopesFor(permission: Permission): ReadonlySet<Scope> {
-    return this.scopes.get(permission) ?? NO_SCOPES;
+  /** Области разрешения и направления, в которых действует каждая из них. */
+  scopesFor(permission: Permission): ScopeMap {
+    return this.permissions.get(permission) ?? NO_SCOPES;
   }
 
-  /** Все права с областями: по ним фронтенд показывает разделы и кнопки. */
-  get grants(): Grant[] {
-    return [...this.scopes.keys()]
-      .sort()
-      .flatMap((permission) =>
-        [...this.scopesFor(permission)]
-          .sort()
-          .map((scope) => ({ permission, scope })),
-      );
+  /** Все права с областями и направлениями: по ним фронтенд показывает разделы и кнопки. */
+  get grants(): EffectiveGrant[] {
+    return [...this.permissions.keys()].sort().flatMap((permission) =>
+      [...this.scopesFor(permission)]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([scope, directions]) => ({
+          permission,
+          scope,
+          directionIds: directions && [...directions].sort(),
+        })),
+    );
   }
 
   /**
    * Действует ли разрешение на эту запись. Так для каждой записи отдельно выбираются её
    * поля: у РОП, который ещё и финансист, своя сделка открыта целиком, а в чужой видна
    * только сумма. Для выборок из БД — scopeWhere(). Непереданная область ничего не открывает.
+   *
+   * directionId — направление записи; null — оно ещё не выбрано или его не бывает,
+   * тогда запись ограничивает только область.
    */
-  allows(permission: Permission, matches: ScopeMatches): boolean {
-    for (const scope of this.scopesFor(permission)) {
-      if (scope === 'ALL' || matches[scope]) return true;
+  allows(
+    permission: Permission,
+    directionId: string | null,
+    matches: ScopeMatches,
+  ): boolean {
+    for (const [scope, directions] of this.scopesFor(permission)) {
+      const inScope = scope === 'ALL' || matches[scope] === true;
+      const inDirection =
+        directions === null ||
+        directionId === null ||
+        directions.has(directionId);
+      if (inScope && inDirection) return true;
     }
     return false;
   }

@@ -1,8 +1,10 @@
 import {
   addDays,
+  businessDateToUtc,
   firstDayOfMonth,
   isBusinessDate,
   toBusinessDate,
+  utcToBusinessDate,
 } from './business-date';
 import { FixedClock } from './clock';
 
@@ -12,6 +14,20 @@ describe('business dates (Asia/Almaty, UTC+5)', () => {
 
     expect(toBusinessDate(instant)).toBe('2026-12-01');
     expect(toBusinessDate(instant, 'UTC')).toBe('2026-11-30');
+  });
+
+  it.each(['2026-01-01', '2026-12-31', '2028-02-29'])(
+    'дата %s сохраняется в колонке date и читается без сдвига дня',
+    (date) => {
+      const stored = businessDateToUtc(date);
+
+      expect(stored.toISOString()).toBe(`${date}T00:00:00.000Z`);
+      expect(utcToBusinessDate(stored)).toBe(date);
+    },
+  );
+
+  it('не сохраняет несуществующую дату', () => {
+    expect(() => businessDateToUtc('2026-02-30')).toThrow(RangeError);
   });
 
   it('берёт «сейчас» из Clock', () => {

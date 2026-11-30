@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { seedDemoData } from './demo-data';
 
 /**
- * Точка входа `npx prisma db seed`. Только development и test (см. demo-data.ts).
+ * Точка входа `npx prisma db seed`. Только development и test (см. demo-guards.ts).
  * Пароли берутся из .env и никогда не печатаются.
  */
 const prisma = new PrismaClient();

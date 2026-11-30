@@ -3,11 +3,17 @@ import { api } from './client';
 /** Самый строгий уровень ролей учётной записи: от него зависит, кто ею управляет. */
 export type AccountLevel = 'STANDARD' | 'MANAGEMENT' | 'SERVER';
 
+/** Выданная роль; directionIds: null — роль действует во всех направлениях. */
+export type RoleAssignment = {
+  role: string;
+  directionIds: string[] | null;
+};
+
 export type CrmUser = {
   id: string;
   email: string;
   fullName: string;
-  roles: string[];
+  roles: RoleAssignment[];
   level: AccountLevel;
   isActive: boolean;
   /** Действует одноразовый пароль: пользователь ещё не задал свой */
@@ -22,6 +28,8 @@ export type RoleInfo = {
   purpose: string;
   /** Кто выдаёт роль; CLOSED — никто, пока не согласован её доступ */
   level: AccountLevel | 'CLOSED';
+  /** При выдаче роли нужно указать направления */
+  needsDirections: boolean;
 };
 
 /** oneTimePassword показывается один раз; null — пароль не менялся */
@@ -41,7 +49,7 @@ export function listUsers() {
 export function createUser(body: {
   email: string;
   fullName: string;
-  roles: string[];
+  roles: RoleAssignment[];
 }) {
   return api<UserWithPassword>('/users', {
     method: 'POST',
@@ -49,7 +57,7 @@ export function createUser(body: {
   });
 }
 
-export function setUserRoles(id: string, roles: string[]) {
+export function setUserRoles(id: string, roles: RoleAssignment[]) {
   return api<UserWithPassword>(`/users/${id}/roles`, {
     method: 'PUT',
     body: JSON.stringify({ roles }),

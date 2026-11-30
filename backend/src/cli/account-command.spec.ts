@@ -15,12 +15,38 @@ describe('Команды на сервере: разбор аргументов'
     });
   });
 
-  it.each(['grant-role', 'revoke-role'])('manage-user %s', (action) => {
-    expect(parseManageCommand([action, ...TARGET, '--role', 'ADMIN'])).toEqual({
-      action,
+  it('manage-user revoke-role', () => {
+    expect(
+      parseManageCommand(['revoke-role', ...TARGET, '--role', 'ADMIN']),
+    ).toEqual({
+      action: 'revoke-role',
       email: 'aida@agency.kz',
       reason: REASON,
       role: 'ADMIN',
+    });
+  });
+
+  it.each<[string[], string[]]>([
+    [[], []],
+    [
+      ['--directions', ' ADWAVE , QAITADAN,, ADWAVE'],
+      ['ADWAVE', 'QAITADAN'],
+    ],
+  ])('manage-user grant-role %j', (args, directions) => {
+    expect(
+      parseManageCommand([
+        'grant-role',
+        ...TARGET,
+        '--role',
+        'TEAM_LEAD',
+        ...args,
+      ]),
+    ).toEqual({
+      action: 'grant-role',
+      email: 'aida@agency.kz',
+      reason: REASON,
+      role: 'TEAM_LEAD',
+      directions,
     });
   });
 
@@ -66,6 +92,21 @@ describe('Команды на сервере: разбор аргументов'
     ['неизвестное действие', ['delete', ...TARGET]],
     ['действие дважды', ['activate', 'deactivate', ...TARGET]],
     ['смена роли без роли', ['grant-role', ...TARGET]],
+    [
+      'снятие роли с направлениями',
+      [
+        'revoke-role',
+        ...TARGET,
+        '--role',
+        'TEAM_LEAD',
+        '--directions',
+        'ADWAVE',
+      ],
+    ],
+    [
+      'отключение с направлениями',
+      ['deactivate', ...TARGET, '--directions', 'ADWAVE'],
+    ],
     ['отключение с ролью', ['deactivate', ...TARGET, '--role', 'ADMIN']],
     ['без основания', ['deactivate', '--email', 'aida@agency.kz']],
     ['пустое основание', ['deactivate', '--email', 'a@b.kz', '--reason', '  ']],

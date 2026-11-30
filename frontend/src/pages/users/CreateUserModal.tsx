@@ -1,26 +1,38 @@
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../../api/client';
-import { createUser, type UserWithPassword } from '../../api/users';
+import type { Direction } from '../../api/directories';
+import {
+  createUser,
+  type RoleAssignment,
+  type UserWithPassword,
+} from '../../api/users';
 import { useAccountLevels } from '../../auth/accountLevels';
+import { useAuth } from '../../auth/AuthContext';
 import { Modal } from '../../components/Modal';
 import { RolePicker } from '../../components/RolePicker';
-import { MANAGEMENT_ROLE_REQUIRED } from './messages';
+import { MANAGEMENT_ROLE_REQUIRED, validateRoles } from './validateRoles';
 
 type CreateUserModalProps = {
+  directions: Direction[];
   onClose: () => void;
   onCreated: (result: UserWithPassword) => void;
 };
 
-export function CreateUserModal({ onClose, onCreated }: CreateUserModalProps) {
+export function CreateUserModal({
+  directions,
+  onClose,
+  onCreated,
+}: CreateUserModalProps) {
+  const { roles } = useAuth();
   const { canManage, hasManagementRole } = useAccountLevels();
   const canManageStandard = canManage('STANDARD');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<RoleAssignment[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  function onRolesChange(next: string[]) {
+  function onRolesChange(next: RoleAssignment[]) {
     setError('');
     setSelected(next);
   }
@@ -30,7 +42,8 @@ export function CreateUserModal({ onClose, onCreated }: CreateUserModalProps) {
     setError('');
     if (!fullName.trim()) return setError('Укажите ФИО');
     if (!email.trim()) return setError('Укажите email');
-    if (selected.length === 0) return setError('Выберите хотя бы одну роль');
+    const rolesError = validateRoles(selected, roles);
+    if (rolesError) return setError(rolesError);
     if (!canManageStandard && !hasManagementRole(selected)) {
       return setError(MANAGEMENT_ROLE_REQUIRED);
     }
@@ -77,7 +90,11 @@ export function CreateUserModal({ onClose, onCreated }: CreateUserModalProps) {
             required
           />
         </div>
-        <RolePicker selected={selected} onChange={onRolesChange} />
+        <RolePicker
+          directions={directions}
+          selected={selected}
+          onChange={onRolesChange}
+        />
         {error && <div className="field-error">{error}</div>}
         <div className="modal-actions">
           <button className="btn btn-secondary" type="button" onClick={onClose}>

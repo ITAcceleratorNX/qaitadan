@@ -1,6 +1,6 @@
 import { Role } from '@prisma/client';
 import request from 'supertest';
-import { postAs, putRoles } from '../support/accounts';
+import { postAs, putRoles, rolesBody } from '../support/accounts';
 import { type TestApp, createTestApp } from '../support/app';
 import { createUser } from '../support/factories';
 import { raceOnUserLock } from '../support/locks';
@@ -52,7 +52,7 @@ describe('Уровни учётных записей (e2e, ТЗ №2, §19.1 №
     const response = postAs(t, '/users', session, {
       email,
       fullName: 'Новый пользователь',
-      roles,
+      roles: rolesBody(t, roles),
     });
     return { email, response };
   }

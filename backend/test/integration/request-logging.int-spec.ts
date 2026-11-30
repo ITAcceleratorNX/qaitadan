@@ -1,11 +1,11 @@
 import { Role } from '@prisma/client';
-import { AccessContext } from '../../src/access/policy';
 import { requestUserId } from '../../src/platform/logging/logging.module';
+import { accessFor } from '../support/access';
 
 /** platform не зависит от access, поэтому совпадение полей request.user проверяет тест. */
 describe('Пользователь в логах запросов', () => {
   it('берётся из AccessContext', () => {
-    const user = new AccessContext('user-1', [Role.PERFORMER], 'employee-1');
+    const user = accessFor([Role.PERFORMER]);
 
     expect(requestUserId({ user })).toBe('user-1');
   });

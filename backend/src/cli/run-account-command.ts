@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { UserWithPassword } from '../access/users/account-changes.service';
 import { ServerAccounts } from '../access/users/server-accounts.service';
 import { UsersModule } from '../access/users/users.module';
 import { AuditModule } from '../platform/audit/audit.module';
@@ -32,6 +33,7 @@ export async function executeAccountCommand(
   switch (command.action) {
     case 'create':
       return summarize(
+        accounts,
         await accounts.create(reason, {
           email,
           fullName: command.name,
@@ -39,27 +41,38 @@ export async function executeAccountCommand(
         }),
       );
     case 'grant-role':
-      return summarize(await accounts.grantRole(reason, email, command.role));
+      return summarize(
+        accounts,
+        await accounts.grantRole(
+          reason,
+          email,
+          command.role,
+          command.directions,
+        ),
+      );
     case 'revoke-role':
-      return summarize(await accounts.revokeRole(reason, email, command.role));
+      return summarize(
+        accounts,
+        await accounts.revokeRole(reason, email, command.role),
+      );
     case 'reset-password':
-      return summarize(await accounts.resetPassword(reason, email));
+      return summarize(accounts, await accounts.resetPassword(reason, email));
     case 'deactivate':
     case 'activate': {
       const isActive = command.action === 'activate';
       const user = await accounts.setActive(reason, email, isActive);
-      return summarize({ user, oneTimePassword: null });
+      return summarize(accounts, { user, oneTimePassword: null });
     }
   }
 }
 
-function summarize({
-  user,
-  oneTimePassword,
-}: Awaited<ReturnType<ServerAccounts['grantRole']>>): string[] {
+async function summarize(
+  accounts: ServerAccounts,
+  { user, oneTimePassword }: UserWithPassword,
+): Promise<string[]> {
   const lines = [
     `User:   ${user.fullName} <${user.email}>`,
-    `Roles:  ${user.roles.join(', ') || 'none'}`,
+    `Roles:  ${(await accounts.describeRoles(user.roles)) || 'none'}`,
     `Status: ${user.isActive ? 'active' : 'deactivated'}`,
   ];
   return oneTimePassword

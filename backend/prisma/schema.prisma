@@ -48,6 +48,7 @@ model User {
   createdProjects  Project[]            @relation("ProjectCreatedBy")
   confirmedReports ReportConfirmation[]
   managedEmployees Employee[]           @relation("EmployeeManager")
+  exchangeRates    ExchangeRate[]
 
   @@map("users")
 }
@@ -60,12 +61,27 @@ model UserRole {
   grantedById String?  @map("granted_by_id") @db.Uuid
   grantedAt   DateTime @default(now()) @map("granted_at") @db.Timestamptz(3)
 
-  user      User  @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade, map: "fk_user_roles_user_id")
-  grantedBy User? @relation("UserRolesGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull, map: "fk_user_roles_granted_by_id")
+  user       User                @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade, map: "fk_user_roles_user_id")
+  grantedBy  User?               @relation("UserRolesGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull, map: "fk_user_roles_granted_by_id")
+  directions UserRoleDirection[]
 
   @@id([userId, role])
   @@index([grantedById], map: "ix_user_roles_granted_by_id")
   @@map("user_roles")
+}
+
+/// Направления, в которых действует роль (§6.1 плана). Каким ролям они нужны — access/policy/role-assignment.ts
+model UserRoleDirection {
+  userId      String @map("user_id") @db.Uuid
+  role        Role
+  directionId String @map("direction_id") @db.Uuid
+
+  userRole  UserRole  @relation(fields: [userId, role], references: [userId, role], onDelete: Cascade, map: "fk_user_role_directions_user_role")
+  direction Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_user_role_directions_direction_id")
+
+  @@id([userId, role, directionId])
+  @@index([directionId], map: "ix_user_role_directions_direction_id")
+  @@map("user_role_directions")
 }
 
 enum SessionRevokeReason {
@@ -382,6 +398,136 @@ model Document {
 enum EmployeeCategory {
   STAFF
   FREELANCER
+}
+
+/// Кто распределяет команду проектов направления
+enum TeamAssignmentMode {
+  /// Опер. директор назначает исполнителей сам
+  OPERATIONS_DIRECTOR
+  /// Опер. директор передаёт проект тимлидам, они распределяют его между собой
+  TEAM_LEADS
+}
+
+/// Направление агентства. Правила направления — данные, а не код: ветвлений по code быть не должно
+model Direction {
+  id                      String             @id @default(uuid()) @db.Uuid
+  /// Постоянный: через API не меняется
+  code                    String             @unique(map: "uq_directions_code") @db.VarChar(50)
+  name                    String             @unique(map: "uq_directions_name") @db.VarChar(100)
+  isActive                Boolean            @default(true) @map("is_active")
+  sortOrder               Int                @default(1000) @map("sort_order")
+  /// #RRGGBB
+  color                   String             @db.VarChar(7)
+  /// Начало номера договора: <префикс>-<год>-<NNNN>
+  contractNumberPrefix    String             @unique(map: "uq_directions_contract_number_prefix") @map("contract_number_prefix") @db.VarChar(10)
+  requiresStrategySession Boolean            @map("requires_strategy_session")
+  teamAssignmentMode      TeamAssignmentMode @map("team_assignment_mode")
+  /// Роль в проекте, которая отвечает за пролонгацию
+  prolongationOwnerRoleId String             @map("prolongation_owner_project_role_id") @db.Uuid
+  /// За сколько дней до конца периода начинать пролонгацию
+  prolongationLeadDays    Int                @default(5) @map("prolongation_lead_days")
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  prolongationOwnerRole ProjectRole              @relation(fields: [prolongationOwnerRoleId], references: [id], onDelete: Restrict, map: "fk_directions_prolongation_owner_project_role_id")
+  complexityLevels      ProjectComplexityLevel[]
+  roleDirections        UserRoleDirection[]
+
+  @@index([prolongationOwnerRoleId], map: "ix_directions_prolongation_owner_project_role_id")
+  @@map("directions")
+}
+
+/// Роль в проекте (таргетолог, SMM…), а не роль в системе. На коды опираются правила задач (§19.1 №31)
+model ProjectRole {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique(map: "uq_project_roles_code") @db.VarChar(50)
+  name      String   @unique(map: "uq_project_roles_name") @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(1000) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  prolongationDirections Direction[]
+
+  @@map("project_roles")
+}
+
+/// Единица работ: агентство считает объём в постах и Reels, а не в часах
+model WorkUnit {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique(map: "uq_work_units_code") @db.VarChar(50)
+  name      String   @unique(map: "uq_work_units_name") @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(1000) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("work_units")
+}
+
+model DealLossReason {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique(map: "uq_deal_loss_reasons_code") @db.VarChar(50)
+  name      String   @unique(map: "uq_deal_loss_reasons_name") @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(1000) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("deal_loss_reasons")
+}
+
+model ProlongationRefusalReason {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique(map: "uq_prolongation_refusal_reasons_code") @db.VarChar(50)
+  name      String   @unique(map: "uq_prolongation_refusal_reasons_name") @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(1000) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("prolongation_refusal_reasons")
+}
+
+/// Шкала сложности: пять уровней, своя у каждого направления. Создаётся вместе с направлением
+model ProjectComplexityLevel {
+  id          String   @id @default(uuid()) @db.Uuid
+  directionId String   @map("direction_id") @db.Uuid
+  level       Int
+  name        String   @db.VarChar(100)
+  criteria    String?  @db.VarChar(1000)
+  coefficient Decimal? @db.Decimal(7, 4)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  direction Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_project_complexity_levels_direction_id")
+
+  @@unique([directionId, level], map: "uq_complexity_direction_level")
+  @@map("project_complexity_levels")
+}
+
+enum ExchangeRateSource {
+  MANUAL
+  /// Официальный курс Нацбанка РК: автозагрузка — отдельное ТЗ
+  NBRK
+}
+
+/// Курс к тенге на дату. Документы хранят свой снимок курса, поэтому исправление их не меняет
+model ExchangeRate {
+  id          String             @id @default(uuid()) @db.Uuid
+  currency    String             @db.VarChar(3)
+  rateDate    DateTime           @map("rate_date") @db.Date
+  rateToKzt   Decimal            @map("rate_to_kzt") @db.Decimal(18, 6)
+  source      ExchangeRateSource @default(MANUAL)
+  createdById String?            @map("created_by_id") @db.Uuid
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_exchange_rates_created_by_id")
+
+  @@unique([currency, rateDate], map: "uq_exchange_rates_currency_rate_date")
+  @@index([createdById], map: "ix_exchange_rates_created_by_id")
+  @@map("exchange_rates")
 }
 
 model Specialization {

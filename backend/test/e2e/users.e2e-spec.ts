@@ -1,5 +1,7 @@
 import { Role } from '@prisma/client';
 import request from 'supertest';
+import { assign } from '../support/access';
+import { rolesBody } from '../support/accounts';
 import { type TestApp, createTestApp } from '../support/app';
 import { createUser } from '../support/factories';
 import {
@@ -9,6 +11,9 @@ import {
   errorOf,
   loginAs,
 } from '../support/http';
+
+const ANY_ID = '00000000-0000-4000-8000-000000000000';
+const OTHER_ID = '00000000-0000-4000-8000-000000000001';
 
 describe('Users (e2e)', () => {
   let t: TestApp;
@@ -30,7 +35,10 @@ describe('Users (e2e)', () => {
       .send({
         email: 'New.Manager@Test.Local',
         fullName: 'Новый менеджер',
-        roles: [Role.TEAM_LEAD, Role.PERFORMER],
+        roles: [
+          { role: Role.TEAM_LEAD, directionIds: [t.directions.ADWAVE] },
+          { role: Role.PERFORMER, directionIds: [t.directions.QAITADAN] },
+        ],
       })
       .expect(201);
 
@@ -43,7 +51,10 @@ describe('Users (e2e)', () => {
       mustChangePassword: true,
       lastLoginAt: null,
       email: 'new.manager@test.local',
-      roles: ['TEAM_LEAD', 'PERFORMER'],
+      roles: [
+        { role: 'TEAM_LEAD', directionIds: [t.directions.ADWAVE] },
+        { role: 'PERFORMER', directionIds: [t.directions.QAITADAN] },
+      ],
       level: 'STANDARD',
       isActive: true,
     });
@@ -59,7 +70,7 @@ describe('Users (e2e)', () => {
       .send({
         email: existing.email.toUpperCase(),
         fullName: 'Дубль',
-        roles: [Role.PERFORMER],
+        roles: rolesBody(t, [Role.PERFORMER]),
       })
       .expect(409);
   });
@@ -79,11 +90,11 @@ describe('Users (e2e)', () => {
     });
 
     const response = await putRoles(user.id, {
-      roles: [Role.PERFORMER, Role.TEAM_LEAD],
+      roles: rolesBody(t, [Role.PERFORMER, Role.TEAM_LEAD]),
     }).expect(200);
 
     expect(dataOf<unknown>(response)).toMatchObject({
-      user: { roles: ['TEAM_LEAD', 'PERFORMER'] },
+      user: { roles: [{ role: 'TEAM_LEAD' }, { role: 'PERFORMER' }] },
       oneTimePassword: null,
     });
     expect(
@@ -107,16 +118,18 @@ describe('Users (e2e)', () => {
       request(t.server).get(`${API}/finance/invoices`).set(session.auth);
     await listInvoices().expect(200);
 
-    await putRoles(session.user.id, { roles: [Role.PERFORMER] }, ceo).expect(
-      200,
-    );
+    await putRoles(
+      session.user.id,
+      { roles: rolesBody(t, [Role.PERFORMER]) },
+      ceo,
+    ).expect(200);
 
     await listInvoices().expect(403);
   });
 
   it('нельзя менять собственные роли: администратор не выдаст себе доступ к деньгам', async () => {
     const response = await putRoles(admin.user.id, {
-      roles: [Role.ADMIN, Role.CEO],
+      roles: rolesBody(t, [Role.ADMIN, Role.CEO]),
     }).expect(422);
 
     expect(errorOf(response).code).toBe('OWN_ROLES_CHANGE_FORBIDDEN');
@@ -127,8 +140,31 @@ describe('Users (e2e)', () => {
 
   it.each([
     ['пустой список', { roles: [] }],
-    ['повтор роли', { roles: ['PERFORMER', 'PERFORMER'] }],
-    ['неизвестная роль', { roles: ['SUPERUSER'] }],
+    [
+      'повтор роли',
+      {
+        roles: [
+          { role: 'PERFORMER', directionIds: [ANY_ID] },
+          { role: 'PERFORMER', directionIds: [OTHER_ID] },
+        ],
+      },
+    ],
+    ['неизвестная роль', { roles: [{ role: 'SUPERUSER' }] }],
+    ['роль строкой', { roles: ['PERFORMER'] }],
+    ['null вместо роли', { roles: [null] }],
+    ['лишнее поле', { roles: [{ role: 'CEO', level: 'STANDARD' }] }],
+    [
+      'направление не UUID',
+      { roles: [{ role: 'PERFORMER', directionIds: ['ADWAVE'] }] },
+    ],
+    [
+      'направление дважды',
+      { roles: [{ role: 'PERFORMER', directionIds: [ANY_ID, ANY_ID] }] },
+    ],
+    [
+      'направления не списком',
+      { roles: [{ role: 'PERFORMER', directionIds: ANY_ID }] },
+    ],
     ['null', { roles: null }],
     ['старое поле role', { role: 'PERFORMER' }],
   ])('отклоняет некорректные роли: %s', async (_name, body) => {
@@ -141,7 +177,7 @@ describe('Users (e2e)', () => {
 
   it('возвращает 404 при смене ролей несуществующего пользователя', async () => {
     await putRoles('00000000-0000-0000-0000-000000000000', {
-      roles: [Role.PERFORMER],
+      roles: rolesBody(t, [Role.PERFORMER]),
     }).expect(404);
   });
 
@@ -158,7 +194,9 @@ describe('Users (e2e)', () => {
     ];
 
     const responses = await Promise.all(
-      variants.map((roles) => putRoles(user.id, { roles })),
+      variants.map((roles) =>
+        putRoles(user.id, { roles: rolesBody(t, roles) }),
+      ),
     );
 
     expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 200]);
@@ -168,20 +206,22 @@ describe('Users (e2e)', () => {
     });
     const steps = entries.map(
       (entry) =>
-        (entry.changes as { roles: { from: string[]; to: string[] } }).roles,
+        (entry.changes as { roles: { from: unknown[]; to: unknown[] } }).roles,
     );
     expect(steps).toHaveLength(4);
     // «Стало» каждой записи — «было» следующей, а последняя совпадает с базой
     expect(steps.map((step) => step.from)).toEqual([
-      ['TEAM_LEAD', 'PERFORMER'],
+      assign(
+        [Role.TEAM_LEAD, Role.PERFORMER],
+        Object.values(t.directions).sort(),
+      ),
       ...steps.slice(0, -1).map((step) => step.to),
     ]);
-    const current = await t.prisma.userRole.findMany({
-      where: { userId: user.id },
-    });
-    expect(current.map(({ role }) => role).sort()).toEqual(
-      [...(steps.at(-1)?.to ?? [])].sort(),
-    );
+    const current = await request(t.server)
+      .get(`${API}/users/${user.id}`)
+      .set(admin.auth)
+      .expect(200);
+    expect(dataOf<{ roles: unknown }>(current).roles).toEqual(steps.at(-1)?.to);
   });
 
   it('старый PATCH /users/:id/role удалён', async () => {
@@ -217,10 +257,14 @@ describe('Users (e2e)', () => {
       .send({
         email: 'x@test.local',
         fullName: 'X',
-        roles: [Role.ADMIN],
+        roles: rolesBody(t, [Role.ADMIN]),
       })
       .expect(403);
-    await putRoles(target.id, { roles: [Role.ADMIN] }, others).expect(403);
+    await putRoles(
+      target.id,
+      { roles: rolesBody(t, [Role.ADMIN]) },
+      others,
+    ).expect(403);
   });
 
   it('список исполнителей для назначения доступен операционному директору', async () => {

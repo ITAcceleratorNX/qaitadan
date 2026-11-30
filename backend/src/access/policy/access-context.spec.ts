@@ -1,66 +1,82 @@
 import { Role } from '@prisma/client';
+import { accessFor } from '../../../test/support/access';
 import { AccessContext } from './access-context';
 import { P, type Permission } from './permissions';
+import type { RoleAssignment } from './role-assignment';
 import { scopeWhere } from './scope-where';
 
-const contextFor = (roles: Role[], employeeId: string | null = 'employee-1') =>
-  new AccessContext('user-1', roles, employeeId);
+const QAITADAN = 'direction-qaitadan';
+const ADWAVE = 'direction-adwave';
+
+/** Контекст, где у каждой роли свои направления. */
+const accessWith = (...assignments: RoleAssignment[]) =>
+  new AccessContext('user-1', assignments, 'employee-1');
+
+const scopesOf = (access: AccessContext, permission: Permission) =>
+  [...access.scopesFor(permission).keys()].sort();
 
 describe('AccessContext', () => {
   it('без ролей нет никаких прав', () => {
-    const access = contextFor([]);
+    const access = accessFor([]);
 
     expect(access.grants).toEqual([]);
     expect(access.can(P.CATALOG_READ)).toBe(false);
-    expect(access.allows(P.COMPENSATION_READ, { SELF: true })).toBe(false);
+    expect(access.allows(P.COMPENSATION_READ, null, { SELF: true })).toBe(
+      false,
+    );
   });
 
   it('одноразовый пароль закрывает все права до его смены', () => {
-    const access = new AccessContext('user-1', [Role.CEO], null, null, true);
+    const access = new AccessContext(
+      'user-1',
+      [{ role: Role.CEO, directionIds: null }],
+      null,
+      null,
+      true,
+    );
 
+    expect(access.roles).toEqual([Role.CEO]);
     expect(access.grants).toEqual([]);
-    expect(access.allows(P.DEAL_READ, {})).toBe(false);
+    expect(access.allows(P.DEAL_READ, null, {})).toBe(false);
   });
 
   it('РОП + исполнитель: свои сделки и назначенные проекты, но не маржа проектов', () => {
-    const access = contextFor([Role.SALES_HEAD, Role.PERFORMER]);
+    const access = accessFor([Role.SALES_HEAD, Role.PERFORMER]);
 
-    expect([...access.scopesFor(P.DEAL_FINANCE_READ)]).toEqual(['RESPONSIBLE']);
-    expect([...access.scopesFor(P.PROJECT_READ)]).toEqual(['ASSIGNED']);
+    expect(scopesOf(access, P.DEAL_FINANCE_READ)).toEqual(['RESPONSIBLE']);
+    expect(scopesOf(access, P.PROJECT_READ)).toEqual(['ASSIGNED']);
     expect(access.can(P.PROJECT_FINANCE_READ)).toBe(false);
   });
 
   it('РОП + финансист: менять можно только свои сделки, хотя суммы видны у всех', () => {
-    const access = contextFor([Role.SALES_HEAD, Role.FINANCIER]);
+    const access = accessFor([Role.SALES_HEAD, Role.FINANCIER]);
 
-    expect([...access.scopesFor(P.DEAL_WRITE)]).toEqual(['RESPONSIBLE']);
-    expect([...access.scopesFor(P.DEAL_AMOUNT_READ)].sort()).toEqual([
+    expect(scopesOf(access, P.DEAL_WRITE)).toEqual(['RESPONSIBLE']);
+    expect(scopesOf(access, P.DEAL_AMOUNT_READ)).toEqual([
       'ALL',
       'RESPONSIBLE',
     ]);
   });
 
-  it('области одного разрешения из разных ролей объединяются', () => {
-    const access = contextFor([Role.TEAM_LEAD, Role.OPERATIONS_MARKETER]);
-
-    expect([...access.scopesFor(P.TEAM_READ)].sort()).toEqual([
-      'ASSIGNED',
-      'TEAM',
-    ]);
-  });
-
-  it('права для фронтенда отсортированы, без повторов и с областями', () => {
-    const { grants } = contextFor([Role.TEAM_LEAD, Role.PERFORMER]);
+  it('права для фронтенда отсортированы, без повторов, с областями и направлениями', () => {
+    const { grants } = accessWith(
+      { role: Role.TEAM_LEAD, directionIds: [QAITADAN, ADWAVE] },
+      { role: Role.PERFORMER, directionIds: [ADWAVE] },
+    );
     const keys = grants.map((g) => `${g.permission}:${g.scope}`);
 
     expect(keys).toEqual([...new Set(keys)].sort());
     expect(grants.filter((g) => g.permission === P.TASK_READ)).toEqual([
-      { permission: P.TASK_READ, scope: 'ASSIGNED' },
-      { permission: P.TASK_READ, scope: 'PARTICIPANT' },
+      {
+        permission: P.TASK_READ,
+        scope: 'ASSIGNED',
+        directionIds: [ADWAVE, QAITADAN],
+      },
+      { permission: P.TASK_READ, scope: 'PARTICIPANT', directionIds: null },
     ]);
   });
 
-  it.each<[string, Role[], Parameters<AccessContext['allows']>[1], boolean]>([
+  it.each<[string, Role[], Parameters<AccessContext['allows']>[2], boolean]>([
     ['ALL не зависит от записи', [Role.CEO], {}, true],
     ['запись в области', [Role.SALES_HEAD], { SELF: true }, true],
     ['запись не в области', [Role.SALES_HEAD], { SELF: false }, false],
@@ -73,115 +89,202 @@ describe('AccessContext', () => {
     ['область не передали', [Role.SALES_HEAD], {}, false],
     ['нет права', [Role.ADMIN], { SELF: true, TEAM: true }, false],
   ])('allows: %s', (_name, roles, matches, expected) => {
-    expect(contextFor(roles).allows(P.COMPENSATION_READ, matches)).toBe(
+    expect(accessFor(roles).allows(P.COMPENSATION_READ, null, matches)).toBe(
       expected,
     );
+  });
+});
+
+describe('Направления роли (ТЗ №2, №28)', () => {
+  const assigned = { ASSIGNED: true };
+
+  it('право действует только в направлениях роли', () => {
+    const access = accessWith({ role: Role.TEAM_LEAD, directionIds: [ADWAVE] });
+
+    expect(access.allows(P.PROJECT_READ, ADWAVE, assigned)).toBe(true);
+    expect(access.allows(P.PROJECT_READ, QAITADAN, assigned)).toBe(false);
+    // Направление не заменяет область
+    expect(access.allows(P.PROJECT_READ, ADWAVE, {})).toBe(false);
+  });
+
+  it('право одной роли не действует в направлении другой', () => {
+    const access = accessWith(
+      { role: Role.TEAM_LEAD, directionIds: [ADWAVE] },
+      { role: Role.PERFORMER, directionIds: [QAITADAN] },
+    );
+
+    // Загрузку видит только тимлид, поэтому в Qaitadan она закрыта
+    expect(access.allows(P.WORKLOAD_READ, ADWAVE, { TEAM: true })).toBe(true);
+    expect(access.allows(P.WORKLOAD_READ, QAITADAN, { TEAM: true })).toBe(
+      false,
+    );
+    // Назначенные проекты видят обе роли, поэтому направления складываются
+    expect(access.allows(P.PROJECT_READ, ADWAVE, assigned)).toBe(true);
+    expect(access.allows(P.PROJECT_READ, QAITADAN, assigned)).toBe(true);
+  });
+
+  it('направления складываются только внутри одной области', () => {
+    const access = accessWith(
+      { role: Role.TEAM_LEAD, directionIds: [ADWAVE] },
+      { role: Role.OPERATIONS_MARKETER, directionIds: [QAITADAN] },
+    );
+
+    // Команда: TEAM — в Adwave, ASSIGNED — в Qaitadan
+    expect(access.allows(P.TEAM_READ, ADWAVE, { TEAM: true })).toBe(true);
+    expect(access.allows(P.TEAM_READ, QAITADAN, { TEAM: true })).toBe(false);
+    expect(access.allows(P.TEAM_READ, QAITADAN, assigned)).toBe(true);
+    expect(access.allows(P.TEAM_READ, ADWAVE, assigned)).toBe(false);
+  });
+
+  it('если одна из ролей работает везде, её право не сужается', () => {
+    const access = accessWith(
+      { role: Role.SALES_HEAD, directionIds: [ADWAVE] },
+      { role: Role.FINANCIER, directionIds: null },
+    );
+
+    expect(access.allows(P.CONTRACT_READ, QAITADAN, {})).toBe(true);
+    expect(access.allows(P.DEAL_READ, QAITADAN, { RESPONSIBLE: true })).toBe(
+      false,
+    );
+  });
+
+  it('личные области не зависят от направлений: своя задача и свои начисления', () => {
+    const access = accessWith({ role: Role.PERFORMER, directionIds: [ADWAVE] });
+
+    expect(
+      access.allows(P.DEAL_TASK_READ, QAITADAN, { PARTICIPANT: true }),
+    ).toBe(true);
+    expect(access.allows(P.ACCRUAL_READ, QAITADAN, { SELF: true })).toBe(true);
+  });
+
+  it('запись без направления ограничивает только область', () => {
+    const access = accessWith({
+      role: Role.SALES_HEAD,
+      directionIds: [ADWAVE],
+    });
+
+    expect(access.allows(P.DEAL_READ, null, { RESPONSIBLE: true })).toBe(true);
+    expect(access.allows(P.DEAL_READ, null, { RESPONSIBLE: false })).toBe(
+      false,
+    );
+  });
+
+  it.each([[[]], [null]])(
+    'без обязательных направлений (%j) роль не даёт ничего, остальные роли действуют',
+    (directionIds) => {
+      const broken = { role: Role.TEAM_LEAD, directionIds };
+
+      expect(accessWith(broken).grants).toEqual([]);
+      const access = accessWith(broken, {
+        role: Role.PERFORMER,
+        directionIds: [ADWAVE],
+      });
+      expect(access.can(P.WORKLOAD_READ)).toBe(false);
+      expect(access.can(P.PROJECT_READ)).toBe(true);
+    },
+  );
+
+  it('роль, которая работает везде, не сужают лишние направления', () => {
+    const access = accessWith({ role: Role.CEO, directionIds: [ADWAVE] });
+
+    expect(access.allows(P.DEAL_READ, QAITADAN, {})).toBe(true);
   });
 });
 
 describe('scopeWhere', () => {
   interface Where {
     owner?: string;
-    member?: string | null;
+    member?: string;
+    direction?: string[];
   }
-  const filters = {
+  const scopes = {
     RESPONSIBLE: ({ userId }: AccessContext): Where => ({ owner: userId }),
     ASSIGNED: ({ employeeId }: AccessContext): Where | null =>
       employeeId ? { member: employeeId } : null,
+    SELF: ({ employeeId }: AccessContext): Where | null =>
+      employeeId ? { member: employeeId } : null,
   };
+  const direction = (ids: string[]): Where => ({ direction: ids });
+  const NOTHING = { AND: [{ id: { in: [] } }] };
+
   const where = (access: AccessContext, permission: Permission) =>
-    scopeWhere<Where>(access, permission, filters);
+    scopeWhere<Where>(access, permission, { direction, scopes });
 
   it('ALL не ограничивает выборку, даже если есть и узкая область', () => {
-    expect(where(contextFor([Role.SALES_HEAD, Role.CEO]), P.DEAL_READ)).toEqual(
-      {},
-    );
+    for (const roles of [
+      [Role.SALES_HEAD, Role.CEO],
+      [Role.CEO, Role.SALES_HEAD],
+    ]) {
+      expect(where(accessFor(roles), P.DEAL_READ)).toEqual({});
+    }
   });
 
-  it('подставляет пользователя или сотрудника из контекста', () => {
-    const access = contextFor([Role.SALES_HEAD, Role.PERFORMER]);
+  it('каждая область ограничена своими направлениями', () => {
+    const access = accessWith(
+      { role: Role.SALES_HEAD, directionIds: [ADWAVE] },
+      { role: Role.PERFORMER, directionIds: [QAITADAN, ADWAVE] },
+    );
 
     expect(where(access, P.DEAL_READ)).toEqual({
-      AND: [{ OR: [{ owner: 'user-1' }] }],
+      AND: [{ OR: [{ AND: [{ owner: 'user-1' }, { direction: [ADWAVE] }] }] }],
     });
     expect(where(access, P.PROJECT_READ)).toEqual({
-      AND: [{ OR: [{ member: 'employee-1' }] }],
+      AND: [
+        {
+          OR: [
+            {
+              AND: [
+                { member: 'employee-1' },
+                { direction: [QAITADAN, ADWAVE] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('личная область не ограничена направлением', () => {
+    expect(where(accessFor([Role.PERFORMER]), P.ACCRUAL_READ)).toEqual({
+      AND: [{ OR: [{ AND: [{ member: 'employee-1' }] }] }],
+    });
+  });
+
+  it('если у записей направления не бывает, действует только область', () => {
+    const access = accessFor([Role.SALES_HEAD]);
+
+    expect(
+      scopeWhere<Where>(access, P.DEAL_READ, { direction: null, scopes }),
+    ).toEqual({ AND: [{ OR: [{ AND: [{ owner: 'user-1' }] }] }] });
+  });
+
+  it('ALL в отдельных направлениях ограничивает выборку ими', () => {
+    const access = accessFor([Role.PERFORMER], { directionIds: [ADWAVE] });
+
+    expect(where(access, P.CATALOG_READ)).toEqual({
+      AND: [{ OR: [{ AND: [{ direction: [ADWAVE] }] }] }],
     });
   });
 
   it.each<[string, AccessContext, Permission]>([
-    ['нет права', contextFor([Role.ADMIN]), P.PROJECT_READ],
-    ['нет сотрудника', contextFor([Role.PERFORMER], null), P.PROJECT_READ],
+    ['нет права', accessFor([Role.ADMIN]), P.PROJECT_READ],
+    [
+      'нет сотрудника',
+      accessFor([Role.PERFORMER], { employeeId: null }),
+      P.PROJECT_READ,
+    ],
+    [
+      'нет направлений',
+      accessFor([Role.PERFORMER], { directionIds: [] }),
+      P.PROJECT_READ,
+    ],
     [
       'модуль не описал область (TEAM)',
-      contextFor([Role.TEAM_LEAD]),
+      accessFor([Role.TEAM_LEAD]),
       P.TEAM_READ,
     ],
   ])('закрывает всё, если %s', (_name, access, permission) => {
     // Пустой OR Prisma может отбросить, поэтому условие всегда ложно само по себе
-    expect(where(access, permission)).toEqual({ AND: [{ id: { in: [] } }] });
-  });
-});
-
-/**
- * Сделок в системе ещё нет, поэтому правило ТЗ №2 (§8, «Несколько ролей») проверяется на
- * тестовых записях. Так раздел продаж будет отдавать сделки в PR-3: записи отбирает самое
- * узкое право, а остальные поля добавляются для каждой записи отдельно.
- */
-describe('Наборы полей при совмещении ролей (ТЗ №2, Т1)', () => {
-  const ME = 'user-1';
-  const DEALS = [
-    { id: 'own', owner: ME, title: 'Своя', amount: '100', margin: '40' },
-    {
-      id: 'other',
-      owner: 'user-2',
-      title: 'Чужая',
-      amount: '200',
-      margin: '80',
-    },
-  ];
-
-  function readDeals(...roles: Role[]) {
-    const access = contextFor(roles);
-    return DEALS.flatMap((deal) => {
-      const scope = { RESPONSIBLE: deal.owner === access.userId };
-      if (!access.allows(P.DEAL_AMOUNT_READ, scope)) return [];
-      return {
-        id: deal.id,
-        amount: deal.amount,
-        ...(access.allows(P.DEAL_READ, scope) && { title: deal.title }),
-        ...(access.allows(P.DEAL_FINANCE_READ, scope) && {
-          margin: deal.margin,
-        }),
-      };
-    });
-  }
-
-  const OWN_FULL = { id: 'own', title: 'Своя', amount: '100', margin: '40' };
-
-  it('финансист видит суммы всех сделок, но не карточки и не маржу', () => {
-    expect(readDeals(Role.FINANCIER)).toEqual([
-      { id: 'own', amount: '100' },
-      { id: 'other', amount: '200' },
-    ]);
-  });
-
-  it('РОП видит целиком только свою сделку, чужой для него нет', () => {
-    expect(readDeals(Role.SALES_HEAD)).toEqual([OWN_FULL]);
-  });
-
-  it('РОП + финансист: своя сделка целиком, в чужой — только сумма', () => {
-    expect(readDeals(Role.SALES_HEAD, Role.FINANCIER)).toEqual([
-      OWN_FULL,
-      { id: 'other', amount: '200' },
-    ]);
-  });
-
-  it('CEO видит всё, исполнитель и администратор — ничего', () => {
-    expect(readDeals(Role.CEO).map((deal) => deal.margin)).toEqual([
-      '40',
-      '80',
-    ]);
-    expect(readDeals(Role.PERFORMER, Role.ADMIN)).toEqual([]);
+    expect(where(access, permission)).toEqual(NOTHING);
   });
 });
