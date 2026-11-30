@@ -18,10 +18,11 @@ export class DatabaseLocaleCheck implements OnApplicationBootstrap {
 
   async onApplicationBootstrap(): Promise<void> {
     try {
-      const [row] = await this.prisma.$queryRaw<
-        { lc_ctype: string }[]
-      >`SELECT current_setting('lc_ctype') AS lc_ctype`;
-      const ctype = row?.lc_ctype ?? 'unknown';
+      // Не current_setting('lc_ctype'): в PostgreSQL 16 этого параметра больше нет
+      const [row] = await this.prisma.$queryRaw<{ ctype: string }[]>`
+        SELECT datctype AS ctype FROM pg_database
+        WHERE datname = current_database()`;
+      const ctype = row?.ctype ?? 'unknown';
       if (NON_UNICODE_CTYPES.has(ctype)) {
         this.logger.warn(
           `Database LC_CTYPE is "${ctype}": case-insensitive search for Cyrillic will not work. ` +
