@@ -14,3 +14,5 @@
 - Перед коммитом из корня: `npm run check` (lint, типы, форматирование, тесты) и `npm run build`.
 - Структура backend — §4.2 плана: `platform/` (инфраструктура), `access/` (доступ), `modules/<name>/` со слоями `api/ application/ domain/ infrastructure/` и публичным `index.ts`. Межмодульный импорт — только через `index.ts`; правила проверяет dependency-cruiser в `npm run lint`.
 - Новый бизнес-модуль: `npm run gen:module -w backend -- <name>`.
+- Тесты: unit — `src/**/*.spec.ts` (`npm test`); интеграционные и e2e — `backend/test/**` (`npm run test:e2e`, нужен Docker или `TEST_DATABASE_URL`). Данные — фабриками из `test/support/factories.ts`, приложение — `createTestApp()` (та же `configureApp`, что в production). Известный дефект оформляется как `it.failing` со ссылкой на находку аудита.
+- Миграция, добавляющая CHECK/EXCLUDE/триггер или внешний ключ, обновляет `backend/test/integration/expected-schema.ts`.

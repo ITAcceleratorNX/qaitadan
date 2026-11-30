@@ -1,0 +1,112 @@
+import { Role } from '@prisma/client';
+import request from 'supertest';
+import { type TestApp, createTestApp } from '../support/app';
+import { TEST_PASSWORD, createUser } from '../support/factories';
+import { API, dataOf, errorOf, loginAs } from '../support/http';
+
+describe('Auth (e2e)', () => {
+  let t: TestApp;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it('выдаёт JWT и данные пользователя при верном пароле', async () => {
+    const user = await createUser(t.prisma, { role: Role.ADMIN });
+
+    const response = await request(t.server)
+      .post(`${API}/auth/login`)
+      .send({ email: user.email.toUpperCase(), password: TEST_PASSWORD })
+      .expect(200);
+
+    const body = dataOf<{
+      accessToken: string;
+      tokenType: string;
+      user: Record<string, unknown>;
+    }>(response);
+    expect(body.tokenType).toBe('Bearer');
+    expect(body.accessToken.split('.')).toHaveLength(3);
+    expect(body.user).toMatchObject({ id: user.id, role: 'ADMIN' });
+    expect(body.user).not.toHaveProperty('passwordHash');
+  });
+
+  it('отвечает одинаково на неверный пароль и несуществующий email', async () => {
+    const user = await createUser(t.prisma);
+
+    const wrongPassword = await request(t.server)
+      .post(`${API}/auth/login`)
+      .send({ email: user.email, password: 'wrong-password' })
+      .expect(401);
+    const unknownEmail = await request(t.server)
+      .post(`${API}/auth/login`)
+      .send({ email: 'nobody@test.local', password: TEST_PASSWORD })
+      .expect(401);
+
+    expect(errorOf(wrongPassword).message).toBe(errorOf(unknownEmail).message);
+  });
+
+  it('не пускает деактивированного пользователя', async () => {
+    const user = await createUser(t.prisma, { isActive: false });
+
+    await request(t.server)
+      .post(`${API}/auth/login`)
+      .send({ email: user.email, password: TEST_PASSWORD })
+      .expect(401);
+  });
+
+  it('GET /auth/me возвращает текущего пользователя', async () => {
+    const session = await loginAs(t.server, t.prisma, Role.SALES);
+
+    const response = await request(t.server)
+      .get(`${API}/auth/me`)
+      .set(session.auth)
+      .expect(200);
+
+    expect(dataOf<{ id: string }>(response).id).toBe(session.user.id);
+  });
+
+  it('отклоняет запрос без токена и с испорченным токеном', async () => {
+    await request(t.server).get(`${API}/auth/me`).expect(401);
+    await request(t.server)
+      .get(`${API}/auth/me`)
+      .set({ Authorization: 'Bearer not-a-jwt' })
+      .expect(401);
+  });
+
+  it('токен перестаёт работать сразу после деактивации пользователя', async () => {
+    const session = await loginAs(t.server, t.prisma, Role.SALES);
+    await t.prisma.user.update({
+      where: { id: session.user.id },
+      data: { isActive: false },
+    });
+
+    await request(t.server).get(`${API}/auth/me`).set(session.auth).expect(401);
+  });
+
+  it('валидирует тело запроса входа', async () => {
+    const response = await request(t.server)
+      .post(`${API}/auth/login`)
+      .send({ email: 'not-an-email' })
+      .expect(400);
+
+    expect(errorOf(response).code).toBe('VALIDATION_FAILED');
+  });
+
+  // SEC-4: перебор паролей не ограничен — исправляется в PR-0g
+  it.failing('блокирует перебор пароля (429 после 5 попыток)', async () => {
+    const user = await createUser(t.prisma);
+    const attempt = () =>
+      request(t.server)
+        .post(`${API}/auth/login`)
+        .send({ email: user.email, password: 'wrong-password' });
+
+    for (let i = 0; i < 5; i += 1) {
+      await attempt();
+    }
+    await attempt().expect(429);
+  });
+});
