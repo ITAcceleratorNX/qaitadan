@@ -1,7 +1,11 @@
 import type { Prisma } from '@prisma/client';
 import { AccessContext } from '../policy/access-context';
 import { mustChangePassword } from '../users/temporary-password';
-import { USER_ROLES_SELECT, rolesOf, toUserView } from '../users/user.view';
+import {
+  USER_ROLES_SELECT,
+  assignmentsOf,
+  toUserView,
+} from '../users/user.view';
 
 /** Всё, что нужно для расчёта прав пользователя, одним запросом. */
 export const PRINCIPAL_INCLUDE = {
@@ -20,7 +24,7 @@ export function toAccessContext(
 ): AccessContext {
   return new AccessContext(
     user.id,
-    rolesOf(user),
+    assignmentsOf(user),
     user.employee?.isActive ? user.employee.id : null,
     sessionId,
     mustChangePassword(user),

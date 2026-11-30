@@ -7,6 +7,7 @@ import {
   Role,
   ServiceType,
 } from '@prisma/client';
+import { assign } from './access';
 
 /**
  * Фабрики тестовых данных (§11.11): каждый тест создаёт то, что ему нужно, а не опирается
@@ -23,20 +24,37 @@ type Db = PrismaClient | Prisma.TransactionClient;
 
 type UserOverrides = Partial<Omit<Prisma.UserUncheckedCreateInput, 'roles'>> & {
   readonly roles?: readonly Role[];
+  /** Направления ролей, которым они нужны; по умолчанию все. */
+  readonly directionIds?: readonly string[];
 };
 
-export function createUser(
+async function allDirectionIds(db: Db): Promise<string[]> {
+  const directions = await db.direction.findMany({ select: { id: true } });
+  return directions.map(({ id }) => id);
+}
+
+export async function createUser(
   db: Db,
-  { roles = [Role.PERFORMER], ...overrides }: UserOverrides = {},
+  { roles = [Role.PERFORMER], directionIds, ...overrides }: UserOverrides = {},
 ) {
   const n = next();
+  const directions = directionIds ?? (await allDirectionIds(db));
   return db.user.create({
     data: {
       email: `user${n}@test.local`,
       fullName: `Test User ${n}`,
       passwordHash: TEST_PASSWORD_HASH,
       ...overrides,
-      roles: { create: roles.map((role) => ({ role })) },
+      roles: {
+        create: assign(roles, directions).map((assignment) => ({
+          role: assignment.role,
+          directions: {
+            create: assignment.directionIds?.map((directionId) => ({
+              directionId,
+            })),
+          },
+        })),
+      },
     },
   });
 }

@@ -10,7 +10,19 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'auth_sessions.ck_auth_sessions_revocation',
   'auth_sessions.ck_auth_sessions_rotation',
   'auth_throttles.ck_auth_throttles_attempts',
+  'deal_loss_reasons.ck_deal_loss_reasons_code',
+  'directions.ck_directions_code',
+  'directions.ck_directions_color',
+  'directions.ck_directions_contract_number_prefix',
+  'directions.ck_directions_prolongation_lead_days',
+  'exchange_rates.ck_exchange_rates_currency',
+  'exchange_rates.ck_exchange_rates_rate_positive',
+  'project_complexity_levels.ck_complexity_coefficient_positive',
+  'project_complexity_levels.ck_complexity_level_range',
+  'project_roles.ck_project_roles_code',
+  'prolongation_refusal_reasons.ck_prolongation_refusal_reasons_code',
   'users.ck_users_email_normalized',
+  'work_units.ck_work_units_code',
 ];
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */

@@ -11,8 +11,8 @@ const grant = (
   ...permissions: readonly Permission[]
 ): readonly Grant[] => permissions.map((permission) => ({ permission, scope }));
 
-/** Есть у каждой роли, кроме закрытых: каталог с ценами, ФИО и специализации. */
-const BASIC = grant('ALL', P.CATALOG_READ, P.EMPLOYEES_READ);
+/** Есть у каждой роли, кроме закрытых: справочники, каталог с ценами, ФИО и специализации. */
+const BASIC = grant('ALL', P.REFERENCES_READ, P.CATALOG_READ, P.EMPLOYEES_READ);
 
 /** Бизнес-роли: плюс задачи, которые пользователь поставил или получил. */
 const BUSINESS = [

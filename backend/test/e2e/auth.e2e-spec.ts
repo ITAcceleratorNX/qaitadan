@@ -37,12 +37,13 @@ describe('Auth (e2e)', () => {
     expect(body.accessToken.split('.')).toHaveLength(3);
     expect(body.user).toMatchObject({
       id: user.id,
-      roles: ['ADMIN'],
+      roles: [{ role: 'ADMIN', directionIds: null }],
       employeeId: null,
     });
     expect(body.user.grants).toContainEqual({
       permission: 'users.manage',
       scope: 'ALL',
+      directionIds: null,
     });
     expect(body.user).not.toHaveProperty('passwordHash');
   });
@@ -106,19 +107,23 @@ describe('Auth (e2e)', () => {
       .expect(200);
 
     const me = dataOf<{ grants: { permission: string }[] }>(response);
+    const directionIds = Object.values(t.directions).sort();
     expect(me).toMatchObject({
       id: session.user.id,
-      roles: expect.arrayContaining(['SALES_HEAD', 'FINANCIER']) as string[],
+      roles: [
+        { role: 'FINANCIER', directionIds: null },
+        { role: 'SALES_HEAD', directionIds },
+      ],
       employeeId: employee.id,
     });
     const grantsOf = (permission: string) =>
       me.grants.filter((grant) => grant.permission === permission);
     expect(grantsOf('deal.read')).toEqual([
-      { permission: 'deal.read', scope: 'RESPONSIBLE' },
+      { permission: 'deal.read', scope: 'RESPONSIBLE', directionIds },
     ]);
     expect(grantsOf('deal.amount.read')).toEqual([
-      { permission: 'deal.amount.read', scope: 'ALL' },
-      { permission: 'deal.amount.read', scope: 'RESPONSIBLE' },
+      { permission: 'deal.amount.read', scope: 'ALL', directionIds: null },
+      { permission: 'deal.amount.read', scope: 'RESPONSIBLE', directionIds },
     ]);
     expect(grantsOf('users.manage')).toEqual([]);
   });

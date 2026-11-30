@@ -1,7 +1,8 @@
 import { Role } from '@prisma/client';
 import request from 'supertest';
-import { AccessContext, P } from '../../src/access/policy';
+import { P } from '../../src/access/policy';
 import { EmployeesService } from '../../src/modules/directory/application/employees.service';
+import { accessFor } from '../support/access';
 import { type TestApp, createTestApp } from '../support/app';
 import { createEmployee } from '../support/factories';
 import { API, type AuthSession, dataOf, loginAs } from '../support/http';
@@ -279,7 +280,7 @@ describe('Employees (e2e)', () => {
       'права менять карточку недостаточно, чтобы изменить ставку: %j',
       async (change) => {
         const employee = await createEmployee(t.prisma);
-        const access = new AccessContext(ops.user.id, [], null);
+        const access = accessFor([]);
         jest
           .spyOn(access, 'can')
           .mockImplementation((permission) => permission === P.EMPLOYEES_WRITE);

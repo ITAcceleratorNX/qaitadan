@@ -125,7 +125,12 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
         { action: 'reset-password', ...target },
         { action: 'deactivate', ...target },
         { action: 'activate', ...target },
-        { action: 'grant-role', role: Role.TEAM_LEAD, ...target },
+        {
+          action: 'grant-role',
+          role: Role.TEAM_LEAD,
+          directions: ['ADWAVE'],
+          ...target,
+        },
         { action: 'revoke-role', role: Role.ACCOUNTANT, ...target },
       ] satisfies AccountCommand[]) {
         await expect(run(command)).rejects.toMatchObject({
@@ -148,6 +153,7 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
       const lines = await run({
         action: 'grant-role',
         role: Role.CEO,
+        directions: [],
         email: email.toUpperCase(),
         reason: REASON,
       });
@@ -179,7 +185,13 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
     const session = await loginAs(t.server, t.prisma, Role.ADMIN);
     const { id, email } = session.user;
     const grant = () =>
-      run({ action: 'grant-role', role: Role.CEO, email, reason: REASON });
+      run({
+        action: 'grant-role',
+        role: Role.CEO,
+        directions: [],
+        email,
+        reason: REASON,
+      });
 
     expect((await grant()).join('\n')).not.toContain('One-time password');
     expect(await grant()).toContain('Roles:  ADMIN, CEO');
@@ -224,6 +236,7 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
       run({
         action: 'grant-role',
         role: Role.LAWYER,
+        directions: [],
         email: user.email,
         reason: REASON,
       }),
@@ -256,6 +269,46 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
       [AuditAction.UPDATE, REASON],
       [AuditAction.PASSWORD_RESET, REASON],
     ]);
+  });
+
+  describe('направления роли', () => {
+    const grant = (email: string, role: Role, directions: string[]) =>
+      run({ action: 'grant-role', role, directions, email, reason: REASON });
+
+    it('выдаются вместе с ролью, повторная выдача заменяет их', async () => {
+      const { id, email } = await createUser(t.prisma, { roles: [Role.CEO] });
+
+      expect(await grant(email, Role.TEAM_LEAD, ['ADWAVE'])).toContain(
+        'Roles:  TEAM_LEAD (ADWAVE), CEO',
+      );
+      expect(
+        await grant(email, Role.TEAM_LEAD, ['ADWAVE', 'QAITADAN']),
+      ).toContain('Roles:  TEAM_LEAD (QAITADAN, ADWAVE), CEO');
+
+      const entries = await auditOf(id);
+      expect(entries.map((entry) => entry.reason)).toEqual([REASON, REASON]);
+      expect(JSON.stringify(entries[1]?.changes)).toContain(
+        t.directions.QAITADAN,
+      );
+    });
+
+    it.each<[string, Role, string[], string]>([
+      ['не указаны', Role.TEAM_LEAD, [], 'ROLE_DIRECTIONS_REQUIRED'],
+      ['лишние', Role.ADMIN, ['ADWAVE'], 'ROLE_DIRECTIONS_NOT_ALLOWED'],
+      [
+        'неизвестные',
+        Role.TEAM_LEAD,
+        ['ADWAVE', 'NOPE'],
+        'Directions not found: NOPE',
+      ],
+    ])('%s — роль не выдаётся', async (_name, role, directions, message) => {
+      const { id, email } = await createUser(t.prisma, { roles: [Role.CEO] });
+
+      await expect(grant(email, role, directions)).rejects.toThrow(message);
+
+      expect((await findUser(email)).roles).toHaveLength(1);
+      expect(await auditOf(id)).toEqual([]);
+    });
   });
 
   it('сообщает, если пользователя нет', async () => {

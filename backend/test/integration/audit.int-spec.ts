@@ -3,6 +3,7 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { AuditAction, Role } from '@prisma/client';
 import request from 'supertest';
 import { AuditWriter } from '../../src/platform/audit/audit-writer';
+import { rolesBody } from '../support/accounts';
 import { type TestApp, createTestApp } from '../support/app';
 import { createUser } from '../support/factories';
 import { API, type AuthSession, dataOf, loginAs } from '../support/http';
@@ -33,9 +34,10 @@ describe('Журнал изменений audit_log (§5.6)', () => {
       .put(`${API}/users/${user.id}/roles`)
       .set(admin.auth)
       .set('X-Request-Id', 'audit-request-0001')
-      .send({ roles: [Role.PERFORMER, Role.TEAM_LEAD] })
+      .send({ roles: rolesBody(t, [Role.PERFORMER, Role.TEAM_LEAD]) })
       .expect(200);
 
+    const directionIds = Object.values(t.directions).sort();
     expect(await entriesFor(user.id)).toEqual([
       expect.objectContaining({
         action: AuditAction.UPDATE,
@@ -43,7 +45,13 @@ describe('Журнал изменений audit_log (§5.6)', () => {
         requestId: 'audit-request-0001',
         ip: expect.stringMatching(/127\.0\.0\.1|::1/) as string,
         changes: {
-          roles: { from: ['PERFORMER'], to: ['TEAM_LEAD', 'PERFORMER'] },
+          roles: {
+            from: [{ role: 'PERFORMER', directionIds }],
+            to: [
+              { role: 'TEAM_LEAD', directionIds },
+              { role: 'PERFORMER', directionIds },
+            ],
+          },
         },
         reason: null,
       }),
@@ -58,7 +66,13 @@ describe('Журнал изменений audit_log (§5.6)', () => {
     await request(t.server)
       .put(`${API}/users/${user.id}/roles`)
       .set(admin.auth)
-      .send({ roles: [Role.PERFORMER, Role.TEAM_LEAD] })
+      .send({
+        roles: rolesBody(
+          t,
+          [Role.PERFORMER, Role.TEAM_LEAD],
+          Object.values(t.directions).reverse(),
+        ),
+      })
       .expect(200);
 
     expect(await entriesFor(user.id)).toEqual([]);
@@ -71,7 +85,7 @@ describe('Журнал изменений audit_log (§5.6)', () => {
       .send({
         email: 'audited@test.local',
         fullName: 'Новый сотрудник',
-        roles: [Role.PERFORMER],
+        roles: rolesBody(t, [Role.PERFORMER]),
       })
       .expect(201);
 

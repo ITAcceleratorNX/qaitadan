@@ -1,5 +1,6 @@
 import type { Role, User } from '@prisma/client';
 import request from 'supertest';
+import { assign } from './access';
 import type { TestApp } from './app';
 import { API, type AuthSession, dataOf, postLogin, sessionOf } from './http';
 
@@ -22,6 +23,15 @@ export function postAs(
   return request(t.server).post(`${API}${path}`).set(auth).send(body);
 }
 
+/** Роли для запроса: тем, кому нужны направления, — все или только указанные. */
+export function rolesBody(
+  t: TestApp,
+  roles: readonly Role[],
+  directionIds: readonly string[] = Object.values(t.directions),
+) {
+  return assign(roles, directionIds);
+}
+
 export function putRoles(
   t: TestApp,
   id: string,
@@ -31,7 +41,7 @@ export function putRoles(
   return request(t.server)
     .put(`${API}/users/${id}/roles`)
     .set(auth)
-    .send({ roles });
+    .send({ roles: rolesBody(t, roles) });
 }
 
 export function changePassword(
@@ -67,7 +77,7 @@ export async function createThroughApi(
   const response = await postAs(t, '/users', creator, {
     email: `created${sequence}@test.local`,
     fullName: 'Новый сотрудник',
-    roles,
+    roles: rolesBody(t, roles),
   }).expect(201);
   const { user, oneTimePassword } = dataOf<UserWithPassword>(response);
   return {

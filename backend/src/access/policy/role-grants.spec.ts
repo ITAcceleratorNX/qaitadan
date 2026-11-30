@@ -1,5 +1,5 @@
 import { Role } from '@prisma/client';
-import { AccessContext } from './access-context';
+import { accessFor } from '../../../test/support/access';
 import { P, type Permission, type Scope } from './permissions';
 
 const A = 'ALL';
@@ -34,6 +34,7 @@ const READ: readonly (readonly [Permission, ...Cell[]])[] = [
   [P.INVOICE_READ, [A], [], [A], [], [], []],
   [P.EMPLOYEES_CONTACTS_READ, [A], [], [], [T], [S], []],
   [P.EMPLOYEES_NOTES_READ, [A], [], [], [], [], []],
+  [P.REFERENCES_READ, [A], [A], [A], [A], [A], [A]],
   [P.CATALOG_READ, [A], [A], [A], [A], [A], [A]],
   [P.EMPLOYEES_READ, [A], [A], [A], [A], [A], [A]],
 ];
@@ -49,8 +50,12 @@ const COLUMN: Readonly<Partial<Record<Role, number>>> = {
   PERFORMER: 5,
 };
 
-/** Администратор видит только каталог и список сотрудников, закрытые роли — ничего. */
-const ADMIN_READS: readonly Permission[] = [P.CATALOG_READ, P.EMPLOYEES_READ];
+/** Администратор видит только справочники, каталог и сотрудников, закрытые роли — ничего. */
+const ADMIN_READS: readonly Permission[] = [
+  P.REFERENCES_READ,
+  P.CATALOG_READ,
+  P.EMPLOYEES_READ,
+];
 
 const MANAGEMENT: readonly Role[] = ['CEO', 'OPERATIONS_DIRECTOR'];
 const OPS: readonly Role[] = ['OPERATIONS_DIRECTOR'];
@@ -77,8 +82,7 @@ const ACTIONS: readonly (readonly [Permission, readonly Role[], Scope])[] = [
 
 const ALL_ROLES = Object.values(Role);
 
-const contextFor = (role: Role) =>
-  new AccessContext('user-1', [role], 'employee-1');
+const contextFor = (role: Role) => accessFor([role]);
 
 function expectedScopes(
   role: Role,
@@ -95,7 +99,7 @@ describe('Матрица ролей (§6.2 плана, ТЗ №2)', () => {
     const access = contextFor(role);
     const actual = READ.map(([permission]) => [
       permission,
-      [...access.scopesFor(permission)].sort(),
+      [...access.scopesFor(permission).keys()].sort(),
     ]);
     const expected = READ.map(([permission, ...cells]) => [
       permission,
@@ -108,7 +112,7 @@ describe('Матрица ролей (§6.2 плана, ТЗ №2)', () => {
   it.each(ACTIONS)('%s есть только у %j', (permission, roles, scope) => {
     const actual = ALL_ROLES.map((role) => [
       role,
-      [...contextFor(role).scopesFor(permission)],
+      [...contextFor(role).scopesFor(permission).keys()],
     ]);
     const expected = ALL_ROLES.map((role) => [
       role,
@@ -127,8 +131,9 @@ describe('Матрица ролей (§6.2 плана, ТЗ №2)', () => {
   it('полная карточка сделки всегда включает её сумму, в тех же областях', () => {
     for (const role of ALL_ROLES) {
       const access = contextFor(role);
-      for (const scope of access.scopesFor(P.DEAL_READ)) {
-        expect(access.scopesFor(P.DEAL_AMOUNT_READ)).toContain(scope);
+      const amount = access.scopesFor(P.DEAL_AMOUNT_READ);
+      for (const scope of access.scopesFor(P.DEAL_READ).keys()) {
+        expect(amount.has(scope)).toBe(true);
       }
     }
   });
@@ -145,7 +150,7 @@ describe('Матрица ролей (§6.2 плана, ТЗ №2)', () => {
         P.EMPLOYEES_NOTES_READ,
         P.COMPENSATION_READ,
       ]) {
-        expect(access.allows(permission, {})).toBe(true);
+        expect(access.allows(permission, null, {})).toBe(true);
       }
     }
   });

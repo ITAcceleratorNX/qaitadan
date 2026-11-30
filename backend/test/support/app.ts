@@ -16,6 +16,8 @@ export interface TestApp {
   readonly app: NestExpressApplication;
   readonly server: Server;
   readonly prisma: PrismaService;
+  /** id направлений, которые создаёт миграция. */
+  readonly directions: { readonly QAITADAN: string; readonly ADWAVE: string };
   close(): Promise<void>;
 }
 
@@ -62,10 +64,18 @@ export async function createTestApp(
   configureApp(app, app.get(AppConfig));
   await app.init();
 
+  const prisma = app.get(PrismaService);
+  const directionId = async (code: string) =>
+    (await prisma.direction.findUniqueOrThrow({ where: { code } })).id;
+
   return {
     app,
     server: app.getHttpServer(),
-    prisma: app.get(PrismaService),
+    prisma,
+    directions: {
+      QAITADAN: await directionId('QAITADAN'),
+      ADWAVE: await directionId('ADWAVE'),
+    },
     close: async () => {
       await app.close();
       await database.drop();

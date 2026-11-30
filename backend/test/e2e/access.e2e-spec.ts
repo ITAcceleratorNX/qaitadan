@@ -31,6 +31,44 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /users/:id/activate': 'users.manage',
   'GET /clients': 'deal.read',
   'GET /projects': 'project.read',
+  'GET /references/directions': 'references.read',
+  'GET /references/directions/:id': 'references.read',
+  'GET /references/directions/:id/complexity-levels': 'references.read',
+  'POST /references/directions': 'directions.manage',
+  'PATCH /references/directions/:id': 'directions.manage',
+  'POST /references/directions/:id/archive': 'directions.manage',
+  'POST /references/directions/:id/restore': 'directions.manage',
+  'PATCH /references/complexity-levels/:id': 'references.write',
+  'GET /references/exchange-rates': 'references.read',
+  'POST /references/exchange-rates': 'references.write',
+  'PATCH /references/exchange-rates/:id': 'references.write',
+  'GET /references/enums': 'references.read',
+  'GET /references/work-units': 'references.read',
+  'GET /references/work-units/:id': 'references.read',
+  'POST /references/work-units': 'references.write',
+  'PATCH /references/work-units/:id': 'references.write',
+  'POST /references/work-units/:id/archive': 'references.write',
+  'POST /references/work-units/:id/restore': 'references.write',
+  'GET /references/project-roles': 'references.read',
+  'GET /references/project-roles/:id': 'references.read',
+  'POST /references/project-roles': 'references.write',
+  'PATCH /references/project-roles/:id': 'references.write',
+  'POST /references/project-roles/:id/archive': 'references.write',
+  'POST /references/project-roles/:id/restore': 'references.write',
+  'GET /references/deal-loss-reasons': 'references.read',
+  'GET /references/deal-loss-reasons/:id': 'references.read',
+  'POST /references/deal-loss-reasons': 'references.write',
+  'PATCH /references/deal-loss-reasons/:id': 'references.write',
+  'POST /references/deal-loss-reasons/:id/archive': 'references.write',
+  'POST /references/deal-loss-reasons/:id/restore': 'references.write',
+  'GET /references/prolongation-refusal-reasons': 'references.read',
+  'GET /references/prolongation-refusal-reasons/:id': 'references.read',
+  'POST /references/prolongation-refusal-reasons': 'references.write',
+  'PATCH /references/prolongation-refusal-reasons/:id': 'references.write',
+  'POST /references/prolongation-refusal-reasons/:id/archive':
+    'references.write',
+  'POST /references/prolongation-refusal-reasons/:id/restore':
+    'references.write',
   'GET /catalog/services': 'catalog.read',
   'GET /catalog/services/:id': 'catalog.read',
   'POST /catalog/services': 'catalog.write',
@@ -166,12 +204,18 @@ describe('Доступ к маршрутам (e2e, SEC-1)', () => {
     expect(opened).toEqual(allowed);
   });
 
-  it('справочники читают все роли, кроме закрытых, а меняет только опер. директор', async () => {
+  it('справочники читают все роли, кроме закрытых, меняет опер. директор, а направления — ещё и CEO', async () => {
     const closed: readonly Role[] = [Role.SALES, Role.LAWYER];
     const writers: string[] = [];
     for (const role of Object.values(Role)) {
       const session = await loginAs(t.server, t.prisma, role);
-      for (const path of ['/catalog/services', '/employees']) {
+      for (const path of [
+        '/catalog/services',
+        '/employees',
+        '/references/work-units',
+        '/references/exchange-rates',
+        '/references/directions',
+      ]) {
         await request(t.server)
           .get(`${API}${path}`)
           .set(session.auth)
@@ -191,6 +235,10 @@ describe('Доступ к маршрутам (e2e, SEC-1)', () => {
     expect(writers).toEqual([
       'OPERATIONS_DIRECTOR /catalog/services',
       'OPERATIONS_DIRECTOR /employees',
+      'OPERATIONS_DIRECTOR /references/work-units',
+      'OPERATIONS_DIRECTOR /references/exchange-rates',
+      'OPERATIONS_DIRECTOR /references/directions',
+      'CEO /references/directions',
     ]);
   });
 });

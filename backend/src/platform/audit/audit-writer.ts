@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import type { AuditAction } from '@prisma/client';
+import { AuditAction } from '@prisma/client';
 import { RequestContext } from '../context/request-context';
-import type { AuditChanges } from './audit-diff';
+import { type AuditChanges, diffChanges } from './audit-diff';
 
 export interface AuditEntry {
   readonly action: AuditAction;
@@ -13,6 +13,15 @@ export interface AuditEntry {
   readonly changes?: AuditChanges;
   /** Основание: обязательно для команд на сервере, у них нет автора. */
   readonly reason?: string;
+}
+
+interface EntityChange extends Pick<
+  AuditEntry,
+  'entityType' | 'entityId' | 'reason'
+> {
+  /** null — запись создана. */
+  readonly before: object | null;
+  readonly after: object;
 }
 
 /**
@@ -26,6 +35,21 @@ export class AuditWriter {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly context: RequestContext,
   ) {}
+
+  /** Создание или изменение: пишет только отличия, а если их нет — ничего не пишет. */
+  async recordChange({
+    before,
+    after,
+    ...entity
+  }: EntityChange): Promise<void> {
+    const changes = diffChanges(before && { ...before }, { ...after });
+    if (Object.keys(changes).length === 0) return;
+    await this.record({
+      ...entity,
+      action: before ? AuditAction.UPDATE : AuditAction.CREATE,
+      changes,
+    });
+  }
 
   async record(entry: AuditEntry): Promise<void> {
     await this.txHost.tx.auditLog.create({

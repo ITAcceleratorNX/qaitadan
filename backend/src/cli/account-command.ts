@@ -15,9 +15,12 @@ export type AccountCommand = Target &
   (
     | { readonly action: 'create'; readonly role: Role; readonly name: string }
     | {
-        readonly action: (typeof ROLE_ACTIONS)[number];
+        readonly action: 'grant-role';
         readonly role: Role;
+        /** Коды направлений: нужны РОП, тимлиду, маркетологу и исполнителю. */
+        readonly directions: readonly string[];
       }
+    | { readonly action: 'revoke-role'; readonly role: Role }
     | { readonly action: (typeof ACCOUNT_ACTIONS)[number] }
   );
 
@@ -25,8 +28,9 @@ export const CREATE_USAGE =
   'Usage: create-user --role <ADMIN|CEO|OPERATIONS_DIRECTOR> --email <email> --name "<full name>" --reason "<who approved it and why>"';
 
 export const MANAGE_USAGE = [
-  'Usage: manage-user <action> --email <email> --reason "<who approved it and why>" [--role <role>]',
+  'Usage: manage-user <action> --email <email> --reason "<who approved it and why>" [--role <role>] [--directions <codes>]',
   `  Actions with --role:    ${ROLE_ACTIONS.join(', ')}`,
+  '  --directions:           only for grant-role, for example ADWAVE,QAITADAN',
   `  Actions without --role: ${ACCOUNT_ACTIONS.join(', ')}`,
 ].join('\n');
 
@@ -78,6 +82,11 @@ function readRole(value: string | undefined, usage: string): Role {
   return role;
 }
 
+function readDirections(value = ''): string[] {
+  const codes = value.split(',').map((code) => code.trim());
+  return [...new Set(codes.filter(Boolean))];
+}
+
 export function parseCreateCommand(args: readonly string[]): AccountCommand {
   const { values } = parse(args, ['role', 'email', 'name', 'reason'], false);
   const target = readTarget(values, CREATE_USAGE);
@@ -92,7 +101,7 @@ export function parseCreateCommand(args: readonly string[]): AccountCommand {
 export function parseManageCommand(args: readonly string[]): AccountCommand {
   const { values, positionals } = parse(
     args,
-    ['role', 'email', 'reason'],
+    ['role', 'directions', 'email', 'reason'],
     true,
   );
   const [name, ...extra] = positionals;
@@ -100,6 +109,16 @@ export function parseManageCommand(args: readonly string[]): AccountCommand {
   const accountAction = ACCOUNT_ACTIONS.find((action) => action === name);
   if (extra.length > 0) throw new Error(MANAGE_USAGE);
 
+  if (roleAction === 'grant-role') {
+    return {
+      action: roleAction,
+      ...readTarget(values, MANAGE_USAGE),
+      role: readRole(values.role, MANAGE_USAGE),
+      directions: readDirections(values.directions),
+    };
+  }
+  // Направления снимаются вместе с ролью; в остальных действиях они не нужны
+  if (values.directions !== undefined) throw new Error(MANAGE_USAGE);
   if (roleAction) {
     const target = readTarget(values, MANAGE_USAGE);
     const role = readRole(values.role, MANAGE_USAGE);

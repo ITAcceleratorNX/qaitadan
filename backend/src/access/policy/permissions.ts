@@ -44,7 +44,9 @@ export const P = {
   EMPLOYEES_CONTACTS_READ: 'employees.contacts.read',
   EMPLOYEES_NOTES_READ: 'employees.notes.read',
   EMPLOYEES_WRITE: 'employees.write',
-  /** Единицы работ, причины отказа, шкала сложности. */
+  /** Направления, единицы работ, роли в проекте, причины, шкала сложности, курсы валют. */
+  REFERENCES_READ: 'references.read',
+  /** Те же справочники, кроме направлений: для них есть directions.manage. */
   REFERENCES_WRITE: 'references.write',
   DIRECTIONS_MANAGE: 'directions.manage',
   /** Раздел «Пользователи». Какими учётными записями можно управлять — account-management.ts. */

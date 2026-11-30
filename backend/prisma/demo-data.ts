@@ -7,6 +7,13 @@ import {
   type User,
 } from '@prisma/client';
 import { hashPassword } from '../src/platform/security/password';
+import {
+  DEMO_EMAIL_DOMAIN,
+  type SeedEnv,
+  assertDemoDatabase,
+  assertDemoSeedAllowed,
+  readDemoCredentials,
+} from './demo-guards';
 
 /**
  * Демо-данные для локальной разработки и CI (ADR-10, SEC-9).
@@ -16,71 +23,18 @@ import { hashPassword } from '../src/platform/security/password';
  * повторный запуск не сбрасывает пароли и не затирает правки разработчика.
  */
 
-type SeedEnv = Readonly<Record<string, string | undefined>>;
-
-const ALLOWED_ENVIRONMENTS = new Set(['development', 'test']);
-const DEMO_EMAIL_DOMAIN = '@qaitadan.local';
-
-interface DemoCredentials {
-  readonly adminEmail: string;
-  readonly adminFullName: string;
-  readonly adminPassword: string;
-  readonly demoPassword: string;
-}
-
-/** NODE_ENV должен быть задан явно: незаданное значение на сервере не открывает seed. */
-export function assertDemoSeedAllowed(env: SeedEnv): void {
-  if (!env.NODE_ENV || !ALLOWED_ENVIRONMENTS.has(env.NODE_ENV)) {
-    throw new Error(
-      `Demo seed is allowed only with NODE_ENV=development or test (got "${env.NODE_ENV ?? 'unset'}"). ` +
-        'Create the first production accounts with the create-user CLI command.',
-    );
-  }
-}
-
-export function readDemoCredentials(env: SeedEnv): DemoCredentials {
-  const { ADMIN_PASSWORD, DEMO_PASSWORD } = env;
-  if (!ADMIN_PASSWORD || !DEMO_PASSWORD) {
-    throw new Error(
-      'Set ADMIN_PASSWORD and DEMO_PASSWORD in backend/.env (see .env.example)',
-    );
-  }
-  return {
-    adminEmail: (env.ADMIN_EMAIL ?? `admin${DEMO_EMAIL_DOMAIN}`).toLowerCase(),
-    adminFullName: env.ADMIN_FULL_NAME ?? 'System Administrator',
-    adminPassword: ADMIN_PASSWORD,
-    demoPassword: DEMO_PASSWORD,
-  };
-}
-
-/**
- * Защита от частой ошибки: локальный .env с NODE_ENV=development, а DATABASE_URL указывает
- * на рабочую базу. Если в базе есть пользователи не из демо-набора, seed отказывается работать.
- */
-export async function assertDemoDatabase(
-  prisma: PrismaClient,
-  adminEmail: string,
-  env: SeedEnv,
-): Promise<void> {
-  if (env.SEED_FORCE === 'true') return;
-  const foreignUsers = await prisma.user.count({
-    where: {
-      NOT: [{ email: { endsWith: DEMO_EMAIL_DOMAIN } }, { email: adminEmail }],
-    },
-  });
-  if (foreignUsers > 0) {
-    throw new Error(
-      `The database has ${foreignUsers} non-demo user(s): it looks like a real database. ` +
-        'Check DATABASE_URL. For a local database with your own users, run with SEED_FORCE=true.',
-    );
-  }
-}
-
 async function ensureUser(
   prisma: PrismaClient,
-  user: { email: string; fullName: string; role: Role; password: string },
+  user: {
+    email: string;
+    fullName: string;
+    role: Role;
+    /** Коды направлений, если они нужны этой роли. */
+    directions?: readonly string[];
+    password: string;
+  },
 ): Promise<User> {
-  const { password, role, ...data } = user;
+  const { password, role, directions = [], ...data } = user;
   const existing = await prisma.user.findUnique({
     where: { email: data.email },
   });
@@ -89,7 +43,16 @@ async function ensureUser(
     data: {
       ...data,
       passwordHash: await hashPassword(password),
-      roles: { create: { role } },
+      roles: {
+        create: {
+          role,
+          directions: {
+            create: directions.map((code) => ({
+              direction: { connect: { code } },
+            })),
+          },
+        },
+      },
     },
   });
 }
@@ -262,24 +225,27 @@ export async function seedDemoData(
     role: Role.ADMIN,
     password: credentials.adminPassword,
   });
-  const ops = await ensureUser(prisma, {
-    email: `ops${DEMO_EMAIL_DOMAIN}`,
-    fullName: 'Дана Ермекова',
-    role: Role.OPERATIONS_DIRECTOR,
-    password: credentials.demoPassword,
-  });
-  const sales = await ensureUser(prisma, {
-    email: `sales${DEMO_EMAIL_DOMAIN}`,
-    fullName: 'Нурлан Садыков',
-    role: Role.SALES_HEAD,
-    password: credentials.demoPassword,
-  });
-  const teamLead = await ensureUser(prisma, {
-    email: `lead${DEMO_EMAIL_DOMAIN}`,
-    fullName: 'Мадина Ахметова',
-    role: Role.TEAM_LEAD,
-    password: credentials.demoPassword,
-  });
+  const demoUser = (
+    name: string,
+    fullName: string,
+    role: Role,
+    directions?: readonly string[],
+  ) =>
+    ensureUser(prisma, {
+      email: `${name}${DEMO_EMAIL_DOMAIN}`,
+      fullName,
+      role,
+      directions,
+      password: credentials.demoPassword,
+    });
+  const ops = await demoUser('ops', 'Дана Ермекова', Role.OPERATIONS_DIRECTOR);
+  const sales = await demoUser('sales', 'Нурлан Садыков', Role.SALES_HEAD, [
+    'QAITADAN',
+    'ADWAVE',
+  ]);
+  const teamLead = await demoUser('lead', 'Мадина Ахметова', Role.TEAM_LEAD, [
+    'ADWAVE',
+  ]);
 
   const smm = await ensureEmployee(prisma, {
     fullName: 'Айгуль Нурланова',

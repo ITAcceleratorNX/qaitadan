@@ -25,8 +25,12 @@ export function employeesInScope(
   permission: Permission,
 ): ScopeCondition<EmployeeFilter> {
   return scopeWhere<EmployeeFilter>(access, permission, {
-    SELF: ({ employeeId }) => (employeeId ? { id: employeeId } : null),
-    TEAM: ({ userId }) => ({ managerUserId: userId }),
+    // Сотрудник может работать в нескольких направлениях, область — его команда
+    direction: null,
+    scopes: {
+      SELF: ({ employeeId }) => (employeeId ? { id: employeeId } : null),
+      TEAM: ({ userId }) => ({ managerUserId: userId }),
+    },
   });
 }
 
@@ -35,7 +39,7 @@ export function isEmployeeInScope(
   permission: Permission,
   employee: EmployeeRef,
 ): boolean {
-  return access.allows(permission, {
+  return access.allows(permission, null, {
     SELF: employee.id === access.employeeId,
     TEAM: employee.managerUserId === access.userId,
   });

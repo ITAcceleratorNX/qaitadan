@@ -1,5 +1,6 @@
 import { Role } from '@prisma/client';
 import { ROLE_LEVELS } from './account-level';
+import { needsDirections } from './role-assignment';
 
 interface RoleInfo {
   readonly nameRu: string;
@@ -61,4 +62,6 @@ export const ROLE_CATALOG = (Object.keys(ROLE_INFO) as Role[]).map((code) => ({
   ...ROLE_INFO[code],
   /** Кто выдаёт роль и управляет учётной записью с ней (account-management.ts). */
   level: ROLE_LEVELS[code],
+  /** При выдаче роли нужно указать направления. */
+  needsDirections: needsDirections(code),
 }));

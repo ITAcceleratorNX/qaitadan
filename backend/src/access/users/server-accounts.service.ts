@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Role } from '@prisma/client';
 import { PrismaService } from '../../platform/database/prisma.service';
 import { assertServerCanManageAccount } from '../policy/account-management';
+import type { RoleAssignment } from '../policy/role-assignment';
 import {
   AccountChanges,
   type AccountEditor,
@@ -34,17 +35,24 @@ export class ServerAccounts {
   ): Promise<UserWithPassword> {
     return this.accounts.create(editorFor(reason), {
       ...account,
-      roles: [role],
+      // Роли серверного уровня действуют во всех направлениях
+      roles: [{ role, directionIds: null }],
     });
   }
 
+  /** directionCodes — коды направлений; если роль уже есть, они заменяют прежние. */
   async grantRole(
     reason: string,
     email: string,
     role: Role,
+    directionCodes: readonly string[] = [],
   ): Promise<UserWithPassword> {
     const id = await this.findId(email);
-    return this.accounts.grantRole(editorFor(reason), id, role);
+    const directionIds = await this.findDirections(directionCodes);
+    return this.accounts.grantRole(editorFor(reason), id, {
+      role,
+      directionIds,
+    });
   }
 
   async revokeRole(
@@ -71,6 +79,38 @@ export class ServerAccounts {
   ): Promise<UserView> {
     const id = await this.findId(email);
     return this.accounts.setActive(editorFor(reason), id, isActive);
+  }
+
+  /** Роли для вывода команды: «CEO, TEAM_LEAD (ADWAVE)». */
+  async describeRoles(roles: readonly RoleAssignment[]): Promise<string> {
+    const directions = await this.prisma.direction.findMany({
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, code: true },
+    });
+    return roles
+      .map(({ role, directionIds }) => {
+        const codes = directions
+          .filter(({ id }) => directionIds?.includes(id))
+          .map(({ code }) => code);
+        return codes.length > 0 ? `${role} (${codes.join(', ')})` : role;
+      })
+      .join(', ');
+  }
+
+  private async findDirections(codes: readonly string[]): Promise<string[]> {
+    const found = await this.prisma.direction.findMany({
+      where: { code: { in: [...codes] } },
+      select: { id: true, code: true },
+    });
+    const unknown = codes.filter(
+      (code) => !found.some((direction) => direction.code === code),
+    );
+    if (unknown.length > 0) {
+      throw new NotFoundException(
+        `Directions not found: ${unknown.join(', ')}`,
+      );
+    }
+    return found.map(({ id }) => id);
   }
 
   private async findId(email: string): Promise<string> {

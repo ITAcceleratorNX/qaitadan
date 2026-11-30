@@ -6,16 +6,18 @@ import {
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { AuditAction, type Role, SessionRevokeReason } from '@prisma/client';
-import {
-  type AuditChanges,
-  diffChanges,
-} from '../../platform/audit/audit-diff';
 import { AuditWriter } from '../../platform/audit/audit-writer';
 import { Clock } from '../../platform/time/clock';
 import { accountLevel, isLevelRaised } from '../policy/account-level';
+import {
+  type RoleAssignment,
+  assertDirectionsFit,
+  roleCodes,
+} from '../policy/role-assignment';
 import { SessionService } from '../sessions/session.service';
 import { lockUser } from './lock-user';
 import { normalizeEmail } from './normalize-email';
+import { RoleAssignmentStore } from './role-assignment.store';
 import {
   type TemporaryPassword,
   issueTemporaryPassword,
@@ -38,7 +40,7 @@ export interface AccountEditor {
 export interface NewAccount {
   readonly email: string;
   readonly fullName: string;
-  readonly roles: readonly Role[];
+  readonly roles: readonly RoleAssignment[];
   readonly isActive?: boolean;
 }
 
@@ -58,6 +60,7 @@ export class AccountChanges {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly audit: AuditWriter,
     private readonly sessions: SessionService,
+    private readonly roles: RoleAssignmentStore,
     private readonly clock: Clock,
   ) {}
 
@@ -65,7 +68,8 @@ export class AccountChanges {
     editor: AccountEditor,
     account: NewAccount,
   ): Promise<UserWithPassword> {
-    editor.authorize([], account.roles);
+    editor.authorize([], roleCodes(account.roles));
+    assertDirectionsFit(account.roles);
     const email = normalizeEmail(account.email);
     const existing = await this.txHost.tx.user.findUnique({ where: { email } });
     if (existing) {
@@ -75,29 +79,19 @@ export class AccountChanges {
     // bcrypt медленный, поэтому хеш считается до транзакции
     const temporary = await this.issuePassword();
     const user = await this.txHost.withTransaction(async () => {
-      const created = toUserView(
-        await this.txHost.tx.user.create({
-          data: {
-            email,
-            fullName: account.fullName,
-            isActive: account.isActive ?? true,
-            ...temporary.data,
-            roles: {
-              create: account.roles.map((role) => ({
-                role,
-                grantedById: editor.userId,
-              })),
-            },
-          },
-          include: WITH_ROLES,
-        }),
-      );
-      await this.record(
-        editor,
-        AuditAction.CREATE,
-        created.id,
-        diffChanges(null, created),
-      );
+      await this.roles.assertDirectionsAvailable([], account.roles);
+      const { id } = await this.txHost.tx.user.create({
+        data: {
+          email,
+          fullName: account.fullName,
+          isActive: account.isActive ?? true,
+          ...temporary.data,
+        },
+        select: { id: true },
+      });
+      await this.roles.replaceAll(id, account.roles, editor.userId);
+      const created = await this.getView(id);
+      await this.recordChange(editor, null, created);
       return created;
     });
     return { user, oneTimePassword: temporary.password };
@@ -106,18 +100,20 @@ export class AccountChanges {
   replaceRoles(
     editor: AccountEditor,
     id: string,
-    roles: readonly Role[],
+    roles: readonly RoleAssignment[],
   ): Promise<UserWithPassword> {
     return this.changeRoles(editor, id, roles, () => roles);
   }
 
+  /** Если роль уже есть, заменяет её направления. */
   grantRole(
     editor: AccountEditor,
     id: string,
-    role: Role,
+    granted: RoleAssignment,
   ): Promise<UserWithPassword> {
-    return this.changeRoles(editor, id, [role], (current) => [
-      ...new Set([...current, role]),
+    return this.changeRoles(editor, id, [granted], (current) => [
+      ...current.filter(({ role }) => role !== granted.role),
+      granted,
     ]);
   }
 
@@ -127,7 +123,7 @@ export class AccountChanges {
     role: Role,
   ): Promise<UserWithPassword> {
     return this.changeRoles(editor, id, [], (current) =>
-      current.filter((held) => held !== role),
+      current.filter((held) => held.role !== role),
     );
   }
 
@@ -137,7 +133,7 @@ export class AccountChanges {
   ): Promise<UserWithPassword> {
     const temporary = await this.issuePassword();
     return this.txHost.withTransaction(async () => {
-      const { roles } = await this.lock(id);
+      const roles = roleCodes((await this.lock(id)).roles);
       editor.authorize(roles, roles);
       await this.replacePassword(
         editor,
@@ -160,7 +156,8 @@ export class AccountChanges {
   ): Promise<UserView> {
     return this.txHost.withTransaction(async () => {
       const before = await this.lock(id);
-      editor.authorize(before.roles, before.roles);
+      const roles = roleCodes(before.roles);
+      editor.authorize(roles, roles);
       if (before.isActive === isActive) return before;
 
       await this.txHost.tx.user.update({ where: { id }, data: { isActive } });
@@ -188,20 +185,25 @@ export class AccountChanges {
   private async changeRoles(
     editor: AccountEditor,
     id: string,
-    granted: readonly Role[],
-    next: (current: readonly Role[]) => readonly Role[],
+    granted: readonly RoleAssignment[],
+    next: (current: readonly RoleAssignment[]) => readonly RoleAssignment[],
   ): Promise<UserWithPassword> {
     // Повысится ли уровень, станет известно под блокировкой, а хеш нужен до неё
     const temporary =
-      accountLevel(granted) === 'STANDARD' ? null : await this.issuePassword();
+      accountLevel(roleCodes(granted)) === 'STANDARD'
+        ? null
+        : await this.issuePassword();
 
     return this.txHost.withTransaction(async () => {
       const before = await this.lock(id);
-      const roles = next(before.roles);
-      editor.authorize(before.roles, roles);
-      await this.saveRoles(editor, id, roles);
+      const after = next(before.roles);
+      const codes = [roleCodes(before.roles), roleCodes(after)] as const;
+      editor.authorize(...codes);
+      assertDirectionsFit(granted);
+      await this.roles.assertDirectionsAvailable(before.roles, after);
+      await this.roles.replaceAll(id, after, editor.userId);
 
-      const issued = isLevelRaised(before.roles, roles) ? temporary : null;
+      const issued = isLevelRaised(...codes) ? temporary : null;
       if (issued) {
         await this.replacePassword(
           editor,
@@ -220,26 +222,6 @@ export class AccountChanges {
     return this.getView(id);
   }
 
-  private async saveRoles(
-    editor: AccountEditor,
-    userId: string,
-    roles: readonly Role[],
-  ): Promise<void> {
-    const { tx } = this.txHost;
-    await tx.userRole.deleteMany({
-      where: { userId, role: { notIn: [...roles] } },
-    });
-    // skipDuplicates сохраняет, кто и когда выдал уже имеющиеся роли
-    await tx.userRole.createMany({
-      data: roles.map((role) => ({
-        userId,
-        role,
-        grantedById: editor.userId,
-      })),
-      skipDuplicates: true,
-    });
-  }
-
   /** Новый одноразовый пароль; все сессии завершаются в той же транзакции. */
   private async replacePassword(
     editor: AccountEditor,
@@ -252,7 +234,12 @@ export class AccountChanges {
       data: temporary.data,
     });
     await this.sessions.revokeAll(userId, revokeReason);
-    await this.record(editor, AuditAction.PASSWORD_RESET, userId);
+    await this.audit.record({
+      action: AuditAction.PASSWORD_RESET,
+      entityType: 'User',
+      entityId: userId,
+      reason: editor.reason,
+    });
   }
 
   /** Пишет в журнал разницу с текущим состоянием; без изменений записи нет. */
@@ -261,24 +248,20 @@ export class AccountChanges {
     before: UserView,
   ): Promise<UserView> {
     const after = await this.getView(before.id);
-    const changes = diffChanges(before, after);
-    if (Object.keys(changes).length > 0) {
-      await this.record(editor, AuditAction.UPDATE, before.id, changes);
-    }
+    await this.recordChange(editor, before, after);
     return after;
   }
 
-  private record(
+  private recordChange(
     { reason }: AccountEditor,
-    action: AuditAction,
-    entityId: string,
-    changes?: AuditChanges,
+    before: UserView | null,
+    after: UserView,
   ): Promise<void> {
-    return this.audit.record({
-      action,
+    return this.audit.recordChange({
       entityType: 'User',
-      entityId,
-      changes,
+      entityId: after.id,
+      before,
+      after,
       reason,
     });
   }

@@ -1,7 +1,22 @@
 import { type Prisma, PrismaClient, Role } from '@prisma/client';
-import { AccessContext, P, scopeWhere } from '../../src/access/policy';
+import {
+  type AccessContext,
+  P,
+  type Permission,
+  scopeWhere,
+} from '../../src/access/policy';
+import { accessFor } from '../support/access';
 import { type TestDatabase, createTestDatabase } from '../support/database';
 import { createEmployee, createUser } from '../support/factories';
+
+/** Справочник сотрудников — самая простая таблица, где есть «свои» записи. */
+const ownEmployee = (access: AccessContext) =>
+  scopeWhere<Prisma.EmployeeWhereInput>(access, P.ACCRUAL_READ, {
+    direction: null,
+    scopes: {
+      SELF: ({ employeeId }) => (employeeId ? { id: employeeId } : null),
+    },
+  });
 
 describe('Области видимости и email на реальной БД', () => {
   let database: TestDatabase;
@@ -17,12 +32,9 @@ describe('Области видимости и email на реальной БД'
     await database.drop();
   });
 
-  // Справочник сотрудников — самая простая таблица, где есть «свои» записи
   const visibleIds = async (access: AccessContext) => {
     const employees = await prisma.employee.findMany({
-      where: scopeWhere<Prisma.EmployeeWhereInput>(access, P.ACCRUAL_READ, {
-        SELF: ({ employeeId }) => (employeeId ? { id: employeeId } : null),
-      }),
+      where: ownEmployee(access),
       select: { id: true },
     });
     return employees.map(({ id }) => id);
@@ -33,7 +45,7 @@ describe('Области видимости и email на реальной БД'
     const own = await createEmployee(prisma);
     const other = await createEmployee(prisma);
     const context = (roles: Role[], employeeId: string | null) =>
-      new AccessContext(user.id, roles, employeeId);
+      accessFor(roles, { userId: user.id, employeeId });
 
     expect((await visibleIds(context([Role.CEO], null))).sort()).toEqual(
       [own.id, other.id].sort(),
@@ -82,13 +94,8 @@ describe('Области видимости и email на реальной БД'
       const own = await createEmployee(prisma);
       const other = await createEmployee(prisma);
       const count = (roles: Role[], employeeId: string | null, id: string) => {
-        const scope = scopeWhere<Where>(
-          new AccessContext(user.id, roles, employeeId),
-          P.ACCRUAL_READ,
-          {
-            SELF: (access) =>
-              access.employeeId ? { id: access.employeeId } : null,
-          },
+        const scope = ownEmployee(
+          accessFor(roles, { userId: user.id, employeeId }),
         );
         // Ограничение по id не даёт записям других тестов повлиять на результат
         return prisma.employee.count({
@@ -110,10 +117,11 @@ describe('Области видимости и email на реальной БД'
         const user = await createUser(prisma);
         const own = await createEmployee(prisma);
         const other = await createEmployee(prisma);
-        const access = new AccessContext(user.id, [Role.PERFORMER], own.id);
-        const scope = scopeWhere<Where>(access, P.ACCRUAL_READ, {
-          SELF: ({ employeeId }) => (employeeId ? { id: employeeId } : null),
+        const access = accessFor([Role.PERFORMER], {
+          userId: user.id,
+          employeeId: own.id,
         });
+        const scope = ownEmployee(access);
 
         expect(
           await prisma.employee.count({ where: build(scope, other.id) }),
@@ -128,6 +136,86 @@ describe('Области видимости и email на реальной БД'
       expect(
         await prisma.employee.count({ where: { AND: [{ OR: [] }] } }),
       ).toBeGreaterThan(0);
+    });
+  });
+
+  /**
+   * Сделок и проектов ещё нет. Шкала сложности — уже готовая таблица с направлением: по пять
+   * уровней в каждом. «Своими» в этом тесте считаются первые два уровня.
+   */
+  describe('направления роли ограничивают выборку', () => {
+    type Where = Prisma.ProjectComplexityLevelWhereInput;
+
+    const ownLevels = (access: AccessContext, permission: Permission) =>
+      scopeWhere<Where>(access, permission, {
+        direction: (ids) => ({ directionId: { in: ids } }),
+        scopes: { RESPONSIBLE: () => ({ level: { lte: 2 } }) },
+      });
+
+    const idOf = async (code: string) =>
+      (await prisma.direction.findUniqueOrThrow({ where: { code } })).id;
+
+    const visible = async (where: Where) =>
+      (
+        await prisma.projectComplexityLevel.findMany({
+          where,
+          select: { level: true, direction: { select: { code: true } } },
+          orderBy: [{ direction: { code: 'asc' } }, { level: 'asc' }],
+        })
+      ).map(({ level, direction }) => `${direction.code}-${level}`);
+
+    it('РОП видит своё только в своём направлении, даже вместе с поиском', async () => {
+      const access = accessFor([Role.SALES_HEAD], {
+        directionIds: [await idOf('ADWAVE')],
+      });
+      const scope = ownLevels(access, P.DEAL_READ);
+
+      expect(await visible(scope)).toEqual(['ADWAVE-1', 'ADWAVE-2']);
+      expect(
+        await visible({
+          OR: [
+            { level: 99 },
+            { AND: [{ directionId: await idOf('QAITADAN') }, scope] },
+          ],
+        }),
+      ).toEqual([]);
+    });
+
+    it('в двух направлениях — своё в обоих, без направлений — ничего', async () => {
+      const both = [await idOf('ADWAVE'), await idOf('QAITADAN')];
+
+      expect(
+        await visible(
+          ownLevels(
+            accessFor([Role.SALES_HEAD], { directionIds: both }),
+            P.DEAL_READ,
+          ),
+        ),
+      ).toEqual(['ADWAVE-1', 'ADWAVE-2', 'QAITADAN-1', 'QAITADAN-2']);
+      expect(
+        await visible(
+          ownLevels(
+            accessFor([Role.SALES_HEAD], { directionIds: [] }),
+            P.DEAL_READ,
+          ),
+        ),
+      ).toEqual([]);
+    });
+
+    it('CEO видит всё, а право на все записи в одном направлении — только его', async () => {
+      expect(
+        await visible(ownLevels(accessFor([Role.CEO]), P.DEAL_READ)),
+      ).toHaveLength(10);
+      expect(
+        await visible(
+          ownLevels(
+            accessFor([Role.PERFORMER], {
+              directionIds: [await idOf('QAITADAN')],
+            }),
+            P.CATALOG_READ,
+          ),
+        ),
+      ).toEqual([1, 2, 3, 4, 5].map((level) => `QAITADAN-${level}`));
     });
   });
 
