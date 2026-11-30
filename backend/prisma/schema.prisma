@@ -639,6 +639,8 @@ model AuditLog {
   entityId    String      @map("entity_id")
   /// Diff изменённых полей: { field: { from, to } }. Без паролей и токенов
   changes     Json?
+  /// Основание. Команды на сервере обязаны его указать: автора-пользователя у них нет
+  reason      String?     @db.VarChar(500)
 
   @@index([entityType, entityId, occurredAt], map: "ix_audit_log_entity")
   @@index([actorUserId, occurredAt], map: "ix_audit_log_actor")

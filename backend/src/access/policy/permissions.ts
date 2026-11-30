@@ -1,17 +1,26 @@
 /**
  * Каталог разрешений (§6.1 плана, ADR-7). Какая роль что получает — role-grants.ts.
  * Права разных ресурсов не пересекаются: deal.finance.read не даёт project.finance.read.
+ *
+ * На полную карточку и на её часть — разные разрешения (ТЗ №2, §3): иначе при совмещении
+ * ролей поля одной роли открылись бы на записях другой. Маршрут требует самое узкое из них,
+ * остальные поля добавляются для каждой записи отдельно: AccessContext.allows().
  */
 export const P = {
+  /** Карточка сделки и её КП целиком. У кого она есть, у того есть и deal.amount.read. */
   DEAL_READ: 'deal.read',
-  DEAL_WRITE: 'deal.write',
+  /** Только сумма сделки и связь с договором. */
+  DEAL_AMOUNT_READ: 'deal.amount.read',
   /** Себестоимость и маржа сделки. */
   DEAL_FINANCE_READ: 'deal.finance.read',
+  DEAL_WRITE: 'deal.write',
+  /** Сменить ответственного за сделку. */
+  DEAL_REASSIGN: 'deal.reassign',
   /** Задачи, привязанные к сделкам. */
   DEAL_TASK_READ: 'deal.task.read',
   CONTRACT_READ: 'contract.read',
   CONTRACT_SIGN: 'contract.sign',
-  /** Решение юриста по версии договора. */
+  /** Решение по версии договора. */
   CONTRACT_APPROVE: 'contract.approve',
   PROJECT_READ: 'project.read',
   /** Маржа проекта. */
@@ -26,19 +35,26 @@ export const P = {
   ACCRUAL_READ: 'accrual.read',
   /** Счета, оплаты и график платежей клиентов. */
   INVOICE_READ: 'invoice.read',
+  /** Услуги и пакеты вместе с ценами. */
   CATALOG_READ: 'catalog.read',
   CATALOG_WRITE: 'catalog.write',
-  /** Справочник сотрудников без ставок: для них есть compensation.*. */
+  /** ФИО, должность и специализации. Контакты, заметки и ставки — отдельные права. */
   EMPLOYEES_READ: 'employees.read',
+  /** Телефон и email сотрудника. */
+  EMPLOYEES_CONTACTS_READ: 'employees.contacts.read',
+  EMPLOYEES_NOTES_READ: 'employees.notes.read',
   EMPLOYEES_WRITE: 'employees.write',
   /** Единицы работ, причины отказа, шкала сложности. */
   REFERENCES_WRITE: 'references.write',
   DIRECTIONS_MANAGE: 'directions.manage',
+  /** Раздел «Пользователи». Какими учётными записями можно управлять — account-management.ts. */
   USERS_MANAGE: 'users.manage',
-  /** Выдавать и снимать роли с доступом к деньгам (privileged-roles.ts). */
-  PRIVILEGED_ROLES_GRANT: 'users.grant_privileged',
-  /** В журнале есть старые и новые значения, в том числе финансовые. */
+  USERS_MANAGE_STANDARD: 'users.manage.standard',
+  USERS_MANAGE_MANAGEMENT: 'users.manage.management',
+  /** Общий журнал: в нём есть старые и новые значения, в том числе финансовые. */
   AUDIT_READ: 'audit.read',
+  /** Журнал доступов: учётные записи и роли, без финансовых значений. */
+  ACCESS_LOG_READ: 'access_log.read',
   PERSONAL_DATA_EXPORT: 'personal_data.export',
   PERSONAL_DATA_ERASE: 'personal_data.erase',
 } as const;
@@ -47,10 +63,15 @@ export type Permission = (typeof P)[keyof typeof P];
 
 /**
  * Область видимости разрешения:
- * ALL — все записи; RESPONSIBLE — пользователь ответственный; TEAM — его команда;
- * ASSIGNED — он назначен; SELF — только данные о нём самом.
+ * ALL — все записи; RESPONSIBLE — пользователь ответственный; TEAM — его постоянная команда;
+ * ASSIGNED — проекты, куда он назначен; PARTICIPANT — он постановщик, получатель или
+ * участник события; SELF — только данные о нём самом.
  */
-export type Scope = 'ALL' | 'RESPONSIBLE' | 'TEAM' | 'ASSIGNED' | 'SELF';
+export type Scope =
+  'ALL' | 'RESPONSIBLE' | 'TEAM' | 'ASSIGNED' | 'PARTICIPANT' | 'SELF';
+
+/** Области, для которых нужно условие: какие записи в них входят. */
+export type LimitedScope = Exclude<Scope, 'ALL'>;
 
 export interface Grant {
   readonly permission: Permission;

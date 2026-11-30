@@ -10,9 +10,9 @@ export class MetaController {
   @Get('roles')
   @Authenticated()
   @ApiOperation({
-    summary:
-      'Роли CRM: код, название, назначение и признак доступа к деньгам (privileged)',
-    description: 'Права текущего пользователя — в permissions из GET /auth/me.',
+    summary: 'Роли CRM: код, название, назначение и уровень (level)',
+    description:
+      'Уровень — кто выдаёт роль: STANDARD — администратор, MANAGEMENT — CEO и опер. директор, SERVER — только команда на сервере, CLOSED — никто. Права текущего пользователя — в grants из GET /auth/me.',
   })
   roles() {
     return { items: ROLE_CATALOG };

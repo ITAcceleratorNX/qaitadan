@@ -1,20 +1,33 @@
 import type { RoleInfo } from '../api/users';
+import { LEVEL_HINTS, useAccountLevels } from '../auth/accountLevels';
+import { useAuth } from '../auth/AuthContext';
 
 type RolePickerProps = {
-  roles: RoleInfo[];
   selected: string[];
-  /** Можно ли выдавать роли с доступом к деньгам */
-  canGrantPrivileged: boolean;
+  /** Роли, которые уже есть у пользователя */
+  current?: string[];
   onChange: (roles: string[]) => void;
 };
 
 /** Выбор нескольких ролей: права выбранных ролей объединяются. */
 export function RolePicker({
-  roles,
   selected,
-  canGrantPrivileged,
+  current = [],
   onChange,
 }: RolePickerProps) {
+  const { roles } = useAuth();
+  const { canChangeRoles } = useAccountLevels();
+
+  /** SERVER и CLOSED здесь выдать нельзя: видны, только если роль уже есть */
+  const visible = roles.filter(
+    ({ code, level }) =>
+      level === 'STANDARD' || level === 'MANAGEMENT' || current.includes(code),
+  );
+
+  function isLocked({ level }: RoleInfo) {
+    return level !== 'CLOSED' && !canChangeRoles(level);
+  }
+
   function toggle(code: string, checked: boolean) {
     onChange(
       checked ? [...selected, code] : selected.filter((r) => r !== code),
@@ -27,8 +40,8 @@ export function RolePicker({
       {roles.length === 0 && (
         <p className="hint">Список ролей не загрузился. Обновите страницу.</p>
       )}
-      {roles.map((role) => {
-        const locked = role.privileged && !canGrantPrivileged;
+      {visible.map((role) => {
+        const locked = isLocked(role);
         return (
           <label
             key={role.code}
@@ -43,9 +56,7 @@ export function RolePicker({
             <span>
               <strong>{role.nameRu}</strong>
               <small>{role.purpose}</small>
-              {locked && (
-                <small>Выдаёт только CEO или операционный директор</small>
-              )}
+              {locked && <small>{LEVEL_HINTS[role.level]}</small>}
             </span>
           </label>
         );

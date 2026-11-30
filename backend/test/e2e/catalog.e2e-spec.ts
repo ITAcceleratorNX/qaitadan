@@ -32,7 +32,7 @@ describe('Catalog: services and packages (e2e)', () => {
   beforeAll(async () => {
     t = await createTestApp();
     ops = await loginAs(t.server, t.prisma, Role.OPERATIONS_DIRECTOR);
-    sales = await loginAs(t.server, t.prisma, Role.SALES);
+    sales = await loginAs(t.server, t.prisma, Role.SALES_HEAD);
   });
 
   afterAll(async () => {

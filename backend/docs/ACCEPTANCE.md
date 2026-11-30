@@ -36,7 +36,7 @@
 | Ответственный сотрудник на услуге/пакете | ✅ | `responsibleEmployeeId`, UI карточек |
 | Срок действия `validFrom` / `validTo` | ✅ | API + карточки |
 | Менеджер CRM у исполнителя | ✅ | `managerUserId`, `GET /users/assignees` |
-| Права на фронте — `permissions[]` из `/auth/me` | ✅ | `AuthContext` |
+| Права на фронте — `grants[]` из `/auth/me` | ✅ | `AuthContext` |
 | Подтверждение архива + фильтр Активные/Архив | ✅ | FE вкладки |
 
 ## Роли
@@ -50,7 +50,8 @@
 |-------|--------|------|
 | admin@qaitadan.local | `ADMIN_PASSWORD` из `.env` | ADMIN |
 | ops@qaitadan.local | `DEMO_PASSWORD` из `.env` | OPERATIONS_DIRECTOR |
-| sales@qaitadan.local | `DEMO_PASSWORD` из `.env` | SALES |
+| sales@qaitadan.local | `DEMO_PASSWORD` из `.env` | SALES_HEAD |
+| lead@qaitadan.local | `DEMO_PASSWORD` из `.env` | TEAM_LEAD |
 
 ## Команды проверки
 

@@ -33,7 +33,8 @@ export class EmployeesController {
   @RequirePermission(P.EMPLOYEES_READ)
   @ApiOperation({
     summary: 'List employees (no CRM accounts)',
-    description: 'Filter by status, category; search by name/position/email',
+    description:
+      'Поиск по ФИО и должности, а по email — только среди тех, чьи контакты видны. Скрытые поля (ставка, контакты, заметки) равны null.',
   })
   findAll(
     @CurrentAccess() access: AccessContext,

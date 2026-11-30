@@ -1,8 +1,11 @@
 import type { Role } from '@prisma/client';
-import type { Permission, Scope } from './permissions';
+import type { Grant, LimitedScope, Permission, Scope } from './permissions';
 import { ROLE_GRANTS } from './role-grants';
 
 const NO_SCOPES: ReadonlySet<Scope> = new Set();
+
+/** Входит ли запись в каждую из областей: { RESPONSIBLE: deal.responsibleUserId === userId }. */
+export type ScopeMatches = Readonly<Partial<Record<LimitedScope, boolean>>>;
 
 /**
  * Кто выполняет запрос и что ему можно (§6.1). Создаётся на каждый запрос из текущих
@@ -45,16 +48,26 @@ export class AccessContext {
     return this.scopes.get(permission) ?? NO_SCOPES;
   }
 
-  get permissions(): Permission[] {
-    return [...this.scopes.keys()].sort();
+  /** Все права с областями: по ним фронтенд показывает разделы и кнопки. */
+  get grants(): Grant[] {
+    return [...this.scopes.keys()]
+      .sort()
+      .flatMap((permission) =>
+        [...this.scopesFor(permission)]
+          .sort()
+          .map((scope) => ({ permission, scope })),
+      );
   }
 
-  /** Область SELF: данные о сотруднике, с которым связана учётная запись. */
-  canForEmployee(permission: Permission, employeeId: string): boolean {
-    const scopes = this.scopesFor(permission);
-    return (
-      scopes.has('ALL') ||
-      (scopes.has('SELF') && this.employeeId === employeeId)
-    );
+  /**
+   * Действует ли разрешение на эту запись. Так для каждой записи отдельно выбираются её
+   * поля: у РОП, который ещё и финансист, своя сделка открыта целиком, а в чужой видна
+   * только сумма. Для выборок из БД — scopeWhere(). Непереданная область ничего не открывает.
+   */
+  allows(permission: Permission, matches: ScopeMatches): boolean {
+    for (const scope of this.scopesFor(permission)) {
+      if (scope === 'ALL' || matches[scope]) return true;
+    }
+    return false;
   }
 }

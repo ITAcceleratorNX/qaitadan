@@ -49,7 +49,7 @@ describe('Защита учётных записей (e2e, SEC-15)', () => {
 
   describe('сброс и отключение', () => {
     it('сброс выдаёт новый одноразовый пароль и завершает сессии', async () => {
-      const session = await loginAs(t.server, t.prisma, Role.SALES);
+      const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
 
       const response = await postAs(
         t,
@@ -72,7 +72,7 @@ describe('Защита учётных записей (e2e, SEC-15)', () => {
     });
 
     it('отключение сразу закрывает доступ; после включения прежний пароль работает', async () => {
-      const session = await loginAs(t.server, t.prisma, Role.SALES);
+      const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
       const { id, email } = session.user;
 
       await postAs(t, `/users/${id}/deactivate`, admin).expect(200);
@@ -136,7 +136,7 @@ describe('Защита учётных записей (e2e, SEC-15)', () => {
 
         const response = await postAs(t, path, admin).expect(403);
 
-        expect(errorOf(response).code).toBe('PRIVILEGED_ROLES_FORBIDDEN');
+        expect(errorOf(response).code).toBe('MANAGEMENT_ACCOUNT_FORBIDDEN');
         expect(await findUser(accountant.user.id)).toEqual(before);
         await getMe(t.server, accountant).expect(200);
 
@@ -251,7 +251,7 @@ describe('Защита учётных записей (e2e, SEC-15)', () => {
     });
 
     it('смена пароля в старой сессии не перезаписывает новый пароль', async () => {
-      const session = await loginAs(t.server, t.prisma, Role.SALES);
+      const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
       const { id, email } = session.user;
 
       const response = await raceOnUserLock(
@@ -283,7 +283,7 @@ describe('Защита учётных записей (e2e, SEC-15)', () => {
     });
 
     it('администратор не сбрасывает пароль, если роль с доступом к деньгам уже выдали', async () => {
-      const user = await createUser(t.prisma, { roles: [Role.SALES] });
+      const user = await createUser(t.prisma, { roles: [Role.PERFORMER] });
       const before = await findUser(user.id);
 
       const response = await raceOnUserLock(

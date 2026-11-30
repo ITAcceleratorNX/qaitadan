@@ -2,97 +2,151 @@ import { Role } from '@prisma/client';
 import { AccessContext } from './access-context';
 import { P, type Permission, type Scope } from './permissions';
 
-type Cell = Scope | '—';
-
-/**
- * Таблица §6.2 плана, переписанная вручную: тест сверяет код с решением ПМ, а не с самим собой.
- * «Задачи сделок» и «Задачи проектов» — разные столбцы: РОП видит задачи только по сделкам.
- */
-const COLUMNS = [
-  P.DEAL_READ,
-  P.DEAL_FINANCE_READ,
-  P.CONTRACT_READ,
-  P.PROJECT_READ,
-  P.PROJECT_FINANCE_READ,
-  P.TEAM_READ,
-  P.WORKLOAD_READ,
-  P.COMPENSATION_READ,
-  P.ACCRUAL_READ,
-  P.DEAL_TASK_READ,
-  P.TASK_READ,
-] as const;
-
 const A = 'ALL';
 const R = 'RESPONSIBLE';
 const T = 'TEAM';
 const S = 'ASSIGNED';
+const U = 'PARTICIPANT';
 const ME = 'SELF';
 
-const MATRIX: Readonly<Record<Role, readonly Cell[]>> = {
-  //                    сделки фин. дог. проект маржа команда загр. оклады начисл. зад.сд. зад.пр.
-  CEO: [A, A, A, A, A, A, A, A, A, A, A],
-  OPERATIONS_DIRECTOR: [A, A, A, A, A, A, A, A, A, A, A],
-  SALES_HEAD: [A, A, '—', '—', '—', '—', '—', ME, ME, A, '—'],
-  SALES: [R, R, '—', '—', '—', '—', '—', ME, ME, R, '—'],
-  FINANCIER: [A, '—', A, '—', '—', '—', '—', '—', A, '—', '—'],
-  ACCOUNTANT: [A, '—', A, '—', '—', '—', '—', '—', A, '—', '—'],
-  TEAM_LEAD: ['—', '—', '—', T, '—', T, T, ME, ME, '—', T],
-  OPERATIONS_MARKETER: ['—', '—', '—', S, '—', S, S, ME, ME, '—', S],
-  PERFORMER: ['—', '—', '—', S, '—', '—', '—', ME, ME, '—', S],
-  LAWYER: ['—', '—', A, '—', '—', '—', '—', '—', '—', '—', '—'],
-  ADMIN: ['—', '—', '—', '—', '—', '—', '—', '—', '—', '—', '—'],
+type Cell = readonly Scope[];
+
+/**
+ * Таблица чтения §6.2 плана, переписанная вручную: тест сверяет код с решением, а не с самим
+ * собой. Здесь есть строки, для которых права уже созданы. Права новых разделов (клиенты,
+ * реквизиты, объёмы из договора, основание начисления, календарь) появятся вместе с ними.
+ *
+ * Столбцы: CEO и опер. директор; РОП; финансист и бухгалтер; тимлид; маркетолог; исполнитель.
+ */
+const READ: readonly (readonly [Permission, ...Cell[]])[] = [
+  [P.DEAL_READ, [A], [R], [], [], [], []],
+  [P.DEAL_AMOUNT_READ, [A], [R], [A], [], [], []],
+  [P.DEAL_FINANCE_READ, [A], [R], [], [], [], []],
+  [P.CONTRACT_READ, [A], [R], [A], [], [], []],
+  [P.PROJECT_READ, [A], [], [], [S], [S], [S]],
+  [P.PROJECT_FINANCE_READ, [A], [], [], [], [], []],
+  [P.TEAM_READ, [A], [], [], [T], [S], [S]],
+  [P.WORKLOAD_READ, [A], [], [], [T], [], []],
+  [P.DEAL_TASK_READ, [A], [U], [U], [U], [U], [U]],
+  [P.TASK_READ, [A], [U], [U], [S, U], [S, U], [U]],
+  [P.COMPENSATION_READ, [A], [ME], [], [], [], []],
+  [P.ACCRUAL_READ, [A], [ME], [A], [], [], [ME]],
+  [P.INVOICE_READ, [A], [], [A], [], [], []],
+  [P.EMPLOYEES_CONTACTS_READ, [A], [], [], [T], [S], []],
+  [P.EMPLOYEES_NOTES_READ, [A], [], [], [], [], []],
+  [P.CATALOG_READ, [A], [A], [A], [A], [A], [A]],
+  [P.EMPLOYEES_READ, [A], [A], [A], [A], [A], [A]],
+];
+
+const COLUMN: Readonly<Partial<Record<Role, number>>> = {
+  CEO: 0,
+  OPERATIONS_DIRECTOR: 0,
+  SALES_HEAD: 1,
+  FINANCIER: 2,
+  ACCOUNTANT: 2,
+  TEAM_LEAD: 3,
+  OPERATIONS_MARKETER: 4,
+  PERFORMER: 5,
 };
+
+/** Администратор видит только каталог и список сотрудников, закрытые роли — ничего. */
+const ADMIN_READS: readonly Permission[] = [P.CATALOG_READ, P.EMPLOYEES_READ];
+
+const MANAGEMENT: readonly Role[] = ['CEO', 'OPERATIONS_DIRECTOR'];
+const OPS: readonly Role[] = ['OPERATIONS_DIRECTOR'];
+
+/** Таблица действий §6.2: у кого есть право и с какой областью. */
+const ACTIONS: readonly (readonly [Permission, readonly Role[], Scope])[] = [
+  [P.DEAL_WRITE, ['SALES_HEAD'], R],
+  [P.DEAL_REASSIGN, MANAGEMENT, A],
+  [P.CONTRACT_APPROVE, MANAGEMENT, A],
+  [P.CONTRACT_SIGN, ['ACCOUNTANT'], A],
+  [P.CATALOG_WRITE, OPS, A],
+  [P.EMPLOYEES_WRITE, OPS, A],
+  [P.REFERENCES_WRITE, OPS, A],
+  [P.COMPENSATION_WRITE, OPS, A],
+  [P.DIRECTIONS_MANAGE, MANAGEMENT, A],
+  [P.USERS_MANAGE, ['ADMIN', ...MANAGEMENT], A],
+  [P.USERS_MANAGE_STANDARD, ['ADMIN'], A],
+  [P.USERS_MANAGE_MANAGEMENT, MANAGEMENT, A],
+  [P.ACCESS_LOG_READ, ['ADMIN', ...MANAGEMENT], A],
+  [P.AUDIT_READ, MANAGEMENT, A],
+  [P.PERSONAL_DATA_EXPORT, MANAGEMENT, A],
+  [P.PERSONAL_DATA_ERASE, MANAGEMENT, A],
+];
 
 const ALL_ROLES = Object.values(Role);
 
-/** Разрешения вне таблицы §6.2: у кого они есть в любой области. */
-const EXCLUSIVE_GRANTS: readonly (readonly [Permission, readonly Role[]])[] = [
-  [P.USERS_MANAGE, ['ADMIN', 'CEO', 'OPERATIONS_DIRECTOR']],
-  [P.PRIVILEGED_ROLES_GRANT, ['CEO', 'OPERATIONS_DIRECTOR']],
-  [P.CATALOG_WRITE, ['ADMIN', 'OPERATIONS_DIRECTOR']],
-  [P.EMPLOYEES_WRITE, ['ADMIN', 'OPERATIONS_DIRECTOR']],
-  [P.REFERENCES_WRITE, ['ADMIN', 'OPERATIONS_DIRECTOR']],
-  [P.DIRECTIONS_MANAGE, ['CEO', 'OPERATIONS_DIRECTOR']],
-  [P.COMPENSATION_WRITE, ['CEO', 'OPERATIONS_DIRECTOR']],
-  [P.AUDIT_READ, ['CEO', 'OPERATIONS_DIRECTOR']],
-  [P.PERSONAL_DATA_EXPORT, ['CEO', 'OPERATIONS_DIRECTOR']],
-  [P.PERSONAL_DATA_ERASE, ['CEO', 'OPERATIONS_DIRECTOR']],
-  [P.CONTRACT_SIGN, ['ACCOUNTANT']],
-  [P.CONTRACT_APPROVE, ['LAWYER']],
-  [P.DEAL_WRITE, ['CEO', 'OPERATIONS_DIRECTOR', 'SALES', 'SALES_HEAD']],
-  [P.INVOICE_READ, ['ACCOUNTANT', 'CEO', 'FINANCIER', 'OPERATIONS_DIRECTOR']],
-  [P.CATALOG_READ, [...ALL_ROLES].sort()],
-  [P.EMPLOYEES_READ, [...ALL_ROLES].sort()],
-];
+const contextFor = (role: Role) =>
+  new AccessContext('user-1', [role], 'employee-1');
 
-const contextFor = (...roles: Role[]) =>
-  new AccessContext('user-1', roles, 'employee-1');
+function expectedScopes(
+  role: Role,
+  permission: Permission,
+  cells: readonly Cell[],
+): Cell {
+  if (role === Role.ADMIN) return ADMIN_READS.includes(permission) ? [A] : [];
+  const column = COLUMN[role];
+  return column === undefined ? [] : (cells[column] ?? []);
+}
 
-const rolesWith = (permission: Permission): Role[] =>
-  ALL_ROLES.filter((role) => contextFor(role).can(permission)).sort();
-
-describe('Матрица ролей (§6.2 плана)', () => {
+describe('Матрица ролей (§6.2 плана, ТЗ №2)', () => {
   it.each(ALL_ROLES)('%s: области чтения совпадают с планом', (role) => {
     const access = contextFor(role);
-    const actual = COLUMNS.map((permission) => [
+    const actual = READ.map(([permission]) => [
       permission,
-      [...access.scopesFor(permission)],
+      [...access.scopesFor(permission)].sort(),
     ]);
-    const expected = COLUMNS.map((permission, index) => {
-      const cell = MATRIX[role][index];
-      return [permission, cell === '—' ? [] : [cell]];
-    });
+    const expected = READ.map(([permission, ...cells]) => [
+      permission,
+      [...expectedScopes(role, permission, cells)].sort(),
+    ]);
 
     expect(actual).toEqual(expected);
   });
 
-  it.each(EXCLUSIVE_GRANTS)('%s есть только у %j', (permission, roles) => {
-    expect(rolesWith(permission)).toEqual(roles);
+  it.each(ACTIONS)('%s есть только у %j', (permission, roles, scope) => {
+    const actual = ALL_ROLES.map((role) => [
+      role,
+      [...contextFor(role).scopesFor(permission)],
+    ]);
+    const expected = ALL_ROLES.map((role) => [
+      role,
+      roles.includes(role) ? [scope] : [],
+    ]);
+
+    expect(actual).toEqual(expected);
   });
 
-  it('каждое разрешение каталога есть в одной из таблиц выше', () => {
-    const covered = [...COLUMNS, ...EXCLUSIVE_GRANTS.map(([name]) => name)];
+  it('каждое разрешение каталога есть ровно в одной из таблиц выше', () => {
+    const covered = [...READ, ...ACTIONS].map(([permission]) => permission);
 
     expect(covered.sort()).toEqual(Object.values(P).sort());
+  });
+
+  it('полная карточка сделки всегда включает её сумму, в тех же областях', () => {
+    for (const role of ALL_ROLES) {
+      const access = contextFor(role);
+      for (const scope of access.scopesFor(P.DEAL_READ)) {
+        expect(access.scopesFor(P.DEAL_AMOUNT_READ)).toContain(scope);
+      }
+    }
+  });
+
+  it('кто меняет карточки сотрудников, видит все поля: форма не затрёт скрытые', () => {
+    const editors = ALL_ROLES.map(contextFor).filter((access) =>
+      access.can(P.EMPLOYEES_WRITE),
+    );
+
+    expect(editors).toHaveLength(1);
+    for (const access of editors) {
+      for (const permission of [
+        P.EMPLOYEES_CONTACTS_READ,
+        P.EMPLOYEES_NOTES_READ,
+        P.COMPENSATION_READ,
+      ]) {
+        expect(access.allows(permission, {})).toBe(true);
+      }
+    }
   });
 });

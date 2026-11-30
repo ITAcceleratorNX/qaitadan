@@ -57,7 +57,7 @@ Authorization: Bearer {{login.response.body.data.accessToken}}
 Content-Type: application/json
 
 {
-  "roles": ["SALES", "PERFORMER"]
+  "roles": ["TEAM_LEAD", "PERFORMER"]
 }
 
 ### Reset password (new oneTimePassword, all sessions end)

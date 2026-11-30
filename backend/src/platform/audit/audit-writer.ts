@@ -11,6 +11,8 @@ export interface AuditEntry {
   readonly entityType: string;
   readonly entityId: string;
   readonly changes?: AuditChanges;
+  /** Основание: обязательно для команд на сервере, у них нет автора. */
+  readonly reason?: string;
 }
 
 /**
@@ -32,6 +34,7 @@ export class AuditWriter {
         entityType: entry.entityType,
         entityId: entry.entityId,
         changes: entry.changes,
+        reason: entry.reason,
         actorUserId: this.context.actorUserId,
         requestId: this.context.requestId,
         ip: this.context.client.ip,

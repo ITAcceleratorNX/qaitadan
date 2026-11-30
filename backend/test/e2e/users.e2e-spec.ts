@@ -30,7 +30,7 @@ describe('Users (e2e)', () => {
       .send({
         email: 'New.Manager@Test.Local',
         fullName: 'Новый менеджер',
-        roles: [Role.SALES, Role.PERFORMER],
+        roles: [Role.TEAM_LEAD, Role.PERFORMER],
       })
       .expect(201);
 
@@ -43,7 +43,8 @@ describe('Users (e2e)', () => {
       mustChangePassword: true,
       lastLoginAt: null,
       email: 'new.manager@test.local',
-      roles: ['SALES', 'PERFORMER'],
+      roles: ['TEAM_LEAD', 'PERFORMER'],
+      level: 'STANDARD',
       isActive: true,
     });
     expect(user).not.toHaveProperty('passwordHash');
@@ -58,7 +59,7 @@ describe('Users (e2e)', () => {
       .send({
         email: existing.email.toUpperCase(),
         fullName: 'Дубль',
-        roles: [Role.SALES],
+        roles: [Role.PERFORMER],
       })
       .expect(409);
   });
@@ -71,7 +72,7 @@ describe('Users (e2e)', () => {
 
   it('заменяет набор ролей и запоминает, кто выдал новые', async () => {
     const user = await createUser(t.prisma, {
-      roles: [Role.SALES, Role.PERFORMER],
+      roles: [Role.OPERATIONS_MARKETER, Role.PERFORMER],
     });
     const kept = await t.prisma.userRole.findUniqueOrThrow({
       where: { userId_role: { userId: user.id, role: Role.PERFORMER } },
@@ -100,14 +101,17 @@ describe('Users (e2e)', () => {
   });
 
   it('новые права действуют сразу, со старым токеном', async () => {
-    const session = await loginAs(t.server, t.prisma, Role.ADMIN);
-    const listUsers = () =>
-      request(t.server).get(`${API}/users`).set(session.auth);
-    await listUsers().expect(200);
+    const ceo = await loginAs(t.server, t.prisma, Role.CEO);
+    const session = await loginAs(t.server, t.prisma, Role.FINANCIER);
+    const listInvoices = () =>
+      request(t.server).get(`${API}/finance/invoices`).set(session.auth);
+    await listInvoices().expect(200);
 
-    await putRoles(session.user.id, { roles: [Role.SALES] }).expect(200);
+    await putRoles(session.user.id, { roles: [Role.PERFORMER] }, ceo).expect(
+      200,
+    );
 
-    await listUsers().expect(403);
+    await listInvoices().expect(403);
   });
 
   it('нельзя менять собственные роли: администратор не выдаст себе доступ к деньгам', async () => {
@@ -123,10 +127,10 @@ describe('Users (e2e)', () => {
 
   it.each([
     ['пустой список', { roles: [] }],
-    ['повтор роли', { roles: ['SALES', 'SALES'] }],
+    ['повтор роли', { roles: ['PERFORMER', 'PERFORMER'] }],
     ['неизвестная роль', { roles: ['SUPERUSER'] }],
     ['null', { roles: null }],
-    ['старое поле role', { role: 'SALES' }],
+    ['старое поле role', { role: 'PERFORMER' }],
   ])('отклоняет некорректные роли: %s', async (_name, body) => {
     const user = await createUser(t.prisma);
 
@@ -137,17 +141,20 @@ describe('Users (e2e)', () => {
 
   it('возвращает 404 при смене ролей несуществующего пользователя', async () => {
     await putRoles('00000000-0000-0000-0000-000000000000', {
-      roles: [Role.SALES],
+      roles: [Role.PERFORMER],
     }).expect(404);
   });
 
   it('параллельные изменения ролей не смешиваются и оставляют полный журнал', async () => {
-    const user = await createUser(t.prisma, { roles: [Role.SALES] });
+    const user = await createUser(t.prisma, {
+      roles: [Role.TEAM_LEAD, Role.PERFORMER],
+    });
+    // Все наборы разные: каждое изменение должно попасть в журнал
     const variants = [
       [Role.TEAM_LEAD],
       [Role.PERFORMER],
       [Role.OPERATIONS_MARKETER],
-      [Role.ADMIN],
+      [Role.OPERATIONS_MARKETER, Role.PERFORMER],
     ];
 
     const responses = await Promise.all(
@@ -166,24 +173,26 @@ describe('Users (e2e)', () => {
     expect(steps).toHaveLength(4);
     // «Стало» каждой записи — «было» следующей, а последняя совпадает с базой
     expect(steps.map((step) => step.from)).toEqual([
-      ['SALES'],
+      ['TEAM_LEAD', 'PERFORMER'],
       ...steps.slice(0, -1).map((step) => step.to),
     ]);
     const current = await t.prisma.userRole.findMany({
       where: { userId: user.id },
     });
-    expect(current.map(({ role }) => role)).toEqual(steps.at(-1)?.to);
+    expect(current.map(({ role }) => role).sort()).toEqual(
+      [...(steps.at(-1)?.to ?? [])].sort(),
+    );
   });
 
   it('старый PATCH /users/:id/role удалён', async () => {
     await request(t.server)
       .patch(`${API}/users/${admin.user.id}/role`)
       .set(admin.auth)
-      .send({ role: Role.SALES })
+      .send({ role: Role.PERFORMER })
       .expect(404);
   });
 
-  it('управляют пользователями только администратор, CEO и опер. директор', async () => {
+  it('раздел «Пользователи» открыт только администратору, CEO и опер. директору', async () => {
     const managers: readonly Role[] = [
       Role.ADMIN,
       Role.CEO,

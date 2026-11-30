@@ -24,7 +24,8 @@ npm run start:dev
 |-------|--------|------|
 | admin@qaitadan.local | `ADMIN_PASSWORD` из `.env` | ADMIN |
 | ops@qaitadan.local | `DEMO_PASSWORD` из `.env` | OPERATIONS_DIRECTOR |
-| sales@qaitadan.local | `DEMO_PASSWORD` из `.env` | SALES |
+| sales@qaitadan.local | `DEMO_PASSWORD` из `.env` | SALES_HEAD |
+| lead@qaitadan.local | `DEMO_PASSWORD` из `.env` | TEAM_LEAD |
 
 Docker Postgres (опционально): `docker compose up -d` и URL из `.env.example`.
 

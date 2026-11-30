@@ -18,11 +18,16 @@ import { listRoles, type RoleInfo } from '../api/users';
 
 /** Разрешения, от которых зависит интерфейс. Доступ к данным проверяет backend. */
 export type Permission =
+  | 'catalog.read'
   | 'catalog.write'
+  | 'employees.read'
+  | 'employees.contacts.read'
   | 'employees.write'
+  | 'compensation.read'
   | 'compensation.write'
   | 'users.manage'
-  | 'users.grant_privileged';
+  | 'users.manage.standard'
+  | 'users.manage.management';
 
 export type User = {
   id: string;
@@ -30,7 +35,8 @@ export type User = {
   fullName: string;
   roles: string[];
   employeeId: string | null;
-  permissions: string[];
+  /** Права с областями: одно право может действовать в нескольких */
+  grants: { permission: string; scope: string }[];
   isActive: boolean;
   /** Действует одноразовый пароль: до его смены доступна только страница смены пароля */
   mustChangePassword: boolean;
@@ -41,6 +47,7 @@ type AuthContextValue = {
   loading: boolean;
   /** Все роли CRM с названиями; пусто, если список не загрузился. */
   roles: RoleInfo[];
+  /** Право есть хотя бы в одной области; какие записи видны, решает backend. */
   can: (permission: Permission) => boolean;
   /** Названия ролей через запятую; неизвестная роль показывается кодом. */
   roleNames: (codes: string[]) => string;
@@ -120,7 +127,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const can = useCallback(
-    (permission: Permission) => user?.permissions.includes(permission) ?? false,
+    (permission: Permission) =>
+      user?.grants.some((grant) => grant.permission === permission) ?? false,
     [user],
   );
 

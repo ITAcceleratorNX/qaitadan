@@ -1,26 +1,32 @@
 import { useMemo, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { errorMessage } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth, type Permission } from '../auth/AuthContext';
+
+const SECTIONS: { to: string; label: string; permission: Permission }[] = [
+  { to: '/directories/services', label: 'Услуги', permission: 'catalog.read' },
+  { to: '/directories/packages', label: 'Пакеты', permission: 'catalog.read' },
+  {
+    to: '/directories/employees',
+    label: 'Сотрудники',
+    permission: 'employees.read',
+  },
+  { to: '/users', label: 'Пользователи', permission: 'users.manage' },
+];
 
 export function AppLayout() {
   const { user, loading, logout, can, roleNames } = useAuth();
-  const canManageUsers = can('users.manage');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const location = useLocation();
 
-  const nav = useMemo(() => {
-    const items = [
-      { to: '/directories/services', label: 'Услуги' },
-      { to: '/directories/packages', label: 'Пакеты' },
-      { to: '/directories/employees', label: 'Сотрудники' },
-    ];
-    if (canManageUsers) {
-      items.push({ to: '/users', label: 'Пользователи' });
-    }
-    return items;
-  }, [canManageUsers]);
+  const nav = useMemo(
+    () =>
+      SECTIONS.filter((section) => can(section.permission)).map(
+        ({ to, label }) => ({ to, label }),
+      ),
+    [can],
+  );
 
   if (loading) {
     return <div className="state">Загрузка…</div>;
@@ -44,6 +50,8 @@ export function AppLayout() {
     }
   }
 
+  // Например, роль закрыта, пока не согласован её доступ
+  const hasAccess = nav.length > 0;
   const activeNav = nav.find((item) => location.pathname.startsWith(item.to));
   const title =
     activeNav?.label ??
@@ -129,13 +137,15 @@ export function AppLayout() {
             >
               Меню
             </button>
-            <h1>{title}</h1>
-            <p>{subtitle}</p>
+            <h1>{hasAccess ? title : 'Доступа пока нет'}</h1>
+            <p>
+              {hasAccess
+                ? subtitle
+                : 'У вашей роли ещё нет прав. Обратитесь к администратору.'}
+            </p>
           </div>
         </header>
-        <div className="board-area">
-          <Outlet />
-        </div>
+        <div className="board-area">{hasAccess && <Outlet />}</div>
       </div>
     </div>
   );

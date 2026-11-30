@@ -27,8 +27,8 @@ export function toAccessContext(
   );
 }
 
-/** Текущий пользователь для фронтенда: по permissions он показывает разделы и кнопки. */
+/** Текущий пользователь для фронтенда: по grants он показывает разделы и кнопки. */
 export function toSessionUser(user: Principal, sessionId: string | null) {
-  const { employeeId, permissions } = toAccessContext(user, sessionId);
-  return { ...toUserView(user), employeeId, permissions };
+  const { employeeId, grants } = toAccessContext(user, sessionId);
+  return { ...toUserView(user), employeeId, grants };
 }

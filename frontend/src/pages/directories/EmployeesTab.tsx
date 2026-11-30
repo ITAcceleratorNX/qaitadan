@@ -34,6 +34,8 @@ export function EmployeesTab() {
   const { can, roleNames } = useAuth();
   const canManageDirectories = can('employees.write');
   const canWriteRate = can('compensation.write');
+  const showRates = can('compensation.read');
+  const showContacts = can('employees.contacts.read');
   const [items, setItems] = useState<Employee[]>([]);
   const [assignees, setAssignees] = useState<Assignee[]>([]);
   const [q, setQ] = useState('');
@@ -232,7 +234,8 @@ export function EmployeesTab() {
                 <th>ФИО</th>
                 <th>Категория</th>
                 <th>Специализации</th>
-                <th>Ставка</th>
+                {showContacts && <th>Контакты</th>}
+                {showRates && <th>Ставка</th>}
                 <th>Ответственный</th>
                 <th>Статус</th>
                 {canManageDirectories && <th />}
@@ -267,17 +270,23 @@ export function EmployeesTab() {
                       ))}
                     </div>
                   </td>
-                  <td>
-                    {employee.baseRate === null
-                      ? '—'
-                      : `${formatMoney(employee.baseRate)} / ${employee.rateUnit}`}
-                  </td>
+                  {showContacts && (
+                    <td>
+                      {employee.phone && <div>{employee.phone}</div>}
+                      {employee.email && <div>{employee.email}</div>}
+                      {!employee.phone && !employee.email && '—'}
+                    </td>
+                  )}
+                  {showRates && (
+                    <td>
+                      {employee.baseRate === null
+                        ? '—'
+                        : `${formatMoney(employee.baseRate)} / ${employee.rateUnit}`}
+                    </td>
+                  )}
                   <td>
                     {employee.managerUser ? (
-                      <MemberBadge
-                        fullName={employee.managerUser.fullName}
-                        role={roleNames(employee.managerUser.roles)}
-                      />
+                      <MemberBadge fullName={employee.managerUser.fullName} />
                     ) : (
                       '—'
                     )}
@@ -291,30 +300,32 @@ export function EmployeesTab() {
                   </td>
                   {canManageDirectories && (
                     <td className="actions-cell">
-                      <button
-                        className="btn btn-ghost"
-                        type="button"
-                        onClick={() => void openEdit(employee)}
-                      >
-                        Изменить
-                      </button>
-                      {employee.isActive ? (
+                      <div className="actions-stack">
                         <button
                           className="btn btn-ghost"
                           type="button"
-                          onClick={() => void onArchive(employee)}
+                          onClick={() => void openEdit(employee)}
                         >
-                          В архив
+                          Изменить
                         </button>
-                      ) : (
-                        <button
-                          className="btn btn-ghost"
-                          type="button"
-                          onClick={() => void onRestore(employee)}
-                        >
-                          Восстановить
-                        </button>
-                      )}
+                        {employee.isActive ? (
+                          <button
+                            className="btn btn-ghost"
+                            type="button"
+                            onClick={() => void onArchive(employee)}
+                          >
+                            В архив
+                          </button>
+                        ) : (
+                          <button
+                            className="btn btn-ghost"
+                            type="button"
+                            onClick={() => void onRestore(employee)}
+                          >
+                            Восстановить
+                          </button>
+                        )}
+                      </div>
                     </td>
                   )}
                 </tr>

@@ -30,7 +30,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Create user with one or more roles',
     description:
-      'Пароль создаёт система: oneTimePassword показывается один раз и действует 72 часа. Роли с privileged = true требуют ещё и users.grant_privileged.',
+      'Пароль создаёт система: oneTimePassword показывается один раз и действует 72 часа. Роли STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор (уровни — в GET /meta/roles). Действует самый строгий уровень из набора.',
   })
   create(@CurrentAccess() access: AccessContext, @Body() dto: CreateUserDto) {
     return this.usersService.create(access, dto);
@@ -64,7 +64,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Replace all roles of a user (not your own)',
     description:
-      'Новые права действуют сразу. Если роль с privileged = true есть в старом или новом наборе, нужно ещё и users.grant_privileged. При первой такой роли пароль и сессии сбрасываются, oneTimePassword показывается один раз; иначе он null.',
+      'Новые права действуют сразу. Кто может менять роли, определяет самый строгий уровень из старого и нового набора. Если уровень учётной записи повышается, пароль и сессии сбрасываются, а oneTimePassword показывается один раз; иначе он null.',
   })
   setRoles(
     @CurrentAccess() access: AccessContext,
@@ -80,7 +80,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Reset password and end all sessions of a user (not your own)',
     description:
-      'Учётную запись с ролью privileged меняет только тот, у кого есть users.grant_privileged.',
+      'Может только тот, кто управляет уровнем этой учётной записи. Уровень SERVER — только команда на сервере.',
   })
   resetPassword(
     @CurrentAccess() access: AccessContext,

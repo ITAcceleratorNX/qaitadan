@@ -7,6 +7,10 @@ export const USER_ROLES_SELECT = {
   orderBy: { role: 'asc' },
 } satisfies Prisma.User$rolesArgs;
 
+export const WITH_ROLES = {
+  roles: USER_ROLES_SELECT,
+} satisfies Prisma.UserInclude;
+
 export interface WithRoles {
   readonly roles: readonly { readonly role: Role }[];
 }
@@ -30,3 +34,5 @@ export function toUserView(user: User & WithRoles) {
     updatedAt: user.updatedAt,
   };
 }
+
+export type UserView = ReturnType<typeof toUserView>;

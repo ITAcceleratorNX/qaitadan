@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../../api/client';
 import { createUser, type UserWithPassword } from '../../api/users';
-import { useAuth } from '../../auth/AuthContext';
+import { useAccountLevels } from '../../auth/accountLevels';
 import { Modal } from '../../components/Modal';
 import { RolePicker } from '../../components/RolePicker';
+import { MANAGEMENT_ROLE_REQUIRED } from './messages';
 
 type CreateUserModalProps = {
   onClose: () => void;
@@ -11,12 +12,18 @@ type CreateUserModalProps = {
 };
 
 export function CreateUserModal({ onClose, onCreated }: CreateUserModalProps) {
-  const { can, roles } = useAuth();
+  const { canManage, hasManagementRole } = useAccountLevels();
+  const canManageStandard = canManage('STANDARD');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  function onRolesChange(next: string[]) {
+    setError('');
+    setSelected(next);
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -24,6 +31,9 @@ export function CreateUserModal({ onClose, onCreated }: CreateUserModalProps) {
     if (!fullName.trim()) return setError('Укажите ФИО');
     if (!email.trim()) return setError('Укажите email');
     if (selected.length === 0) return setError('Выберите хотя бы одну роль');
+    if (!canManageStandard && !hasManagementRole(selected)) {
+      return setError(MANAGEMENT_ROLE_REQUIRED);
+    }
 
     setSaving(true);
     try {
@@ -45,6 +55,7 @@ export function CreateUserModal({ onClose, onCreated }: CreateUserModalProps) {
     <Modal title="Новый пользователь CRM" onClose={onClose}>
       <p className="hint">
         Пароль создаст система. Она покажет его один раз после сохранения.
+        {!canManageStandard && ` ${MANAGEMENT_ROLE_REQUIRED}`}
       </p>
       <form onSubmit={onSubmit}>
         <div className="field">
@@ -66,12 +77,7 @@ export function CreateUserModal({ onClose, onCreated }: CreateUserModalProps) {
             required
           />
         </div>
-        <RolePicker
-          roles={roles}
-          selected={selected}
-          canGrantPrivileged={can('users.grant_privileged')}
-          onChange={setSelected}
-        />
+        <RolePicker selected={selected} onChange={onRolesChange} />
         {error && <div className="field-error">{error}</div>}
         <div className="modal-actions">
           <button className="btn btn-secondary" type="button" onClick={onClose}>
