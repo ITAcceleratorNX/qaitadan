@@ -4,42 +4,42 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
-  Patch,
   Post,
-  UseGuards,
+  Put,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
-import { UsersService } from './users.service';
+import {
+  type AccessContext,
+  CurrentAccess,
+  P,
+  RequirePermission,
+} from '../policy';
 import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateRoleDto } from './dto/update-role.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../policy/roles.guard';
-import { Roles } from '../policy/roles.decorator';
+import { UserRolesDto } from './dto/user-roles.dto';
+import { UsersService } from './users.service';
 
 @ApiTags('users')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Post()
-  @Roles(Role.ADMIN)
-  @ApiOperation({ summary: 'Create user (Admin only)' })
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto);
+  @RequirePermission(P.USERS_MANAGE)
+  @ApiOperation({ summary: 'Create user with one or more roles' })
+  create(@CurrentAccess() access: AccessContext, @Body() dto: CreateUserDto) {
+    return this.usersService.create(access.userId, dto);
   }
 
   @Get()
-  @Roles(Role.ADMIN)
-  @ApiOperation({ summary: 'List users (Admin only)' })
+  @RequirePermission(P.USERS_MANAGE)
+  @ApiOperation({ summary: 'List users' })
   findAll() {
     return this.usersService.findAll();
   }
 
   @Get('assignees')
-  @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
+  @RequirePermission(P.EMPLOYEES_WRITE)
   @ApiOperation({
     summary: 'Active users for responsible/manager assignment',
   })
@@ -48,19 +48,23 @@ export class UsersController {
   }
 
   @Get(':id')
-  @Roles(Role.ADMIN)
-  @ApiOperation({ summary: 'Get user by id (Admin only)' })
+  @RequirePermission(P.USERS_MANAGE)
+  @ApiOperation({ summary: 'Get user by id' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.findById(id);
   }
 
-  @Patch(':id/role')
-  @Roles(Role.ADMIN)
-  @ApiOperation({ summary: 'Change user role (Admin only)' })
-  updateRole(
+  @Put(':id/roles')
+  @RequirePermission(P.USERS_MANAGE)
+  @ApiOperation({
+    summary: 'Replace all roles of a user (not your own)',
+    description: 'Новые права действуют сразу, повторный вход не нужен.',
+  })
+  setRoles(
+    @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateRoleDto,
+    @Body() dto: UserRolesDto,
   ) {
-    return this.usersService.updateRole(id, dto.role);
+    return this.usersService.setRoles(access.userId, id, dto.roles);
   }
 }

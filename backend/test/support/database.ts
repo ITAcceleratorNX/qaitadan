@@ -34,11 +34,7 @@ function isTemplateBusy(error: unknown): boolean {
   );
 }
 
-/**
- * Отдельная база для тестового файла — копия шаблона с применёнными миграциями.
- * Копирование занимает доли секунды; тестовые файлы не мешают друг другу.
- */
-export async function createTestDatabase(): Promise<TestDatabase> {
+async function createDatabase(template: string): Promise<TestDatabase> {
   const worker = process.env.JEST_WORKER_ID ?? '0';
   const name = `${TEST_DATABASE_PREFIX}${worker}_${randomBytes(4).toString('hex')}`;
 
@@ -47,7 +43,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     for (let attempt = 1; ; attempt += 1) {
       try {
         await admin.$executeRawUnsafe(
-          `CREATE DATABASE "${name}" TEMPLATE "${TEMPLATE_DATABASE}"`,
+          `CREATE DATABASE "${name}" TEMPLATE "${template}"`,
         );
         return;
       } catch (error) {
@@ -68,4 +64,17 @@ export async function createTestDatabase(): Promise<TestDatabase> {
         );
       }),
   };
+}
+
+/**
+ * Отдельная база для тестового файла — копия шаблона с применёнными миграциями.
+ * Копирование занимает доли секунды; тестовые файлы не мешают друг другу.
+ */
+export function createTestDatabase(): Promise<TestDatabase> {
+  return createDatabase(TEMPLATE_DATABASE);
+}
+
+/** Пустая база без миграций — для теста самих миграций. */
+export function createEmptyDatabase(): Promise<TestDatabase> {
+  return createDatabase('template1');
 }

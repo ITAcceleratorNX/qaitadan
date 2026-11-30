@@ -26,14 +26,14 @@ describe('Журнал изменений audit_log (§5.6)', () => {
       orderBy: { id: 'asc' },
     });
 
-  it('смена роли: кто, в каком запросе и что изменил', async () => {
-    const user = await createUser(t.prisma, { role: Role.SALES });
+  it('смена ролей: кто, в каком запросе и что изменил', async () => {
+    const user = await createUser(t.prisma, { roles: [Role.SALES] });
 
     await request(t.server)
-      .patch(`${API}/users/${user.id}/role`)
+      .put(`${API}/users/${user.id}/roles`)
       .set(admin.auth)
       .set('X-Request-Id', 'audit-request-0001')
-      .send({ role: Role.TEAM_LEAD })
+      .send({ roles: [Role.SALES, Role.TEAM_LEAD] })
       .expect(200);
 
     expect(await entriesFor(user.id)).toEqual([
@@ -41,18 +41,20 @@ describe('Журнал изменений audit_log (§5.6)', () => {
         action: AuditAction.UPDATE,
         actorUserId: admin.user.id,
         requestId: 'audit-request-0001',
-        changes: { role: { from: 'SALES', to: 'TEAM_LEAD' } },
+        changes: { roles: { from: ['SALES'], to: ['TEAM_LEAD', 'SALES'] } },
       }),
     ]);
   });
 
-  it('не пишет запись, если роль не изменилась', async () => {
-    const user = await createUser(t.prisma, { role: Role.SALES });
+  it('не пишет запись, если набор ролей тот же, даже в другом порядке', async () => {
+    const user = await createUser(t.prisma, {
+      roles: [Role.SALES, Role.LAWYER],
+    });
 
     await request(t.server)
-      .patch(`${API}/users/${user.id}/role`)
+      .put(`${API}/users/${user.id}/roles`)
       .set(admin.auth)
-      .send({ role: Role.SALES })
+      .send({ roles: [Role.LAWYER, Role.SALES] })
       .expect(200);
 
     expect(await entriesFor(user.id)).toEqual([]);
@@ -66,7 +68,7 @@ describe('Журнал изменений audit_log (§5.6)', () => {
         email: 'audited@test.local',
         password: 'Very-secret-pass-1',
         fullName: 'Новый сотрудник',
-        role: Role.SALES,
+        roles: [Role.SALES],
       })
       .expect(201);
 
@@ -85,13 +87,13 @@ describe('Журнал изменений audit_log (§5.6)', () => {
     const txHost =
       t.app.get<TransactionHost<TransactionalAdapterPrisma>>(TransactionHost);
     const audit = t.app.get(AuditWriter);
-    const user = await createUser(t.prisma, { role: Role.SALES });
+    const user = await createUser(t.prisma, { fullName: 'До изменения' });
 
     await expect(
       txHost.withTransaction(async () => {
         await txHost.tx.user.update({
           where: { id: user.id },
-          data: { role: Role.ADMIN },
+          data: { fullName: 'После изменения' },
         });
         await audit.record({
           action: AuditAction.UPDATE,
@@ -105,7 +107,7 @@ describe('Журнал изменений audit_log (§5.6)', () => {
     const reloaded = await t.prisma.user.findUniqueOrThrow({
       where: { id: user.id },
     });
-    expect(reloaded.role).toBe(Role.SALES);
+    expect(reloaded.fullName).toBe('До изменения');
     expect(await entriesFor(user.id)).toEqual([]);
   });
 

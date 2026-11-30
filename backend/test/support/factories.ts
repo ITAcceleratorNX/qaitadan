@@ -21,18 +21,22 @@ const TEST_PASSWORD_HASH = hashSync(TEST_PASSWORD, 4);
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
+type UserOverrides = Partial<Omit<Prisma.UserUncheckedCreateInput, 'roles'>> & {
+  readonly roles?: readonly Role[];
+};
+
 export function createUser(
   db: Db,
-  overrides: Partial<Prisma.UserUncheckedCreateInput> = {},
+  { roles = [Role.SALES], ...overrides }: UserOverrides = {},
 ) {
   const n = next();
   return db.user.create({
     data: {
       email: `user${n}@test.local`,
       fullName: `Test User ${n}`,
-      role: Role.SALES,
       passwordHash: TEST_PASSWORD_HASH,
       ...overrides,
+      roles: { create: roles.map((role) => ({ role })) },
     },
   });
 }

@@ -1,13 +1,13 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../../access/auth/jwt-auth.guard';
+import { P, RequirePermission } from '../../../access/policy';
 
 @ApiTags('finance')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('finance')
 export class FinanceController {
   @Get('invoices')
+  @RequirePermission(P.INVOICE_READ)
   @ApiOperation({ summary: 'List invoices (stub)' })
   invoices() {
     return {
@@ -17,6 +17,7 @@ export class FinanceController {
   }
 
   @Get('payments')
+  @RequirePermission(P.INVOICE_READ)
   @ApiOperation({ summary: 'List payments (stub)' })
   payments() {
     return {
@@ -26,6 +27,7 @@ export class FinanceController {
   }
 
   @Get('schedule')
+  @RequirePermission(P.INVOICE_READ)
   @ApiOperation({ summary: 'List payment schedule items (stub)' })
   schedule() {
     return {
@@ -35,6 +37,7 @@ export class FinanceController {
   }
 
   @Get('accruals')
+  @RequirePermission(P.ACCRUAL_READ)
   @ApiOperation({ summary: 'List employee accruals (stub)' })
   accruals() {
     return {

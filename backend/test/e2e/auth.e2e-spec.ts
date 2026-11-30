@@ -1,7 +1,11 @@
 import { Role } from '@prisma/client';
 import request from 'supertest';
 import { type TestApp, createTestApp } from '../support/app';
-import { TEST_PASSWORD, createUser } from '../support/factories';
+import {
+  TEST_PASSWORD,
+  createEmployee,
+  createUser,
+} from '../support/factories';
 import { API, dataOf, errorOf, loginAs } from '../support/http';
 
 describe('Auth (e2e)', () => {
@@ -16,7 +20,7 @@ describe('Auth (e2e)', () => {
   });
 
   it('выдаёт JWT и данные пользователя при верном пароле', async () => {
-    const user = await createUser(t.prisma, { role: Role.ADMIN });
+    const user = await createUser(t.prisma, { roles: [Role.ADMIN] });
 
     const response = await request(t.server)
       .post(`${API}/auth/login`)
@@ -30,7 +34,12 @@ describe('Auth (e2e)', () => {
     }>(response);
     expect(body.tokenType).toBe('Bearer');
     expect(body.accessToken.split('.')).toHaveLength(3);
-    expect(body.user).toMatchObject({ id: user.id, role: 'ADMIN' });
+    expect(body.user).toMatchObject({
+      id: user.id,
+      roles: ['ADMIN'],
+      employeeId: null,
+    });
+    expect(body.user.permissions).toContain('users.manage');
     expect(body.user).not.toHaveProperty('passwordHash');
   });
 
@@ -58,15 +67,38 @@ describe('Auth (e2e)', () => {
       .expect(401);
   });
 
-  it('GET /auth/me возвращает текущего пользователя', async () => {
-    const session = await loginAs(t.server, t.prisma, Role.SALES);
+  it('токен содержит только id: без email и ролей', async () => {
+    const { token, user } = await loginAs(t.server, t.prisma, Role.ADMIN);
+
+    const payload = JSON.parse(
+      Buffer.from(token.split('.')[1] ?? '', 'base64url').toString(),
+    ) as Record<string, unknown>;
+
+    expect(Object.keys(payload).sort()).toEqual(['exp', 'iat', 'sub']);
+    expect(payload.sub).toBe(user.id);
+  });
+
+  it('GET /auth/me возвращает роли, сотрудника и права текущего пользователя', async () => {
+    const session = await loginAs(t.server, t.prisma, Role.SALES, Role.LAWYER);
+    const employee = await createEmployee(t.prisma, {
+      userId: session.user.id,
+    });
 
     const response = await request(t.server)
       .get(`${API}/auth/me`)
       .set(session.auth)
       .expect(200);
 
-    expect(dataOf<{ id: string }>(response).id).toBe(session.user.id);
+    const me = dataOf<{ permissions: string[] }>(response);
+    expect(me).toMatchObject({
+      id: session.user.id,
+      roles: ['SALES', 'LAWYER'],
+      employeeId: employee.id,
+    });
+    expect(me.permissions).toEqual(
+      expect.arrayContaining(['deal.read', 'contract.approve']),
+    );
+    expect(me.permissions).not.toContain('users.manage');
   });
 
   it('отклоняет запрос без токена и с испорченным токеном', async () => {

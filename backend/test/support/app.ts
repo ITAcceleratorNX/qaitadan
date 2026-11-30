@@ -1,3 +1,4 @@
+import type { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Server } from 'node:http';
@@ -20,8 +21,11 @@ const TEST_JWT_SECRET = 'e2e-test-secret-not-for-production-0123456789';
 /**
  * Полноценное приложение на своей базе: тот же AppModule и та же HTTP-настройка,
  * что в production (configureApp), — тесты проверяют реальное поведение API.
+ * controllers — дополнительные контроллеры для проверки глобальных guards.
  */
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(
+  options: { readonly controllers?: Type[] } = {},
+): Promise<TestApp> {
   const database = await createTestDatabase();
   Object.assign(process.env, {
     NODE_ENV: 'test',
@@ -32,6 +36,7 @@ export async function createTestApp(): Promise<TestApp> {
 
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
+    controllers: options.controllers ?? [],
   }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     logger: false,

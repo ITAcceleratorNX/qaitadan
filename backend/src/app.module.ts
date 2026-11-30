@@ -8,9 +8,7 @@ import { AuditModule } from './platform/audit/audit.module';
 import { PrismaModule } from './platform/database/prisma.module';
 import { HealthModule } from './platform/health/health.module';
 // access — аутентификация, пользователи, политика доступа
-import { AuthModule } from './access/auth/auth.module';
-import { UsersModule } from './access/users/users.module';
-import { MetaModule } from './access/policy/meta.module';
+import { AccessModule } from './access/access.module';
 // modules — бизнес-модули, подключаются только через публичный API (index.ts)
 import { SalesModule } from './modules/sales';
 import { ProjectsModule } from './modules/projects';
@@ -28,9 +26,7 @@ import { DocumentsModule } from './modules/documents';
     AuditModule,
     PrismaModule,
     HealthModule,
-    AuthModule,
-    UsersModule,
-    MetaModule,
+    AccessModule,
     SalesModule,
     ProjectsModule,
     DirectoryModule,

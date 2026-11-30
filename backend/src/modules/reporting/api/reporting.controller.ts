@@ -1,13 +1,13 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../../access/auth/jwt-auth.guard';
+import { P, RequirePermission } from '../../../access/policy';
 
 @ApiTags('reporting')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('reporting')
 export class ReportingController {
   @Get('periods')
+  @RequirePermission(P.PROJECT_READ)
   @ApiOperation({ summary: 'List reporting periods (stub)' })
   periods() {
     return {

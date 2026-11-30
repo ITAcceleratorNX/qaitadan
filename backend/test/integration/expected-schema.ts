@@ -5,7 +5,9 @@
  */
 
 /** CHECK и EXCLUDE ограничения, «таблица.имя». Каталог инвариантов — §5.4 плана. */
-export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [];
+export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
+  'users.ck_users_email_normalized',
+];
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */
 export const EXPECTED_TRIGGERS: readonly string[] = [];

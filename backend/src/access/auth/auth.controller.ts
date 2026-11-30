@@ -1,17 +1,13 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  type AccessContext,
+  Authenticated,
+  CurrentAccess,
+  Public,
+} from '../policy';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { JwtAuthGuard } from './jwt-auth.guard';
-import { CurrentUser } from './current-user.decorator';
-import type { AuthUser } from './current-user.decorator';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -19,6 +15,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
+  @Public()
   @HttpCode(200)
   @ApiOperation({ summary: 'Sign in and receive JWT' })
   login(@Body() dto: LoginDto) {
@@ -26,8 +23,8 @@ export class AuthController {
   }
 
   @Post('logout')
+  @Authenticated()
   @HttpCode(200)
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'End session (client must discard JWT)' })
   logout() {
@@ -35,10 +32,12 @@ export class AuthController {
   }
 
   @Get('me')
-  @UseGuards(JwtAuthGuard)
+  @Authenticated()
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Current authenticated user' })
-  me(@CurrentUser() user: AuthUser) {
-    return this.authService.me(user);
+  @ApiOperation({
+    summary: 'Current user: roles, linked employee and permissions',
+  })
+  me(@CurrentAccess() access: AccessContext) {
+    return this.authService.me(access.userId);
   }
 }

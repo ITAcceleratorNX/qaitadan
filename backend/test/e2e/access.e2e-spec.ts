@@ -1,0 +1,248 @@
+import { Controller, Get } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import request, { type Test as SupertestRequest } from 'supertest';
+import { RequirePermission } from '../../src/access/policy';
+import { Public } from '../../src/platform/http/access-rule';
+import { type TestApp, createTestApp } from '../support/app';
+import { API, errorOf, loginAs } from '../support/http';
+import { type Route, describeRule, listRoutes } from '../support/routes';
+
+/**
+ * Правило доступа каждого маршрута. Новый маршрут или изменённое правило роняет тест,
+ * пока строка не обновлена, — так изменение доступа всегда видно на ревью.
+ */
+const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
+  'GET /health/live': 'public',
+  'GET /health/ready': 'public',
+  'GET /health': 'public',
+  'POST /auth/login': 'public',
+  'POST /auth/logout': 'authenticated',
+  'GET /auth/me': 'authenticated',
+  'GET /meta/roles': 'authenticated',
+  'POST /users': 'users.manage',
+  'GET /users': 'users.manage',
+  'GET /users/assignees': 'employees.write',
+  'GET /users/:id': 'users.manage',
+  'PUT /users/:id/roles': 'users.manage',
+  'GET /clients': 'deal.read',
+  'GET /projects': 'project.read',
+  'GET /catalog/services': 'catalog.read',
+  'GET /catalog/services/:id': 'catalog.read',
+  'POST /catalog/services': 'catalog.write',
+  'PATCH /catalog/services/:id': 'catalog.write',
+  'POST /catalog/services/:id/archive': 'catalog.write',
+  'POST /catalog/services/:id/restore': 'catalog.write',
+  'GET /catalog/packages': 'catalog.read',
+  'GET /catalog/packages/:id/estimated-total': 'catalog.read',
+  'GET /catalog/packages/:id': 'catalog.read',
+  'POST /catalog/packages': 'catalog.write',
+  'PATCH /catalog/packages/:id': 'catalog.write',
+  'POST /catalog/packages/:id/items': 'catalog.write',
+  'PATCH /catalog/packages/:id/items/:itemId': 'catalog.write',
+  'DELETE /catalog/packages/:id/items/:itemId': 'catalog.write',
+  'POST /catalog/packages/:id/archive': 'catalog.write',
+  'POST /catalog/packages/:id/restore': 'catalog.write',
+  'GET /employees': 'employees.read',
+  'GET /employees/:id': 'employees.read',
+  'POST /employees': 'employees.write',
+  'PATCH /employees/:id': 'employees.write',
+  'POST /employees/:id/archive': 'employees.write',
+  'POST /employees/:id/restore': 'employees.write',
+  'GET /specializations': 'employees.read',
+  'GET /reporting/periods': 'project.read',
+  'GET /finance/invoices': 'invoice.read',
+  'GET /finance/payments': 'invoice.read',
+  'GET /finance/schedule': 'invoice.read',
+  'GET /finance/accruals': 'accrual.read',
+  'GET /documents': 'contract.read',
+};
+
+const ANY_ID = '00000000-0000-4000-8000-000000000000';
+
+function send(t: TestApp, route: Route): SupertestRequest {
+  const path = `${API}${route.path.replace(/:\w+/g, ANY_ID)}`;
+  const agent = request(t.server);
+  switch (route.method) {
+    case 'GET':
+      return agent.get(path);
+    case 'POST':
+      return agent.post(path);
+    case 'PUT':
+      return agent.put(path);
+    case 'PATCH':
+      return agent.patch(path);
+    case 'DELETE':
+      return agent.delete(path);
+    default:
+      throw new Error(`Unsupported method ${route.method}`);
+  }
+}
+
+describe('Доступ к маршрутам (e2e, SEC-1)', () => {
+  let t: TestApp;
+  let routes: Route[];
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    routes = listRoutes(t.app);
+  });
+
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it('у каждого маршрута ровно то правило, которое ожидается', () => {
+    const actual = Object.fromEntries(
+      routes.map((r) => [`${r.method} ${r.path}`, describeRule(r.rule)]),
+    );
+
+    expect(actual).toEqual(EXPECTED_ACCESS);
+  });
+
+  it('без токена каждый непубличный маршрут отвечает 401', async () => {
+    const statuses: Record<string, number> = {};
+    const closed = routes.filter((route) => route.rule?.kind !== 'public');
+    for (const route of closed) {
+      const { status } = await send(t, route);
+      if (status !== 401) statuses[`${route.method} ${route.path}`] = status;
+    }
+
+    expect(closed.length).toBeGreaterThan(30);
+    expect(statuses).toEqual({});
+  });
+
+  it('пользователь без ролей получает 403 везде, где нужно разрешение', async () => {
+    const session = await loginAs(t.server, t.prisma);
+    const statuses: Record<string, number> = {};
+    for (const route of routes) {
+      if (route.rule?.kind !== 'permission') continue;
+      const { status } = await send(t, route).set(session.auth);
+      if (status !== 403) statuses[`${route.method} ${route.path}`] = status;
+    }
+
+    expect(statuses).toEqual({});
+    await request(t.server).get(`${API}/auth/me`).set(session.auth).expect(200);
+  });
+
+  it.each<[Role, readonly string[]]>([
+    [Role.ADMIN, []],
+    [Role.CEO, ['clients', 'projects', 'documents', 'invoices', 'accruals']],
+    [
+      Role.OPERATIONS_DIRECTOR,
+      ['clients', 'projects', 'documents', 'invoices', 'accruals'],
+    ],
+    [Role.SALES_HEAD, ['clients', 'accruals']],
+    [Role.SALES, ['clients', 'accruals']],
+    [Role.FINANCIER, ['clients', 'documents', 'invoices', 'accruals']],
+    [Role.ACCOUNTANT, ['clients', 'documents', 'invoices', 'accruals']],
+    [Role.TEAM_LEAD, ['projects', 'accruals']],
+    [Role.OPERATIONS_MARKETER, ['projects', 'accruals']],
+    [Role.PERFORMER, ['projects', 'accruals']],
+    [Role.LAWYER, ['documents']],
+  ])('%s открывает только свои разделы: %j', async (role, allowed) => {
+    const session = await loginAs(t.server, t.prisma, role);
+    const sections = {
+      clients: '/clients',
+      projects: '/projects',
+      documents: '/documents',
+      invoices: '/finance/invoices',
+      accruals: '/finance/accruals',
+    };
+
+    const opened: string[] = [];
+    for (const [name, path] of Object.entries(sections)) {
+      const { status } = await request(t.server)
+        .get(`${API}${path}`)
+        .set(session.auth);
+      expect([200, 403]).toContain(status);
+      if (status === 200) opened.push(name);
+    }
+
+    expect(opened).toEqual(allowed);
+  });
+
+  it('справочники читают все роли, меняют только администратор и опер. директор', async () => {
+    const writers: Role[] = [];
+    for (const role of Object.values(Role)) {
+      const session = await loginAs(t.server, t.prisma, role);
+      for (const path of ['/catalog/services', '/employees']) {
+        await request(t.server)
+          .get(`${API}${path}`)
+          .set(session.auth)
+          .expect(200);
+      }
+      // Пустое тело: с правом на запись — 400 (проверка полей), без него — 403
+      const { status } = await request(t.server)
+        .post(`${API}/catalog/services`)
+        .set(session.auth)
+        .send({});
+      if (status !== 403) {
+        expect(status).toBe(400);
+        writers.push(role);
+      }
+    }
+
+    expect(writers.sort()).toEqual([Role.ADMIN, Role.OPERATIONS_DIRECTOR]);
+  });
+});
+
+describe('Маршрут, для которого забыли правило (e2e)', () => {
+  @Controller('probe')
+  class ProbeController {
+    @Get('forgotten')
+    forgotten() {
+      return { secret: true };
+    }
+
+    @Get('open')
+    @Public()
+    open() {
+      return { ok: true };
+    }
+  }
+
+  let t: TestApp;
+
+  beforeAll(async () => {
+    t = await createTestApp({ controllers: [ProbeController] });
+  });
+
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it('закрыт для всех, даже если у пользователя есть все роли', async () => {
+    const session = await loginAs(t.server, t.prisma, ...Object.values(Role));
+
+    await request(t.server).get(`${API}/probe/forgotten`).expect(401);
+    const response = await request(t.server)
+      .get(`${API}/probe/forgotten`)
+      .set(session.auth)
+      .expect(403);
+
+    expect(errorOf(response)).toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'Недостаточно прав для этого действия',
+    });
+    expect(JSON.stringify(response.body)).not.toContain('secret');
+  });
+
+  it('публичный сосед в том же контроллере его не открывает', async () => {
+    await request(t.server).get(`${API}/probe/open`).expect(200);
+  });
+
+  it('два правила на одном маршруте — ошибка при загрузке кода', () => {
+    const declareConflict = () => {
+      class Conflict {
+        @Public()
+        @RequirePermission('users.manage')
+        route() {
+          return null;
+        }
+      }
+      return Conflict;
+    };
+
+    expect(declareConflict).toThrow(/exactly one access rule/);
+  });
+});

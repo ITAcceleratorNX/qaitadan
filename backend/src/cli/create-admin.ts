@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { PrismaClient, Role } from '@prisma/client';
+import { normalizeEmail } from '../access/users/normalize-email';
 import { generatePassword, hashPassword } from '../platform/security/password';
 
 /**
@@ -25,7 +26,7 @@ export async function createAdmin(
   prisma: PrismaClient,
   input: CreateAdminInput,
 ): Promise<CreatedAdmin> {
-  const email = input.email.trim().toLowerCase();
+  const email = normalizeEmail(input.email);
   const fullName = input.fullName.trim();
   if (!EMAIL.test(email)) {
     throw new Error(`Invalid email: ${input.email}`);
@@ -34,8 +35,8 @@ export async function createAdmin(
     throw new Error('Full name must be at least 2 characters');
   }
 
-  const existing = await prisma.user.findFirst({
-    where: { email: { equals: email, mode: 'insensitive' } },
+  const existing = await prisma.user.findUnique({
+    where: { email },
     select: { id: true },
   });
   if (existing) {
@@ -47,7 +48,7 @@ export async function createAdmin(
     data: {
       email,
       fullName,
-      role: Role.ADMIN,
+      roles: { create: { role: Role.ADMIN } },
       passwordHash: await hashPassword(password),
     },
   });

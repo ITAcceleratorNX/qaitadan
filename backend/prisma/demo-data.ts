@@ -80,13 +80,17 @@ async function ensureUser(
   prisma: PrismaClient,
   user: { email: string; fullName: string; role: Role; password: string },
 ): Promise<User> {
-  const { password, ...data } = user;
+  const { password, role, ...data } = user;
   const existing = await prisma.user.findUnique({
     where: { email: data.email },
   });
   if (existing) return existing;
   return prisma.user.create({
-    data: { ...data, passwordHash: await hashPassword(password) },
+    data: {
+      ...data,
+      passwordHash: await hashPassword(password),
+      roles: { create: { role } },
+    },
   });
 }
 

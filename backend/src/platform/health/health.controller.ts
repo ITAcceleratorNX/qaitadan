@@ -6,6 +6,7 @@ import {
   PrismaHealthIndicator,
 } from '@nestjs/terminus';
 import { PrismaService } from '../database/prisma.service';
+import { Public } from '../http/access-rule';
 import { MigrationsIndicator, ShutdownIndicator } from './readiness.indicators';
 
 const DB_PING_TIMEOUT_MS = 1500;
@@ -26,6 +27,7 @@ export class HealthController {
   ) {}
 
   @Get('live')
+  @Public()
   @HealthCheck()
   @ApiOperation({
     summary: 'Liveness: процесс отвечает (перезапуск контейнера)',
@@ -35,6 +37,7 @@ export class HealthController {
   }
 
   @Get('ready')
+  @Public()
   @HealthCheck()
   @ApiOperation({
     summary:
@@ -52,6 +55,7 @@ export class HealthController {
   }
 
   @Get()
+  @Public()
   @ApiOperation({
     summary: 'Устаревшая проверка: то же, что /health/ready (503 без БД)',
     deprecated: true,
