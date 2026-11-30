@@ -7,7 +7,7 @@ NestJS + Prisma + PostgreSQL.
 
 ```bash
 cp .env.example .env
-# DATABASE_URL → ваш Postgres
+# DATABASE_URL → ваш Postgres; ADMIN_PASSWORD и DEMO_PASSWORD — пароли демо-учёток
 
 npm install
 npx prisma migrate deploy
@@ -15,23 +15,23 @@ npx prisma db seed
 npm run start:dev
 ```
 
-- API: http://localhost:3000/api  
+- API: http://localhost:3000/api/v1  
 - Swagger: http://localhost:3000/api/docs  
 
-### Seed-учётки
+### Seed-учётки (только development и test)
 
 | Email | Пароль | Роль |
 |-------|--------|------|
-| admin@qaitadan.local | Admin123! | ADMIN |
-| ops@qaitadan.local | OpsDirector1! | OPERATIONS_DIRECTOR |
-| sales@qaitadan.local | SalesUser1! | SALES |
+| admin@qaitadan.local | `ADMIN_PASSWORD` из `.env` | ADMIN |
+| ops@qaitadan.local | `DEMO_PASSWORD` из `.env` | OPERATIONS_DIRECTOR |
+| sales@qaitadan.local | `DEMO_PASSWORD` из `.env` | SALES |
 
 Docker Postgres (опционально): `docker compose up -d` и URL из `.env.example`.
 
 ## Приёмка по ТЗ
 
 ```bash
-npm run verify:snapshots   # снимки цен не меняются при правке справочника
+npm run test:e2e   # в том числе: снимки цен не меняются при правке справочника
 ```
 
 Полный чеклист: [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)

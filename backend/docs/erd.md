@@ -80,4 +80,4 @@ erDiagram
 4. Позиция `CATALOG` хранит локальные `name` / `work_scope` / `unit_price`, независимые от исходной услуги.
 5. Цена пакета (`packages.price`) ≠ ориентировочная сумма позиций (`estimatedItemsTotal`).
 6. Архив = `is_active = false`; физическое удаление не используется.
-7. Проверка инварианта #2: `npm run verify:snapshots` (после `prisma db seed`).
+7. Проверка инварианта #2: `npm run test:e2e` (тест `price-snapshots`).

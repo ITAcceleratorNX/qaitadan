@@ -15,4 +15,6 @@
 - Структура backend — §4.2 плана: `platform/` (инфраструктура), `access/` (доступ), `modules/<name>/` со слоями `api/ application/ domain/ infrastructure/` и публичным `index.ts`. Межмодульный импорт — только через `index.ts`; правила проверяет dependency-cruiser в `npm run lint`.
 - Новый бизнес-модуль: `npm run gen:module -w backend -- <name>`.
 - Тесты: unit — `src/**/*.spec.ts` (`npm test`); интеграционные и e2e — `backend/test/**` (`npm run test:e2e`, нужен Docker или `TEST_DATABASE_URL`). Данные — фабриками из `test/support/factories.ts`, приложение — `createTestApp()` (та же `configureApp`, что в production). Известный дефект оформляется как `it.failing` со ссылкой на находку аудита.
+- Изменение значимой сущности пишется в `audit_log`: `AuditWriter.record()` с `diffChanges(before, after)` внутри `txHost.withTransaction()` или `@Transactional()`. Медленные операции (bcrypt, HTTP) — до транзакции.
+- Seed только создаёт демо-данные и работает лишь в development и test. Учётные данные не хранятся в коде, в том числе во фронтенде.
 - Миграция, добавляющая CHECK/EXCLUDE/триггер или внешний ключ, обновляет `backend/test/integration/expected-schema.ts`.

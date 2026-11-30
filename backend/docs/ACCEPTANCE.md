@@ -26,7 +26,7 @@
 | Цена пакета ≠ ориентировочная сумма | ✅ | `price` + `estimatedItemsTotal`, `GET .../estimated-total` |
 | Сотрудник: спец-и, STAFF/FREELANCER, ставка+единица | ✅ | `/api/employees` |
 | Архив по умолчанию скрыт, фильтр + restore | ✅ | `?status=active\|archived\|all` |
-| Смена справочной цены/ставки не трогает снимки | ✅ | `npm run verify:snapshots` |
+| Смена справочной цены/ставки не трогает снимки | ✅ | `npm run test:e2e` (тест `price-snapshots`) |
 | Миграции + описание API + тестовые запросы | ✅ | migrations, `docs/api.md`, `docs/http/*` |
 
 ## C. Расширения справочников (поверх исходного ТЗ)
@@ -53,9 +53,9 @@
 
 | Email | Пароль | Роль |
 |-------|--------|------|
-| admin@qaitadan.local | Admin123! | ADMIN |
-| ops@qaitadan.local | OpsDirector1! | OPERATIONS_DIRECTOR |
-| sales@qaitadan.local | SalesUser1! | SALES |
+| admin@qaitadan.local | `ADMIN_PASSWORD` из `.env` | ADMIN |
+| ops@qaitadan.local | `DEMO_PASSWORD` из `.env` | OPERATIONS_DIRECTOR |
+| sales@qaitadan.local | `DEMO_PASSWORD` из `.env` | SALES |
 
 ## Команды проверки
 
@@ -64,8 +64,8 @@ cd backend
 npx prisma migrate deploy
 npx prisma db seed
 npm run start:dev
-# другой терминал:
-npm run verify:snapshots
+# другой терминал (нужен Docker):
+npm run test:e2e
 ```
 
 Swagger: http://localhost:3000/api/docs
