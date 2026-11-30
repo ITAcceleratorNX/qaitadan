@@ -8,11 +8,12 @@ services:
       POSTGRES_PASSWORD: qaitadan
       POSTGRES_DB: qaitadan_crm
     ports:
-      - "5432:5432"
+      # Только localhost: снаружи база недоступна (Docker публикует порты в обход ufw)
+      - '127.0.0.1:5432:5432'
     volumes:
       - qaitadan_pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U qaitadan -d qaitadan_crm"]
+      test: ['CMD-SHELL', 'pg_isready -U qaitadan -d qaitadan_crm']
       interval: 5s
       timeout: 5s
       retries: 10

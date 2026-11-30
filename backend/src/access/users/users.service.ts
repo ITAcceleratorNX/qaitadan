@@ -3,16 +3,22 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
-import { Role } from '@prisma/client';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { AuditAction, Role } from '@prisma/client';
+import { diffChanges } from '../../platform/audit/audit-diff';
+import { AuditWriter } from '../../platform/audit/audit-writer';
 import { PrismaService } from '../../platform/database/prisma.service';
+import { hashPassword } from '../../platform/security/password';
 import { CreateUserDto } from './dto/create-user.dto';
-
-const SALT_ROUNDS = 12;
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly audit: AuditWriter,
+  ) {}
 
   async create(dto: CreateUserDto) {
     const email = dto.email.toLowerCase();
@@ -21,18 +27,28 @@ export class UsersService {
       throw new ConflictException('User with this email already exists');
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, SALT_ROUNDS);
-    const user = await this.prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        fullName: dto.fullName,
-        role: dto.role,
-        isActive: dto.isActive ?? true,
-      },
+    // Хеш считается до транзакции: bcrypt медленный, а транзакция должна быть короткой
+    const passwordHash = await hashPassword(dto.password);
+    return this.txHost.withTransaction(async () => {
+      const created = this.toPublic(
+        await this.txHost.tx.user.create({
+          data: {
+            email,
+            passwordHash,
+            fullName: dto.fullName,
+            role: dto.role,
+            isActive: dto.isActive ?? true,
+          },
+        }),
+      );
+      await this.audit.record({
+        action: AuditAction.CREATE,
+        entityType: 'User',
+        entityId: created.id,
+        changes: diffChanges(null, created),
+      });
+      return created;
     });
-
-    return this.toPublic(user);
   }
 
   async findAll() {
@@ -58,23 +74,31 @@ export class UsersService {
   }
 
   async updateRole(id: string, role: Role) {
-    await this.ensureExists(id);
-    const user = await this.prisma.user.update({
-      where: { id },
-      data: { role },
+    return this.txHost.withTransaction(async () => {
+      const before = await this.txHost.tx.user.findUnique({ where: { id } });
+      if (!before) throw new NotFoundException('User not found');
+
+      const after = await this.txHost.tx.user.update({
+        where: { id },
+        data: { role },
+      });
+      const changes = diffChanges(this.toPublic(before), this.toPublic(after));
+      if (Object.keys(changes).length > 0) {
+        await this.audit.record({
+          action: AuditAction.UPDATE,
+          entityType: 'User',
+          entityId: id,
+          changes,
+        });
+      }
+      return this.toPublic(after);
     });
-    return this.toPublic(user);
   }
 
   async findById(id: string) {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException('User not found');
     return this.toPublic(user);
-  }
-
-  private async ensureExists(id: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new NotFoundException('User not found');
   }
 
   private toPublic(user: {

@@ -83,7 +83,7 @@ flowchart LR
 | **Справочник услуг** | ✅ Готово | CRUD, архив и восстановление, ответственный, срок действия |
 | **Справочник пакетов** | ✅ Готово | Состав из услуг каталога и ручных позиций, своя цена, ориентировочная сумма |
 | **Справочник сотрудников** | ✅ Готово | Штатный или фрилансер, специализации, ставка и единица, менеджер в CRM |
-| **Снимки цен** | ✅ Готово | Изменение прайса не трогает цены в проектах. Проверка: `npm run verify:snapshots` |
+| **Снимки цен** | ✅ Готово | Изменение прайса не трогает цены в проектах. Проверка: `npm run test:e2e` (тест `price-snapshots`) |
 | **Frontend** | ✅ Готово | Вход, раздел «Справочники», раздел «Пользователи» (только для админа) |
 | Clients, Projects, Documents, Finance, Reporting | 🟡 Каркас | Эндпоинты-заглушки без бизнес-логики |
 | Сделки, КП, договоры, периоды, задачи, финансы | 📐 Спроектировано | План реализации в [ТЗ №1](backend/docs/TZ01_ARCHITECTURE_AND_PLAN.md) |
@@ -157,15 +157,23 @@ npm run dev -w frontend
 | Swagger (документация API) | http://localhost:3000/api/docs |
 | Проверка, что API и БД живы | http://localhost:3000/api/v1/health/ready |
 
-**Тестовые учётки** (создаются командой `prisma db seed`):
+**Тестовые учётки** (создаются командой `prisma db seed`, пароли — в `backend/.env`; ниже значения из `.env.example`):
 
 | Email | Пароль | Роль |
 |---|---|---|
-| `admin@qaitadan.local` | `Admin123!` | ADMIN, видит всё, включая «Пользователи» |
-| `ops@qaitadan.local` | `OpsDirector1!` | OPERATIONS_DIRECTOR, редактирует справочники |
-| `sales@qaitadan.local` | `SalesUser1!` | SALES, справочники только на чтение |
+| `admin@qaitadan.local` | `Admin123!` (`ADMIN_PASSWORD`) | ADMIN, видит всё, включая «Пользователи» |
+| `ops@qaitadan.local` | `Demo-user-1!` (`DEMO_PASSWORD`) | OPERATIONS_DIRECTOR, редактирует справочники |
+| `sales@qaitadan.local` | `Demo-user-1!` (`DEMO_PASSWORD`) | SALES, справочники только на чтение |
 
 Ещё seed создаёт демо-данные: услугу `SMM_MONTHLY`, пакет `START_SMM`, двух сотрудников и проект `DEMO-SNAPSHOT` для проверки снимков цен.
+
+Seed **только создаёт недостающее**: существующие пароли и данные он не меняет. Если база создана до PR-0f, у `ops` и `sales` остались старые пароли; новые появятся после `npm run db:reset` (удаляет все локальные данные). Seed работает только при `NODE_ENV=development` или `test` и останавливается, если в базе есть пользователи не из демо-набора: так он не тронет рабочую базу из-за ошибки в `DATABASE_URL`.
+
+**Первый администратор в production** создаётся отдельной командой, seed там не запускается. Одноразовый пароль печатается один раз:
+
+```bash
+node dist/cli/create-admin.js --email ivan@agency.kz --name "Иван Петров"
+```
 
 > При последующих запусках достаточно `docker compose up -d` и `npm run start:dev` в `backend` и `npm run dev -w frontend` из корня.
 
@@ -208,10 +216,12 @@ npm run dev -w frontend
 | `npm run build` и `npm run start:prod` | Сборка и запуск в боевом режиме |
 | `npx prisma migrate deploy` | Применить новые миграции к БД |
 | `npx prisma migrate dev --name <имя>` | Создать новую миграцию после правки `schema.prisma` |
-| `npx prisma db seed` | Заполнить тестовыми учётками и демо-данными |
+| `npx prisma db seed` | Создать недостающие тестовые учётки и демо-данные (только development и test) |
+| `npm run cli:create-admin -- --email <email> --name "<имя>"` | Создать администратора с одноразовым паролем |
+| `npm run db:snapshot -- --out before.json` | Снимок базы перед миграцией: строки и суммы по таблицам (только чтение) |
+| `npm run db:verify -- --before before.json` | Сверка после миграции: ошибка, если данные потеряны или изменились (только чтение) |
 | `npx prisma studio` | Веб-просмотрщик таблиц БД (http://localhost:5555) |
 | `npm run db:reset` | ⚠️ **Удалить все данные**, заново применить миграции и seed |
-| `npm run verify:snapshots` | Проверка: изменение прайса не меняет цены в проектах |
 | `docker compose down` | Остановить БД (данные сохраняются в volume) |
 
 ---
@@ -278,10 +288,10 @@ qaitadan/
 │   ├── prisma/
 │   │   ├── schema.prisma      модель данных (все таблицы)
 │   │   ├── migrations/        SQL-миграции по порядку
-│   │   └── seed.ts            тестовые учётки и демо-данные
+│   │   ├── seed.ts            точка входа `prisma db seed`
+│   │   └── demo-data.ts       демо-данные и защита от запуска на рабочей базе
 │   ├── scripts/
-│   │   ├── gen-module.ts      генератор бизнес-модуля (npm run gen:module -w backend -- <name>)
-│   │   └── verify-snapshots.ts
+│   │   └── gen-module.ts      генератор бизнес-модуля (npm run gen:module -w backend -- <name>)
 │   ├── .dependency-cruiser.cjs  правила зависимостей между слоями и модулями
 │   ├── src/                   структура — §4.2 плана ТЗ №1
 │   │   ├── main.ts            точка входа: префикс /api, Swagger, валидация
@@ -292,6 +302,7 @@ qaitadan/
 │   │   │   ├── errors/        фильтр ошибок
 │   │   │   ├── time/          работа с датами
 │   │   │   └── health/        проверка состояния
+│   │   ├── cli/               команды: create-admin, db:snapshot, db:verify
 │   │   ├── access/            доступ
 │   │   │   ├── auth/          вход, JWT, текущий пользователь
 │   │   │   ├── users/         пользователи и роли
@@ -320,7 +331,8 @@ qaitadan/
 | `@prisma/client did not initialize yet` | Не сгенерирован клиент: `npx prisma generate` |
 | Вход на фронте не работает, в терминале Vite `http proxy error ... ECONNREFUSED` | Backend не запущен на `:3000`. Проверьте http://localhost:3000/api/health |
 | `401 Unauthorized` | Нет токена или он истёк (живёт 8 часов, см. `JWT_EXPIRES_IN`). Войдите заново |
-| Пароль админа «сбросился» | `prisma db seed` при каждом запуске заново выставляет пароль из `ADMIN_PASSWORD` в `.env` |
+| Пароль из `.env` не подходит | Seed не меняет пароли существующих пользователей. Действует пароль, заданный при создании; локально его можно сбросить через `npm run db:reset` (удаляет данные) |
+| `Demo seed is allowed only with NODE_ENV=...` или `looks like a real database` | Сработала защита seed. Проверьте `NODE_ENV` и `DATABASE_URL` в `backend/.env`. Если это локальная база с вашими пользователями, запустите `SEED_FORCE=true npx prisma db seed` |
 | Поиск по русским названиям не находит запись, если регистр отличается | База создана с локалью `C`: PostgreSQL не меняет регистр кириллицы. Создайте базу с UTF-8 локалью (`en_US.UTF-8`); при старте backend пишет об этом предупреждение `DatabaseLocale` |
 | `npm run test:e2e`: `Could not find a working container runtime strategy` | Не запущен Docker. Запустите Docker Desktop или укажите свою базу: `TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/postgres npm run test:e2e` |
 

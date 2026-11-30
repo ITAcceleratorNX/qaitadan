@@ -15,6 +15,6 @@ npm run dev
 ```
 
 Открыть: http://localhost:5173  
-Логин: `admin@qaitadan.local` / `Admin123!`
+Логин: `admin@qaitadan.local`, пароль — `ADMIN_PASSWORD` из `backend/.env`
 
 Прокси `/api` → `http://localhost:3000` настроен в `vite.config.ts`.

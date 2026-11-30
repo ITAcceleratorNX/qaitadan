@@ -103,3 +103,46 @@ export async function createPackage(
     include: { items: { orderBy: { sortOrder: 'asc' } } },
   });
 }
+
+/**
+ * Проект с зафиксированными ценами и ставкой: услуга, пакет и назначение сотрудника.
+ * Снимки совпадают с текущими значениями справочников на момент создания.
+ */
+export async function createSnapshotProject(db: Db) {
+  const n = next();
+  const service = await createService(db);
+  const pkg = await createPackage(db);
+  const employee = await createEmployee(db);
+  const client = await db.client.create({ data: { name: `Test Client ${n}` } });
+  const project = await db.project.create({
+    data: {
+      name: `Test Project ${n}`,
+      clientId: client.id,
+      projectServices: {
+        create: {
+          serviceId: service.id,
+          nameSnapshot: service.name,
+          unitPrice: service.unitPrice,
+          totalPrice: service.unitPrice,
+        },
+      },
+      projectPackages: {
+        create: {
+          packageId: pkg.id,
+          nameSnapshot: pkg.name,
+          price: pkg.price,
+          totalPrice: pkg.price,
+        },
+      },
+      assignments: {
+        create: {
+          employeeId: employee.id,
+          roleLabel: 'SMM',
+          rateSnapshot: employee.baseRate,
+          rateUnitSnapshot: employee.rateUnit,
+        },
+      },
+    },
+  });
+  return { project, service, pkg, employee };
+}

@@ -76,7 +76,7 @@ GET/POST/PATCH + archive/restore; `GET /specializations`
 ## Снимки цен (для проектов)
 
 Таблицы `project_services`, `project_packages`, `project_assignments.rate_snapshot` хранят зафиксированные значения.  
-Проверка: `npm run verify:snapshots` (после seed).
+Проверка: `npm run test:e2e` (тест `price-snapshots`).
 
 ---
 

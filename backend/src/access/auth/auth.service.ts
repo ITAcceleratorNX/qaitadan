@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../platform/database/prisma.service';
+import { verifyPassword } from '../../platform/security/password';
 import { LoginDto } from './dto/login.dto';
 import type { AuthUser } from './current-user.decorator';
 
@@ -21,7 +21,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const valid = await bcrypt.compare(dto.password, user.passwordHash);
+    const valid = await verifyPassword(dto.password, user.passwordHash);
     if (!valid) {
       throw new UnauthorizedException('Invalid email or password');
     }
