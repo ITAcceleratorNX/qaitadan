@@ -127,6 +127,43 @@ describe('toApiError', () => {
     ).toBe('CONFLICT');
   });
 
+  it.each([
+    ['Project', ['deal_id'], 'CONFLICT'],
+    // Тот же набор колонок в другой таблице — другое ограничение
+    ['Task', ['deal_id'], 'UNIQUE_VIOLATION'],
+    ['Project', ['deal_id', 'code'], 'UNIQUE_VIOLATION'],
+  ])(
+    'берёт доменный код для UNIQUE по модели и колонкам: %s %j → %s',
+    (modelName, target, expected) => {
+      const error = new Prisma.PrismaClientKnownRequestError('unique', {
+        code: 'P2002',
+        clientVersion,
+        meta: { modelName, target },
+      });
+
+      expect(toApiError(error, { 'Project(deal_id)': 'CONFLICT' }).code).toBe(
+        expected,
+      );
+    },
+  );
+
+  it.each([
+    ['23505', 409, 'UNIQUE_VIOLATION'],
+    ['23503', 409, 'REFERENCE_VIOLATION'],
+    ['42P01', 500, 'INTERNAL_ERROR'],
+    [undefined, 500, 'INTERNAL_ERROR'],
+  ])('ошибка raw SQL %s → %i %s', (sqlState, status, code) => {
+    const error = new Prisma.PrismaClientKnownRequestError('raw', {
+      code: 'P2010',
+      clientVersion,
+      meta: { code: sqlState, message: 'Key (email)=(secret@example.com)' },
+    });
+
+    const result = toApiError(error);
+    expect(result).toMatchObject({ status, code });
+    expect(JSON.stringify(result)).not.toContain('secret@example.com');
+  });
+
   it('не раскрывает клиенту текст ошибки БД и данные строки', () => {
     const result = toApiError(
       postgresError('23514', 'violates check constraint \\"ck_x\\"'),
