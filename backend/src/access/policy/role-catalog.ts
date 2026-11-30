@@ -1,4 +1,5 @@
 import { Role } from '@prisma/client';
+import { isPrivilegedRole } from './privileged-roles';
 
 interface RoleInfo {
   readonly nameRu: string;
@@ -9,15 +10,16 @@ interface RoleInfo {
 const ROLE_INFO: Readonly<Record<Role, RoleInfo>> = {
   [Role.ADMIN]: {
     nameRu: 'Администратор',
-    purpose: 'Пользователи, роли и справочники. Без доступа к деньгам.',
+    purpose:
+      'Учётные записи, роли без доступа к деньгам и справочники. Денег не видит.',
   },
   [Role.CEO]: {
     nameRu: 'CEO',
-    purpose: 'Все сделки, проекты и финансы агентства, направления.',
+    purpose: 'Все сделки, проекты и финансы агентства, направления, все роли.',
   },
   [Role.OPERATIONS_DIRECTOR]: {
     nameRu: 'Операционный директор',
-    purpose: 'Все сделки, проекты, финансы и справочники.',
+    purpose: 'Все сделки, проекты, финансы, справочники и все роли.',
   },
   [Role.SALES_HEAD]: {
     nameRu: 'РОП',
@@ -56,4 +58,6 @@ const ROLE_INFO: Readonly<Record<Role, RoleInfo>> = {
 export const ROLE_CATALOG = (Object.keys(ROLE_INFO) as Role[]).map((code) => ({
   code,
   ...ROLE_INFO[code],
+  /** Выдаёт только тот, у кого есть users.grant_privileged. */
+  privileged: isPrivilegedRole(code),
 }));

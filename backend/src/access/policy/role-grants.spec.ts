@@ -47,7 +47,8 @@ const ALL_ROLES = Object.values(Role);
 
 /** Разрешения вне таблицы §6.2: у кого они есть в любой области. */
 const EXCLUSIVE_GRANTS: readonly (readonly [Permission, readonly Role[]])[] = [
-  [P.USERS_MANAGE, ['ADMIN']],
+  [P.USERS_MANAGE, ['ADMIN', 'CEO', 'OPERATIONS_DIRECTOR']],
+  [P.PRIVILEGED_ROLES_GRANT, ['CEO', 'OPERATIONS_DIRECTOR']],
   [P.CATALOG_WRITE, ['ADMIN', 'OPERATIONS_DIRECTOR']],
   [P.EMPLOYEES_WRITE, ['ADMIN', 'OPERATIONS_DIRECTOR']],
   [P.REFERENCES_WRITE, ['ADMIN', 'OPERATIONS_DIRECTOR']],

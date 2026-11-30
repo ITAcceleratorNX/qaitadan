@@ -26,6 +26,11 @@ export const ERRORS = {
     status: 422,
     message: 'Нельзя менять собственные роли. Попросите другого администратора',
   },
+  PRIVILEGED_ROLES_FORBIDDEN: {
+    status: 403,
+    message:
+      'Роли с доступом к деньгам и учётные записи с такими ролями меняют только CEO и операционный директор',
+  },
   COMPENSATION_WRITE_FORBIDDEN: {
     status: 403,
     message: 'Недостаточно прав, чтобы менять ставку сотрудника',

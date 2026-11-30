@@ -33,7 +33,7 @@ export function assertDemoSeedAllowed(env: SeedEnv): void {
   if (!env.NODE_ENV || !ALLOWED_ENVIRONMENTS.has(env.NODE_ENV)) {
     throw new Error(
       `Demo seed is allowed only with NODE_ENV=development or test (got "${env.NODE_ENV ?? 'unset'}"). ` +
-        'Create the first production administrator with the create-admin CLI command.',
+        'Create the first production ADMIN and CEO with the create-user CLI command.',
     );
   }
 }

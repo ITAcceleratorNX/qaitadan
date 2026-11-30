@@ -42,12 +42,17 @@ const MANAGEMENT = grant(
   P.AUDIT_READ,
   P.PERSONAL_DATA_EXPORT,
   P.PERSONAL_DATA_ERASE,
+  P.USERS_MANAGE,
+  P.PRIVILEGED_ROLES_GRANT,
 );
 
 export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   [Role.CEO]: [...EVERYONE, ...MANAGEMENT],
   [Role.OPERATIONS_DIRECTOR]: [...EVERYONE, ...MANAGEMENT, ...DIRECTORY_EDITOR],
-  /** Технический администратор: без сделок, проектов и денег (решение ПМ, §19.1 №4). */
+  /**
+   * Технический администратор: без сделок, проектов и денег (решение ПМ, §19.1 №4).
+   * Роли с доступом к деньгам не выдаёт (§19.1 №25).
+   */
   [Role.ADMIN]: [
     ...EVERYONE,
     ...DIRECTORY_EDITOR,
