@@ -35,7 +35,7 @@ export function configureApp(
   }
 
   app.setGlobalPrefix(API_PREFIX);
-  // /api/v1/... — текущая версия; /api/... — устаревший алиас до contract-фазы
+  // /api/v1/... — текущая версия; /api/... — устаревший алиас до PR-0g
   app.enableVersioning({
     type: VersioningType.URI,
     defaultVersion: [CURRENT_API_VERSION, VERSION_NEUTRAL],

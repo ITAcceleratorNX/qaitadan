@@ -228,7 +228,7 @@ node dist/cli/create-admin.js --email ivan@agency.kz --name "Иван Петро
 
 ## API за 1 минуту
 
-- Базовый адрес: `http://localhost:3000/api/v1`. Старый `/api/...` работает как алиас до contract-фазы и отвечает заголовками `Deprecation` и `Link`
+- Базовый адрес: `http://localhost:3000/api/v1`. Старый `/api/...` пока работает и отвечает заголовками `Deprecation` и `Link`, но в PR-0g будет удалён
 - Авторизация: `POST /api/v1/auth/login` → в ответе токен → передавать его в заголовке `Authorization: Bearer <token>`
 - Формат ответа:
   - успех: `{ "success": true, "data": ... }`

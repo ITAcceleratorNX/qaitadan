@@ -11,7 +11,7 @@ const LEGACY_PREFIX = `/${API_PREFIX}/`;
 const DOCS_PREFIX = `/${API_PREFIX}/docs`;
 
 /**
- * Старые пути /api/... продолжают работать как алиас /api/v1/... до contract-фазы (§11.9),
+ * Старые пути /api/... продолжают работать как алиас /api/v1/... до PR-0g (§9.2 плана),
  * но отвечают заголовками Deprecation и Link на новую версию.
  */
 export function legacyApiDeprecation(
