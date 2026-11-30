@@ -35,6 +35,8 @@ export const P = {
   REFERENCES_WRITE: 'references.write',
   DIRECTIONS_MANAGE: 'directions.manage',
   USERS_MANAGE: 'users.manage',
+  /** Выдавать и снимать роли с доступом к деньгам (privileged-roles.ts). */
+  PRIVILEGED_ROLES_GRANT: 'users.grant_privileged',
   /** В журнале есть старые и новые значения, в том числе финансовые. */
   AUDIT_READ: 'audit.read',
   PERSONAL_DATA_EXPORT: 'personal_data.export',

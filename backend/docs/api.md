@@ -27,10 +27,10 @@ Auth: `Authorization: Bearer <token>`
 | POST | `/auth/login` | — | Вход |
 | POST | `/auth/logout` | JWT | Выход |
 | GET | `/auth/me` | JWT | Текущий пользователь: `roles[]`, `employeeId`, `permissions[]` |
-| POST/GET | `/users`, `/users/:id` | `users.manage` | Пользователи; при создании — `roles[]` |
-| PUT | `/users/:id/roles` | `users.manage` | Заменить весь набор ролей `{ "roles": ["SALES", "PERFORMER"] }`. Свои роли менять нельзя (422 `OWN_ROLES_CHANGE_FORBIDDEN`) |
+| POST/GET | `/users`, `/users/:id` | `users.manage` | Пользователи; при создании — `roles[]`. Роли с `privileged` требуют ещё `users.grant_privileged`, иначе 403 `PRIVILEGED_ROLES_FORBIDDEN` |
+| PUT | `/users/:id/roles` | `users.manage` | Заменить весь набор ролей `{ "roles": ["SALES", "PERFORMER"] }`. Свои роли менять нельзя (422 `OWN_ROLES_CHANGE_FORBIDDEN`). Если роль с `privileged` есть в старом или новом наборе, нужно `users.grant_privileged` (иначе 403 `PRIVILEGED_ROLES_FORBIDDEN`) |
 | GET | `/users/assignees` | `employees.write` | Активные CRM-пользователи для назначения менеджера |
-| GET | `/meta/roles` | JWT | Все роли: `code`, `nameRu`, `purpose` |
+| GET | `/meta/roles` | JWT | Все роли: `code`, `nameRu`, `purpose`, `privileged` (роль с доступом к деньгам) |
 
 ---
 

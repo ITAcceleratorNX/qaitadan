@@ -11,6 +11,8 @@ import { AuditWriter } from '../../platform/audit/audit-writer';
 import { PrismaService } from '../../platform/database/prisma.service';
 import { DomainError } from '../../platform/errors/domain-error';
 import { hashPassword } from '../../platform/security/password';
+import type { AccessContext } from '../policy/access-context';
+import { canChangeRoles } from '../policy/privileged-roles';
 import { CreateUserDto } from './dto/create-user.dto';
 import { normalizeEmail } from './normalize-email';
 import { USER_ROLES_SELECT, rolesOf, toUserView } from './user.view';
@@ -25,7 +27,8 @@ export class UsersService {
     private readonly audit: AuditWriter,
   ) {}
 
-  async create(actorId: string, dto: CreateUserDto) {
+  async create(access: AccessContext, dto: CreateUserDto) {
+    this.assertCanChangeRoles(access, [], dto.roles);
     const email = normalizeEmail(dto.email);
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -43,7 +46,10 @@ export class UsersService {
             fullName: dto.fullName,
             isActive: dto.isActive ?? true,
             roles: {
-              create: dto.roles.map((role) => ({ role, grantedById: actorId })),
+              create: dto.roles.map((role) => ({
+                role,
+                grantedById: access.userId,
+              })),
             },
           },
           include: WITH_ROLES,
@@ -83,12 +89,11 @@ export class UsersService {
     };
   }
 
-  /**
-   * Заменяет набор ролей. Свои роли менять нельзя: иначе технический администратор
-   * одним запросом выдал бы себе доступ к деньгам (решение ПМ, §19.1 №4).
-   */
-  async setRoles(actorId: string, id: string, roles: readonly Role[]) {
-    if (actorId === id) throw new DomainError('OWN_ROLES_CHANGE_FORBIDDEN');
+  /** Заменяет набор ролей. Свои роли менять нельзя никому, даже CEO. */
+  async setRoles(access: AccessContext, id: string, roles: readonly Role[]) {
+    if (access.userId === id) {
+      throw new DomainError('OWN_ROLES_CHANGE_FORBIDDEN');
+    }
 
     return this.txHost.withTransaction(async () => {
       const { tx } = this.txHost;
@@ -96,6 +101,8 @@ export class UsersService {
       await tx.$queryRaw`
         SELECT 1 FROM "users" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
       const before = await this.getView(id);
+      // Под блокировкой: между проверкой и записью роли не успеют измениться
+      this.assertCanChangeRoles(access, before.roles, roles);
 
       await tx.userRole.deleteMany({
         where: { userId: id, role: { notIn: [...roles] } },
@@ -105,7 +112,7 @@ export class UsersService {
         data: roles.map((role) => ({
           userId: id,
           role,
-          grantedById: actorId,
+          grantedById: access.userId,
         })),
         skipDuplicates: true,
       });
@@ -126,6 +133,20 @@ export class UsersService {
 
   findById(id: string) {
     return this.getView(id);
+  }
+
+  /**
+   * Технический администратор не может получить доступ к деньгам через другую учётную
+   * запись: ни выдать ей такую роль, ни изменить ту, у которой она есть (§19.1 №25).
+   */
+  private assertCanChangeRoles(
+    access: AccessContext,
+    before: readonly Role[],
+    after: readonly Role[],
+  ): void {
+    if (!canChangeRoles(access, before, after)) {
+      throw new DomainError('PRIVILEGED_ROLES_FORBIDDEN');
+    }
   }
 
   /** Вне транзакции txHost.tx — обычный клиент Prisma. */

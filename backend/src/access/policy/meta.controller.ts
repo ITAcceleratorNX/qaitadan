@@ -10,7 +10,8 @@ export class MetaController {
   @Get('roles')
   @Authenticated()
   @ApiOperation({
-    summary: 'Роли CRM: код, название и назначение',
+    summary:
+      'Роли CRM: код, название, назначение и признак доступа к деньгам (privileged)',
     description: 'Права текущего пользователя — в permissions из GET /auth/me.',
   })
   roles() {

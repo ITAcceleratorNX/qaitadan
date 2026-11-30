@@ -74,12 +74,12 @@ describe('Users (e2e)', () => {
     });
 
     const response = await putRoles(user.id, {
-      roles: [Role.LAWYER, Role.PERFORMER],
+      roles: [Role.PERFORMER, Role.TEAM_LEAD],
     }).expect(200);
 
     expect(dataOf<{ roles: string[] }>(response).roles).toEqual([
+      'TEAM_LEAD',
       'PERFORMER',
-      'LAWYER',
     ]);
     expect(
       await t.prisma.userRole.findMany({
@@ -87,11 +87,11 @@ describe('Users (e2e)', () => {
         orderBy: { role: 'asc' },
       }),
     ).toEqual([
-      kept,
       expect.objectContaining({
-        role: Role.LAWYER,
+        role: Role.TEAM_LEAD,
         grantedById: admin.user.id,
       }),
+      kept,
     ]);
   });
 
@@ -141,9 +141,9 @@ describe('Users (e2e)', () => {
     const user = await createUser(t.prisma, { roles: [Role.SALES] });
     const variants = [
       [Role.TEAM_LEAD],
-      [Role.LAWYER],
-      [Role.ACCOUNTANT],
-      [Role.FINANCIER],
+      [Role.PERFORMER],
+      [Role.OPERATIONS_MARKETER],
+      [Role.ADMIN],
     ];
 
     const responses = await Promise.all(
@@ -179,12 +179,22 @@ describe('Users (e2e)', () => {
       .expect(404);
   });
 
-  it('управлять пользователями может только администратор', async () => {
+  it('управляют пользователями только администратор, CEO и опер. директор', async () => {
+    const managers: readonly Role[] = [
+      Role.ADMIN,
+      Role.CEO,
+      Role.OPERATIONS_DIRECTOR,
+    ];
+    for (const role of managers) {
+      const manager = await loginAs(t.server, t.prisma, role);
+      await request(t.server).get(`${API}/users`).set(manager.auth).expect(200);
+    }
+
     const target = await createUser(t.prisma);
     const others = await loginAs(
       t.server,
       t.prisma,
-      ...Object.values(Role).filter((role) => role !== Role.ADMIN),
+      ...Object.values(Role).filter((role) => !managers.includes(role)),
     );
 
     await request(t.server).get(`${API}/users`).set(others.auth).expect(403);

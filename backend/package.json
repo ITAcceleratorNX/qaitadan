@@ -32,7 +32,7 @@
     "prisma:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
     "test:e2e:cov": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --config ./test/jest-e2e.json --coverage",
-    "cli:create-admin": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node src/cli/create-admin.ts",
+    "cli:create-user": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node src/cli/create-user.ts",
     "db:snapshot": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node src/cli/db-snapshot.ts",
     "db:verify": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node src/cli/db-verify.ts"
   },

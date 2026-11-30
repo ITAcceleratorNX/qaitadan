@@ -48,13 +48,13 @@ describe('Журнал изменений audit_log (§5.6)', () => {
 
   it('не пишет запись, если набор ролей тот же, даже в другом порядке', async () => {
     const user = await createUser(t.prisma, {
-      roles: [Role.SALES, Role.LAWYER],
+      roles: [Role.SALES, Role.PERFORMER],
     });
 
     await request(t.server)
       .put(`${API}/users/${user.id}/roles`)
       .set(admin.auth)
-      .send({ roles: [Role.LAWYER, Role.SALES] })
+      .send({ roles: [Role.PERFORMER, Role.SALES] })
       .expect(200);
 
     expect(await entriesFor(user.id)).toEqual([]);

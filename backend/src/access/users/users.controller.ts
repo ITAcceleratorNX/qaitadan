@@ -26,9 +26,13 @@ export class UsersController {
 
   @Post()
   @RequirePermission(P.USERS_MANAGE)
-  @ApiOperation({ summary: 'Create user with one or more roles' })
+  @ApiOperation({
+    summary: 'Create user with one or more roles',
+    description:
+      'Роли с privileged = true требуют ещё и users.grant_privileged.',
+  })
   create(@CurrentAccess() access: AccessContext, @Body() dto: CreateUserDto) {
-    return this.usersService.create(access.userId, dto);
+    return this.usersService.create(access, dto);
   }
 
   @Get()
@@ -58,13 +62,14 @@ export class UsersController {
   @RequirePermission(P.USERS_MANAGE)
   @ApiOperation({
     summary: 'Replace all roles of a user (not your own)',
-    description: 'Новые права действуют сразу, повторный вход не нужен.',
+    description:
+      'Новые права действуют сразу. Если роль с privileged = true есть в старом или новом наборе, нужно ещё и users.grant_privileged.',
   })
   setRoles(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UserRolesDto,
   ) {
-    return this.usersService.setRoles(access.userId, id, dto.roles);
+    return this.usersService.setRoles(access, id, dto.roles);
   }
 }
