@@ -828,6 +828,24 @@ button {
   opacity: 0.6;
 }
 
+.direction-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  padding: 0 0 0.6rem 1.75rem;
+  font-size: 0.85rem;
+}
+
+.direction-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.direction-choice input {
+  accent-color: var(--accent);
+}
+
 .one-time-password {
   display: block;
   padding: 0.85rem;

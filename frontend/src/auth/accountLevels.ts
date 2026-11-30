@@ -1,4 +1,4 @@
-import type { AccountLevel, RoleInfo } from '../api/users';
+import type { AccountLevel, RoleAssignment, RoleInfo } from '../api/users';
 import { useAuth, type Permission } from './AuthContext';
 
 /** Подсказка вместо недоступного действия: кто может его выполнить. */
@@ -33,9 +33,11 @@ export function useAccountLevels() {
     /** Обычной учётной записи роль MANAGEMENT выдаёт и тот, кто сам ею не управляет. */
     canChangeRoles: (level: AccountLevel) =>
       canManage(level) || (level === 'STANDARD' && canManage('MANAGEMENT')),
-    hasManagementRole: (codes: string[]) =>
+    hasManagementRole: (assignments: RoleAssignment[]) =>
       roles.some(
-        (role) => role.level === 'MANAGEMENT' && codes.includes(role.code),
+        ({ code, level }) =>
+          level === 'MANAGEMENT' &&
+          assignments.some(({ role }) => role === code),
       ),
   };
 }

@@ -74,6 +74,21 @@ export type Employee = {
 
 export type StatusFilter = 'active' | 'archived' | 'all';
 
+export type Direction = {
+  id: string;
+  code: string;
+  name: string;
+  color: string;
+  isActive: boolean;
+};
+
+/** Вместе с архивными: они могут остаться у уже выданных ролей. */
+export function listDirections() {
+  return api<{ items: Direction[] }>(
+    '/references/directions?status=all&limit=100',
+  );
+}
+
 export function listServices(params: { q?: string; status?: StatusFilter }) {
   const qs = new URLSearchParams();
   if (params.q) qs.set('q', params.q);

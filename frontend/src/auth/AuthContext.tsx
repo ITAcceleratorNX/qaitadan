@@ -14,7 +14,7 @@ import {
   setAccessToken,
   type SessionResponse,
 } from '../api/client';
-import { listRoles, type RoleInfo } from '../api/users';
+import { listRoles, type RoleAssignment, type RoleInfo } from '../api/users';
 
 /** Разрешения, от которых зависит интерфейс. Доступ к данным проверяет backend. */
 export type Permission =
@@ -33,10 +33,14 @@ export type User = {
   id: string;
   email: string;
   fullName: string;
-  roles: string[];
+  roles: RoleAssignment[];
   employeeId: string | null;
-  /** Права с областями: одно право может действовать в нескольких */
-  grants: { permission: string; scope: string }[];
+  /** Права с областями и направлениями (null — все): одно право может быть в нескольких областях */
+  grants: {
+    permission: string;
+    scope: string;
+    directionIds: string[] | null;
+  }[];
   isActive: boolean;
   /** Действует одноразовый пароль: до его смены доступна только страница смены пароля */
   mustChangePassword: boolean;

@@ -100,7 +100,7 @@ export function AppLayout() {
         <div className="sidebar-footer">
           <div className="sidebar-user">
             <strong>{user.fullName}</strong>
-            {roleNames(user.roles)}
+            {roleNames(user.roles.map(({ role }) => role))}
           </div>
           {logoutError && (
             <div className="error-banner" role="alert">

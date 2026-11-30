@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { errorMessage } from '../api/client';
+import { listDirections, type Direction } from '../api/directories';
 import {
   listUsers,
   resetUserPassword,
   setUserActive,
   type CrmUser,
+  type RoleAssignment,
   type UserWithPassword,
 } from '../api/users';
 import { LEVEL_HINTS, useAccountLevels } from '../auth/accountLevels';
@@ -29,6 +31,7 @@ export function UsersPage() {
   const { canManage, canChangeRoles } = useAccountLevels();
   const canManageUsers = can('users.manage');
   const [items, setItems] = useState<CrmUser[]>([]);
+  const [directions, setDirections] = useState<Direction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
@@ -38,7 +41,12 @@ export function UsersPage() {
   const load = useCallback(async () => {
     setError('');
     try {
-      setItems(await listUsers());
+      const [users, references] = await Promise.all([
+        listUsers(),
+        listDirections(),
+      ]);
+      setItems(users);
+      setDirections(references.items);
     } catch (err) {
       setError(errorMessage(err, 'Ошибка загрузки'));
     } finally {
@@ -88,6 +96,15 @@ export function UsersPage() {
     });
   }
 
+  /** «Тимлид: Adwave»; роль, которая действует везде, — просто название */
+  function describeRole({ role, directionIds }: RoleAssignment) {
+    const names = directions
+      .filter(({ id }) => directionIds?.includes(id))
+      .map(({ name }) => name);
+    const roleName = roleNames([role]);
+    return names.length > 0 ? `${roleName}: ${names.join(', ')}` : roleName;
+  }
+
   function renderActions(item: CrmUser) {
     if (item.id === currentUser?.id) return null;
     return (
@@ -131,8 +148,9 @@ export function UsersPage() {
         <div className="toolbar-left">
           <p className="hint" style={{ margin: 0 }}>
             Учётные записи CRM. У пользователя может быть несколько ролей, их
-            права объединяются. Собственные роли изменить нельзя. Кто управляет
-            учётной записью, зависит от её ролей.
+            права объединяются. РОП, тимлид, маркетолог и исполнитель работают
+            только в выбранных направлениях. Собственные роли изменить нельзя.
+            Кто управляет учётной записью, зависит от её ролей.
           </p>
         </div>
         <button className="btn" type="button" onClick={() => setCreating(true)}>
@@ -175,9 +193,9 @@ export function UsersPage() {
                   <td>{item.email}</td>
                   <td>
                     <div className="chip-list">
-                      {item.roles.map((code) => (
-                        <span className="chip" key={code}>
-                          {roleNames([code])}
+                      {item.roles.map((assignment) => (
+                        <span className="chip" key={assignment.role}>
+                          {describeRole(assignment)}
                         </span>
                       ))}
                     </div>
@@ -205,12 +223,14 @@ export function UsersPage() {
 
       {creating && (
         <CreateUserModal
+          directions={directions}
           onClose={() => setCreating(false)}
           onCreated={onChanged}
         />
       )}
       {editing && (
         <EditRolesModal
+          directions={directions}
           user={editing}
           onClose={() => setEditing(null)}
           onSaved={onChanged}
