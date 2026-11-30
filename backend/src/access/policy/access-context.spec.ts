@@ -75,9 +75,11 @@ describe('scopeWhere', () => {
   it('подставляет пользователя или сотрудника из контекста', () => {
     const access = contextFor([Role.SALES, Role.PERFORMER]);
 
-    expect(where(access, P.DEAL_READ)).toEqual({ OR: [{ owner: 'user-1' }] });
+    expect(where(access, P.DEAL_READ)).toEqual({
+      AND: [{ OR: [{ owner: 'user-1' }] }],
+    });
     expect(where(access, P.PROJECT_READ)).toEqual({
-      OR: [{ member: 'employee-1' }],
+      AND: [{ OR: [{ member: 'employee-1' }] }],
     });
   });
 
@@ -86,6 +88,9 @@ describe('scopeWhere', () => {
     ['нет сотрудника', contextFor([Role.PERFORMER], null)],
     ['модуль не описал область (TEAM)', contextFor([Role.TEAM_LEAD])],
   ])('закрывает всё, если %s', (_name, access) => {
-    expect(where(access, P.PROJECT_READ)).toEqual({ OR: [] });
+    // Пустой OR Prisma может отбросить, поэтому условие всегда ложно само по себе
+    expect(where(access, P.PROJECT_READ)).toEqual({
+      AND: [{ id: { in: [] } }],
+    });
   });
 });

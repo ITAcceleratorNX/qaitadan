@@ -4,4 +4,4 @@ export { AccessContext } from './access-context';
 export { CurrentAccess } from './current-access.decorator';
 export { P, type Permission, type Scope } from './permissions';
 export { RequirePermission } from './require-permission.decorator';
-export { scopeWhere } from './scope-where';
+export { type ScopeCondition, scopeWhere } from './scope-where';

@@ -52,6 +52,9 @@ export type Permission = (typeof P)[keyof typeof P];
  */
 export type Scope = 'ALL' | 'RESPONSIBLE' | 'TEAM' | 'ASSIGNED' | 'SELF';
 
+/** Области, для которых нужно условие: какие записи в них входят. */
+export type LimitedScope = Exclude<Scope, 'ALL'>;
+
 export interface Grant {
   readonly permission: Permission;
   readonly scope: Scope;
