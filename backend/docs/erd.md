@@ -11,6 +11,8 @@ erDiagram
   Service ||--o{ ProjectService : snapshotted
   Package ||--o{ ProjectPackage : snapshotted
 
+  User ||--o{ UserRole : has
+  User |o--o| Employee : account
   Employee ||--o{ EmployeeSpecialization : has
   Specialization ||--o{ EmployeeSpecialization : tagged
   Employee ||--o{ ProjectAssignment : assigned
@@ -23,7 +25,14 @@ erDiagram
     string rateUnit
     string position
     uuid managerUserId
+    uuid userId UK
     bool isActive
+  }
+
+  UserRole {
+    uuid userId PK
+    enum role PK
+    uuid grantedById
   }
 
   Service {

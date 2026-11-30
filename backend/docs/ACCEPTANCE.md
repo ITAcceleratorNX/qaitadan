@@ -10,7 +10,7 @@
 | ERD соответствует миграциям | ✅ | `docs/erd.md`, `prisma/schema.prisma` |
 | Login / logout / me | ✅ | `POST/GET /api/auth/*`, Swagger |
 | Неверный логин → отказ; без JWT → 401 | ✅ | Swagger / `docs/http/auth.http` |
-| Admin создаёт пользователя и меняет 6 ролей | ✅ | `/api/users`, `/api/meta/roles` |
+| Admin создаёт пользователя и назначает ему одну или несколько из 11 ролей | ✅ | `/api/v1/users`, `PUT /api/v1/users/:id/roles`, `/api/v1/meta/roles` |
 | Исполнители ≠ пользователи | ✅ | `employees` без User; seed не создаёт аккаунт сотруднику |
 | Назначение на проекты в модели | ✅ | `project_assignments` + `rate_snapshot` |
 | Каркас модулей | ✅ | clients/projects/reporting/finance/documents stubs |
@@ -36,18 +36,13 @@
 | Ответственный сотрудник на услуге/пакете | ✅ | `responsibleEmployeeId`, UI карточек |
 | Срок действия `validFrom` / `validTo` | ✅ | API + карточки |
 | Менеджер CRM у исполнителя | ✅ | `managerUserId`, `GET /users/assignees` |
-| Права write из `/meta/roles` на фронте | ✅ | `AuthContext` |
+| Права на фронте — `permissions[]` из `/auth/me` | ✅ | `AuthContext` |
 | Подтверждение архива + фильтр Активные/Архив | ✅ | FE вкладки |
 
-## Роли (текущая матрица MVP)
+## Роли
 
-| Роль | Users | Справочники write | Справочники read |
-|------|-------|-------------------|------------------|
-| ADMIN | да | да | да |
-| OPERATIONS_DIRECTOR | нет | да | да |
-| TEAM_LEAD / SALES / FINANCIER / ACCOUNTANT | нет | нет | да |
-
-Полная матрица по проектам/финансам — следующие этапы (как в ТЗ).
+Матрица ролей и областей видимости — §6.2 [плана](TZ01_ARCHITECTURE_AND_PLAN.md), сводка — в README («Роли и доступы»).
+Проверяется автоматически: `role-grants.spec.ts` (матрица) и `access.e2e-spec.ts` (правило каждого маршрута, 401 и 403).
 
 ## Учётки после seed
 
