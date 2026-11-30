@@ -1,6 +1,6 @@
 # ТЗ №1 — Актуализация базовой архитектуры: архитектура, production-ready стандарт и план реализации
 
-> Статус: **согласован с ПМ 29.11.2026**, открытые пункты — §19.2 · Основание: «Техническое задание №1 | Backend | 25.11.2026» · Дата: 27.11.2026 · Ревизия 2: 29.11.2026 (аудит кода, production-ready, SOLID/DRY, масштабирование, удобство для агентства) · Ревизия 3: 29.11.2026 (решения ПМ и юридические вопросы, §19) · Ревизия 4: 30.11.2026 (система не развёрнута, реальных данных нет: без переходных периодов, один запуск, §19.1 №24)
+> Статус: **согласован с ПМ 29.11.2026**, открытые пункты — §19.2 · Основание: «Техническое задание №1 | Backend | 25.11.2026» · Дата: 27.11.2026 · Ревизия 2: 29.11.2026 (аудит кода, production-ready, SOLID/DRY, масштабирование, удобство для агентства) · Ревизия 3: 29.11.2026 (решения ПМ и юридические вопросы, §19) · Ревизия 4: 30.11.2026 (система не развёрнута, реальных данных нет: без переходных периодов, один запуск, §19.1 №24) · Ревизия 5: 30.11.2026 (решения по [ТЗ №2](TZ02_ACCESS_ANALYSIS.md), §19.1 №26–32; часть ждёт подтверждения ПМ, §19.2 №10–11)
 > Область ТЗ: Backend и БД. Frontend, дизайн и полноценная бизнес-логика модулей в бизнес-объём ТЗ не входят (ТЗ §2, §11).
 > Область этого документа шире: кроме бизнес-объёма ТЗ он задаёт **инженерный стандарт**, без которого проект нельзя выпускать в эксплуатацию (Трек B, §11–§15; удобство для агентства — §16). Объём Трека B согласуется с ПМ отдельно (§19, вопрос 13).
 
@@ -42,7 +42,7 @@
 4. **Направления — данные, а не копии модулей.** Таблица `directions` + флаги политики (`requires_strategy_session`, ответственный за пролонгацию, срок упреждения). Код читает политику направления, `if (adwave)` в коде нет.
 5. **История через версионирование.** КП, версии договора, периоды проекта, условия оплаты, назначения — это строки с версией/сроком действия, которые не перезаписываются. Плюс единый `audit_log` и типизированные истории статусов.
 6. **Справочное ≠ индивидуальное ≠ согласованное.** Цены и ставки на трёх уровнях: справочник → снимок в КП/договоре → позиция объёма периода. Изменение справочника не трогает снимки (проверяется e2e-тестом `price-snapshots`, PR-0f).
-7. **Доступ: deny-by-default.** Глобальные guards, разрешения объявлены в коде, у каждого разрешения своя **область видимости** (`ALL / RESPONSIBLE / TEAM / ASSIGNED / SELF`). Фильтрация на уровне запроса к БД + скрытие финансовых полей. Совмещение ролей = объединение пар «разрешение + область», а не «максимальная роль».
+7. **Доступ: deny-by-default.** Глобальные guards, разрешения объявлены в коде, у каждого разрешения своя **область видимости** (`ALL / RESPONSIBLE / TEAM / ASSIGNED / PARTICIPANT / SELF`), а у роли — направления. Фильтрация на уровне запроса к БД + скрытие финансовых полей. Совмещение ролей = объединение пар «разрешение + область», а не «максимальная роль».
 8. **Деньги только в `numeric` и `Prisma.Decimal`**, без `Number()`. Формулы из Excel зафиксированы как golden-тест (контрольный пример B24:B29).
 9. **Миграции без переходных периодов до запуска.** Реальных данных нет, поэтому схема сразу приводится к целевому виду, а старые колонки и таблицы удаляются в том же PR. Записи таблиц с рабочими экранами сохраняются; миграция не удаляет непустое без переноса. После запуска действуют expand → migrate → contract, бэкап и репетиция на копии (§8).
 10. **Архитектура, которая масштабируется.** Модульный монолит со слоями `api → application → domain ← infrastructure`, межмодульное общение только через фасады, правила зависимостей проверяет CI. SOLID и DRY применяются там, где снижают стоимость изменений, а не ради абстракций (§4.4). API без состояния: горизонтальное масштабирование добавлением реплик, фоновые задачи — отдельным процессом (§4.5).
@@ -50,7 +50,7 @@
 12. **Эксплуатация.** Структурные логи с `requestId`, метрики, Sentry, `live/ready` health-checks, SLO, бэкапы с PITR и ежемесячной проверкой восстановления, runbook-и (§13).
 13. **Поставка.** Один Docker-образ на все окружения (dev → staging → prod), миграции отдельным шагом перед выкаткой, CI с quality gates: lint, типы, unit, интеграционные тесты на реальном PostgreSQL, проверка дрейфа схемы, линтер миграций, сканеры уязвимостей (§14).
 14. **Под агентство.** Язык агентства в коде и API, единицы работ вместо часов, справочники и нормативы бизнес меняет сам без программиста, Excel и Telegram как привычные каналы, рабочие места по ролям. Удобство проверяем на реальных сотрудниках, а не предполагаем (§16).
-15. **Объём работы:** Трек A ≈ 20 чел.-дней (9 PR, с учётом решений ПМ от 29.11.2026), Трек B ≈ 19,5 чел.-дня (10 PR, из них 4 дня — PR-F), итого 39,5 чел.-дня + 20% буфер ≈ **47 чел.-дней**. Командой «2 backend + 1 frontend» это ≈ **5 рабочих недель** и один запуск: staging с демо-данными — в конце недели 3, production — на неделе 5. Критический путь: инженерный фундамент → доступ → справочники → продажи → документы → проекты → финансы → репетиция запуска (§17).
+15. **Объём работы:** Трек A ≈ 25,75 чел.-дня (10 PR, с учётом решений ПМ от 29.11.2026 и ТЗ №2), Трек B ≈ 19,5 чел.-дня (10 PR, из них 4 дня — PR-F), итого 45,25 чел.-дня + 20% буфер ≈ **54 чел.-дня**. Командой «2 backend + 1 frontend» это ≈ **6 рабочих недель** и один запуск: staging с демо-данными — в конце недели 3, production — на неделе 6 (срок согласовать с ПМ, §19.2 №11). Критический путь: инженерный фундамент → доступ → справочники → продажи → документы → проекты → финансы → репетиция запуска (§17).
 
 ---
 
@@ -64,7 +64,7 @@
 | Состояния и связи (без полных сценариев переходов) | Календарь, задачник как продукт |
 | Фундамент финансовой модели (параметры, схемы оплаты, план/факт) | Расчёт загрузки и начислений, пролонгация как процесс |
 | ERD, перечень миграций, изменения API, результаты проверок | Дашборды, Frontend, дизайн |
-| Минимальный API, нужный для проверки инвариантов и доступа | Детальная матрица разрешений на операции (отдельное ТЗ) |
+| Минимальный API, нужный для проверки инвариантов и доступа | Детальная матрица разрешений не входит в ТЗ №1: это [ТЗ №2](TZ02_ACCESS_ANALYSIS.md). По решению тимлида делаем его к тому же запуску (§19.1 №32) |
 
 Принцип: **модель и ограничения — полностью, API — минимально, бизнес-сценарии — нет.**
 
@@ -139,7 +139,7 @@
 | SEC-12 | P1 | Email уникален с учётом регистра (`backend/prisma/schema.prisma:26`). Нижний регистр приводится только в коде, запись в обход сервиса создаст дубль | `CHECK (email = lower(btrim(email)))` + обычный `UNIQUE(email)`: адрес всегда хранится в нижнем регистре, и Prisma видит этот индекс | PR-1 |
 | SEC-13 | P0 | Email и пароль администратора были подставлены в форму входа (`frontend/src/pages/LoginPage.tsx`) и **попадали в production-сборку фронтенда**: после выкатки пароль увидел бы любой, кто открыл страницу. Найдено в PR-0f, до первой выкатки (на 30.11.2026 система не развёрнута) | Никаких учётных данных в коде фронтенда; поля входа пустые. **Пароли из истории репозитория нельзя использовать ни в одном окружении**; первых пользователей создаёт `create-user` с одноразовым паролем | PR-0f (исправлено) |
 | SEC-14 | P0 | `backend/docker-compose.yml` публиковал PostgreSQL на всех сетевых интерфейсах с паролем из репозитория. На сервере это открыло бы базу напрямую: Docker публикует порты в обход `ufw`. Найдено до первой выкатки | Порт только на `127.0.0.1`; в production база в приватной сети, пароль — из хранилища секретов, роль приложения без прав суперпользователя (SEC-10) | PR-0f (локальный порт исправлен), PR-0h |
-| SEC-15 | P0 | Администратор без доступа к деньгам мог получить его через другую учётную запись: а) выдать ей роль с доступом к деньгам; б) войти с паролем, который сам задал при её создании; в) связать свою учётную запись с чужой карточкой и увидеть ставку через область `SELF` (такой функции ещё нет). Найдено при разработке PR-1 | а) роли с доступом к деньгам выдают только CEO и Опер. директор (§6.1, №25); б) выдача такой роли сбрасывает пароль и сессии; в) связь с карточкой — только с `compensation.write` | а) исправлено после PR-1, б) исправлено в PR-0g, в) PR-2. **Запуск — только после закрытия всех трёх** |
+| SEC-15 | P0 | Администратор без доступа к деньгам мог получить его через другую учётную запись: а) выдать ей роль с доступом к деньгам; б) войти с паролем, который сам задал при её создании; в) связать свою учётную запись с чужой карточкой и увидеть ставку через область `SELF` (такой функции ещё нет). Найдено при разработке PR-1 | а) роли с доступом к деньгам выдают только CEO и Опер. директор (§6.1, №25); б) выдача такой роли сбрасывает пароль и сессии; в) связь с карточкой — только с `compensation.write` | а) исправлено после PR-1, в PR-1b уточнено по уровням ролей (№27); б) исправлено в PR-0g, в) PR-2. **Запуск — только после закрытия всех трёх** |
 
 #### Данные и целостность
 
@@ -236,7 +236,7 @@
 | ADR-4 | **Этапы воронки и статусы — PG enum**; настраиваемые списки (причины отказа, единицы работ, роли в проекте, сложность) — **справочные таблицы** | Этапы связаны с логикой и CHECK-ограничениями (типобезопасность); причины и единицы бизнес меняет сам | Всё в таблицах — теряем проверки в CHECK; всё в enum — правка списков через миграции |
 | ADR-5 | **Сознательно не используем partial indexes**. «Одна согласованная версия» — колонка-указатель (`deals.approved_proposal_id`, `contracts.current_version_id`) с составным FK; «нет дублей начислений» — `UNIQUE(idempotency_key)` | Prisma 6 не описывает partial indexes в схеме → риск дрейфа и их удаления при `migrate dev` | Partial unique index — элегантно, но невидим для Prisma. Спайк PR-0b: Prisma 6.19 partial index не удаляет, но и не описывает в схеме; решение остаётся, потому что указатель с составным FK виден в схеме и гарантирует, что версия принадлежит своей сделке |
 | ADR-6 | **История через версионирование строк** (`version_no`, `valid_from/valid_to`) + `audit_log` | Историю условий можно запросить SQL-запросом; аудит закрывает «кто и когда изменил» | Только audit_log — нельзя удобно спросить «какие условия действовали на дату» |
-| ADR-7 | **Разрешения и связь ролей с ними — в коде** (versioned policy), роли пользователя — в БД (`user_roles`) | Детальная матрица — отдельное ТЗ; политика в коде проходит ревью и покрывается тестами | Таблицы permissions/role_permissions — нужны только при UI редактирования прав |
+| ADR-7 | **Разрешения и связь ролей с ними — в коде** (versioned policy), роли пользователя — в БД (`user_roles`) | Детальная матрица — ТЗ №2 (§6.2); политика в коде проходит ревью и покрывается тестами | Таблицы permissions/role_permissions — нужны только при UI редактирования прав |
 | ADR-8 | **Область видимости фильтруется в запросе к БД** (Prisma `where`), а не после выборки | Нет утечек, корректная пагинация, производительность | Пост-фильтрация в памяти; PostgreSQL RLS — отложено (сложно с пулом соединений Prisma) |
 | ADR-9 | Финансовые записи **append-only**: исправление — сторно-запись (`reverses_accrual_id`), а не UPDATE | Аудируемость, идемпотентность, «повторная обработка не удваивает» | UPDATE суммы — теряется история |
 | ADR-10 | Справочные значения, необходимые системе (направления, роли в проекте, единицы), — **в миграциях**; тестовые данные — в seed (только dev) | Prod получает обязательные значения через `migrate deploy`; seed не трогает prod | Всё в seed — prod без направлений сломает ограничения |
@@ -285,7 +285,7 @@ flowchart LR
 
 | Модуль (ТЗ §3) | Код | Таблицы | Граница ответственности |
 |---|---|---|---|
-| Пользователи и доступы | `access` | `users`, `user_roles` | Аутентификация, роли, политика доступа, области видимости |
+| Пользователи и доступы | `access` | `users`, `user_roles`, `user_role_directions` | Аутентификация, роли, политика доступа, области видимости |
 | Справочники и команда | `modules/directory` | `directions`, `services`, `packages`, `package_items`, `work_units`, `project_roles`, `employees`, `specializations`, `employee_*`, `capacity_norms`, `role_rate_cards`, справочники причин и сложности | Базовые значения. Не знает о сделках и проектах |
 | Клиенты и продажи | `modules/sales` | `clients`, `client_contacts`, `deals`, `deal_stage_history`, `proposals`, `proposal_items` | Воронка, КП, предварительный расчёт |
 | Документы | `modules/documents` | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `documents` | Договоры, приложения, версии, согласование, подписание |
@@ -492,6 +492,8 @@ await repo.update(id, { name: dto.name, description: dto.description, version: d
 ```mermaid
 erDiagram
   USERS ||--o{ USER_ROLES : has
+  USER_ROLES ||--o{ USER_ROLE_DIRECTIONS : "works in"
+  DIRECTIONS ||--o{ USER_ROLE_DIRECTIONS : limits
   USERS |o--o| EMPLOYEES : "profile 0..1"
   EMPLOYEES ||--o{ EMPLOYEE_SPECIALIZATIONS : has
   SPECIALIZATIONS ||--o{ EMPLOYEE_SPECIALIZATIONS : tags
@@ -519,6 +521,11 @@ erDiagram
   USER_ROLES {
     uuid user_id PK, FK
     enum role PK
+  }
+  USER_ROLE_DIRECTIONS {
+    uuid user_id PK, FK
+    enum role PK, FK
+    uuid direction_id PK, FK
   }
   EMPLOYEES {
     uuid id PK
@@ -702,6 +709,7 @@ erDiagram
 | `auth_sessions` | NEW | `user_id`, `token_hash`, `previous_token_hash?`, `rotated_at?`, `ip?`, `user_agent?`, `created_at`, `expires_at`, `revoked_at?`, `revoked_reason?` (LOGOUT / LOGOUT_ALL / PASSWORD_CHANGED / PASSWORD_RESET / USER_DEACTIVATED / PRIVILEGED_ROLE_GRANTED / TOKEN_REUSE) | Одна строка на сессию (ADR-14); хранится только SHA-256 секрета. Индексы `(user_id, revoked_at)`, `(expires_at)`; CHECK №33. Закончившиеся больше 90 дней назад удаляются при следующем входе |
 | `auth_throttles` | NEW | `key` (правило + SHA-256 от сети и email), `attempts`, `blocked_until?`, `expires_at` | Счётчики попыток (SEC-4): без введённых email и IP-адресов. Истёкшие удаляются при успешном входе |
 | `user_roles` | NEW | `user_id`, `role` (enum), `granted_by_id`, `granted_at` | PK `(user_id, role)`; заполняется из `users.role` |
+| `user_role_directions` | NEW (PR-2a) | `user_id`, `role`, `direction_id` | PK из трёх полей, FK на `user_roles` с удалением вместе с ролью. Для РОП, тимлида, опер. маркетолога и исполнителя нужно хотя бы одно направление (проверяет код под `lockUser()`), остальным ролям строки не нужны (№28). Ранее выданные роли получают все направления: реальных данных нет, а права не меняются |
 
 Enum `Role` дополняется значениями (существующие значения подходят, переименования не нужны): `CEO`, `SALES_HEAD` (РОП), `OPERATIONS_MARKETER`, `PERFORMER`, `LAWYER`. Существующие: `ADMIN` (администратор платформы), `OPERATIONS_DIRECTOR`, `TEAM_LEAD`, `SALES` (МОП), `FINANCIER`, `ACCOUNTANT`.
 
@@ -712,19 +720,19 @@ Enum `Role` дополняется значениями (существующи�
 | Таблица | Статус | Ключевые поля | Ограничения / заметки |
 |---|---|---|---|
 | `directions` | NEW | `code`, `name`, `is_active`, `sort_order`, `color`, `contract_number_prefix`, `requires_strategy_session`, `team_assignment_mode`, `prolongation_owner_project_role_id`, `prolongation_lead_days` | Сид: QAITADAN (стратсессия = да, пролонгация = опер. маркетолог), ADWAVE (стратсессия = нет, пролонгация = тимлид, команда через тимлидов). **Направлений может быть больше двух** (решение ПМ): новое создаёт CEO или опер. директор в интерфейсе (`directions.manage`), без релиза; в коде нет списка направлений. При создании копируется шаблон шкалы сложности. `CHECK prolongation_lead_days > 0`, `UNIQUE(contract_number_prefix)` |
-| `work_units` | NEW | `code`, `name`, `is_active` | Сид: пост, Reels, сторис, креатив, рекламная кампания, съёмочный день, месяц ведения |
-| `exchange_rates` | NEW | `currency`, `rate_date`, `rate_to_kzt`, `source` (MANUAL / NBRK), `created_by_id` | `UNIQUE(currency, rate_date)`, `CHECK rate_to_kzt > 0`. Сейчас курс вводит финансист; автозагрузка официального курса — следующее ТЗ |
-| `project_roles` | NEW | `code`, `name`, `specialization_id?`, `is_active` | Сид: OPERATIONS_MARKETER, TEAM_LEAD, TARGETOLOGIST, SMM, DESIGNER |
+| `work_units` | NEW | `code`, `name`, `is_active`, `sort_order` | Сид: пост, Reels, сторис, креатив, рекламная кампания, съёмочный день, месяц ведения |
+| `exchange_rates` | NEW | `currency`, `rate_date`, `rate_to_kzt`, `source` (MANUAL / NBRK), `created_by_id` | `rate_to_kzt` — `numeric(18,6)`, `currency` — `varchar(3)`: по правилу squawk `char` не используем. `UNIQUE(currency, rate_date)`, `CHECK rate_to_kzt > 0`, KZT запрещён. Курс вводит опер. директор (допущение, §19.2 №14); автозагрузка официального курса — следующее ТЗ |
+| `project_roles` | NEW | `code`, `name`, `is_active`, `sort_order`; `specialization_id?` добавит PR-2 вместе с кодами специализаций | Сид: OPERATIONS_MARKETER, TEAM_LEAD, TARGETOLOGIST, SMM, DESIGNER, VIDEOGRAPHER, VIDEO_EDITOR (монтажёр), WEB_DEVELOPER (сайтолог). Коды постоянные: на них опираются правила постановки задач (№31), поэтому такие роли нельзя отправить в архив |
 | `services` | EVOLVE | + `direction_id?` (NULL = общая), `work_unit_id?`, `base_volume?` | `type` (разовая/ежемесячная), `unit_price` (базовая цена) уже есть |
 | `packages` | EVOLVE | + `direction_id?` | Состав и ручные позиции уже есть |
 | `package_items` | EVOLVE | + `work_unit_id?`, `volume?` | |
-| `employees` | EVOLVE | + `user_id?` (UNIQUE), `is_organization`, `consent_given_at?`, `consent_basis?` (EMPLOYMENT_CONTRACT / SERVICE_CONTRACT / WRITTEN / OTHER), `consent_document_ref?`, `anonymized_at?`, `anonymized_by_id?` | `category` STAFF/FREELANCER = штатный/внешний. `base_rate/rate_unit` — DROP после переноса в `payment_terms` (PR-2). Согласие и обезличивание — решения ПМ (§12.4) |
-| `employee_directions` | NEW | `employee_id`, `direction_id` | PK составной |
-| `specializations` | EVOLVE | + `is_active` | Архив вместо удаления |
+| `employees` | EVOLVE | + `user_id?` (UNIQUE), `is_organization`, `consent_given_at?`, `consent_basis?` (EMPLOYMENT_CONTRACT / SERVICE_CONTRACT / WRITTEN / OTHER), `consent_document_ref?`, `anonymized_at?`, `anonymized_by_id?` | `category` STAFF/FREELANCER = штатный/внешний; внешнему `user_id` задать нельзя (№29). `manager_user_id` («Ответственный менеджер») уже есть: по нему строится команда тимлида, область `TEAM` (№28). `base_rate/rate_unit` — DROP после переноса в `payment_terms` (PR-2). Согласие и обезличивание — решения ПМ (§12.4) |
+| `employee_directions` | NEW | `employee_id`, `direction_id` | PK составной. Показывает, где человек работает; доступ не даёт, его задаёт `user_role_directions` |
+| `specializations` | EVOLVE | + `code?` (UNIQUE), `is_active` | Архив вместо удаления. Коды специализаций из ТЗ №2 задаёт миграция, через API их нельзя изменить, удалить или отправить в архив |
 | `capacity_norms` | NEW | `project_role_id?`, `employee_id?`, `direction_id?`, `metric` (MAX_ACTIVE_PROJECTS / UNITS_PER_MONTH), `work_unit_id?`, `value`, `valid_from`, `valid_to?` | `CHECK num_nonnulls(project_role_id, employee_id) ≥ 1`; `CHECK metric='UNITS_PER_MONTH' ⇒ work_unit_id IS NOT NULL`. Порядок применения: личный → роль+направление → роль. Нормативы не зашиты в код (ТЗ §6.1) |
 | `role_rate_cards` | NEW | `project_role_id`, `direction_id?`, `base_salary`, `planned_projects_per_person`, `rate_per_project`, `valid_from`, `valid_to?` | Базовые значения для калькулятора (параметры из Excel по специалистам) |
 | `deal_loss_reasons`, `prolongation_refusal_reasons` | NEW | `code`, `name`, `is_active`, `sort_order` | Отдельные таблицы, а не одна общая «таблица всех списков» — честные FK |
-| `project_complexity_levels` | NEW | `direction_id`, `level` (1–5), `name`, `criteria`, `coefficient?`, `is_active` | **5 уровней, своя шкала у каждого направления** (решение ПМ): названия, критерии и коэффициенты бизнес правит сам. `UNIQUE(direction_id, level)`, `CHECK level BETWEEN 1 AND 5` |
+| `project_complexity_levels` | NEW | `direction_id`, `level` (1–5), `name`, `criteria?`, `coefficient?` (архива нет: уровней всегда пять) | **5 уровней, своя шкала у каждого направления** (решение ПМ): названия, критерии и коэффициенты бизнес правит сам. `UNIQUE(direction_id, level)`, `CHECK level BETWEEN 1 AND 5` |
 
 #### Клиенты и продажи
 
@@ -737,16 +745,16 @@ Enum `Role` дополняется значениями (существующи�
 | `proposals` (КП/расчёт) | NEW | `deal_id`, `version_no`, `kind` (CALCULATION / INDIVIDUAL / FINAL), `status` (DRAFT / SENT / APPROVED / REJECTED / SUPERSEDED), `currency`, `fx_rate?`, `fx_rate_date?`, `total_amount`, `discount_amount?`, `valid_until?`, `locked_at?`, `approved_at?`, `approved_by_id?` | `UNIQUE(deal_id, version_no)`, `UNIQUE(id, deal_id)`; после фиксации версия неизменяема (триггер) |
 | `proposal_items` | NEW | `proposal_id`, `line_no`, `source` (SERVICE / PACKAGE / MANUAL), `service_id?`, `package_id?`, `parent_item_id?`, `name`, `billing_type`, `work_unit_id?`, `volume?`, `quantity`, `unit_price`, `total_price` | `CHECK` соответствия `source` и ссылок; собственные значения, не зависят от каталога |
 
-**Этапы воронки** (enum `DealStage`, ТЗ §4.1): `NEW_LEAD` (1.1) → `QUALIFICATION` (1.2) → `FIRST_CALL` (1.3) → `PROJECT_CALCULATION` (1.4) → `INDIVIDUAL_PROPOSAL` (1.5) → `SECOND_CALL` (1.6) → `FINAL_PROPOSAL` (1.7) → `CONTRACT_APPROVAL` (1.8) → `CONTRACT_SIGNED` (1.9). Отдельно `status`: `OPEN / WON / LOST`. При отказе `stage` остаётся тем этапом, на котором произошёл отказ (не нужна отдельная колонка «этап отказа»).
+**Этапы воронки** (enum `DealStage`, ТЗ §4.1): `NEW_LEAD` (1.1) → `QUALIFICATION` (1.2) → `FIRST_CALL` (1.3) → `PROJECT_CALCULATION` (1.4) → `INDIVIDUAL_PROPOSAL` (1.5) → `SECOND_CALL` (1.6) → `FINAL_PROPOSAL` (1.7) → `CONTRACT_APPROVAL` (1.8) → `CONTRACT_SIGNED` (1.9). Отдельно `status`: `OPEN / WON / LOST`. При отказе `stage` остаётся тем этапом, на котором произошёл отказ (не нужна отдельная колонка «этап отказа»). Если клиент отказался на 1.8, сделку сначала возвращают на 1.7, а причина возврата сохраняется в `deal_stage_history.comment` (№26).
 
 #### Документы
 
 | Таблица | Статус | Ключевые поля | Ограничения / заметки |
 |---|---|---|---|
-| `contracts` | EVOLVE | + `deal_id` (NOT NULL), `kind` (CONTRACT / APPENDIX), `parent_contract_id?`, `appendix_no?`, `signed_by_id?` (бухгалтер), `signed_on?`, `signed_document_url?` (скан), `current_version_id?`, `created_by_id`; `status` пересоздаётся: DRAFT / ON_APPROVAL / SIGNED / COMPLETED / TERMINATED | `UNIQUE(id, deal_id)`; приложение — к договору той же сделки (составной FK). **Номер** (решение ПМ): система предлагает `<префикс направления>-<год>-<NNNN>` из `document_counters`, бухгалтер может исправить; приложения — `<номер договора>/<N>`. **Подписание** (решение ПМ): статус + дата + ссылка на скан; ЭЦП в CRM — отдельное ТЗ. При отказе по сделке на этапе 1.8 неподписанный договор → TERMINATED. `project_id` — DROP (связь теперь `projects.contract_id`) |
+| `contracts` | EVOLVE | + `deal_id` (NOT NULL), `kind` (CONTRACT / APPENDIX), `parent_contract_id?`, `appendix_no?`, `signed_by_id?` (бухгалтер), `signed_on?`, `signed_document_url?` (скан), `current_version_id?`, `created_by_id`; `status` пересоздаётся: DRAFT / ON_APPROVAL / SIGNED / COMPLETED / TERMINATED | `UNIQUE(id, deal_id)`; приложение — к договору той же сделки (составной FK). **Номер** (решение ПМ): система предлагает `<префикс направления>-<год>-<NNNN>` из `document_counters`, бухгалтер может исправить; приложения — `<номер договора>/<N>`. **Подписание** (решение ПМ): статус + дата + ссылка на скан; ЭЦП в CRM — отдельное ТЗ. При возврате сделки с 1.8 на 1.7 неподписанный договор → TERMINATED (№26). `project_id` — DROP (связь теперь `projects.contract_id`) |
 | `contract_versions` | NEW | `contract_id`, `version_no`, `status` (DRAFT / ON_APPROVAL / APPROVED / REJECTED / SUPERSEDED), `source_proposal_id?`, `currency`, `fx_rate?`, `fx_rate_date?`, `amount`, `starts_on?`, `ends_on?`, `period_length?`, `period_unit?` (MONTH / DAY), `external_url?`, `locked_at?`, `approved_at?`, `created_by_id` | `UNIQUE(contract_id, version_no)`, `UNIQUE(id, contract_id)`. Согласованная версия = `contracts.current_version_id`. Срок периода сотрудничества хранится полями (`period_length`, `period_unit`), а не только в тексте договора (решение ПМ): из них предзаполняются периоды проекта |
 | `contract_items` | NEW | как `proposal_items`, но на `contract_version_id` | Зафиксированные услуги и объёмы (ТЗ §5) |
-| `contract_approvals` | NEW | `contract_version_id`, `approver_user_id`, `approver_role`, `decision` (PENDING / APPROVED / REJECTED), `comment?`, `decided_at?` | Минимальная основа согласования; решение по версии ставит юрист (`contract.approve`, решение ПМ); маршрут согласования — отдельное ТЗ |
+| `contract_approvals` | NEW | `contract_version_id`, `approver_user_id`, `approver_role`, `decision` (PENDING / APPROVED / REJECTED), `comment?`, `decided_at?` | Минимальная основа согласования; решение по версии ставит CEO или опер. директор (`contract.approve`, №30); маршрут согласования — отдельное ТЗ |
 | `document_counters` | NEW | `direction_id`, `kind` (CONTRACT), `year`, `last_value` | PK `(direction_id, kind, year)`; следующий номер берётся `UPDATE … RETURNING` в той же транзакции, что и создание договора — без дублей при параллельном создании |
 | `documents` | EVOLVE | + `deal_id?`, `contract_version_id?` | `entity_type/entity_id` (полиморфная ссылка без целостности) — DROP, вместо неё типизированные FK + `CHECK num_nonnulls(...) ≥ 1` |
 
@@ -754,7 +762,7 @@ Enum `Role` дополняется значениями (существующи�
 
 | Таблица | Статус | Ключевые поля | Ограничения / заметки |
 |---|---|---|---|
-| `projects` | EVOLVE | + `deal_id` (UNIQUE, NOT NULL), `direction_id` (NOT NULL), `contract_id?`, `responsible_user_id?`, `complexity_level_id?`, `launched_at?`, `closed_at?`, `updated_by_id`; `status` пересоздаётся: LAUNCH / ACTIVE / ON_HOLD / COMPLETED / TERMINATED | Составные FK: `(deal_id, direction_id) → deals(id, direction_id)`, `(contract_id, deal_id) → contracts(id, deal_id)`. `start_date/end_date` — общая рамка проекта (минимум/максимум по периодам) |
+| `projects` | EVOLVE | + `deal_id` (UNIQUE, NOT NULL), `direction_id` (NOT NULL), `contract_id?`, `responsible_user_id?`, `complexity_level_id?`, `handed_over_at?` (передан тимлидам на распределение, №31), `launched_at?`, `closed_at?`, `updated_by_id`; `status` пересоздаётся: LAUNCH / ACTIVE / ON_HOLD / COMPLETED / TERMINATED | Составные FK: `(deal_id, direction_id) → deals(id, direction_id)`, `(contract_id, deal_id) → contracts(id, deal_id)`. `start_date/end_date` — общая рамка проекта (минимум/максимум по периодам) |
 | `project_periods` | NEW | `project_id`, `seq_no`, `starts_on`, `ends_on`, `prolongation_due_on`, `contract_version_id?`, `status` (PLANNED / ACTIVE / COMPLETED), `prolongation_result` (PENDING / EXTENDED / NOT_EXTENDED / NOT_APPLICABLE), `refusal_reason_id?`, `refusal_comment?`, `decided_by_id?`, `decided_at?`, `previous_period_id?` (UNIQUE) | `UNIQUE(project_id, seq_no)`, `UNIQUE(id, project_id)`, `CHECK ends_on ≥ starts_on`, `EXCLUDE` пересечений, причина при непродлении. `prolongation_due_on = ends_on − directions.prolongation_lead_days` (ставит Backend) |
 | `project_scope_items` (бывш. `project_services`) | EVOLVE (rename) | + `project_period_id` (NOT NULL), `contract_item_id?`, `package_id?`, `work_unit_id?`, `planned_volume?`; `name_snapshot`, `quantity`, `unit_price`, `total_price` остаются | Составной FK `(project_period_id, project_id) → project_periods(id, project_id)`; `UNIQUE(id, project_period_id)`. FK на `services` → `RESTRICT` |
 | `project_packages` | DROP | — | Пакеты хранятся в `project_scope_items` (с `package_id`) |
@@ -770,7 +778,7 @@ Enum `Role` дополняется значениями (существующи�
 
 | Таблица | Статус | Ключевые поля | Ограничения / заметки |
 |---|---|---|---|
-| `tasks` | NEW | `title`, `description?`, `type` (GENERAL / PROLONGATION_REPORT / PROLONGATION_CALL / STRATEGY_SESSION), `status`, `deal_id?`, `project_id?`, `project_period_id?`, `scope_item_id?`, `created_by_id` (постановщик), `assignee_employee_id`, `due_at?`, `planned_volume?`, `work_unit_id?`, `submitted_at?`, `accepted_at?`, `cancel_reason?`, `cancelled_at?`, `deleted_at?`, `deleted_by_id?` | `CHECK num_nonnulls(deal_id, project_id) = 1`; цепочка `scope_item ⇒ period ⇒ project`; составные FK на период и позицию того же проекта; `CHECK planned_volume ⇒ work_unit_id`. Исполнитель — `employee` (внешний исполнитель может не иметь аккаунта) |
+| `tasks` | NEW | `title`, `description?`, `type` (GENERAL / PROLONGATION_REPORT / PROLONGATION_CALL / STRATEGY_SESSION), `status`, `deal_id?`, `project_id?`, `project_period_id?`, `scope_item_id?`, `assigner_user_id` (текущий постановщик, задачу можно передать, №31), `created_by_id` (кто создал), `assignee_employee_id`, `due_at?`, `planned_volume?`, `work_unit_id?`, `submitted_at?`, `accepted_at?`, `cancel_reason?`, `cancelled_at?`, `deleted_at?`, `deleted_by_id?` | `CHECK num_nonnulls(deal_id, project_id) = 1`; цепочка `scope_item ⇒ period ⇒ project`; составные FK на период и позицию того же проекта; `CHECK planned_volume ⇒ work_unit_id`. Исполнитель — `employee` (внешний исполнитель может не иметь аккаунта) |
 | `task_status_history` | NEW | `task_id`, `from_status?`, `to_status`, `changed_by_id`, `changed_at`, `comment?` | |
 | `task_acceptances` | NEW | `task_id` (UNIQUE), `accepted_by_id`, `accepted_at`, `accepted_volume`, `work_unit_id`, `scope_item_id?`, `employee_id`, `project_period_id?`, `comment?` | **Принятая единица — источник факта** (ТЗ §6). Одна приёмка на задачу; объём по позиции = `SUM(accepted_volume)` |
 | `events` | NEW | `type` (MEETING / CALL / STRATEGY_SESSION / REPORT_CALL / OTHER), `status`, `deal_id?`, `project_id?`, `title`, `starts_at`, `ends_at?`, `location_or_url?`, `created_by_id` | `CHECK num_nonnulls(deal_id, project_id) = 1`, `CHECK ends_at ≥ starts_at` |
@@ -799,7 +807,7 @@ Enum `Role` дополняется значениями (существующи�
 
 | Таблица | Статус | Ключевые поля |
 |---|---|---|
-| `audit_log` | NEW | `id bigserial`, `occurred_at`, `actor_user_id?`, `request_id?`, `ip?`, `action` (CREATE / UPDATE / DELETE / STATUS_CHANGE / LOGIN / LOGIN_FAILED / LOGOUT / SESSION_REUSE_DETECTED / PASSWORD_CHANGE / PASSWORD_RESET), `entity_type`, `entity_id`, `changes jsonb` (diff), индекс `(entity_type, entity_id, occurred_at)` |
+| `audit_log` | NEW | `id bigserial`, `occurred_at`, `actor_user_id?`, `request_id?`, `ip?`, `action` (CREATE / UPDATE / DELETE / STATUS_CHANGE / LOGIN / LOGIN_FAILED / LOGOUT / SESSION_REUSE_DETECTED / PASSWORD_CHANGE / PASSWORD_RESET), `entity_type`, `entity_id`, `changes jsonb` (diff), `reason?` (основание, обязательно для команд на сервере, PR-1b), индекс `(entity_type, entity_id, occurred_at)` |
 
 ### 5.4. Каталог инвариантов и механизмов их обеспечения
 
@@ -808,7 +816,7 @@ Enum `Role` дополняется значениями (существующи�
 | 1 | Проект не может иметь направление, отличное от исходной сделки (§6.1, §10) | Составной FK `projects(deal_id, direction_id) → deals(id, direction_id)`, `ON UPDATE NO ACTION`: сменить направление сделки при существующем проекте тоже нельзя | `fk_projects_deal_direction` |
 | 2 | Один исходный проект на сделку, повторное создание блокируется (§6, §10) | `UNIQUE(projects.deal_id)` | `uq_projects_deal_id` |
 | 3 | Направление обязательно с этапа «Расчёт проекта» (§4) | `CHECK (stage IN ('NEW_LEAD','QUALIFICATION','FIRST_CALL') OR direction_id IS NOT NULL)` | `ck_deals_direction_from_calculation` |
-| 4 | Отказ возможен на этапах 1.1–1.8 (решение ПМ 29.11.2026 расширяет ТЗ §4.1), причина и комментарий обязательны | `CHECK (status <> 'LOST' OR (stage <> 'CONTRACT_SIGNED' AND lost_reason_id IS NOT NULL AND btrim(lost_comment) <> ''))` | `ck_deals_loss_rules` |
+| 4 | Отказ возможен только на этапах 1.1–1.7 (ТЗ №2, №26), причина и комментарий обязательны | `CHECK (status <> 'LOST' OR (stage NOT IN ('CONTRACT_APPROVAL', 'CONTRACT_SIGNED') AND lost_reason_id IS NOT NULL AND btrim(lost_comment) <> ''))` | `ck_deals_loss_rules` |
 | 5 | Выигранная сделка = договор подписан | `CHECK ((status = 'WON') = (stage = 'CONTRACT_SIGNED'))` | `ck_deals_won_stage` |
 | 6 | Согласованная версия КП принадлежит этой сделке (§6) | Составной FK `deals(approved_proposal_id, id) → proposals(id, deal_id)` | `fk_deals_approved_proposal` |
 | 7 | Номера версий КП/договоров уникальны | `UNIQUE(deal_id, version_no)`, `UNIQUE(contract_id, version_no)` | `uq_proposals_version`, `uq_contract_versions_version` |
@@ -870,8 +878,10 @@ stateDiagram-v2
   INDIVIDUAL_PROPOSAL --> LOST
   SECOND_CALL --> LOST
   FINAL_PROPOSAL --> LOST
-  CONTRACT_APPROVAL --> LOST : решение ПМ 29.11.2026
+  CONTRACT_APPROVAL --> FINAL_PROPOSAL : возврат с причиной
 ```
+
+**Клиент отказался на 1.8 (№26).** Сделку возвращают на 1.7 с причиной. В той же транзакции неподписанный договор закрывается, предподбор команды снимается, а в историю этапов добавляется запись. После этого оформляют обычный отказ. Сразу отказаться на 1.8 нельзя, это запрещает и БД (№4 в §5.4). Если клиент передумал и сделка продолжается, она снова проходит согласование с новым договором.
 
 **Задача** (ТЗ §4.2):
 
@@ -899,7 +909,7 @@ stateDiagram-v2
 ```mermaid
 sequenceDiagram
   actor ACC as Бухгалтер
-  actor OPS as Опер. директор / CEO
+  actor OPS as Опер. директор
   participant DOC as Documents API
   participant PRJ as Projects API
   participant DB as PostgreSQL
@@ -937,7 +947,7 @@ sequenceDiagram
 
 ```
 Request → JwtAuthGuard (глобальный, @Public — исключение)
-        → AccessContext { userId, roles[], employeeId?, grants[] }
+        → AccessContext { userId, roles[], employeeId?, grants[] — с направлениями, PR-2a }
         → PoliciesGuard (глобальный): нет @RequirePermission и нет @Public → 403 (deny-by-default)
         → Service: where-фрагмент области видимости в запросе Prisma; чужой объект → 404 (не раскрываем существование)
         → Presenter: скрытие финансовых полей без соответствующего разрешения
@@ -959,45 +969,103 @@ where: scopeWhere<Prisma.ProjectWhereInput>(access, P.PROJECT_READ, {
   RESPONSIBLE: ({ userId }) => ({ responsibleUserId: userId }),
   ASSIGNED: ({ employeeId }) =>
     employeeId ? { assignments: { some: { employeeId, validTo: null } } } : null,
-  // TEAM — по той же схеме; нет условия для области → область ничего не открывает
+  // Направления роли добавляются к условию каждой области (PR-2a).
+  // Нет условия для области → область ничего не открывает
 })
 ```
 
 - **`AccessContext`** создаётся на каждый запрос из текущих данных БД. В JWT лежит только id, поэтому смена ролей и деактивация действуют сразу.
-- **Нет подходящей области — пустой результат.** Это проверяется на реальной БД (`access-scope.int-spec.ts`). В условиях нельзя возвращать `{}` и поля со значением `undefined`: Prisma считает их отсутствием фильтра.
+- **Нет подходящей области — пустой результат.** `scopeWhere()` возвращает `{ AND: [условие] }`, а если показывать нечего, условие — `id in []`. **Пустой `OR: []` для этого не подходит:** внутри `AND` Prisma 6.19 отбрасывает его, и запрос возвращает **все** записи (ошибка PR-1 найдена и исправлена в PR-1b, до первого использования фильтра). Если нужен свой `AND`, область добавляют в него: `{ AND: [scopeWhere(…), …] }`. Через `...` с собственным `AND` её объединять нельзя. Девять способов объединения проверяет `access-scope.int-spec.ts` на реальной БД. В условиях нельзя возвращать `{}` и поля со значением `undefined`: Prisma считает их отсутствием фильтра.
 - **Область `SELF`** работает через `employees.user_id`. Архивный сотрудник доступа к «своим» данным не даёт.
+- **Направления роли (№28, PR-2a).** У каждого выданного права есть список направлений или «все». Условие по направлению добавляется к условию области, поэтому права тимлида в Adwave не действуют в Qaitadan, даже если в Qaitadan этот человек исполнитель. Сделку без направления (этапы 1.1–1.3) видит её ответственный. Указать в сделке можно только направление, в котором работает её ответственный РОП. **Личные области `PARTICIPANT` и `SELF` от направлений не зависят** (уточнено в PR-2a): участник видит свою задачу, даже если сделка или проект ему закрыты (ТЗ №2, стр. 30), а сотрудник — свои начисления и после того, как направление у роли убрали. Если роли нужны направления, но их нет, она не даёт прав. `scopeWhere()` и `access.allows()` всегда принимают направление записи, поэтому забыть о нём нельзя. Архивное направление остаётся у уже выданных ролей, но выдать его заново нельзя.
+- **Участник задачи (`PARTICIPANT`, PR-6).** Постановщик и получатель видят задачу и минимум контекста без финансовых полей, даже если сделка или проект им закрыты. Доступ к сделке или проекту эта область не даёт.
+- **Наборы полей (PR-1b, затем в каждом разделе).** На полную карточку и на её часть — разные права: `deal.read` открывает карточку, `deal.amount.read` — только сумму и связь с договором. Маршрут требует самое узкое право, а остальные поля добавляются для каждой записи отдельно через `access.allows()`: у РОП, который ещё и финансист, своя сделка открыта полностью, а в чужой видна только сумма.
 - **Чтение и запись разделены.** `compensation.read` не позволяет менять ставку, для этого нужно `compensation.write`. Без него запрос со ставкой получает `403 COMPENSATION_WRITE_FORBIDDEN`.
-- **Задачи сделок и проектов — разные разрешения** (`deal.task.read`, `task.read`): РОП видит задачи только по сделкам.
+- **Задачи сделок и проектов — разные разрешения** (`deal.task.read`, `task.read`): доступ к задачам проекта не открывает задачи сделок.
 - **Собственные роли менять нельзя** (`422 OWN_ROLES_CHANGE_FORBIDDEN`). Кто выдал роль, хранится в `user_roles.granted_by_id`, каждое изменение — в `audit_log`.
-- **Роли с доступом к деньгам** (SEC-15, №25) выдают и снимают только CEO и Опер. директор (`users.grant_privileged`). Сейчас это CEO, Опер. директор, РОП, Финансист, Бухгалтер и Юрист. Список не хранится отдельно: `isPrivilegedRole()` выводит его из матрицы (финансовое разрешение или право выдавать такие роли с областью `ALL`), а тест сверяет с этим решением. Проверяются **и старый, и новый набор ролей**, причём под блокировкой строки пользователя: без этого права нельзя изменить и учётную запись, у которой такая роль уже есть (`403 PRIVILEGED_ROLES_FORBIDDEN`). В `GET /meta/roles` такие роли отмечены `privileged`.
+- **Кто выдаёт роли (SEC-15, №27).** Уровень задаётся явно для каждой роли (`account-level.ts`), права проверяет `account-management.ts`. Пароль, статус и роли меняет `AccountChanges`, общий для API и команд на сервере; свой пароль пользователь меняет отдельно. Тот, кто выдаёт роль, управляет и учётной записью с ней: создаёт, отключает и включает её, сбрасывает пароль, меняет роли и их направления.
 
-**Совмещение ролей (ТЗ §8):** права = объединение пар *(разрешение, область)* всех ролей. Права с одного ресурса не переносятся на другой: например, у МОП `deal.finance.read` действует только для своих сделок (`RESPONSIBLE`) и **не** даёт `project.finance.read`. Пользователь «МОП + Исполнитель» видит свои сделки и проекты, где он назначен, но не маржу проектов.
+  | Уровень | Роли | Кто управляет |
+  |---|---|---|
+  | Сервер | Администратор, CEO, Опер. директор | Только команда на сервере, с основанием и записью в журнал (§8.3) |
+  | Руководство | РОП, Финансист, Бухгалтер | CEO и Опер. директор |
+  | Обычный | Тимлид, Опер. маркетолог, Исполнитель, учётная запись без ролей | Только Администратор |
+  | Закрыт | МОП, Юрист | Никто: эти роли можно только снять, пока не решён вопрос о доступе (§19.2 №15) |
 
-### 6.2. Базовая матрица (по ТЗ §8; уточняется отдельным ТЗ)
+  Действует самый строгий уровень из **старого и нового** набора ролей, проверка идёт под блокировкой строки пользователя. Закрытая роль при снятии уровень не повышает: если других ролей нет, её снимает Администратор. Тест не пропустит на обычный уровень роль, которая открывает чужие деньги, себестоимость, маржу или управление учётными записями.
 
-| Роль | Сделки | Финансы сделки | Договоры | Проекты | Маржа проекта | Команда / загрузка | Оклады и условия | Начисления | Задачи |
-|---|---|---|---|---|---|---|---|---|---|
-| CEO, Опер. директор | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL |
-| РОП (`SALES_HEAD`) | ALL¹ | ALL | — | — | — | — | SELF | SELF | ALL (по сделкам) |
-| МОП (`SALES`) | RESPONSIBLE | RESPONSIBLE | — | — | — | — | SELF | SELF | RESPONSIBLE |
-| Финансист | ALL (суммы) | — | ALL | — | — | — | — | ALL | — |
-| Бухгалтер | ALL (суммы) | — | ALL + подписание | — | — | — | — | ALL | — |
-| Тимлид | — | — | — | TEAM (Adwave) | — | TEAM | SELF | SELF | TEAM |
-| Опер. маркетолог | — | — | — | ASSIGNED | — | ASSIGNED | SELF | SELF | ASSIGNED |
-| Исполнитель | — | — | — | ASSIGNED | — | — | SELF | SELF | ASSIGNED |
-| Юрист | — | — | ALL: чтение + согласование² | — | — | — | — | — | — |
-| Администратор | — | — | — | — | — | — | — | — | — |
+  **Если уровень учётной записи повышается,** пароль и сессии сбрасываются: прежний пароль мог знать тот, кто управлял ею раньше. Это относится и к переходу с «Руководства» на «Сервер»: CEO или Опер. директор мог знать пароль бухгалтера, которого потом назначили CEO. До PR-1b роли защищало правило №25: список выводился из прав с областью `ALL`. После №26 РОП видит только свои сделки, и такое правило перестало бы его защищать, поэтому теперь уровни заданы явно.
 
-Пользователи (`users.manage`): Администратор, CEO и Опер. директор. **Роли с доступом к деньгам и учётные записи с ними (`users.grant_privileged`): только CEO и Опер. директор** (§6.1). Запись в справочники (`catalog.write`, `employees.write`, `references.write`): Администратор и Опер. директор. Ставки (`compensation.write`) и журнал изменений (`audit.read`, в нём есть финансовые значения): CEO и Опер. директор. Счета и оплаты (`invoice.read`): CEO, Опер. директор, Финансист, Бухгалтер. Направления создают CEO и Опер. директор (`directions.manage`). Чтение справочников — все авторизованные, **но ставка и её единица в `/employees` скрываются без `compensation.read`**. ¹ РОП видит все сделки и их финансы и может переназначить ответственного; МОП — только свои (решение ПМ). ² Юрист: чтение договоров, приложений и версий + решение по согласованию (`contract.approve`), без финансов проекта и окладов (решение ПМ). Администратор — технический, без доступа к деньгам; при необходимости ему назначается вторая роль CEO (решение ПМ). Выгрузка списков с персональными данными (`personal_data.export`) и обезличивание (`personal_data.erase`) — только CEO и Опер. директор, каждая операция пишется в аудит (решение ПМ). **Переключатель направлений** показывает направления, к которым привязан сотрудник пользователя (`employee_directions`); роли с областью `ALL` видят все направления (допущение, §19).
+**Совмещение ролей (ТЗ №1 §8, ТЗ №2 §6.1):** права = объединение прав всех ролей. Каждое право действует только вместе со своей областью, направлениями и набором полей. Права с одного ресурса не переносятся на другой: например, у РОП `deal.finance.read` действует только для своих сделок (`RESPONSIBLE`) и **не** даёт `project.finance.read`. Пользователь «РОП + Исполнитель» видит свои сделки и проекты, где он назначен, но не маржу проектов.
+
+### 6.2. Матрица прав (ТЗ №2)
+
+> **Права, которые уже есть в коде,** соответствуют этой матрице с PR-1b: их сверяет `role-grants.spec.ts`. Права новых разделов появятся вместе с ними. Основания решений — в [разборе ТЗ №2](TZ02_ACCESS_ANALYSIS.md), §2.
+
+**Чтение.** Области: `ALL` — все записи; `RESPONSIBLE` — пользователь ответственный; `TEAM` — его постоянная команда; `ASSIGNED` — его проекты по назначению; `PARTICIPANT` — он участник задачи или события; `SELF` — данные о нём самом. У РОП, Тимлида, Опер. маркетолога и Исполнителя области действуют только в направлениях роли, кроме личных `PARTICIPANT` и `SELF`. Сделка без направления видна её ответственному.
+
+| Данные | CEO, Опер. директор | РОП | Финансист, Бухгалтер | Тимлид | Опер. маркетолог | Исполнитель |
+|---|---|---|---|---|---|---|
+| Клиенты и контакты | ALL | RESPONSIBLE | ALL: только реквизиты | ASSIGNED | ASSIGNED | ASSIGNED: минимум полей |
+| Сделки и КП | ALL | RESPONSIBLE | ALL: только суммы и связь с договором | — | — | — |
+| Себестоимость и маржа сделки | ALL | RESPONSIBLE | — | — | — | — |
+| Договоры и приложения | ALL | RESPONSIBLE | ALL | ASSIGNED: только объёмы | ASSIGNED: только объёмы | ASSIGNED: только свои объёмы |
+| Проекты | ALL | — | ALL: только ссылка для учёта | ASSIGNED и краткий список переданных¹ | ASSIGNED | ASSIGNED |
+| Маржа проекта | ALL | — | — | — | — | — |
+| Состав команды | ALL | — | — | TEAM | ASSIGNED | ASSIGNED |
+| Загрузка | ALL | — | — | TEAM | ASSIGNED: только объём и факт | — |
+| Задачи | ALL | PARTICIPANT | PARTICIPANT | ASSIGNED и PARTICIPANT | ASSIGNED и PARTICIPANT | PARTICIPANT² |
+| Ставки и условия оплаты | ALL | SELF | ALL: только основание начисления | — | — | — |
+| Начисления | ALL | SELF | ALL | — | — | SELF |
+| Календарь и пролонгация | ALL | — | — | ASSIGNED | ASSIGNED | PARTICIPANT |
+| Счета и оплаты клиентов | ALL | — | ALL | — | — | — |
+| Телефон и email сотрудников | ALL | — | — | TEAM | ASSIGNED | — |
+| Заметки о сотрудниках | ALL | — | — | — | — | — |
+| Справочники (`references.read`), каталог с ценами; ФИО, должность и специализации сотрудников | ALL | ALL | ALL | ALL | ALL | ALL |
+
+**Администратор** видит справочники, каталог с ценами, ФИО, должности и специализации сотрудников, список пользователей и журнал доступов. Сделок, проектов, сумм в сделках и договорах, ставок и начислений он не видит. **МОП и Юрист** прав не имеют, выдать эти роли нельзя. **Внешний исполнитель** учётную запись не получает (№29).
+
+¹ Название, клиент, период и объём без сумм. ² После снятия с проекта исполнитель видит свои прошлые задачи без права менять их и без доступа к проекту.
+
+**Действия.** Чего нет в таблице, то запрещено, пока нет отдельного решения (§19.2 №16). CEO и Опер. директор видят все данные, но менять могут только то, что указано здесь.
+
+| Действие | Кто |
+|---|---|
+| Создать сделку и вести её на 1.1–1.7: клиент, расчёт, КП, отказ, передача на согласование | РОП — свои сделки |
+| Вернуть сделку с 1.8 на 1.7 с причиной | РОП — свою (допущение, §19.2 №12) |
+| Сменить ответственного за сделку. Если у неё есть направление, новый РОП должен работать в нём | CEO и Опер. директор |
+| Адаптировать и согласовать договор | CEO и Опер. директор |
+| Вести шаблон договора, отметить договор подписанным (`contract.sign`) | Бухгалтер. Раздел шаблонов в этот запуск не входит |
+| Создать проект из подписанной сделки; назначить и заменить команду; передать проект тимлидам | Опер. директор |
+| Назначить таргетолога в переданный проект | Тимлид — в направлениях, где команду распределяют тимлиды (`team_assignment_mode`) |
+| Согласовать дату стратсессии | CEO, а Опер. маркетолог — по своим проектам |
+| Записать итог пролонгации и причину непродления | Тимлид и Опер. маркетолог — по своим проектам. Кто из них отвечает, задано в направлении |
+| Поставить задачу по проекту | По §5 ТЗ №2: учитываются роль, направление, участие в проекте и специализация получателя |
+| Поставить задачу по сделке | CEO и Опер. директор |
+| Выполнить и сдать задачу | Её исполнитель |
+| Принять задачу или вернуть на доработку | Только текущий постановщик |
+| Передать задачу уволенного или отключённого постановщика | Опер. директор — только тому, кто имеет право ставить такую задачу |
+| Изменить услуги, пакеты, сотрудников, специализации, шкалу сложности, курсы валют и простые справочники (`catalog.write`, `employees.write`, `references.write`) | Опер. директор |
+| Создать или изменить направление (`directions.manage`) | CEO и Опер. директор |
+| Ввести или изменить ставку (`compensation.write`), связать учётную запись с карточкой сотрудника | Опер. директор, с записью в журнал |
+| Изменить базовые ставки ролей, финансовые параметры, начисления или выплаты | Никто до финансового ТЗ. Начальные базовые ставки и параметры задаёт миграция |
+| Смотреть журнал доступов: учётные записи, роли, направления, без финансовых значений | Администратор, CEO и Опер. директор |
+| Смотреть общий журнал (`audit.read`) | CEO и Опер. директор |
+| Выгрузить (`personal_data.export`) или обезличить (`personal_data.erase`) персональные данные. Каждая операция пишется в журнал | CEO и Опер. директор |
+| Управлять учётными записями и ролями | По уровням из §6.1 |
+
+Если Администратору нужен доступ к деньгам, вторую роль CEO ему выдают командой на сервере (№4, №27). **Переключатель направлений** (появится в PR-2 вместе с услугами по направлениям, до этого переключать нечего) показывает направления ролей пользователя. Если хотя бы одна его роль работает со всеми направлениями, в переключателе видны все, но каждое право по-прежнему действует только в направлениях своей роли (№28).
 
 ### 6.3. Что меняется в API доступа
 
 Переходного периода нет: backend и существующие экраны меняются в одном PR (PR-1).
 
-- `GET /auth/me` и `POST /auth/login` возвращают `roles[]`, `employeeId`, `permissions[]`; поле `role` удаляется.
-- Фронтенд показывает разделы и кнопки по `permissions[]`, запасные списки ролей в коде удаляются. `GET /meta/roles` остаётся списком ролей с названиями для формы пользователя, `currentApi` удаляется.
+- `GET /auth/me` и `POST /auth/login` возвращают `roles[]`, `employeeId` и права (`permissions[]`, с PR-1b — `grants[]`); поле `role` удаляется.
+- Фронтенд показывает разделы и кнопки по этим правам, запасные списки ролей в коде удаляются. `GET /meta/roles` остаётся списком ролей с названиями для формы пользователя, `currentApi` удаляется.
 - `PUT /users/:id/roles` заменяет `PATCH /users/:id/role`; на странице пользователей можно выбрать несколько ролей.
 - `@Roles(...)` во всех контроллерах заменяется на `@RequirePermission(...)` в одном PR.
+- **PR-1b:** `/auth/me` и `/auth/login` вместо `permissions[]` возвращают `grants[]` (`{ permission, scope }`). `/meta/roles` и `/users` возвращают уровень `level` (в `/meta/roles` — вместо `privileged`). Кнопки на странице пользователей видны только тем, кто может выполнить действие. Скрытые контакты и заметки в `/employees` равны `null`. Карточки сотрудников меняет только Опер. директор, и он видит все их поля, поэтому форма не затрёт скрытые (это проверяет тест).
+- **PR-2a:** при выдаче роли передаются её направления: `roles: [{ role, directionIds }]`. В таком же виде роли возвращают `/users` и `/auth/me`, а у каждого права в `grants[]` есть `directionIds` (`null` — все). `/meta/roles` сообщает, нужны ли роли направления (`needsDirections`).
 - **Тест покрытия маршрутов:** e2e-тест обходит все контроллеры через `DiscoveryService` и падает, если у маршрута нет ни `@RequirePermission`, ни `@Public`.
 
 ---
@@ -1066,9 +1134,9 @@ margin_pct          = check > 0 ? margin / check : null
 |---|---|---|---|---|
 | 1 | `tz01_01_enum_extensions` | Новые значения `Role` (отдельно: новое значение enum нельзя использовать в той же транзакции, где оно добавлено) | — | — |
 | 2 | `tz01_02_platform` ✅ | `btree_gist`, `pg_trgm`, `audit_log`; моменты времени → `timestamptz(3)` (ADR-19) | — | `ALTER … TYPE timestamptz USING col AT TIME ZONE 'UTC'` |
-| 3 | `tz01_03_references` | `project_roles`, `directions`, `work_units`, `deal_loss_reasons`, `prolongation_refusal_reasons`, `project_complexity_levels`, `exchange_rates` | — | `INSERT … ON CONFLICT (code) DO NOTHING` — обязательные справочные значения (ADR-10) |
+| 3 | `tz01_03_references` | `project_roles`, `directions`, `work_units`, `deal_loss_reasons`, `prolongation_refusal_reasons`, `project_complexity_levels`, `exchange_rates`, `user_role_directions` (№28) | — | Ранее выданные роли РОП, тимлида, опер. маркетолога и исполнителя получают все направления. `INSERT … ON CONFLICT (code) DO NOTHING` — обязательные справочные значения (ADR-10) |
 | 4 | `tz01_04_identity` | `user_roles`, `employees.user_id`, `employee_directions` (в PR-2), `ck_users_email_normalized` | `users.role` | `users.role` → `user_roles`. Email приводится к нижнему регистру; если адреса отличаются только регистром или пробелами, миграция останавливается |
-| 5 | `tz01_05_catalog` | Направление, единица, базовый объём у услуг, пакетов и позиций; `version` у `services`, `packages`, `employees` | — | Строки остаются на месте |
+| 5 | `tz01_05_catalog` | Направление, единица, базовый объём у услуг, пакетов и позиций; `specializations.code`; `version` у `services`, `packages`, `employees` | — | Строки остаются на месте |
 | 6 | `tz01_06_compensation_norms` | `payment_terms`, `payment_term_tiers`, `capacity_norms`, `role_rate_cards` | `employees.base_rate`, `rate_unit` | Ставки → базовые `payment_terms` в KZT (`месяц` → FIXED, `проект` → PER_PROJECT, иначе MANUAL с исходной единицей в комментарии; `valid_from` — дата создания сотрудника в Asia/Almaty) |
 | 7 | `tz01_07_sales` | `clients` (тип, `inn` → `bin_iin`, реквизиты), `client_contacts`, `deals`, `deal_stage_history`, `proposals`, `proposal_items` + CHECK | `clients.contacts` | — |
 | 8 | `tz01_08_documents` | Пересоздание `ContractStatus`, расширение `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, FK в `documents`, триггеры неизменяемости | `contracts.project_id`, `documents.entity_type`, `entity_id` | — |
@@ -1076,11 +1144,12 @@ margin_pct          = check > 0 ? margin / check : null
 | 10 | `tz01_10_work` | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | — | — |
 | 11 | `tz01_11_finance` | `financial_parameter_sets`, `admin_expense_items`, `economics_calculations`, `economics_fot_lines`, `expenses`, новые поля `accruals` (`period_id` → `reporting_period_id`) | — | — |
 | 12 | `tz01_12_auth_sessions` | `auth_sessions`, `auth_throttles`, `users.last_login_at`, `users.temporary_password_expires_at`, события безопасности и `ip` в `audit_log` (§12.2) | — | Строки остаются на месте |
+| 13 | `tz02_01_audit_reason` | `audit_log.reason`: основание действия (PR-1b) | — | Строки остаются на месте |
 | — | Роли БД (вне Prisma, скрипт `infra/db/roles.sql`) | `app_migrator`, `app_runtime`, `app_readonly` и их права (§12.4) | — | — |
 
 Номера миграций логические. Фактический порядок задаёт timestamp в имени папки, то есть порядок PR (§17). Миграции независимы там, где порядок PR отличается от номера (миграция 2 в PR-0c раньше миграции 1 в PR-1).
 
-**Дополнения по решениям ПМ (29.11.2026):** миграция 3 — новые поля `directions`, шкала сложности на 5 уровней для каждого направления; миграции 5–6 — согласие и обезличивание у `employees`, `currency` у `payment_terms`; миграция 7 — согласие и обезличивание у `client_contacts`, `currency`/`fx_rate` у `proposals`, отказ на 1.1–1.8; миграция 8 — `appendix_no`, поля подписания, `currency` и срок периода у `contract_versions`; миграция 10 — удаление и отмена задач; миграция 11 — `currency`, `fx_rate`, `amount_kzt` у `accruals` и `expenses`, `currency` у `invoices` и `payments`.
+**Дополнения по решениям ПМ (29.11.2026):** миграция 3 — новые поля `directions`, шкала сложности на 5 уровней для каждого направления; миграции 5–6 — согласие и обезличивание у `employees`, `currency` у `payment_terms`; миграция 7 — согласие и обезличивание у `client_contacts`, `currency`/`fx_rate` у `proposals`, отказ на 1.1–1.7 (№26); миграция 8 — `appendix_no`, поля подписания, `currency` и срок периода у `contract_versions`; миграция 9 — `projects.handed_over_at` (№31); миграция 10 — удаление, отмена и передача задач (№31); миграция 11 — `currency`, `fx_rate`, `amount_kzt` у `accruals` и `expenses`, `currency` у `invoices` и `payments`.
 
 ### 8.2. Какие данные переносим
 
@@ -1123,9 +1192,9 @@ END $$;
 
 1. Создать базу с UTF-8 локалью (§14.5) и роли БД (§12.4), включить PITR.
 2. `npx prisma migrate deploy` от роли `app_migrator`. Обязательные справочные значения приходят из миграций.
-3. `node dist/cli/create-user.js --role ADMIN …` и `--role CEO …` — первый администратор и первый CEO, каждый с одноразовым паролем; создание пишется в `audit_log`. Пароль CEO видит только сам CEO: команду запускает доверенный человек, а не будущий администратор, либо CEO присутствует при запуске. **Seed не запускается**, пароли из истории репозитория не используются (SEC-13).
+3. `node dist/cli/create-user.js --role ADMIN …`, `--role CEO …` и `--role OPERATIONS_DIRECTOR …` — первые администратор, CEO и опер. директор, каждый с одноразовым паролем. Обязательны `--email`, `--name` и `--reason` (кто согласовал и почему); создание и основание пишутся в `audit_log`. Дальше этими учётными записями управляет только команда `manage-user`: `grant-role`, `revoke-role`, `reset-password`, `deactivate`, `activate` (№27). Пароли CEO и опер. директора видят только они сами: команду запускает доверенный человек, а не будущий администратор, либо они присутствуют при запуске. **Seed не запускается**, пароли из истории репозитория не используются (SEC-13).
 4. Сделать бэкап, восстановить его на отдельной базе и сравнить `db:snapshot` / `db:verify`. **До ввода реальных данных.**
-5. Smoke, тестовый алерт, затем открыть доступ. Администратор создаёт учётные записи, опер. директор вводит услуги, пакеты, сотрудников и условия оплаты.
+5. Smoke, тестовый алерт, затем открыть доступ. CEO или опер. директор создаёт учётные записи РОП, финансиста и бухгалтера, администратор — остальные (№27). Опер. директор вводит услуги, пакеты, сотрудников и условия оплаты.
 6. **Откат:** пока реальных данных нет, базу можно пересоздать. После их появления — только исправление вперёд новой миграцией; восстановление из бэкапа — крайний случай.
 
 **Следующие релизы — в базе реальные данные.** Миграции пишутся по схеме expand → migrate → contract: старая версия приложения должна работать с новой схемой, удаление — отдельным релизом. Порядок:
@@ -1150,19 +1219,20 @@ END $$;
 | Модуль | Эндпоинты | Приоритет |
 |---|---|---|
 | Платформа | `GET /health/live`, `GET /health/ready`, `GET /metrics` (внутренняя сеть); все пути под `/api/v1` | MUST |
-| Доступ | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all`, `POST /auth/change-password`; `GET /auth/me` (roles, employeeId, permissions, mustChangePassword); `PUT /users/:id/roles`; `POST /users/:id/reset-password`, `/deactivate`, `/activate` | MUST |
+| Доступ | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all`, `POST /auth/change-password`; `GET /auth/me` (roles, employeeId, grants, mustChangePassword); `PUT /users/:id/roles` (роли, с PR-2a — вместе с направлениями); `POST /users/:id/reset-password`, `/deactivate`, `/activate` | MUST |
 | Аудит | `GET /audit?entityType&entityId` — история изменений карточки (курсорная пагинация, право `audit.read`) | SHOULD |
-| Справочники | `GET /references/{directions, work-units, project-roles, deal-loss-reasons, prolongation-refusal-reasons, complexity-levels, exchange-rates, enums}`; `POST/PATCH /references/directions` (`directions.manage`); `POST /references/exchange-rates`; новые поля в `/catalog/*` и `/employees` | MUST |
+| | `GET /access-log` — журнал доступов без финансовых значений (№29) | MUST |
+| Справочники | `work-units`, `project-roles`, `deal-loss-reasons`, `prolongation-refusal-reasons`: GET, POST, PATCH, архив; `/references/directions`: то же (`directions.manage`) и `GET …/:id/complexity-levels`; `PATCH /references/complexity-levels/:id`; `GET/POST/PATCH /references/exchange-rates`; `GET /references/enums` (все — PR-2a); новые поля в `/catalog/*` и `/employees` | MUST |
 | Команда | `GET/POST /employees/:id/payment-terms` (нужны форме сотрудника с PR-2) | MUST |
-| | `GET/POST /capacity-norms`, `GET/POST /role-rate-cards` | SHOULD |
-| Продажи | `/clients` CRUD + контакты; `/deals` create/list/get; `POST /deals/:id/stage`; `POST /deals/:id/lose` | MUST |
+| | `GET/POST /capacity-norms`, `GET /role-rate-cards` (изменение — после финансового ТЗ, §6.2) | SHOULD |
+| Продажи | `/clients` CRUD + контакты; `/deals` create/list/get; `POST /deals/:id/stage`; `POST /deals/:id/lose` (1.1–1.7); `POST /deals/:id/return` (1.8 → 1.7, с причиной); `PUT /deals/:id/responsible` | MUST |
 | | `POST /deals/:id/proposals`, `POST /proposals/:id/approve` | SHOULD |
-| Документы | `POST /contracts` (номер предлагается автоматически, можно исправить), `POST /contracts/:id/versions`, `POST /contract-versions/:id/approvals` (юрист), `POST /contracts/:id/sign` (дата + ссылка на скан) | MUST |
-| Проекты | `POST /deals/:id/project` (идемпотентно); `GET /projects`, `GET /projects/:id` (область видимости + скрытие полей); `GET/POST /projects/:id/assignments`; `POST /assignments/:id/replace` | MUST |
+| Документы | `POST /contracts` (номер предлагается автоматически, можно исправить), `POST /contracts/:id/versions`, `POST /contract-versions/:id/approvals` (CEO или опер. директор), `POST /contracts/:id/sign` (дата + ссылка на скан) | MUST |
+| Проекты | `POST /deals/:id/project` (идемпотентно); `GET /projects`, `GET /projects/:id` (область видимости + скрытие полей); `GET/POST /projects/:id/assignments`; `POST /assignments/:id/replace`; `POST /projects/:id/hand-over` (передать тимлидам на распределение) | MUST |
 | | `GET/POST /projects/:id/periods` | SHOULD |
-| Работа | `POST /tasks`, `GET /tasks`, `POST /tasks/:id/status`, `POST /tasks/:id/accept` (идемпотентно), `POST /tasks/:id/cancel` (с причиной), `DELETE /tasks/:id` (только неначатая, мягкое удаление) | MUST |
+| Работа | `POST /tasks`, `GET /tasks`, `POST /tasks/:id/status`, `POST /tasks/:id/accept` (идемпотентно), `POST /tasks/:id/cancel` (с причиной), `POST /tasks/:id/transfer` (передать новому постановщику), `DELETE /tasks/:id` (только неначатая, мягкое удаление) | MUST |
 | Персональные данные | `POST /client-contacts/:id/anonymize`, `POST /employees/:id/anonymize` (`personal_data.erase`); выгрузки — только с `personal_data.export` | MUST |
-| Финансы | `GET /finance/accruals` (область видимости); `GET/POST /finance/parameter-sets` | MUST / SHOULD |
+| Финансы | `GET /finance/accruals` (область видимости); `GET /finance/parameter-sets` (изменение — после финансового ТЗ, §6.2) | MUST / SHOULD |
 
 Списки получают единую пагинацию `?page&limit` и `meta { total, page, limit }`. Денежные значения в ответах — строки (как сейчас), во входящих DTO — строки с валидацией `@IsMoney` (без float).
 
@@ -1179,22 +1249,26 @@ END $$;
 | Пути `/api/...` без версии удаляются вместе с заголовками `Deprecation` и `Link` | PR-0g | `client.ts` переходит на `/api/v1` |
 | Вход: вместо токена на 8 часов — access на 15 минут и refresh-cookie, без старого режима; `POST /auth/logout` отвечает 204 | PR-0g | Токен в памяти, восстановление сессии по cookie, обновление по 401 с одним повтором (сделано в PR-0g, а не в PR-F) |
 | Пароль придумывает система: `POST /users` не принимает `password`; создание, смена ролей и сброс возвращают `{ user, oneTimePassword }` (`null`, если пароль не менялся) | PR-0g | Окно с одноразовым паролем, страница смены пароля, сброс пароля и отключение пользователя |
+| `permissions[]` → `grants[]` с областями в `/auth/me` и `/auth/login`; в `/meta/roles` уровень `level` вместо `privileged`, в `/users` добавлен `level`; в `/employees` контакты и заметки без права равны `null`, у ответственного менеджера — только `id` и имя | PR-1b | Разделы и кнопки — по `grants[]`; роли, которые нельзя выдать через интерфейс, не предлагаются; колонки контактов и ставок видны только при наличии права; без прав открывается страница «Доступа пока нет» |
+| `roles[]` в `/users` и `/auth/me` — объекты `{ role, directionIds }`; в `grants[]` добавлены `directionIds`, в `/meta/roles` — `needsDirections` | PR-2a | Выбор направлений при выдаче роли, направления в списке пользователей |
+| У услуг и пакетов появляется направление | PR-2 | Переключатель направлений |
 | `/clients`, `/projects`, `/documents`, `/finance/*` | PR-3…PR-7 | Заглушки → реальные эндпоинты, потребителей нет; формат `{items, message}` → `{items, meta}` |
 | Enum `ProjectStatus`, `ContractStatus` пересоздаются | PR-4, PR-5 | Потребителей нет |
 
 ### 9.3. Ошибки
 
-Глобальный маппер ошибок Prisma/PostgreSQL (`P2002`, `P2003`, `P2004`, SQLSTATE `23505/23503/23514/23P01`, `P0001` из триггеров) переводит **имя ограничения** в код домена:
+Глобальный маппер ошибок Prisma/PostgreSQL (`P2002`, `P2003`, `P2004`, SQLSTATE `23505/23503/23514/23P01`, `P0001` из триггеров) переводит ограничение в код домена. **Ключ в `constraint-errors.ts`:** для CHECK, внешнего ключа, EXCLUDE и триггера — имя; для `UNIQUE` и первичного ключа — «Модель(колонки)», потому что имени такого ограничения Prisma 6.19 не сообщает (найдено в PR-2a). Ошибки raw SQL (`P2010`) переводятся по SQLSTATE в общий код:
 
 | Ограничение | HTTP | Код |
 |---|---|---|
-| `uq_projects_deal_id` | 409 | `PROJECT_ALREADY_EXISTS_FOR_DEAL` |
+| `uq_projects_deal_id` (ключ `Project(deal_id)`) | 409 | `PROJECT_ALREADY_EXISTS_FOR_DEAL` |
 | `fk_projects_deal_direction` | 422 | `PROJECT_DIRECTION_MISMATCH` |
 | `ck_deals_loss_rules` | 422 | `DEAL_LOSS_NOT_ALLOWED` / `DEAL_LOSS_REASON_REQUIRED` |
+| Отказ на 1.8 (проверяет код, в БД — `ck_deals_loss_rules`) | 422 | `DEAL_LOSS_NOT_ALLOWED`, в тексте — вернуть сделку на 1.7 |
 | `ck_deals_direction_from_calculation` | 422 | `DEAL_DIRECTION_REQUIRED` |
 | `ck_tasks_single_binding` | 422 | `TASK_BINDING_AMBIGUOUS` |
 | `ex_project_periods_no_overlap` | 409 | `PROJECT_PERIOD_OVERLAP` |
-| `uq_task_acceptances_task` | 200 (идемпотентно) | возвращается существующая приёмка |
+| `uq_task_acceptances_task` (ключ `TaskAcceptance(task_id)`) | 200 (идемпотентно) | возвращается существующая приёмка |
 | триггер `*_locked` | 409 | `RECORD_LOCKED` |
 
 Для не-HTTP ошибок клиенту уходит только `INTERNAL_ERROR` + `requestId`; детали пишутся в лог.
@@ -1209,7 +1283,7 @@ END $$;
 |---|---|---|
 | Unit | Jest | Политики переходов, матрица доступа, `economicsFormula` (golden-тест), Decimal-утилиты |
 | Интеграционные (БД) | Jest + Testcontainers PostgreSQL (или docker-compose `postgres-test`), `migrate deploy` на чистой БД | Каждый CHECK/FK/EXCLUDE/UNIQUE/триггер: вставка нарушающей строки → ожидаемый SQLSTATE и имя ограничения; тест наличия ограничений |
-| E2E (HTTP) | supertest | 401 без токена; исполнитель не видит чужие начисления и маржу; список проектов ограничен назначением; МОП не видит проект после подписания; повторный `POST /deals/:id/project` → 409; тест покрытия маршрутов |
+| E2E (HTTP) | supertest | 401 без токена; исполнитель не видит чужие начисления и маржу; список проектов ограничен назначением; РОП не видит чужую сделку и проект после подписания, даже по прямому ID; повторный `POST /deals/:id/project` → 409; тест покрытия маршрутов |
 | Миграции | Тест миграций (§8.2) на PostgreSQL; после запуска ещё `db:snapshot` / `db:verify` на копии рабочей БД | Записи таблиц с рабочими экранами сохраняются, перенос верный, предохранители не дают удалить непустое |
 | CI | GitHub Actions (§14.3) | lint, typecheck, unit, интеграционные с PG, проверка дрейфа Prisma, squawk, правила зависимостей модулей, oasdiff, сканеры уязвимостей. Стандарт тестов — §11.11 |
 
@@ -1411,6 +1485,7 @@ GET /api/v1/deals?page=1&limit=20&sort=-createdAt&status=OPEN&directionId=<uuid>
 
 - [ ] Бизнес-правило находится в `domain/`, а не в контроллере или репозитории
 - [ ] Новый эндпоинт: `@RequirePermission`, область видимости в `where`, presenter скрывает поля, e2e на 401/403/404
+- [ ] Поиск, сортировка, фильтры и итоги — только по видимым полям и записям; доступ к каждой связанной записи проверен (ТЗ №2, Т10)
 - [ ] Деньги — `Decimal` и строки, ни одного `Number()`; даты — через `Clock` и `Asia/Almaty`
 - [ ] Миграция: до запуска — предохранитель перед удалением без переноса (§8.2), после запуска — expand/contract и репетиция на копии (§8.3); ограничения с именами `fk_/uq_/ck_/ex_/ix_`, индексы на FK, squawk зелёный, тест миграций обновлён
 - [ ] Транзакция открыта в use case, внутри нет внешних вызовов
@@ -1483,13 +1558,13 @@ sequenceDiagram
 - **Неизвестный email (SEC-5):** пароль сравнивается с хешем случайного пароля, ответ одинаковый — «Неверный email или пароль».
 - **Надёжность пароля:** от 10 символов до 72 байт (предел bcrypt) и высшая оценка zxcvbn вместо правил «цифра и спецсимвол». Русский словарь библиотеки записан латиницей, поэтому проверяются и сам пароль, и его запись латиницей, берётся худшая оценка. Учитываются ФИО и email пользователя, название компании и пароли, опубликованные в репозитории. Пароли приводятся к единой записи Unicode (NFKC).
 - **Одноразовые пароли.** Пароль при создании и сбросе придумывает система: он показывается один раз и действует 72 часа. До его смены прав нет (`403 PASSWORD_CHANGE_REQUIRED`), доступны только свой профиль, названия ролей, смена пароля и выход.
-- **Первые пользователи:** `create-user --role ADMIN|CEO` (§8.3). Seed в prod не запускается (SEC-9).
-- **Учётные записи с доступом к деньгам (SEC-15):** сбросить им пароль, отключить или включить их могут только CEO и Опер. директор. Когда учётная запись получает такую роль впервые или снова после снятия всех таких ролей, её пароль и сессии сбрасываются. Новый одноразовый пароль видит тот, кто выдал роль: пароль, который мог знать администратор, перестаёт действовать. Менять email через API пока нельзя; если появится такая возможность, для неё нужна та же проверка.
+- **Первые пользователи:** `create-user --role ADMIN|CEO|OPERATIONS_DIRECTOR` с обязательным основанием (§8.3). Seed в prod не запускается (SEC-9).
+- **Защищённые учётные записи (SEC-15, №27):** правила действуют по уровням из §6.1. Учётными записями РОП, финансиста и бухгалтера управляют CEO и Опер. директор. Учётными записями администратора, CEO и опер. директора управляет только команда на сервере, она же их срочно отключает (порядок действий — в runbook, PR-0i). Если уровень учётной записи повышается, в том числе снова после понижения, её пароль и сессии сбрасываются. Новый одноразовый пароль видит тот, кто выдал роль, а прежний перестаёт действовать. Менять email через API пока нельзя; если появится такая возможность, для неё нужна та же проверка.
 - **События безопасности:** вход, неудачный вход, выход, повтор refresh, смена и сброс пароля, роли и отключение пишутся в `audit_log` с IP. Неудачный вход с неизвестным email в журнал не пишется: в это поле по ошибке вводят и пароль. Попытки во время паузы, отказы `403` и неизвестные email видны только в логах, чтобы посторонний не мог заполнить журнал.
 
 ### 12.3. Авторизация
 
-Механизм описан в §6. Дополнительно: тест покрытия маршрутов падает, если у эндпоинта нет `@RequirePermission` или `@Public`; e2e-матрица «роль × ресурс» из §6.2 — часть CI. Право на изменение ролей есть только у `users.manage`; пользователь не может изменить роли самому себе.
+Механизм описан в §6. Дополнительно: тест покрытия маршрутов падает, если у эндпоинта нет `@RequirePermission` или `@Public`; e2e-матрица «роль × ресурс» из §6.2 — часть CI. Кто меняет роли, определяют уровни из §6.1. Пользователь не может изменить роли самому себе.
 
 ### 12.4. Защита данных
 
@@ -1731,7 +1806,7 @@ qaitadan/
 | Данные | `useEffect` + `useState`, гонки | TanStack Query: кэш, отмена, инвалидация после изменений |
 | Формы | ~20 `useState` на форму | react-hook-form + zod |
 | Авторизация | JWT в `localStorage` | Сделано в PR-0g: access-токен в памяти, refresh-cookie; 401 → обновление → один повтор; вкладки обновляют сессию по очереди (Web Locks) |
-| Права | Запасной список ролей в коде | `permissions[]` из `/auth/me` — делается раньше, в PR-1 |
+| Права | Запасной список ролей в коде | права из `/auth/me` — сделано раньше, в PR-1 и PR-1b (`grants[]`) |
 | Ошибки | Падение на не-JSON ответе | Единый HTTP-клиент, ErrorBoundary, Sentry, тексты по коду ошибки |
 | Структура | Страницы по 450–650 строк | `app/` (роутер, провайдеры), `shared/api`, `shared/ui`, `shared/lib` (деньги, даты), `features/<фича>/` (запросы, формы, компоненты) |
 | Мелочи | `confirm()`, Google Fonts, `tsbuildinfo` в git | Свой диалог подтверждения, шрифты через `@fontsource`, ленивые маршруты, деньги строками |
@@ -1758,7 +1833,7 @@ CRM пишется для конкретного бизнеса: агентст�
 | Объём работ по договору | `ScopeItem` | `project_scope_items` | — |
 | Сотрудник, исполнитель, фрилансер | `Employee` (`STAFF` / `FREELANCER`) | `employees` | `/employees` |
 | Роль в проекте (таргетолог, SMM, дизайнер) | `ProjectRole` | `project_roles` | `/references/project-roles` |
-| Роль в CRM (МОП, РОП, тимлид, бухгалтер) | `Role` | `user_roles` | `/users/:id/roles` |
+| Роль в CRM (РОП, тимлид, бухгалтер) | `Role` | `user_roles` | `/users/:id/roles` |
 | Задача, сдача на проверку, приёмка | `Task`, `ON_REVIEW`, `TaskAcceptance` | `tasks`, `task_acceptances` | `/tasks` |
 | Стратсессия | `STRATEGY_SESSION` | `events` | — |
 | ФОТ, маржа, юнит-экономика | `fotTotal`, `margin`, `EconomicsCalculation` | `economics_calculations` | — |
@@ -1770,8 +1845,8 @@ CRM пишется для конкретного бизнеса: агентст�
 |---|---|---|
 | **Работа в единицах, а не в часах** | Агентство продаёт «12 постов и 8 Reels», а не часы | `work_units`, объёмы в договоре и периоде, приёмка в единицах (§5) |
 | **Бизнес настраивает систему сам** | Новая причина отказа, единица работ, норматив, ставка или даже третье направление — без программиста и релиза | Справочники и политика направлений — данные (ADR-4, `directions`), нормативы и ставки со сроком действия |
-| **Работа по направлениям** | Сотрудник работает «внутри» своего направления, а не фильтрует общий список | Переключатель направлений (Qaitadan / Adwave / новые); всё созданное внутри получает направление автоматически; заявки без направления — в общем списке «Новые заявки» до этапа «Расчёт» (решение ПМ) |
-| **Каждый видит своё** | МОП — свою воронку и задачи; опер. маркетолог и тимлид — свои проекты и ближайшие пролонгации; исполнитель — свои задачи; бухгалтер — договоры на подпись и начисления; CEO — воронку и маржу | Области видимости (§6) — основа для экранов «Моё»: `GET /me/tasks`, `/me/projects` в следующем ТЗ делаются малой кровью |
+| **Работа по направлениям** | Сотрудник работает «внутри» своего направления, а не фильтрует общий список | Переключатель направлений (Qaitadan / Adwave / новые); всё созданное внутри получает направление автоматически; заявки без направления — в списке «Новые заявки» до этапа «Расчёт» (решение ПМ). РОП видит в нём только свои, CEO и опер. директор — все (№28) |
+| **Каждый видит своё** | РОП — свои сделки и задачи; опер. маркетолог и тимлид — свои проекты и ближайшие пролонгации; исполнитель — свои задачи; бухгалтер — договоры на подпись и начисления; CEO — воронку и маржу | Области видимости (§6) — основа для экранов «Моё»: `GET /me/tasks`, `/me/projects` в следующем ТЗ делаются малой кровью |
 | **Ничего не теряется** | «Кто поменял цену в КП?», «Почему клиент не продлился?» | `audit_log`, история этапов и статусов, обязательные причины отказа и непродления; `GET /audit?entityType&entityId` для карточки |
 | **Привычные инструменты** | Расчёты сейчас в Excel, общение — в Telegram и WhatsApp | Формулы совпадают с Excel (golden-тест, §7.2); `communication_channels`; worker для экспорта в XLSX и уведомлений (ADR-17) |
 | **Понятные ошибки** | Не «422 Unprocessable Entity», а «Укажите причину отказа и комментарий» | Каталог ошибок с текстами на русском (§11.3) |
@@ -1795,8 +1870,8 @@ CRM пишется для конкретного бизнеса: агентст�
 
 **Проверяем на людях, а не предполагаем:**
 1. **До релиза** пожелания по интерфейсу собирает ПМ и передаёт команде (решение ПМ: интервью — после релиза).
-2. **После запуска — интервью и наблюдение** за работой в реальном интерфейсе: 30–45 минут с одним представителем каждой роли (МОП, РОП, опер. маркетолог, тимлид Adwave, исполнитель, бухгалтер, CEO). Вопросы: три главных ежедневных задачи, где теряется время, что до сих пор ведётся в Excel и чатах. Итоги — основа ТЗ на развитие интерфейса.
-3. **Критерии удобства в приёмке экранов**, например: МОП переводит сделку на следующий этап за ≤ 2 действия; исполнитель сдаёт задачу с телефона за ≤ 30 секунд; опер. маркетолог видит все пролонгации на 2 недели вперёд на одном экране.
+2. **После запуска — интервью и наблюдение** за работой в реальном интерфейсе: 30–45 минут с одним представителем каждой роли (РОП, опер. маркетолог, тимлид Adwave, исполнитель, бухгалтер, CEO). Вопросы: три главных ежедневных задачи, где теряется время, что до сих пор ведётся в Excel и чатах. Итоги — основа ТЗ на развитие интерфейса.
+3. **Критерии удобства в приёмке экранов**, например: РОП переводит сделку на следующий этап за ≤ 2 действия; исполнитель сдаёт задачу с телефона за ≤ 30 секунд; опер. маркетолог видит все пролонгации на 2 недели вперёд на одном экране.
 4. **Пилот:** новая функция сначала включается одной команде на 2 недели (feature flag), обратная связь — в Telegram-канал, разбор раз в неделю.
 5. **Продуктовые метрики** из `audit_log` и бизнес-счётчиков (§13.2): доля сделок с заполненной причиной отказа, время от подписания договора до запуска проекта, доля задач, принятых в срок, активные пользователи по ролям.
 
@@ -1829,27 +1904,29 @@ CRM пишется для конкретного бизнеса: агентст�
 
 | PR | Содержание | Оценка (дн.) | Definition of Done |
 |---|---|---|---|
-| **PR-1** Доступ | Миграции 1 и 4 (без `employee_directions`); `users.role` → `user_roles` и удаление `users.role`; уникальность email без учёта регистра; глобальные `JwtAuthGuard` + `PoliciesGuard`; `@Public`, `@RequirePermission`; каталог разрешений и `ROLE_GRANTS` (РОП — все сделки, юрист — договоры, технический админ); `AccessContext`; построители областей видимости; скрытие `baseRate`; `roles[]` и `permissions[]` в `/auth/me`; тест покрытия маршрутов; тест миграций (§8.2). Фронтенд: права по `permissions[]`, несколько ролей у пользователя, скрытая ставка (§9.2) | 2,5 | 401/403 протестированы, экраны справочников и пользователей работают с новым API, тест миграций зелёный, SEC-1, SEC-2, SEC-12, ARCH-4 закрыты |
-| **PR-2a** Направления и справочники | Миграция 3: `directions` (префикс нумерации, цвет, порядок), `work_units`, `project_roles`, причины отказа и непродления, шкала сложности (5 уровней на направление), `exchange_rates`; модуль `reference-data` и `/references/*`; создание направления через API (`directions.manage`) с копированием шкалы | 1 | Сид направлений есть; тест №31; тест «третье направление без изменения кода» |
-| **PR-2** Каталог и команда | Миграции 5, 6; расширение каталога; `employees.user_id` (связь с учётной записью меняет только тот, у кого есть `compensation.write`, SEC-15в), направления сотрудников, отметка о согласии и обезличивание сотрудника; `payment_terms` (с валютой): перенос ставок, удаление `base_rate`/`rate_unit`, форма сотрудника на фронтенде; нормативы; базовые ставки ролей. Рефакторинг справочников по §4.4: пагинация, `version`, удаление дублей, Decimal во входящих DTO | 3 | Снимки цен проверены тестом; администратор не может связать учётную запись с карточкой сотрудника (тест); ARCH-2, ARCH-3, ARCH-7, ARCH-8, ARCH-10, DATA-1, DATA-4, DATA-5 закрыты для справочников |
-| **PR-3** Продажи | Миграция 7; клиенты + контакты (проверка БИН/ИИН, отметка о согласии, обезличивание с очисткой `audit_log`); сделки + история + CHECK (отказ на 1.1–1.8); КП с валютой и курсом + позиции + указатель согласованной версии; триггер неизменяемости КП | 3 | Интеграционные тесты №3–7, №30; обезличивание не трогает суммы и историю этапов |
-| **PR-4** Документы | Миграция 8; договоры: автономер по направлению (`document_counters`) с ручной правкой, приложения `№/N`; версии с валютой и сроком периода; позиции; согласование юристом; подписание бухгалтером (дата + ссылка на скан); закрытие неподписанного договора при отказе на 1.8 | 2,5 | Тесты №8, №10, №28, №29, неизменяемость версии; параллельное создание договоров не даёт дублей номера |
-| **PR-5** Проекты | Миграция 9 без переноса данных, с предохранителем (§8.2); периоды (предзаполнение из срока договора, ручная правка с аудитом); объёмы; эволюция назначений; `RESTRICT` вместо каскадного удаления; `POST /deals/:id/project`; область видимости проектов | 2,5 | Тесты №1, №2, №9, №11, №15, №16; предохранитель проверен тестом миграций; DATA-3 закрыт |
-| **PR-6** Работа | Миграция 10; задачи, история, приёмка (идемпотентно); удаление неначатой задачи и отмена начатой с причиной; события; каналы (ссылка на чат) | 2 | Тесты №13, №14, №17, №27 |
-| **PR-7** Финансы | Миграция 11; финпараметры; расчёт экономики (только хранение, в KZT); начисления с валютой, курсом, `amount_kzt` и идемпотентностью; реестр стратегий схем оплаты (§4.4); расходы; валюта в `invoices`/`payments`; `economicsFormula` + golden-тест (по ТЗ §7.1, сверка с Excel после получения файла); область видимости начислений | 2,5 | Тесты №18–21, №30, golden-тест, e2e «исполнитель не видит чужие начисления», `CURRENCY_MISMATCH` |
+| **PR-1** Доступ | Миграции 1 и 4 (без `employee_directions`); `users.role` → `user_roles` и удаление `users.role`; уникальность email без учёта регистра; глобальные `JwtAuthGuard` + `PoliciesGuard`; `@Public`, `@RequirePermission`; каталог разрешений и `ROLE_GRANTS` (прежняя матрица, её меняет PR-1b); `AccessContext`; построители областей видимости; скрытие `baseRate`; `roles[]` и `permissions[]` в `/auth/me`; тест покрытия маршрутов; тест миграций (§8.2). Фронтенд: права по `permissions[]`, несколько ролей у пользователя, скрытая ставка (§9.2) | 2,5 | 401/403 протестированы, экраны справочников и пользователей работают с новым API, тест миграций зелёный, SEC-1, SEC-2, SEC-12, ARCH-4 закрыты |
+| **PR-1b** Права по ТЗ №2 | Матрица §6.2 для существующих прав и работающих разделов, отдельные права на наборы полей (Т1). Уровни выдачи ролей вместо `isPrivilegedRole()`, команда на сервере для администратора, CEO и опер. директора (Т2, №27). Контакты и заметки сотрудников, справочники и ставки (№29). Отдельное право на журнал доступов (Т9), области в `/auth/me` (Т11), фильтры и связанные записи в работающих разделах (Т10). МОП и юрист закрыты. Экраны пользователей и сотрудников, README, CLAUDE.md, `api.md`. Т1–Т11 — [разбор ТЗ №2](TZ02_ACCESS_ANALYSIS.md), §4 | 2 | `role-grants.spec.ts` сверяет права с §6.2; тесты совмещения ролей, включая РОП + финансист; никто не может выдать роль выше своего уровня (e2e и гонка под блокировкой); роль, открывающая чужие деньги, не попадёт на обычный уровень (тест); действия команды на сервере попадают в журнал |
+| **PR-2a** Направления и справочники | Миграция 3: `directions` (префикс нумерации, цвет, порядок), `work_units`, `project_roles`, причины отказа и непродления, шкала сложности (5 уровней на направление), `exchange_rates`; модуль `reference-data` и `/references/*`; создание направления через API (`directions.manage`) с копированием шкалы. **ТЗ №2:** направления роли (`user_role_directions`) в проверках доступа и на экране пользователей (№28), постоянные коды ролей в проекте (Т8), курсы вводит опер. директор (§19.2 №14) | 1,5 | Сид направлений есть; тест №31; тест «третье направление без изменения кода»; права роли не действуют в чужом направлении (тест на двух направлениях) |
+| **PR-2** Каталог и команда | Миграции 5, 6; расширение каталога; `employees.user_id` (связь с учётной записью меняет только тот, у кого есть `compensation.write`, SEC-15в), направления сотрудников, отметка о согласии и обезличивание сотрудника; `payment_terms` (с валютой): перенос ставок, удаление `base_rate`/`rate_unit`, форма сотрудника на фронтенде; нормативы; базовые ставки ролей. Рефакторинг справочников по §4.4: пагинация, `version`, удаление дублей, Decimal во входящих DTO. **ТЗ №2:** команда тимлида (№28), запрет связи с карточкой внешнего исполнителя и журнал изменения карточек и ставок (№29), раздел журнала доступов (Т9), постоянные коды специализаций и их связь с ролями в проекте (Т8), переключатель направлений (№28) | 3,5 | Снимки цен проверены тестом; администратор не может связать учётную запись с карточкой сотрудника (тест); ARCH-2, ARCH-3, ARCH-7, ARCH-8, ARCH-10, DATA-1, DATA-4, DATA-5 закрыты для справочников |
+| **PR-3** Продажи | Миграция 7; клиенты + контакты (проверка БИН/ИИН, отметка о согласии, обезличивание с очисткой `audit_log`); сделки + история + CHECK (отказ на 1.1–1.7); КП с валютой и курсом + позиции + указатель согласованной версии; триггер неизменяемости КП. **ТЗ №2:** наборы полей клиентов и сделок (Т1, Т3), возврат с 1.8 на 1.7 (№26), смена ответственного с проверкой направления (№28, №30) | 3,5 | Интеграционные тесты №3–7, №30; обезличивание не трогает суммы и историю этапов |
+| **PR-4** Документы | Миграция 8; договоры: автономер по направлению (`document_counters`) с ручной правкой, приложения `№/N`; версии с валютой и сроком периода; позиции; согласование CEO или опер. директором (№30); подписание бухгалтером (дата + ссылка на скан); закрытие неподписанного договора при возврате сделки с 1.8 на 1.7 (№26); объёмы из договора отдельным набором полей (Т3) | 2,75 | Тесты №8, №10, №28, №29, неизменяемость версии; параллельное создание договоров не даёт дублей номера |
+| **PR-5** Проекты | Миграция 9 без переноса данных, с предохранителем (§8.2); периоды (предзаполнение из срока договора, ручная правка с аудитом); объёмы; эволюция назначений; `RESTRICT` вместо каскадного удаления; `POST /deals/:id/project`; область видимости проектов. **ТЗ №2:** проект создаёт только опер. директор, он же назначает команду и передаёт проект тимлидам (№31, Т7), объём и факт (Т4), контакты команды проекта (№29), пролонгация (Т6) | 3,25 | Тесты №1, №2, №9, №11, №15, №16; предохранитель проверен тестом миграций; DATA-3 закрыт |
+| **PR-6** Работа | Миграция 10; задачи, история, приёмка (идемпотентно); удаление неначатой задачи и отмена начатой с причиной; события; каналы (ссылка на чат). **ТЗ №2:** правила постановки задач (Т8, №31), участник задачи (Т5), передача задачи новому постановщику, права на события (Т6) | 3 | Тесты №13, №14, №17, №27 |
+| **PR-7** Финансы | Миграция 11; финпараметры; расчёт экономики (только хранение, в KZT); начисления с валютой, курсом, `amount_kzt` и идемпотентностью; реестр стратегий схем оплаты (§4.4); расходы; валюта в `invoices`/`payments`; `economicsFormula` + golden-тест (по ТЗ §7.1, сверка с Excel после получения файла); область видимости начислений. **ТЗ №2:** основание начислений отдельным набором полей (Т3), доступ к начислениям и счетам (№29) | 2,75 | Тесты №18–21, №30, golden-тест, e2e «исполнитель не видит чужие начисления», `CURRENCY_MISMATCH` |
 | **PR-8** Репетиция запуска и документация | Репетиция первого запуска на staging с пустой базой (§8.3); `docs/erd.md`, `docs/migrations.md`, `docs/db-constraints.md`, `docs/api.md`, `docs/glossary.md`, ADR в `docs/adr/`, обновление `ACCEPTANCE.md`, `TZ01_REPORT.md` с результатами; проход чек-листа Приложения A | 1 | Отчёт о репетиции запуска, все критерии ТЗ §10 закрыты, Приложение A отмечено |
-| | **Итого Трек A** | **20** (16 + 4 дня по решениям ПМ: валюты, персональные данные, нумерация, задачи, отказ на 1.8, гибкие направления). Без переноса старых данных — минус 1 день (PR-5, PR-8), правки экранов сразу — плюс 1 день (PR-1, PR-2) | |
+| | **Итого Трек A** | **25,75** (16 + 4 дня по решениям ПМ: валюты, персональные данные, нумерация, задачи, отказ на 1.8, гибкие направления; + 5,75 дня на ТЗ №2). Отказ на 1.8 теперь заменён возвратом на 1.7 (№26). Без переноса старых данных — минус 1 день (PR-5, PR-8), правки экранов сразу — плюс 1 день (PR-1, PR-2) | |
 
-**Всего:** 39,5 чел.-дня + 20% буфер ≈ **47 чел.-дней**. Было 48: в человеко-днях разница небольшая. Главный выигрыш — нет переходного кода, отдельной contract-фазы (она в оценку не входила) и ожидания 1–2 недели перед ней.
+**Всего:** 45,25 чел.-дня + 20% буфер ≈ **54 чел.-дня**. До ТЗ №2 было 39,5, с буфером ≈ 47: ТЗ №2 добавило 5,75 дня (расчёт — в [разборе](TZ02_ACCESS_ANALYSIS.md), §6). Без переходных периодов не нужны ни переходный код, ни отдельная contract-фаза (она в оценку не входила), ни ожидание 1–2 недели перед ней.
 
 ### 17.2. Порядок, параллельность и команда
 
 ```mermaid
 flowchart LR
-  A0a[PR-0a] --> A0d[PR-0d] --> A0c[PR-0c] --> P1[PR-1] --> P2a[PR-2a] --> P3[PR-3] --> P4[PR-4] --> P5[PR-5]
+  A0a[PR-0a] --> A0d[PR-0d] --> A0c[PR-0c] --> P1[PR-1] --> P1b[PR-1b] --> P2a[PR-2a] --> P3[PR-3] --> P4[PR-4] --> P5[PR-5]
   A0a --> A0b[PR-0b]
   A0d --> A0e[PR-0e] --> A0f[PR-0f]
   P1 --> A0g[PR-0g] --> A0h[PR-0h] --> A0i[PR-0i]
+  A0g --> P1b
   P2a --> P2[PR-2] --> P5
   P5 --> P6[PR-6] --> P8[PR-8]
   P5 --> P7[PR-7] --> P8
@@ -1860,6 +1937,7 @@ flowchart LR
 
 - PR-0d (только перемещение) идёт сразу после PR-0a, пока параллельных веток мало: так он не вызовет конфликтов.
 - Справочники разделены на PR-2a (маленький, нужен продажам) и PR-2 (каталог и команда, нужен проектам). Поэтому PR-3 не ждёт PR-2, и критический путь не удлиняется, хотя объём вырос.
+- PR-1b идёт перед PR-2a: направления роли (PR-2a) опираются на новую матрицу, а наборы полей нужны продажам (PR-3). PR-1b уже влит (#14). Решения нужно подтвердить у ПМ; пока ответа нет, работаем по №26–31 (§19.2 №10).
 - Порядок Трека A определяется зависимостями внешних ключей. PR-6 и PR-7 после PR-5 независимы.
 - Каждый PR содержит свои миграции, тесты ограничений и обновление документации. «Документация в конце» не накапливается.
 
@@ -1868,17 +1946,18 @@ flowchart LR
 | Неделя | BE-1 (критический путь) | BE-2 (платформа и эксплуатация) | FE |
 |---|---|---|---|
 | 1 | PR-0a, PR-0d, PR-0c | PR-0b, PR-0e, начало PR-0f | PR-F: линтер, тесты, структура, TanStack Query |
-| 2 | PR-1, PR-2a, начало PR-3 | PR-0f, PR-0g, начало PR-2 | PR-F: сгенерированный клиент, формы, обработка ошибок |
-| 3 | PR-3, PR-4, начало PR-5 | PR-2, PR-0h, PR-0i → **staging** | PR-F: ErrorBoundary, Playwright → **staging** |
-| 4 | PR-5, PR-6, PR-8 | PR-7; PR-8: репетиция первого запуска на staging | Предложение (≈3 дня, вне оценки, по согласованию с ПМ): экраны новых справочников в разделе «Справочники» — направления, единицы работ, причины, шкала сложности, курсы валют. Без них бизнес не сможет настраивать систему сам |
-| 5 | Буфер, исправления по репетиции, **запуск** | Буфер, первый запуск по §8.3, наблюдение | Поддержка запуска, подготовка к интервью после релиза (§16.4) |
+| 2 | PR-1, PR-1b | PR-0f, PR-0g, начало PR-0h | PR-F: сгенерированный клиент, формы, обработка ошибок |
+| 3 | PR-2a, PR-3 | PR-0h, PR-0i → **staging**, начало PR-2 | PR-F: ErrorBoundary, Playwright → **staging** |
+| 4 | PR-4, начало PR-5 | PR-2, помощь с PR-5 | Предложение (≈3 дня, вне оценки, по согласованию с ПМ): экраны новых справочников в разделе «Справочники» — направления, единицы работ, причины, шкала сложности, курсы валют. Без них бизнес не сможет настраивать систему сам |
+| 5 | PR-5, PR-6, PR-8 | PR-7; PR-8: репетиция первого запуска на staging | Исправления по замечаниям со staging |
+| 6 | Буфер, исправления по репетиции, **запуск** | Буфер, первый запуск по §8.3, наблюдение | Поддержка запуска, подготовка к интервью после релиза (§16.4) |
 
 **Вехи:**
 
 | Веха | Когда | Что готово | Данные |
 |---|---|---|---|
-| **Staging: безопасный фундамент** | конец недели 3 | PR-0a…0i, PR-1, PR-F | Только демо-данные. ПМ смотрит систему и собирает замечания, базу можно пересоздать в любой момент |
-| **Запуск ТЗ №1** | неделя 5 | Все PR из §17.1 | Пустая production-база (§8.3). Условия: все P0 из §2.3 и критерии ТЗ §10 закрыты, бэкап восстановлен, юрист письменно подтвердил решения по персональным данным (§12.4) |
+| **Staging: безопасный фундамент** | конец недели 3 | PR-0a…0i, PR-1, PR-1b, PR-F | Только демо-данные. ПМ смотрит систему и собирает замечания, базу можно пересоздать в любой момент |
+| **Запуск ТЗ №1 и ТЗ №2** | неделя 6 (согласовать с ПМ, §19.2 №11) | Все PR из §17.1 | Пустая production-база (§8.3). Условия: все P0 из §2.3, критерии §10 ТЗ №1 и §8 ТЗ №2 закрыты, бэкап восстановлен, юрист письменно подтвердил решения по персональным данным (§12.4) |
 
 **Почему один запуск.** Релиз 1 на неделе 3 был нужен, чтобы быстрее закрыть утечки в работающей системе. Система не развёрнута, закрывать нечего. Если начать работу раньше, в базе появятся реальные данные, и остальным миграциям снова понадобятся репетиции и переходные периоды. Staging по-прежнему обновляется из `main`.
 
@@ -1900,8 +1979,10 @@ flowchart LR
 | PR-0f Безопасность данных | ✅ | SEC-9, SEC-13, SEC-14 (частично), DATA-2 | 52 unit + 67 интеграционных/e2e тестов; репетиция §8.3 собранными командами: старая схема → снимок → миграция 2 → сверка OK, потеря строки обнаружена; в сборке фронтенда нет демо-учёток |
 | PR-1 Доступ | ✅ | SEC-1, SEC-2, SEC-12, ARCH-4, TEST-2 | 93 unit + 119 интеграционных/e2e тестов; явная таблица правил всех 43 маршрутов, 401 и 403 на каждом закрытом; матрица §6.2; тест миграций ловит потерю ролей и колонок (проверено намеренной поломкой); проверка в браузере под администратором и опер. директором, прав менеджера с двумя ролями — через API |
 | PR-1, дополнение: роли с доступом к деньгам | ✅ | SEC-15а | 115 unit + 145 интеграционных/e2e тестов; тесты ловят проверку вне блокировки и проверку только нового набора ролей (проверено намеренной поломкой) |
-| PR-0g Аутентификация и сессии | 🔍 | SEC-4, SEC-5, SEC-6, SEC-15б; FE-3 (частично: ответ не в формате JSON и сбой сети) | 177 unit + 224 интеграционных/e2e тестов на PostgreSQL 16; гонки входа, смены и сброса пароля воспроизводятся через блокировку БД; тесты поймали 5 намеренных поломок защиты; в браузере проверены одноразовый пароль, автообновление сессии, выход, управление пользователями, пауза и обрыв сети. Исправлена ошибка PR-1: в логах запросов снова есть `userId` |
-| PR-2a, PR-2, PR-3, PR-0h, PR-0i, PR-4…PR-8, PR-F | ⏳ | | |
+| PR-0g Аутентификация и сессии | ✅ | SEC-4, SEC-5, SEC-6, SEC-15б; FE-3 (частично: ответ не в формате JSON и сбой сети) | 177 unit + 224 интеграционных/e2e тестов на PostgreSQL 16; гонки входа, смены и сброса пароля воспроизводятся через блокировку БД; тесты поймали 5 намеренных поломок защиты; в браузере проверены одноразовый пароль, автообновление сессии, выход, управление пользователями, пауза и обрыв сети. Исправлена ошибка PR-1: в логах запросов снова есть `userId` |
+| PR-1b Права по ТЗ №2 | ✅ | ТЗ №2: Т1 и Т3–Т11 — в пределах PR-1b, Т2 — полностью (разбор, §4) | 231 unit + 273 интеграционных/e2e теста на PostgreSQL 16; тесты поймали 9 намеренных поломок; собранные команды `create-user` и `manage-user` проверены на временной базе, основные экраны — в браузере. **Исправлена ошибка PR-1:** `scopeWhere()` без подходящей области внутри `AND` возвращал все записи; модули его ещё не использовали. **Исправлена ошибка PR-0e:** проверка локали базы не работала на PostgreSQL 16 |
+| PR-2a Направления и справочники | 🔍 | ТЗ №2: №28 (команда тимлида и ответственный за сделку — PR-2 и PR-3), Т8 (коды ролей в проекте) | 300 unit + 397 интеграционных/e2e тестов на PostgreSQL 16; тесты поймали 10 намеренных поломок; третье направление создаётся через API без изменения кода; в браузере проверены создание пользователя, выбор направлений и архивное направление. **Найдено:** коды ошибок для `UNIQUE` не сработали бы ни в одном разделе, исправлено (§9.3) |
+| PR-2, PR-3, PR-0h, PR-0i, PR-4…PR-8, PR-F | ⏳ | | |
 
 ---
 
@@ -1912,9 +1993,10 @@ flowchart LR
 | Prisma не моделирует CHECK/EXCLUDE и может создать дрейф | Средняя / высокое | Raw SQL в миграциях, тест наличия ограничений, проверка дрейфа в CI, отказ от partial indexes (ADR-5) |
 | Prisma не видит CHECK, EXCLUDE и partial index, поэтому проверка дрейфа не заметит их случайного удаления | Средняя / высокое | Спайк PR-0b: `migrate diff` эти объекты не удаляет, но и не сравнивает. Сохранность ограничений проверяет только тест наличия ограничений (§5.4, читает `pg_constraint`) — он обязателен с первой миграции, где появляются CHECK или EXCLUDE (PR-2a) |
 | Пакеты Nest 12 (`@nestjs/config`, `jwt`, `passport`, `terminus`) — только ESM при ядре Nest 11 (CommonJS) | Произошло / низкое | Приложение работает за счёт `require(esm)` в Node 24; Jest — с флагом `--experimental-vm-modules` (PR-0e). Снимается переходом ядра на Nest 12 или тестов на Vitest — отдельной задачей |
-| База в production создана с локалью `C` — поиск без учёта регистра по кириллице молча не работает | Средняя / среднее | Найдено тестом в PR-0e. Требование UTF-8 локали — в §14.5; предупреждение `DatabaseLocale` при старте backend; тест локали в CI |
+| База в production создана с локалью `C` — поиск без учёта регистра по кириллице молча не работает | Средняя / среднее | Найдено тестом в PR-0e. Требование UTF-8 локали — в §14.5; предупреждение `DatabaseLocale` при старте backend (на PostgreSQL 16 заработало в PR-1b); тест локали в CI |
+| Prisma незаметно отбрасывает часть условия, и фильтр доступа открывает все записи (пустой `OR` внутри `AND`) | Произошло до первого использования / высокое | Фильтр `scopeWhere()` без пустого `OR`, тесты способов объединения на реальной БД (§6.1), правило в `CLAUDE.md`. Отдельный тест следит за самой особенностью Prisma: если она изменится при обновлении, он сообщит |
 | В какой-то базе всё же окажутся реальные данные | Низкая / высокое | Предохранители и тест миграций (§8.2). До запуска реальные данные не вводим; если нужен ранний пилот, сначала пересматриваем §8 |
-| Один запуск вместо трёх релизов: ошибки в разных частях системы проявятся одновременно | Средняя / среднее | Staging с демо-данными с недели 3, репетиция запуска в PR-8, неделя буфера, начало работы с одной команды (§16.4) |
+| Один запуск вместо трёх релизов, теперь ещё и с ТЗ №2: ошибки в разных частях системы проявятся одновременно | Средняя / среднее | Staging с демо-данными с недели 3, репетиция запуска в PR-8, неделя буфера, начало работы с одной команды (§16.4) |
 | Разрастание объёма в сторону бизнес-логики | Высокая / среднее | Жёсткие границы §1 и §17.3, приоритеты MUST/SHOULD |
 | Трек B воспринимается бизнесом как «задержка ТЗ» | Средняя / среднее | С недели 3 ПМ видит систему на staging; находки P0 из §2.3 показываем ПМ с доказательствами: без них запускать систему нельзя |
 | API меняется без переходного периода, и фронтенд может отстать от backend | Средняя / среднее | Экраны правятся в том же PR (§9.2), CI проверяет типы и сборку; в PR-F — сгенерированные типы и Playwright smoke. До PR-F затронутые экраны проверяем вручную |
@@ -1925,9 +2007,11 @@ flowchart LR
 | У хостинга в РК нет managed PostgreSQL с PITR | Средняя / среднее | PostgreSQL на VM + pgBackRest/WAL-G, тот же RPO; восстановление репетируем так же |
 | Знания о системе у одного человека | Средняя / высокое | ADR, runbook-и, обязательное ревью, CODEOWNERS с заместителем |
 | Сотрудники агентства продолжат работать в Excel и чатах | Средняя / высокое | Интервью и прототип до разработки UI, пилот на одной команде, метрики использования (§16.4) |
-| Решения ПМ добавили ≈4 дня в Трек A | Произошло / среднее | Критический путь сохранён разделением справочников (PR-2a/PR-2), буфер — 1 неделя. Новые изменения объёма — только переносом в следующее ТЗ или сдвигом даты, с записью в §19 |
+| Решения ПМ добавили ≈4 дня в Трек A, а ТЗ №2 — ещё 5,75 | Произошло / среднее | Справочники разделены (PR-2a/PR-2), чтобы не задерживать продажи. Из-за ТЗ №2 запуск перенесён на неделю 6 (№32, согласовать с ПМ), буфер по-прежнему 1 неделя. Новые изменения объёма — только переносом в следующее ТЗ или сдвигом даты, с записью в §19 |
 | Excel «Юнит-экономика» не получен к PR-7 (неделя 4) | Средняя / среднее | Golden-тест по числам ТЗ §7.1; после получения файла — отдельная задача на сверку, расхождение → правка формулы и теста |
-| Отказ на этапе 1.8 расходится с исходным ТЗ §4.1 | — / низкое | Изменение зафиксировано как решение ПМ от 29.11.2026 (§19); обновить ТЗ в следующей редакции и README |
+| ПМ не подтвердит отмену своих решений №2, №3 и №5 | Средняя / среднее | Подтвердить как можно скорее, до PR-3 (§19.2 №10). Роли и права менять дёшево: они в коде и проверяются тестами. Правило отказа (PR-3) и порядок согласования договора (PR-4) после их реализации менять дороже |
+| Никто, кроме CEO и Опер. директора, не видит всю воронку, а МОП без доступа: часть сделок останется в Excel и чатах | Высокая / высокое | До PR-3 решить с ПМ, кто ведёт сделки МОП (§19.2 №10). До решения по №15 сотруднику можно выдать роль РОП: она открывает только свои сделки, но показывает их себестоимость и маржу |
+| Срочно отключить CEO или администратора может только человек с доступом к серверу | Низкая / высокое | Инструкция в runbook (PR-0i) и не меньше двух человек с доступом к серверу. Пока пользователь может войти, он и сам может завершить все свои сеансы и сменить пароль |
 | Бессрочное хранение персональных данных не подтвердится юристом | Средняя / высокое | Письменное заключение до запуска; механизм обезличивания готов, срок хранения включается настройкой без переделки |
 | Интервью после релиза: экраны справочников и рабочих мест делаются без проверки на пользователях | Средняя / среднее | ПМ собирает пожелания до релиза, пилот на одной команде, правки по итогам интервью — в следующем ТЗ |
 
@@ -1935,17 +2019,17 @@ flowchart LR
 
 ## 19. Решения ПМ и открытые вопросы
 
-Решения №1–23 приняты на встрече тимлида и ПМ 29.11.2026, №24 и №25 — решения тимлида от 30.11.2026 (с ПМ ещё не согласованы, §19.2 №8 и №9). Изменения уже внесены в разделы, указанные в последней колонке.
+Решения №1–23 приняты на встрече тимлида и ПМ 29.11.2026, №24–32 — решения тимлида от 30.11.2026, с ПМ ещё не согласованы (§19.2 №8–11). №26–32 приняты по ТЗ №2, подробности — в [разборе](TZ02_ACCESS_ANALYSIS.md), §2. Если они расходятся с решениями ПМ, строка ниже помечена «заменено» или «уточнено». Изменения уже внесены в разделы, указанные в последней колонке.
 
 ### 19.1. Принятые решения
 
 | # | Вопрос | Решение | Где отражено |
 |---|---|---|---|
 | 1 | Направление существующих проектов и договоров | Новые проекты получают направление из сделки, созданной в пространстве направления. Старых проектов нет (№24), переносить нечего; предохранитель не даст молча удалить записи, если они найдутся | §8.2 |
-| 2 | РОП и МОП | РОП видит все сделки и их финансы, переназначает ответственного; МОП — только свои | §6.2 |
-| 3 | Роль «Юрист» | Чтение договоров, приложений и версий + решение по согласованию с комментарием; без финансов проекта и окладов | §6.1, §6.2, PR-4 |
-| 4 | Доступ Администратора к деньгам | Нет, технический админ; при необходимости назначается вторая роль CEO | §6.2 |
-| 5 | Отказ на этапе «Согласование договора» (1.8) | Разрешён обычный отказ (LOST) с причиной. **Это изменение ТЗ §4.1.** Неподписанный договор закрывается, предподбор команды снимается | §5.4 №4, §5.5, PR-3, PR-4 |
+| 2 | РОП и МОП | **Заменено №26 и №30.** Было: РОП видит все сделки и их финансы, переназначает ответственного; МОП — только свои | §6.2 |
+| 3 | Роль «Юрист» | **Заменено №26 и №30.** Было: чтение договоров, приложений и версий + решение по согласованию с комментарием; без финансов проекта и окладов | §6.1, §6.2, PR-4 |
+| 4 | Доступ Администратора к деньгам | Нет, технический админ; при необходимости назначается вторая роль CEO. **Уточнено №27:** только командой на сервере | §6.2 |
+| 5 | Отказ на этапе «Согласование договора» (1.8) | **Заменено №26.** Было: разрешён обычный отказ (LOST) с причиной (это меняло ТЗ §4.1), неподписанный договор закрывается, предподбор команды снимается | — |
 | 6 | Шкала сложности проекта | 5 уровней, своя шкала у каждого направления; названия, критерии и коэффициенты бизнес правит сам | §5.3, §5.4 №31, PR-2a |
 | 7 | Длительность периода | По договору: срок хранится полями версии договора, периоды предзаполняются, ручная правка с аудитом | §5.3, §5.5, PR-4, PR-5 |
 | 8 | Статус задачи «Отменена» | Нужны оба действия: удаление ошибочной неначатой задачи (мягкое, остаётся в аудите) и отмена начатой с обязательной причиной | §5.3, §5.4 №27, §5.5, PR-6 |
@@ -1959,13 +2043,20 @@ flowchart LR
 | 16 | Рабочие часы и SLO | Пн–сб 08:00–21:00 (Asia/Almaty), доступность 99,5% в эти часы; выкатки — вечером или в воскресенье | §13.4, §17.2 |
 | 17 | Язык интерфейса | Сейчас русский; тексты вынесены в словари, казахский добавляется позже без переделки | §15.4, §16.2 |
 | 18 | Интервью с сотрудниками | После релиза, по реальному интерфейсу; до релиза пожелания собирает ПМ | §16.4 |
-| 19 | Работа с несколькими направлениями | Переключатель направлений + общий список «Новые заявки» без направления до этапа «Расчёт». Направлений может быть больше двух, новое создаётся без программиста | §5.3, §16.2, PR-2a |
+| 19 | Работа с несколькими направлениями | Переключатель направлений + общий список «Новые заявки» без направления до этапа «Расчёт». Направлений может быть больше двух, новое создаётся без программиста. **Уточнено №28:** РОП видит в «Новых заявках» только свои | §5.3, §16.2, PR-2a |
 | 20 | Срок хранения персональных данных | Бессрочно + обезличивание по запросу (суммы, сделки и история сохраняются) | §12.4, PR-2, PR-3 |
 | 21 | Согласие на обработку персональных данных | Отметка в CRM (дата, основание, ссылка на документ) у контакта клиента и сотрудника; само согласие — в договорах | §5.3, §12.4 |
 | 22 | Что значит «бухгалтер подписал договор» | Статус «Подписан» + дата + ссылка на скан; ЭЦП в CRM — отдельное ТЗ | §5.3, §5.4 №28, PR-4 |
 | 23 | Кто выгружает персональные данные в Excel | Только CEO и опер. директор, каждая выгрузка пишется в аудит | §6.1, §6.2, §12.4 |
-| 24 | Развёрнута ли система и есть ли реальные данные | **Решение тимлида:** система не развёрнута, данных для переноса нет ни в базах, ни в Excel. Поэтому до запуска переходных периодов нет. **Запуск один, на неделе 5**, вместо трёх релизов | §8, §9.2, §17.2 |
-| 25 | Кто выдаёт роли с доступом к деньгам | **Решение тимлида:** только CEO и Опер. директор. Первого CEO создаёт команда CLI на сервере | §6.1, §6.2, §8.3, §12.2, SEC-15 |
+| 24 | Развёрнута ли система и есть ли реальные данные | **Решение тимлида:** система не развёрнута, данных для переноса нет ни в базах, ни в Excel. Поэтому до запуска переходных периодов нет. **Запуск один**, вместо трёх релизов; с недели 5 перенесён на неделю 6 (№32) | §8, §9.2, §17.2 |
+| 25 | Кто выдаёт роли с доступом к деньгам | **Уточнено №27.** Было решением тимлида: только CEO и Опер. директор. Первого CEO создаёт команда CLI на сервере | §6.1, §6.2, §8.3, §12.2, SEC-15 |
+| 26 | Что важнее: ТЗ №2 или решения ПМ от 29.11 | ТЗ №2. РОП видит только свои сделки. МОП и Юрист без доступа, эти роли нельзя выдать. Отказ только на 1.1–1.7; на 1.8 сделку возвращают на 1.7 с причиной, неподписанный договор закрывается. **Заменяет №2, №3 и №5** | §5.3–§5.5, §6.2, §9.1, PR-1b, PR-3, PR-4 |
+| 27 | Кто выдаёт роли и управляет учётными записями | Администратором, CEO и Опер. директором управляет только команда на сервере; РОП, Финансистом и Бухгалтером — CEO и Опер. директор; остальными — только Администратор. **Уточняет №4 и №25** | §6.1, §8.3, §12.2, PR-1b |
+| 28 | Направления роли и команда тимлида | Направления указывают при выдаче роли. CEO, Опер. директор, Финансист и Бухгалтер работают со всеми. В «Новых заявках» РОП видит только свои сделки. У сделки с направлением ответственным может быть только РОП, который в нём работает. Команда тимлида — сотрудники, у которых он указан ответственным менеджером. **Закрывает §19.2 №3, уточняет №19** | §5.3, §6.1, §6.2, PR-2a, PR-2, PR-3 |
+| 29 | Сотрудники, справочники и деньги | Контакты видят CEO и Опер. директор, а Тимлид и Опер. маркетолог — по своей команде; заметки — CEO и Опер. директор. Справочники и ставки меняет Опер. директор (**ставки — исключение из ТЗ №2**), направления — он и CEO. Исполнитель видит только свои начисления, РОП — свою мотивацию, Тимлид и Опер. маркетолог — ничего. Цены видят все, у кого есть доступ к системе. Финансист только просматривает. Счета и оплаты видят CEO, Опер. директор, Финансист и Бухгалтер. Внешний исполнитель не получает учётную запись. Администратор видит только журнал доступов | §6.2, §9.1, PR-1b, PR-2, PR-5, PR-7 |
+| 30 | Кто меняет сделки и договоры | CEO и Опер. директор меняют в сделке только ответственного, остальное ведёт РОП. Договор адаптирует и согласует CEO или Опер. директор, а бухгалтер ведёт шаблон и отмечает подписание. Юрист работает вне CRM. **Вместе с №26 заменяет №2 и №3** | §5.3, §6.2, PR-3, PR-4 |
+| 31 | Проекты и задачи | Проект создаёт и передаёт тимлидам Опер. директор. Тимлид видит свои проекты и краткий список переданных без сумм, задачи ставит только участникам своих проектов. РОП задачи не ставит. По сделкам их ставят CEO и Опер. директор. Если постановщик уволен или отключён, Опер. директор передаёт задачу тому, кто имеет право её ставить. После снятия с проекта исполнитель видит свои прошлые задачи, но не меняет их | §5.3, §6.2, §9.1, PR-5, PR-6 |
+| 32 | Когда делать ТЗ №2 | Целиком к первому запуску. Запуск переносится с недели 5 на неделю 6, оценка — ≈ 54 чел.-дня с буфером вместо 47. **Уточняет №24** | §17 |
 
 ### 19.2. Что осталось открытым
 
@@ -1973,13 +2064,20 @@ flowchart LR
 |---|---|---|---|---|
 | 1 | Письменное заключение юриста: хостинг в РК, допустимость бессрочного хранения с обезличиванием по запросу, формулировки согласия в договорах | ПМ → юрист | До запуска (неделя 5) | Работаем по решениям §19.1; срок хранения включается настройкой, если юрист его задаст |
 | 2 | Передать Excel «Юнит-экономика…» и схемы «Бизнес-процессы для внутренней CRM» | ПМ | Как можно раньше, желательно до недели 4 | Golden-тест по числам ТЗ §7.1 |
-| 3 | Какие направления видит пользователь в переключателе | ПМ | До PR-1 (неделя 2) | Направления сотрудника (`employee_directions`); CEO, опер. директор и финансовые роли видят все |
+| 3 | Какие направления видит пользователь в переключателе | — | — | **Закрыт решением №28:** направления его ролей |
 | 4 | Экраны новых справочников на фронтенде (≈3 дня, вне оценки) | ПМ | До недели 4 | Не делаем; справочники заполняются через API и миграции |
 | 5 | Ожидаемое число пользователей через год | ПМ | — | До 100 активных (не обсуждали) |
 | 6 | Канал для алертов | Тимлид | Неделя 3 | Закрытый Telegram-канал команды разработки (не обсуждали) |
-| 7 | Обновить текст ТЗ §4.1 (отказ на 1.8) и README проекта | ПМ, тимлид | Следующая редакция ТЗ | Действует решение §19.1 №5 |
-| 8 | Согласовать с ПМ №24: а) ТЗ §9–§10 требуют сохранить данные и совместимость — достаточно ли теста миграций (§8.2), если рабочей базы и внешних клиентов API нет; б) один запуск на неделе 5 вместо Релиза 1 на неделе 3 | Тимлид → ПМ | До мержа PR-1 (там удаляется `users.role`) | Работаем по №24 |
-| 9 | Согласовать с ПМ №25: а) какие роли считаются дающими доступ к деньгам (сейчас CEO, Опер. директор, РОП, Финансист, Бухгалтер и Юрист: в договорах есть суммы); б) CEO и Опер. директор тоже управляют пользователями, и их роли выдаёт любой из них | Тимлид → ПМ | До мержа этого дополнения | Работаем по №25 |
+| 7 | Обновить текст ТЗ §4.1: отказ на 1.8 не разрешаем, но добавляем возврат с 1.8 на 1.7 | ПМ, тимлид | Следующая редакция ТЗ | Действует решение №26 |
+| 8 | Согласовать с ПМ №24: а) ТЗ §9–§10 требуют сохранить данные и совместимость — достаточно ли теста миграций (§8.2), если рабочей базы и внешних клиентов API нет; б) один запуск вместо Релиза 1 на неделе 3 (новый срок — №11) | Тимлид → ПМ | До мержа PR-1 (там удаляется `users.role`) | Работаем по №24 |
+| 9 | Согласовать с ПМ, кто выдаёт роли. Вопрос о №25 заменён решением №27, теперь он входит в №10 | — | — | **Объединён с №10** |
+| 10 | Подтвердить решения по ТЗ №2: а) отмену №2, №3 и №5 и то, кто ведёт сделки МОП; б) кто выдаёт роли (№27, меняет №4 и №25); в) исключение для ставок (№29); г) дополнения и толкования ТЗ №2 в №27–31. Полный список — [разбор](TZ02_ACCESS_ANALYSIS.md), §2.6 | Тимлид → ПМ | Как можно скорее, до PR-3 (PR-1b уже влит) | Работаем по №26–31 |
+| 11 | Согласовать перенос запуска на неделю 6 и новую оценку (≈ 54 чел.-дня вместо 47) | Тимлид → ПМ | Как можно скорее | Неделя 6 (№32) |
+| 12 | Кто возвращает сделку с 1.8 на 1.7 | ПМ | До PR-3 | РОП — свою сделку: CEO и Опер. директор меняют в ней только ответственного |
+| 13 | Можно ли подписать договор без согласования CEO или Опер. директора? Кто исправляет номер договора? | ПМ | До PR-4 | Без согласования нельзя. Номер до подписания исправляет бухгалтер |
+| 14 | Кто вводит курсы валют: финансист теперь только просматривает данные (№29) | ПМ | До PR-2a | Опер. директор, как и другие справочники |
+| 15 | Какой доступ нужен МОП, юристу и внешним исполнителям (открытый вопрос самого ТЗ №2) | ПМ | Когда понадобится доступ | Доступа нет |
+| 16 | Кто отменяет и удаляет задачи, правит даты периода и статус проекта, создаёт события и меняет нормативы загрузки? В ТЗ №2 этих действий нет, а неописанные права не выдаются | ПМ | Нормативы — до PR-2, проекты — до PR-5, задачи и события — до PR-6 | Задачу отменяет или удаляет её текущий постановщик. Даты периода правит ответственный за проект (№7). Статус проекта и нормативы меняет Опер. директор. Создавать события, кроме стратсессии, пока не может никто |
 
 ---
 
@@ -1991,7 +2089,8 @@ flowchart LR
 - [ ] `docs/migrations.md` — перечень миграций, что перенесено и удалено, регламент запуска, бэкапа и восстановления
 - [ ] `docs/db-constraints.md` — каталог инвариантов (§5.4) с именами ограничений
 - [ ] `docs/api.md` — новые эндпоинты, изменения контракта (§9.2), коды ошибок
-- [ ] `docs/ACCEPTANCE.md` — раздел ТЗ №1 со статусами по критериям
+- [ ] `docs/ACCEPTANCE.md` — разделы ТЗ №1 и ТЗ №2 (§8) со статусами по критериям
+- [ ] Матрица прав ТЗ №2 (§6.2) совпадает с кодом, результаты её тестов — в отчёте
 - [ ] `docs/TZ01_REPORT.md` — результаты: тест миграций, репетиция первого запуска, прогоны unit/интеграционных/e2e тестов, проверка снимков цен
 - [ ] Обновлённые `docs/http/*.http` коллекции для новых эндпоинтов
 
