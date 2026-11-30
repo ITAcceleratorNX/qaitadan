@@ -136,14 +136,14 @@ describe('Доступ к маршрутам (e2e, SEC-1)', () => {
       Role.OPERATIONS_DIRECTOR,
       ['clients', 'projects', 'documents', 'invoices', 'accruals'],
     ],
-    [Role.SALES_HEAD, ['clients', 'accruals']],
-    [Role.SALES, ['clients', 'accruals']],
-    [Role.FINANCIER, ['clients', 'documents', 'invoices', 'accruals']],
-    [Role.ACCOUNTANT, ['clients', 'documents', 'invoices', 'accruals']],
-    [Role.TEAM_LEAD, ['projects', 'accruals']],
-    [Role.OPERATIONS_MARKETER, ['projects', 'accruals']],
+    [Role.SALES_HEAD, ['clients', 'documents', 'accruals']],
+    [Role.FINANCIER, ['documents', 'invoices', 'accruals']],
+    [Role.ACCOUNTANT, ['documents', 'invoices', 'accruals']],
+    [Role.TEAM_LEAD, ['projects']],
+    [Role.OPERATIONS_MARKETER, ['projects']],
     [Role.PERFORMER, ['projects', 'accruals']],
-    [Role.LAWYER, ['documents']],
+    [Role.SALES, []],
+    [Role.LAWYER, []],
   ])('%s открывает только свои разделы: %j', async (role, allowed) => {
     const session = await loginAs(t.server, t.prisma, role);
     const sections = {
@@ -166,28 +166,32 @@ describe('Доступ к маршрутам (e2e, SEC-1)', () => {
     expect(opened).toEqual(allowed);
   });
 
-  it('справочники читают все роли, меняют только администратор и опер. директор', async () => {
-    const writers: Role[] = [];
+  it('справочники читают все роли, кроме закрытых, а меняет только опер. директор', async () => {
+    const closed: readonly Role[] = [Role.SALES, Role.LAWYER];
+    const writers: string[] = [];
     for (const role of Object.values(Role)) {
       const session = await loginAs(t.server, t.prisma, role);
       for (const path of ['/catalog/services', '/employees']) {
         await request(t.server)
           .get(`${API}${path}`)
           .set(session.auth)
-          .expect(200);
-      }
-      // Пустое тело: с правом на запись — 400 (проверка полей), без него — 403
-      const { status } = await request(t.server)
-        .post(`${API}/catalog/services`)
-        .set(session.auth)
-        .send({});
-      if (status !== 403) {
-        expect(status).toBe(400);
-        writers.push(role);
+          .expect(closed.includes(role) ? 403 : 200);
+        // Пустое тело: с правом на запись — 400 (проверка полей), без него — 403
+        const { status } = await request(t.server)
+          .post(`${API}${path}`)
+          .set(session.auth)
+          .send({});
+        if (status !== 403) {
+          expect(status).toBe(400);
+          writers.push(`${role} ${path}`);
+        }
       }
     }
 
-    expect(writers.sort()).toEqual([Role.ADMIN, Role.OPERATIONS_DIRECTOR]);
+    expect(writers).toEqual([
+      'OPERATIONS_DIRECTOR /catalog/services',
+      'OPERATIONS_DIRECTOR /employees',
+    ]);
   });
 });
 

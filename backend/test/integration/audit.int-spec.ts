@@ -27,13 +27,13 @@ describe('Журнал изменений audit_log (§5.6)', () => {
     });
 
   it('смена ролей: кто, в каком запросе и что изменил', async () => {
-    const user = await createUser(t.prisma, { roles: [Role.SALES] });
+    const user = await createUser(t.prisma, { roles: [Role.PERFORMER] });
 
     await request(t.server)
       .put(`${API}/users/${user.id}/roles`)
       .set(admin.auth)
       .set('X-Request-Id', 'audit-request-0001')
-      .send({ roles: [Role.SALES, Role.TEAM_LEAD] })
+      .send({ roles: [Role.PERFORMER, Role.TEAM_LEAD] })
       .expect(200);
 
     expect(await entriesFor(user.id)).toEqual([
@@ -42,20 +42,23 @@ describe('Журнал изменений audit_log (§5.6)', () => {
         actorUserId: admin.user.id,
         requestId: 'audit-request-0001',
         ip: expect.stringMatching(/127\.0\.0\.1|::1/) as string,
-        changes: { roles: { from: ['SALES'], to: ['TEAM_LEAD', 'SALES'] } },
+        changes: {
+          roles: { from: ['PERFORMER'], to: ['TEAM_LEAD', 'PERFORMER'] },
+        },
+        reason: null,
       }),
     ]);
   });
 
   it('не пишет запись, если набор ролей тот же, даже в другом порядке', async () => {
     const user = await createUser(t.prisma, {
-      roles: [Role.SALES, Role.PERFORMER],
+      roles: [Role.TEAM_LEAD, Role.PERFORMER],
     });
 
     await request(t.server)
       .put(`${API}/users/${user.id}/roles`)
       .set(admin.auth)
-      .send({ roles: [Role.PERFORMER, Role.SALES] })
+      .send({ roles: [Role.PERFORMER, Role.TEAM_LEAD] })
       .expect(200);
 
     expect(await entriesFor(user.id)).toEqual([]);
@@ -68,7 +71,7 @@ describe('Журнал изменений audit_log (§5.6)', () => {
       .send({
         email: 'audited@test.local',
         fullName: 'Новый сотрудник',
-        roles: [Role.SALES],
+        roles: [Role.PERFORMER],
       })
       .expect(201);
 

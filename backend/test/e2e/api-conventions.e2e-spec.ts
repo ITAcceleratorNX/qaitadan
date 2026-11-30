@@ -34,7 +34,7 @@ describe('API conventions (e2e)', () => {
   );
 
   it('ответы нельзя хранить в кеше: в них токены и личные данные', async () => {
-    const session = await loginAs(t.server, t.prisma, Role.SALES);
+    const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
 
     const response = await request(t.server)
       .get(`${API}/auth/me`)
@@ -67,7 +67,7 @@ describe('API conventions (e2e)', () => {
   });
 
   it('заворачивает успешный ответ в { success: true, data }', async () => {
-    const session = await loginAs(t.server, t.prisma, Role.SALES);
+    const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
 
     const response = await request(t.server)
       .get(`${API}/meta/roles`)

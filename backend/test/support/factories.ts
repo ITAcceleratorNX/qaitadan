@@ -27,7 +27,7 @@ type UserOverrides = Partial<Omit<Prisma.UserUncheckedCreateInput, 'roles'>> & {
 
 export function createUser(
   db: Db,
-  { roles = [Role.SALES], ...overrides }: UserOverrides = {},
+  { roles = [Role.PERFORMER], ...overrides }: UserOverrides = {},
 ) {
   const n = next();
   return db.user.create({

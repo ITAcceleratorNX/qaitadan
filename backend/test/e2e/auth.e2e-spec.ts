@@ -40,7 +40,10 @@ describe('Auth (e2e)', () => {
       roles: ['ADMIN'],
       employeeId: null,
     });
-    expect(body.user.permissions).toContain('users.manage');
+    expect(body.user.grants).toContainEqual({
+      permission: 'users.manage',
+      scope: 'ALL',
+    });
     expect(body.user).not.toHaveProperty('passwordHash');
   });
 
@@ -87,7 +90,12 @@ describe('Auth (e2e)', () => {
   });
 
   it('GET /auth/me возвращает роли, сотрудника и права текущего пользователя', async () => {
-    const session = await loginAs(t.server, t.prisma, Role.SALES, Role.LAWYER);
+    const session = await loginAs(
+      t.server,
+      t.prisma,
+      Role.SALES_HEAD,
+      Role.FINANCIER,
+    );
     const employee = await createEmployee(t.prisma, {
       userId: session.user.id,
     });
@@ -97,16 +105,22 @@ describe('Auth (e2e)', () => {
       .set(session.auth)
       .expect(200);
 
-    const me = dataOf<{ permissions: string[] }>(response);
+    const me = dataOf<{ grants: { permission: string }[] }>(response);
     expect(me).toMatchObject({
       id: session.user.id,
-      roles: ['SALES', 'LAWYER'],
+      roles: expect.arrayContaining(['SALES_HEAD', 'FINANCIER']) as string[],
       employeeId: employee.id,
     });
-    expect(me.permissions).toEqual(
-      expect.arrayContaining(['deal.read', 'contract.approve']),
-    );
-    expect(me.permissions).not.toContain('users.manage');
+    const grantsOf = (permission: string) =>
+      me.grants.filter((grant) => grant.permission === permission);
+    expect(grantsOf('deal.read')).toEqual([
+      { permission: 'deal.read', scope: 'RESPONSIBLE' },
+    ]);
+    expect(grantsOf('deal.amount.read')).toEqual([
+      { permission: 'deal.amount.read', scope: 'ALL' },
+      { permission: 'deal.amount.read', scope: 'RESPONSIBLE' },
+    ]);
+    expect(grantsOf('users.manage')).toEqual([]);
   });
 
   it('отклоняет запрос без токена и с испорченным токеном', async () => {
@@ -118,7 +132,7 @@ describe('Auth (e2e)', () => {
   });
 
   it('токен перестаёт работать сразу после деактивации пользователя', async () => {
-    const session = await loginAs(t.server, t.prisma, Role.SALES);
+    const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
     await t.prisma.user.update({
       where: { id: session.user.id },
       data: { isActive: false },

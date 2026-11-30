@@ -1,5 +1,5 @@
 import { Role } from '@prisma/client';
-import { isPrivilegedRole } from './privileged-roles';
+import { ROLE_LEVELS } from './account-level';
 
 interface RoleInfo {
   readonly nameRu: string;
@@ -11,31 +11,32 @@ const ROLE_INFO: Readonly<Record<Role, RoleInfo>> = {
   [Role.ADMIN]: {
     nameRu: 'Администратор',
     purpose:
-      'Учётные записи, роли без доступа к деньгам и справочники. Денег не видит.',
+      'Учётные записи тимлидов, маркетологов и исполнителей. Сделок и денег не видит.',
   },
   [Role.CEO]: {
     nameRu: 'CEO',
-    purpose: 'Все сделки, проекты и финансы агентства, направления, все роли.',
+    purpose:
+      'Видит всё. Согласует договоры, управляет учётными записями РОП и финансов.',
   },
   [Role.OPERATIONS_DIRECTOR]: {
     nameRu: 'Операционный директор',
-    purpose: 'Все сделки, проекты, финансы, справочники и все роли.',
+    purpose: 'То же, что CEO, а также справочники и ставки.',
   },
   [Role.SALES_HEAD]: {
     nameRu: 'РОП',
-    purpose: 'Все сделки и их финансы, назначение ответственных.',
+    purpose: 'Свои сделки, их себестоимость и маржа, своя мотивация.',
   },
   [Role.SALES]: {
     nameRu: 'Менеджер по продажам',
-    purpose: 'Свои сделки и их финансы.',
+    purpose: 'Доступ ещё не согласован.',
   },
   [Role.OPERATIONS_MARKETER]: {
     nameRu: 'Операционный маркетолог',
-    purpose: 'Проекты, на которые назначен: команда, загрузка и задачи.',
+    purpose: 'Свои проекты: команда и задачи.',
   },
   [Role.TEAM_LEAD]: {
     nameRu: 'Тимлид',
-    purpose: 'Проекты, загрузка и задачи своей команды.',
+    purpose: 'Свои проекты и задачи, загрузка и контакты своей команды.',
   },
   [Role.PERFORMER]: {
     nameRu: 'Исполнитель',
@@ -43,21 +44,21 @@ const ROLE_INFO: Readonly<Record<Role, RoleInfo>> = {
   },
   [Role.FINANCIER]: {
     nameRu: 'Финансист',
-    purpose: 'Суммы сделок, договоры, начисления, счета и оплаты.',
+    purpose: 'Суммы сделок, договоры, начисления, счета и оплаты: просмотр.',
   },
   [Role.ACCOUNTANT]: {
     nameRu: 'Бухгалтер',
-    purpose: 'Подписание договоров, начисления, счета и оплаты.',
+    purpose: 'То же, что финансист, а также подписание договоров.',
   },
   [Role.LAWYER]: {
     nameRu: 'Юрист',
-    purpose: 'Просмотр и согласование договоров.',
+    purpose: 'Доступ ещё не согласован.',
   },
 };
 
 export const ROLE_CATALOG = (Object.keys(ROLE_INFO) as Role[]).map((code) => ({
   code,
   ...ROLE_INFO[code],
-  /** Выдаёт только тот, у кого есть users.grant_privileged. */
-  privileged: isPrivilegedRole(code),
+  /** Кто выдаёт роль и управляет учётной записью с ней (account-management.ts). */
+  level: ROLE_LEVELS[code],
 }));

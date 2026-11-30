@@ -5,11 +5,6 @@ import {
 } from '@nestjs/common';
 import { Employee, Prisma, Specialization, User } from '@prisma/client';
 import { type AccessContext, P } from '../../../access/policy';
-import {
-  USER_ROLES_SELECT,
-  type WithRoles,
-  rolesOf,
-} from '../../../access/users/user.view';
 import { PrismaService } from '../../../platform/database/prisma.service';
 import { DomainError } from '../../../platform/errors/domain-error';
 import {
@@ -17,10 +12,11 @@ import {
   EmployeeListQueryDto,
   UpdateEmployeeDto,
 } from '../api/dto/employee.dto';
+import { employeesInScope, isEmployeeInScope } from './employee-access';
 
 type EmployeeWithSpecs = Employee & {
   specializations: { specialization: Specialization }[];
-  managerUser: (Pick<User, 'id' | 'fullName' | 'email'> & WithRoles) | null;
+  managerUser: Pick<User, 'id' | 'fullName'> | null;
 };
 
 @Injectable()
@@ -29,14 +25,7 @@ export class EmployeesService {
 
   private readonly include = {
     specializations: { include: { specialization: true } },
-    managerUser: {
-      select: {
-        id: true,
-        fullName: true,
-        email: true,
-        roles: USER_ROLES_SELECT,
-      },
-    },
+    managerUser: { select: { id: true, fullName: true } },
   };
 
   async findAll(access: AccessContext, query: EmployeeListQueryDto) {
@@ -45,11 +34,19 @@ export class EmployeesService {
     if (status === 'active') where.isActive = true;
     if (status === 'archived') where.isActive = false;
     if (query.category) where.category = query.category;
-    if (query.q?.trim()) {
+    const q = query.q?.trim();
+    if (q) {
+      const matches = { contains: q, mode: 'insensitive' } as const;
       where.OR = [
-        { fullName: { contains: query.q.trim(), mode: 'insensitive' } },
-        { position: { contains: query.q.trim(), mode: 'insensitive' } },
-        { email: { contains: query.q.trim(), mode: 'insensitive' } },
+        { fullName: matches },
+        { position: matches },
+        // Скрытый email нельзя подобрать поиском (ТЗ №2, Т10)
+        {
+          AND: [
+            { email: matches },
+            employeesInScope(access, P.EMPLOYEES_CONTACTS_READ),
+          ],
+        },
       ];
     }
 
@@ -222,7 +219,7 @@ export class EmployeesService {
     return result;
   }
 
-  /** Кто не видит ставки, не может и менять их: права на чтение и запись раздельные. */
+  /** Права на карточку сотрудника мало: менять ставку — отдельное право. */
   private assertCanWriteRate(
     access: AccessContext,
     dto: Pick<UpdateEmployeeDto, 'baseRate' | 'rateUnit'>,
@@ -234,29 +231,35 @@ export class EmployeesService {
     }
   }
 
-  /** Ставка и её единица видны только с compensation.read на этого сотрудника (SEC-2). */
+  /**
+   * Поля зависят от прав на этого сотрудника: ставка (SEC-2), контакты и заметки (§6.2).
+   * Скрытое поле — null. У ответственного менеджера видно только имя.
+   */
   private toPublic(access: AccessContext, employee: EmployeeWithSpecs) {
-    const showRate = access.canForEmployee(P.COMPENSATION_READ, employee.id);
+    const showRate = isEmployeeInScope(access, P.COMPENSATION_READ, employee);
+    const showContacts = isEmployeeInScope(
+      access,
+      P.EMPLOYEES_CONTACTS_READ,
+      employee,
+    );
+    const showNotes = isEmployeeInScope(
+      access,
+      P.EMPLOYEES_NOTES_READ,
+      employee,
+    );
     return {
       id: employee.id,
       fullName: employee.fullName,
       category: employee.category,
       position: employee.position,
-      email: employee.email,
-      phone: employee.phone,
+      email: showContacts ? employee.email : null,
+      phone: showContacts ? employee.phone : null,
       baseRate: showRate ? employee.baseRate.toString() : null,
       rateUnit: showRate ? employee.rateUnit : null,
       isActive: employee.isActive,
-      notes: employee.notes,
+      notes: showNotes ? employee.notes : null,
       managerUserId: employee.managerUserId,
-      managerUser: employee.managerUser
-        ? {
-            id: employee.managerUser.id,
-            fullName: employee.managerUser.fullName,
-            email: employee.managerUser.email,
-            roles: rolesOf(employee.managerUser),
-          }
-        : null,
+      managerUser: employee.managerUser,
       specializations: employee.specializations.map((s) => ({
         id: s.specialization.id,
         name: s.specialization.name,

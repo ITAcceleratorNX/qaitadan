@@ -30,7 +30,7 @@ describe('Сессии (e2e, SEC-6)', () => {
     await t.close();
   });
 
-  const login = () => loginAs(t.server, t.prisma, Role.SALES);
+  const login = () => loginAs(t.server, t.prisma, Role.PERFORMER);
 
   const loginAgain = async ({ user }: AuthSession) =>
     sessionOf(

@@ -33,7 +33,7 @@ export function assertDemoSeedAllowed(env: SeedEnv): void {
   if (!env.NODE_ENV || !ALLOWED_ENVIRONMENTS.has(env.NODE_ENV)) {
     throw new Error(
       `Demo seed is allowed only with NODE_ENV=development or test (got "${env.NODE_ENV ?? 'unset'}"). ` +
-        'Create the first production ADMIN and CEO with the create-user CLI command.',
+        'Create the first production accounts with the create-user CLI command.',
     );
   }
 }
@@ -102,7 +102,9 @@ async function ensureEmployee(
     position: string;
     baseRate: string;
     rateUnit: string;
-    managerUserId: string;
+    email: string;
+    phone: string;
+    managerUserId: string | null;
     specializations: readonly string[];
   },
 ) {
@@ -269,7 +271,13 @@ export async function seedDemoData(
   const sales = await ensureUser(prisma, {
     email: `sales${DEMO_EMAIL_DOMAIN}`,
     fullName: 'Нурлан Садыков',
-    role: Role.SALES,
+    role: Role.SALES_HEAD,
+    password: credentials.demoPassword,
+  });
+  const teamLead = await ensureUser(prisma, {
+    email: `lead${DEMO_EMAIL_DOMAIN}`,
+    fullName: 'Мадина Ахметова',
+    role: Role.TEAM_LEAD,
     password: credentials.demoPassword,
   });
 
@@ -279,7 +287,9 @@ export async function seedDemoData(
     position: 'SMM-специалист',
     baseRate: '250000.00',
     rateUnit: 'месяц',
-    managerUserId: admin.id,
+    email: 'aigul@example.com',
+    phone: '+7 700 000 00 01',
+    managerUserId: teamLead.id,
     specializations: ['SMM', 'Контент'],
   });
   const designer = await ensureEmployee(prisma, {
@@ -288,7 +298,9 @@ export async function seedDemoData(
     position: 'Дизайнер',
     baseRate: '180000.00',
     rateUnit: 'проект',
-    managerUserId: admin.id,
+    email: 'yerlan@example.com',
+    phone: '+7 700 000 00 02',
+    managerUserId: null,
     specializations: ['Контент'],
   });
 
@@ -304,7 +316,7 @@ export async function seedDemoData(
   });
 
   return {
-    users: [admin.email, ops.email, sales.email],
+    users: [admin.email, ops.email, sales.email, teamLead.email],
     service: service.code,
     package: pkg.code,
     project: project.code,

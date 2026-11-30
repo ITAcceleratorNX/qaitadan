@@ -37,14 +37,16 @@ describe('Одноразовый пароль и смена пароля (e2e)',
 
   describe('одноразовый пароль', () => {
     it('даёт войти, но до смены доступны только свой профиль и смена пароля', async () => {
-      const { user, password } = await createThroughApi(t, admin, [Role.ADMIN]);
+      const { user, password } = await createThroughApi(t, admin, [
+        Role.TEAM_LEAD,
+      ]);
 
       const session = await loginWith(t, user, password);
 
       const me = await getMe(t.server, session).expect(200);
       expect(dataOf<unknown>(me)).toMatchObject({
         mustChangePassword: true,
-        permissions: [],
+        grants: [],
       });
       for (const path of ['/users', '/employees', '/catalog/services']) {
         const response = await request(t.server)
@@ -56,7 +58,9 @@ describe('Одноразовый пароль и смена пароля (e2e)',
     });
 
     it('после смены права появляются сразу, одноразовый пароль и старая сессия не работают', async () => {
-      const { user, password } = await createThroughApi(t, admin, [Role.ADMIN]);
+      const { user, password } = await createThroughApi(t, admin, [
+        Role.TEAM_LEAD,
+      ]);
       const temporary = await loginWith(t, user, password);
 
       const response = await changePassword(
@@ -70,7 +74,10 @@ describe('Одноразовый пароль и смена пароля (e2e)',
       expect(dataOf<unknown>(response)).toMatchObject({
         user: { mustChangePassword: false },
       });
-      await request(t.server).get(`${API}/users`).set(session.auth).expect(200);
+      await request(t.server)
+        .get(`${API}/employees`)
+        .set(session.auth)
+        .expect(200);
       await getMe(t.server, temporary).expect(401);
       await postRefresh(t.server, temporary.cookie).expect(401);
       await postLogin(t.server, user.email, password).expect(401);
@@ -78,7 +85,9 @@ describe('Одноразовый пароль и смена пароля (e2e)',
     });
 
     it('через 72 часа не подходит ни для входа, ни для смены', async () => {
-      const { user, password } = await createThroughApi(t, admin, [Role.SALES]);
+      const { user, password } = await createThroughApi(t, admin, [
+        Role.PERFORMER,
+      ]);
       const session = await loginWith(t, user, password);
       clock.advance({ hours: 73 });
 
@@ -104,7 +113,7 @@ describe('Одноразовый пароль и смена пароля (e2e)',
 
   describe('смена пароля', () => {
     it('завершает все сессии, открывает новую и пишется в журнал без паролей', async () => {
-      const session = await loginAs(t.server, t.prisma, Role.SALES);
+      const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
       const other = await loginWith(t, session.user, TEST_PASSWORD);
 
       const response = await changePassword(
@@ -131,7 +140,7 @@ describe('Одноразовый пароль и смена пароля (e2e)',
     });
 
     it('без точки над «й» одним или двумя символами: пароль подходит (Unicode)', async () => {
-      const session = await loginAs(t.server, t.prisma, Role.SALES);
+      const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
       const phrase = 'зелёный йогурт летит домой';
       await changePassword(
         t,
@@ -154,7 +163,7 @@ describe('Одноразовый пароль и смена пароля (e2e)',
       ['опубликованный в репозитории', 'OpsDirector1!', 'PASSWORD_TOO_WEAK'],
       ['тот же', TEST_PASSWORD, 'PASSWORD_REUSED'],
     ])('отклоняет новый пароль: %s', async (_name, password, code) => {
-      const session = await loginAs(t.server, t.prisma, Role.SALES);
+      const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
 
       const response = await changePassword(
         t,
@@ -168,7 +177,7 @@ describe('Одноразовый пароль и смена пароля (e2e)',
     });
 
     it('украденным access-токеном нельзя подобрать текущий пароль', async () => {
-      const session = await loginAs(t.server, t.prisma, Role.SALES);
+      const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
 
       for (let i = 0; i < 5; i += 1) {
         const response = await changePassword(
