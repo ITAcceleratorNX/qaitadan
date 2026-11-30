@@ -1,6 +1,6 @@
 # Qaitadan CRM — API
 
-Base URL: `http://localhost:3000/api/v1` (старый `/api/...` — устаревший алиас с заголовками `Deprecation` и `Link`)  
+Base URL: `http://localhost:3000/api/v1` (путей без версии нет)  
 Swagger: `http://localhost:3000/api/docs` (только `/api/v1`; в production выключен, включается `SWAGGER_ENABLED=true`)  
 HTTP-коллекции: `docs/http/auth.http`, `docs/http/directories.http`  
 Приёмка: `docs/ACCEPTANCE.md`
@@ -23,12 +23,16 @@ Auth: `Authorization: Bearer <token>`
 |--------|------|--------|----------|
 | GET | `/health/live` | — | Процесс отвечает |
 | GET | `/health/ready` | — | БД доступна, миграции применены, экземпляр не останавливается; иначе 503 |
-| GET | `/health` | — | Устаревший алиас `/health/ready` |
-| POST | `/auth/login` | — | Вход |
-| POST | `/auth/logout` | JWT | Выход |
-| GET | `/auth/me` | JWT | Текущий пользователь: `roles[]`, `employeeId`, `permissions[]` |
-| POST/GET | `/users`, `/users/:id` | `users.manage` | Пользователи; при создании — `roles[]`. Роли с `privileged` требуют ещё `users.grant_privileged`, иначе 403 `PRIVILEGED_ROLES_FORBIDDEN` |
-| PUT | `/users/:id/roles` | `users.manage` | Заменить весь набор ролей `{ "roles": ["SALES", "PERFORMER"] }`. Свои роли менять нельзя (422 `OWN_ROLES_CHANGE_FORBIDDEN`). Если роль с `privileged` есть в старом или новом наборе, нужно `users.grant_privileged` (иначе 403 `PRIVILEGED_ROLES_FORBIDDEN`) |
+| POST | `/auth/login` | — | Вход: `{ accessToken, expiresInSeconds, user }` и refresh-cookie. 429 `TOO_MANY_ATTEMPTS` с `Retry-After` после 5 попыток |
+| POST | `/auth/refresh` | cookie + `Origin` | Новый access-токен и новая cookie. Повтор старого токена отзывает сессию |
+| POST | `/auth/logout` | JWT | Завершить текущую сессию (204), действует сразу |
+| POST | `/auth/logout-all` | JWT | Завершить все сессии пользователя (204) |
+| POST | `/auth/change-password` | JWT | `{ currentPassword, newPassword }`. Завершает остальные сессии и открывает новую. 422: `CURRENT_PASSWORD_INVALID`, `PASSWORD_LENGTH_INVALID`, `PASSWORD_TOO_WEAK`, `PASSWORD_REUSED` |
+| GET | `/auth/me` | JWT | Текущий пользователь: `roles[]`, `employeeId`, `permissions[]`, `mustChangePassword`. Пока он `true`, маршруты с разрешениями отвечают 403 `PASSWORD_CHANGE_REQUIRED` |
+| POST/GET | `/users`, `/users/:id` | `users.manage` | Пользователи; при создании — `email`, `fullName`, `roles[]`, ответ `{ user, oneTimePassword }`: пароль создаёт система, показывает один раз, он действует 72 часа. Роли с `privileged` требуют ещё `users.grant_privileged`, иначе 403 `PRIVILEGED_ROLES_FORBIDDEN` |
+| PUT | `/users/:id/roles` | `users.manage` | Заменить весь набор ролей `{ "roles": ["SALES", "PERFORMER"] }`, ответ `{ user, oneTimePassword }`. При первой роли с `privileged` пароль и сессии сбрасываются, иначе `oneTimePassword` — `null`. Свои роли менять нельзя (422 `OWN_ROLES_CHANGE_FORBIDDEN`). Если роль с `privileged` есть в старом или новом наборе, нужно `users.grant_privileged` (иначе 403 `PRIVILEGED_ROLES_FORBIDDEN`) |
+| POST | `/users/:id/reset-password` | `users.manage` | Новый одноразовый пароль, все сессии завершаются. Не для себя (422 `OWN_ACCOUNT_CHANGE_FORBIDDEN`); для учётной записи с ролью `privileged` нужно `users.grant_privileged` |
+| POST | `/users/:id/deactivate`, `/users/:id/activate` | `users.manage` | Отключить (доступ пропадает сразу) или включить; те же ограничения |
 | GET | `/users/assignees` | `employees.write` | Активные CRM-пользователи для назначения менеджера |
 | GET | `/meta/roles` | JWT | Все роли: `code`, `nameRu`, `purpose`, `privileged` (роль с доступом к деньгам) |
 

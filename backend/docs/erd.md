@@ -12,6 +12,7 @@ erDiagram
   Package ||--o{ ProjectPackage : snapshotted
 
   User ||--o{ UserRole : has
+  User ||--o{ AuthSession : has
   User |o--o| Employee : account
   Employee ||--o{ EmployeeSpecialization : has
   Specialization ||--o{ EmployeeSpecialization : tagged
@@ -27,6 +28,15 @@ erDiagram
     uuid managerUserId
     uuid userId UK
     bool isActive
+  }
+
+  AuthSession {
+    uuid id PK
+    uuid userId FK
+    string tokenHash
+    datetime expiresAt
+    datetime revokedAt
+    enum revokedReason
   }
 
   UserRole {
