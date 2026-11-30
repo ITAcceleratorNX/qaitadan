@@ -36,16 +36,25 @@ export class CreateEmployeeDto {
   @IsString({ each: true })
   specializations!: string[];
 
-  @ApiProperty({ example: 250000, minimum: 0 })
+  @ApiPropertyOptional({
+    example: 250000,
+    minimum: 0,
+    description: 'Только с правом compensation.write',
+  })
+  @ValidateIf((_, value) => value !== undefined)
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  baseRate!: number;
+  baseRate?: number;
 
-  @ApiProperty({ example: 'месяц' })
+  @ApiPropertyOptional({
+    example: 'месяц',
+    description: 'Только с правом compensation.write',
+  })
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
-  rateUnit!: string;
+  rateUnit?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

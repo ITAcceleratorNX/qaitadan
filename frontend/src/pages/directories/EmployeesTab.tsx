@@ -15,10 +15,7 @@ import {
 import { useAuth } from '../../auth/AuthContext';
 import { Modal } from '../../components/Modal';
 import { Select } from '../../components/Select';
-import {
-  CRM_ROLE_LABELS,
-  MemberBadge,
-} from '../../components/MemberBadge';
+import { MemberBadge } from '../../components/MemberBadge';
 
 const emptyForm = {
   fullName: '',
@@ -34,7 +31,9 @@ const emptyForm = {
 };
 
 export function EmployeesTab() {
-  const { canManageDirectories } = useAuth();
+  const { can, roleNames } = useAuth();
+  const canManageDirectories = can('employees.write');
+  const canWriteRate = can('compensation.write');
   const [items, setItems] = useState<Employee[]>([]);
   const [assignees, setAssignees] = useState<Assignee[]>([]);
   const [q, setQ] = useState('');
@@ -93,9 +92,11 @@ export function EmployeesTab() {
     setForm({
       fullName: employee.fullName,
       category: employee.category,
-      specializationsText: employee.specializations.map((s) => s.name).join(', '),
-      baseRate: employee.baseRate,
-      rateUnit: employee.rateUnit,
+      specializationsText: employee.specializations
+        .map((s) => s.name)
+        .join(', '),
+      baseRate: employee.baseRate ?? '',
+      rateUnit: employee.rateUnit ?? '',
       position: employee.position ?? '',
       email: employee.email ?? '',
       phone: employee.phone ?? '',
@@ -120,9 +121,13 @@ export function EmployeesTab() {
     if (specs.length === 0) {
       return setFormError('Укажите хотя бы одну специализацию');
     }
-    if (!form.rateUnit.trim()) return setFormError('Укажите единицу ставки');
-    if (Number.isNaN(rate) || rate < 0) {
-      return setFormError('Ставка не может быть отрицательной');
+    if (canWriteRate) {
+      if (!form.rateUnit.trim()) {
+        return setFormError('Укажите единицу ставки');
+      }
+      if (!form.baseRate.trim() || Number.isNaN(rate) || rate < 0) {
+        return setFormError('Укажите ставку: 0 или больше');
+      }
     }
 
     setSaving(true);
@@ -131,8 +136,10 @@ export function EmployeesTab() {
         fullName: form.fullName.trim(),
         category: form.category,
         specializations: specs,
-        baseRate: rate,
-        rateUnit: form.rateUnit.trim(),
+        // Без права на ставку её не отправляем, чтобы не затереть скрытое значение
+        ...(canWriteRate
+          ? { baseRate: rate, rateUnit: form.rateUnit.trim() }
+          : {}),
         position: form.position.trim() || undefined,
         email: form.email.trim() || undefined,
         phone: form.phone.trim() || undefined,
@@ -201,7 +208,11 @@ export function EmployeesTab() {
           />
         </div>
         {canManageDirectories && (
-          <button className="btn" type="button" onClick={() => void openCreate()}>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => void openCreate()}
+          >
             + Сотрудник
           </button>
         )}
@@ -229,7 +240,10 @@ export function EmployeesTab() {
             </thead>
             <tbody>
               {items.map((employee) => (
-                <tr key={employee.id} className={employee.isActive ? '' : 'is-archived'}>
+                <tr
+                  key={employee.id}
+                  className={employee.isActive ? '' : 'is-archived'}
+                >
                   <td>
                     <MemberBadge
                       fullName={employee.fullName}
@@ -254,23 +268,24 @@ export function EmployeesTab() {
                     </div>
                   </td>
                   <td>
-                    {formatMoney(employee.baseRate)} / {employee.rateUnit}
+                    {employee.baseRate === null
+                      ? '—'
+                      : `${formatMoney(employee.baseRate)} / ${employee.rateUnit}`}
                   </td>
                   <td>
                     {employee.managerUser ? (
                       <MemberBadge
                         fullName={employee.managerUser.fullName}
-                        role={
-                          CRM_ROLE_LABELS[employee.managerUser.role] ??
-                          employee.managerUser.role
-                        }
+                        role={roleNames(employee.managerUser.roles)}
                       />
                     ) : (
                       '—'
                     )}
                   </td>
                   <td>
-                    <span className={`status-pill ${employee.isActive ? 'on' : 'off'}`}>
+                    <span
+                      className={`status-pill ${employee.isActive ? 'on' : 'off'}`}
+                    >
                       {employee.isActive ? 'Активен' : 'Архив'}
                     </span>
                   </td>
@@ -315,8 +330,8 @@ export function EmployeesTab() {
           onClose={() => setModalOpen(false)}
         >
           <p className="hint">
-            Исполнитель не получает аккаунт CRM. Изменение ставки в справочнике
-            не меняет уже зафиксированные проектные ставки.
+            Карточка сотрудника не создаёт учётную запись CRM. Изменение ставки
+            в справочнике не меняет уже зафиксированные проектные ставки.
           </p>
           <form onSubmit={onSave}>
             <div className="field">
@@ -345,16 +360,18 @@ export function EmployeesTab() {
                   ]}
                 />
               </div>
-              <div className="field">
-                <label>Единица ставки *</label>
-                <input
-                  value={form.rateUnit}
-                  onChange={(e) =>
-                    setForm({ ...form, rateUnit: e.target.value })
-                  }
-                  required
-                />
-              </div>
+              {canWriteRate && (
+                <div className="field">
+                  <label>Единица ставки *</label>
+                  <input
+                    value={form.rateUnit}
+                    onChange={(e) =>
+                      setForm({ ...form, rateUnit: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+              )}
             </div>
             <div className="field">
               <label>Специализации * (через запятую)</label>
@@ -372,16 +389,20 @@ export function EmployeesTab() {
                 ))}
               </datalist>
             </div>
-            <div className="field">
-              <label>Базовая ставка (₸) *</label>
-              <input
-                type="number"
-                min={0}
-                value={form.baseRate}
-                onChange={(e) => setForm({ ...form, baseRate: e.target.value })}
-                required
-              />
-            </div>
+            {canWriteRate && (
+              <div className="field">
+                <label>Базовая ставка (₸) *</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={form.baseRate}
+                  onChange={(e) =>
+                    setForm({ ...form, baseRate: e.target.value })
+                  }
+                  required
+                />
+              </div>
+            )}
             <div className="field">
               <label>Должность / роль</label>
               <input
@@ -425,7 +446,7 @@ export function EmployeesTab() {
                   { value: '', label: 'Не назначен' },
                   ...assignees.map((u) => ({
                     value: u.id,
-                    label: `${u.fullName} · ${CRM_ROLE_LABELS[u.role] ?? u.role}`,
+                    label: `${u.fullName} · ${roleNames(u.roles)}`,
                   })),
                 ]}
               />

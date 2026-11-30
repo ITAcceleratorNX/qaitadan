@@ -28,7 +28,16 @@ Content-Type: application/json
   "email": "ops@qaitadan.local",
   "password": "SecurePass1!",
   "fullName": "Ops Director",
-  "role": "OPERATIONS_DIRECTOR"
+  "roles": ["OPERATIONS_DIRECTOR"]
+}
+
+### Replace user roles (Admin, not your own)
+PUT http://localhost:3000/api/v1/users/{{userId}}/roles
+Authorization: Bearer {{login.response.body.data.accessToken}}
+Content-Type: application/json
+
+{
+  "roles": ["SALES", "PERFORMER"]
 }
 
 ### List users

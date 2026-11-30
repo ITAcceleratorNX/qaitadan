@@ -1,16 +1,16 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { AppConfig } from '../../../platform/config/app-config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { PrismaService } from '../../../platform/database/prisma.service';
+import { AppConfig } from '../../../platform/config/app-config';
 import { RequestContext } from '../../../platform/context/request-context';
-import type { AuthUser } from '../current-user.decorator';
+import { PrismaService } from '../../../platform/database/prisma.service';
+import type { AccessContext } from '../../policy/access-context';
+import { PRINCIPAL_INCLUDE, toAccessContext } from '../principal';
 
-type JwtPayload = {
-  sub: string;
-  email: string;
-  role: string;
-};
+/** В токене только id: роли и статус всегда читаются из БД и не могут устареть. */
+export interface JwtPayload {
+  readonly sub: string;
+}
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -26,23 +26,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload): Promise<AuthUser> {
+  /** Результат попадает в request.user. */
+  async validate(payload: JwtPayload): Promise<AccessContext> {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
+      include: PRINCIPAL_INCLUDE,
     });
 
-    if (!user || !user.isActive) {
+    if (!user?.isActive) {
       throw new UnauthorizedException('User is inactive or not found');
     }
 
     // Автор изменений для журнала audit_log
     this.context.setActor(user.id);
 
-    return {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      fullName: user.fullName,
-    };
+    return toAccessContext(user);
   }
 }

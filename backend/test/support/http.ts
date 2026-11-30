@@ -31,13 +31,13 @@ export interface AuthSession {
   readonly auth: { Authorization: string };
 }
 
-/** Создаёт пользователя с ролью и входит через настоящий POST /auth/login. */
+/** Создаёт пользователя с ролями (можно без них) и входит через настоящий POST /auth/login. */
 export async function loginAs(
   server: Server,
   prisma: PrismaService,
-  role: Role,
+  ...roles: readonly Role[]
 ): Promise<AuthSession> {
-  const user = await createUser(prisma, { role });
+  const user = await createUser(prisma, { roles });
   const response = await request(server)
     .post(`${API}/auth/login`)
     .send({ email: user.email, password: TEST_PASSWORD })

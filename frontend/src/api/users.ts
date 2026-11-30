@@ -4,28 +4,22 @@ export type CrmUser = {
   id: string;
   email: string;
   fullName: string;
-  role: string;
+  roles: string[];
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
 };
 
-export type CrmRole =
-  | 'ADMIN'
-  | 'OPERATIONS_DIRECTOR'
-  | 'TEAM_LEAD'
-  | 'SALES'
-  | 'FINANCIER'
-  | 'ACCOUNTANT';
+/** Роль из GET /meta/roles: список ролей и названия задаёт backend. */
+export type RoleInfo = {
+  code: string;
+  nameRu: string;
+  purpose: string;
+};
 
-export const CRM_ROLES: { value: CrmRole; label: string }[] = [
-  { value: 'ADMIN', label: 'Администратор' },
-  { value: 'OPERATIONS_DIRECTOR', label: 'Операционный директор' },
-  { value: 'TEAM_LEAD', label: 'Тимлид' },
-  { value: 'SALES', label: 'Продажник' },
-  { value: 'FINANCIER', label: 'Финансист' },
-  { value: 'ACCOUNTANT', label: 'Бухгалтер' },
-];
+export function listRoles() {
+  return api<{ items: RoleInfo[] }>('/meta/roles');
+}
 
 export function listUsers() {
   return api<CrmUser[]>('/users');
@@ -35,7 +29,7 @@ export function createUser(body: {
   email: string;
   password: string;
   fullName: string;
-  role: CrmRole;
+  roles: string[];
   isActive?: boolean;
 }) {
   return api<CrmUser>('/users', {
@@ -44,9 +38,9 @@ export function createUser(body: {
   });
 }
 
-export function updateUserRole(id: string, role: CrmRole) {
-  return api<CrmUser>(`/users/${id}/role`, {
-    method: 'PATCH',
-    body: JSON.stringify({ role }),
+export function setUserRoles(id: string, roles: string[]) {
+  return api<CrmUser>(`/users/${id}/roles`, {
+    method: 'PUT',
+    body: JSON.stringify({ roles }),
   });
 }

@@ -1,0 +1,158 @@
+import { PrismaClient } from '@prisma/client';
+import { type TestDatabase, createEmptyDatabase } from '../support/database';
+import { applyMigrations } from '../support/migrations';
+
+type Row = Record<string, unknown>;
+
+/** Таблицы с рабочими экранами: их записи миграции обязаны сохранить (§8.2 плана). */
+const PRESERVED_TABLES = [
+  'users',
+  'employees',
+  'specializations',
+  'employee_specializations',
+  'services',
+  'packages',
+  'package_items',
+] as const;
+
+/**
+ * Колонки, которые миграции намеренно меняют или переносят: они проверяются отдельно.
+ * Всё остальное должно совпасть полностью. Новый перенос — новая строка здесь и проверка ниже.
+ */
+const TRANSFORMED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  users: ['role', 'email'],
+};
+const TIMESTAMP_COLUMNS = ['created_at', 'updated_at'];
+
+const ADMIN_ID = '00000000-0000-4000-8000-000000000001';
+const SALES_ID = '00000000-0000-4000-8000-000000000002';
+const EMPLOYEE_ID = '00000000-0000-4000-8000-000000000010';
+const SPECIALIZATION_ID = '00000000-0000-4000-8000-000000000020';
+const SERVICE_ID = '00000000-0000-4000-8000-000000000030';
+const PACKAGE_ID = '00000000-0000-4000-8000-000000000040';
+const CREATED_AT = '2026-11-20 20:30:00.123';
+
+describe('Миграции ТЗ №1 на базе с данными (§8.2, критерий ТЗ §10)', () => {
+  let database: TestDatabase;
+  let prisma: PrismaClient;
+
+  beforeEach(async () => {
+    database = await createEmptyDatabase();
+    prisma = new PrismaClient({ datasourceUrl: database.url });
+  });
+
+  afterEach(async () => {
+    await prisma.$disconnect();
+    await database.drop();
+  });
+
+  /** Новое подключение: после смены схемы кеш планов старого недействителен. */
+  async function reconnect(): Promise<void> {
+    await prisma.$disconnect();
+    prisma = new PrismaClient({ datasourceUrl: database.url });
+  }
+
+  async function readTable(table: string): Promise<Row[]> {
+    const rows = await prisma.$queryRawUnsafe<{ row: Row }[]>(
+      `SELECT to_jsonb(t) AS row FROM "${table}" t`,
+    );
+    return rows.map(({ row }) => row);
+  }
+
+  async function insertUser(id: string, email: string, role: string) {
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO users (id, email, password_hash, full_name, role, created_at, updated_at)
+       VALUES ('${id}', '${email}', 'hash-${id}', 'User ${email}', '${role}', '${CREATED_AT}', '${CREATED_AT}')`,
+    );
+  }
+
+  async function insertRecordsBeforeTz01(): Promise<void> {
+    await insertUser(ADMIN_ID, 'Admin.Person@Agency.kz', 'ADMIN');
+    await insertUser(SALES_ID, 'sales@agency.kz', 'SALES');
+    const statements = [
+      `INSERT INTO specializations (id, name) VALUES ('${SPECIALIZATION_ID}', 'SMM')`,
+      `INSERT INTO employees (id, full_name, category, position, email, phone, base_rate, rate_unit, manager_user_id, notes, updated_at)
+       VALUES ('${EMPLOYEE_ID}', 'Айгуль Нурланова', 'STAFF', 'SMM-специалист', 'aigul@agency.kz', '+7 700 000 00 00',
+               250000.55, 'месяц', '${ADMIN_ID}', 'Заметка', '${CREATED_AT}')`,
+      `INSERT INTO employee_specializations (employee_id, specialization_id) VALUES ('${EMPLOYEE_ID}', '${SPECIALIZATION_ID}')`,
+      `INSERT INTO services (id, name, type, unit_price, responsible_employee_id, valid_from, updated_at)
+       VALUES ('${SERVICE_ID}', 'SMM-ведение', 'MONTHLY', 150000.10, '${EMPLOYEE_ID}', '2026-01-01', '${CREATED_AT}')`,
+      `INSERT INTO packages (id, name, price, responsible_employee_id, updated_at)
+       VALUES ('${PACKAGE_ID}', 'Старт SMM', 400000.99, '${EMPLOYEE_ID}', '${CREATED_AT}')`,
+      `INSERT INTO package_items (id, package_id, source, service_id, name, unit_price, updated_at)
+       VALUES (gen_random_uuid(), '${PACKAGE_ID}', 'CATALOG', '${SERVICE_ID}', 'SMM в пакете', 160000.01, '${CREATED_AT}')`,
+    ];
+    for (const statement of statements) {
+      await prisma.$executeRawUnsafe(statement);
+    }
+  }
+
+  it('сохраняют записи всех таблиц с рабочими экранами и переносят роли', async () => {
+    applyMigrations(database.url, { before: 'tz01_02_platform' });
+    await insertRecordsBeforeTz01();
+    const before = new Map<string, Row[]>();
+    for (const table of PRESERVED_TABLES) {
+      const rows = await readTable(table);
+      expect(rows.length).toBeGreaterThan(0);
+      before.set(table, rows);
+    }
+
+    applyMigrations(database.url);
+    await reconnect();
+
+    for (const [table, oldRows] of before) {
+      const changed = new Set([
+        ...TIMESTAMP_COLUMNS,
+        ...(TRANSFORMED_COLUMNS[table] ?? []),
+      ]);
+      const newRows = await readTable(table);
+      expect(newRows).toHaveLength(oldRows.length);
+      for (const row of oldRows) {
+        const unchanged = Object.fromEntries(
+          Object.entries(row).filter(([column]) => !changed.has(column)),
+        );
+        expect(newRows).toContainEqual(expect.objectContaining(unchanged));
+      }
+    }
+
+    const users = await prisma.user.findMany({
+      orderBy: { id: 'asc' },
+      include: { roles: true },
+    });
+    expect(
+      users.map(({ email, roles, createdAt }) => ({
+        email,
+        roles: roles.map(({ role, grantedById }) => ({ role, grantedById })),
+        createdAt: createdAt.toISOString(),
+      })),
+    ).toEqual([
+      {
+        email: 'admin.person@agency.kz',
+        roles: [{ role: 'ADMIN', grantedById: null }],
+        createdAt: '2026-11-20T20:30:00.123Z',
+      },
+      {
+        email: 'sales@agency.kz',
+        roles: [{ role: 'SALES', grantedById: null }],
+        createdAt: '2026-11-20T20:30:00.123Z',
+      },
+    ]);
+  });
+
+  it('останавливаются на email, которые отличаются только регистром, и ничего не меняют', async () => {
+    applyMigrations(database.url, { before: 'tz01_04_identity' });
+    await insertUser(ADMIN_ID, 'Same@agency.kz', 'ADMIN');
+    await insertUser(SALES_ID, 'same@agency.kz', 'SALES');
+    const before = await readTable('users');
+
+    expect(() => {
+      applyMigrations(database.url);
+    }).toThrow(/resolve duplicates before migrating/);
+    await reconnect();
+
+    expect(await readTable('users')).toEqual(before);
+    const [table] = await prisma.$queryRaw<{ present: boolean }[]>`
+      SELECT to_regclass('public.user_roles') IS NOT NULL AS present`;
+    expect(table?.present).toBe(false);
+  });
+});

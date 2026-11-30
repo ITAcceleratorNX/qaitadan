@@ -1,13 +1,13 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../../access/auth/jwt-auth.guard';
+import { P, RequirePermission } from '../../../access/policy';
 
 @ApiTags('documents')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('documents')
 export class DocumentsController {
   @Get()
+  @RequirePermission(P.CONTRACT_READ)
   @ApiOperation({
     summary: 'List document metadata (stub)',
     description:

@@ -136,7 +136,7 @@
 | SEC-9 | P0 | `seed.ts` при каждом запуске **перезаписывает пароль admin** (`backend/prisma/seed.ts:20`) и печатает пароли в лог (`backend/prisma/seed.ts:253`). Демо-пароли опубликованы в README | Seed только для dev и CI. Первый администратор создаётся одноразовой CLI-командой с обязательной сменой пароля при первом входе | PR-0f |
 | SEC-10 | P1 | Приложение работает в БД под одним пользователем с правами владельца (DDL + DML) | Две роли: `app_migrator` (DDL, только для шага миграции) и `app_runtime` (только DML). Взлом приложения не даёт удалить таблицы | PR-0h |
 | SEC-11 | P1 | Нет сканирования зависимостей и секретов, нет автообновлений | `npm audit`/OSV-Scanner, gitleaks, Trivy для образа, Renovate (§12.5) | PR-0b |
-| SEC-12 | P1 | Email уникален с учётом регистра (`backend/prisma/schema.prisma:26`). Нижний регистр приводится только в коде, запись в обход сервиса создаст дубль | `citext` или уникальный индекс по `lower(email)` | PR-1 |
+| SEC-12 | P1 | Email уникален с учётом регистра (`backend/prisma/schema.prisma:26`). Нижний регистр приводится только в коде, запись в обход сервиса создаст дубль | `CHECK (email = lower(btrim(email)))` + обычный `UNIQUE(email)`: адрес всегда хранится в нижнем регистре, и Prisma видит этот индекс | PR-1 |
 | SEC-13 | P0 | Email и пароль администратора были подставлены в форму входа (`frontend/src/pages/LoginPage.tsx`) и **попадали в production-сборку фронтенда**: после выкатки пароль увидел бы любой, кто открыл страницу. Найдено в PR-0f, до первой выкатки (на 30.11.2026 система не развёрнута) | Никаких учётных данных в коде фронтенда; поля входа пустые. **Пароли из истории репозитория нельзя использовать ни в одном окружении**; первого администратора создаёт `create-admin` с одноразовым паролем | PR-0f (исправлено) |
 | SEC-14 | P0 | `backend/docker-compose.yml` публиковал PostgreSQL на всех сетевых интерфейсах с паролем из репозитория. На сервере это открыло бы базу напрямую: Docker публикует порты в обход `ufw`. Найдено до первой выкатки | Порт только на `127.0.0.1`; в production база в приватной сети, пароль — из хранилища секретов, роль приложения без прав суперпользователя (SEC-10) | PR-0f (локальный порт исправлен), PR-0h |
 
@@ -697,7 +697,7 @@ erDiagram
 
 | Таблица | Статус | Ключевые поля | Ограничения / заметки |
 |---|---|---|---|
-| `users` | EVOLVE | + `last_login_at`, `password_changed_at`, `must_change_password`, `failed_login_count`, `locked_until` | `role` — DROP после переноса в `user_roles` (PR-1); `UNIQUE(lower(email))` вместо уникальности с учётом регистра (SEC-12) |
+| `users` | EVOLVE | + `last_login_at`, `password_changed_at`, `must_change_password`, `failed_login_count`, `locked_until` | `role` — DROP после переноса в `user_roles` (PR-1); email хранится в нижнем регистре (№32), поэтому `UNIQUE(email)` не зависит от регистра (SEC-12) |
 | `auth_sessions` | NEW | `user_id`, `refresh_token_hash`, `family_id`, `replaced_by_id?`, `user_agent`, `ip`, `created_at`, `last_used_at`, `expires_at`, `revoked_at?`, `revoked_reason?` | `UNIQUE(refresh_token_hash)`, индекс `(user_id, revoked_at)`; хранится только SHA-256 токена (§12.2) |
 | `user_roles` | NEW | `user_id`, `role` (enum), `granted_by_id`, `granted_at` | PK `(user_id, role)`; заполняется из `users.role` |
 
@@ -834,6 +834,7 @@ Enum `Role` дополняется значениями (существующи�
 | 29 | Номер договора уникален; у приложения есть номер внутри договора | `UNIQUE(number)`, `UNIQUE(parent_contract_id, appendix_no)`, `CHECK ((kind = 'APPENDIX') = (parent_contract_id IS NOT NULL AND appendix_no IS NOT NULL))` | `uq_contracts_number`, `uq_contracts_appendix_no`, `ck_contracts_appendix` |
 | 30 | Валюта — код ISO 4217; для валюты ≠ KZT зафиксирован курс | `CHECK (currency ~ '^[A-Z]{3}$')`, `CHECK (currency = 'KZT' OR (fx_rate > 0 AND fx_rate_date IS NOT NULL))` | `ck_*_currency`, `ck_*_fx_rate` |
 | 31 | Шкала сложности — 5 уровней на направление | `CHECK (level BETWEEN 1 AND 5)`, `UNIQUE(direction_id, level)` | `ck_complexity_level_range`, `uq_complexity_direction_level` |
+| 32 | Email пользователя уникален без учёта регистра | `CHECK (email = lower(btrim(email)))` + `UNIQUE(email)` | `ck_users_email_normalized` |
 
 **Работа с ограничениями, которые Prisma не моделирует** (CHECK, EXCLUDE, триггеры):
 - Пишутся raw SQL в файле миграции (`prisma migrate dev --create-only` → ручная правка → ревью).
@@ -939,59 +940,32 @@ Request → JwtAuthGuard (глобальный, @Public — исключение
         → Presenter: скрытие финансовых полей без соответствующего разрешения
 ```
 
+Код — источник истины: каталог разрешений — `access/policy/permissions.ts`, матрица ролей — `role-grants.ts` (её сверяет с таблицей §6.2 тест `role-grants.spec.ts`).
+
 ```ts
-// access/policy/permissions.ts — каталог разрешений (детальная матрица — отдельное ТЗ)
-export const P = {
-  DEAL_READ: 'deal.read',
-  DEAL_WRITE: 'deal.write',
-  DEAL_FINANCE_READ: 'deal.finance.read',        // себестоимость и маржа сделки
-  PROJECT_READ: 'project.read',
-  PROJECT_FINANCE_READ: 'project.finance.read',  // маржа проекта
-  TEAM_READ: 'team.read',
-  WORKLOAD_READ: 'workload.read',
-  COMPENSATION_READ: 'compensation.read',        // оклады, ставки, условия оплаты
-  ACCRUAL_READ: 'accrual.read',
-  CONTRACT_READ: 'contract.read',
-  CONTRACT_SIGN: 'contract.sign',
-  CONTRACT_APPROVE: 'contract.approve',          // решение юриста по версии договора
-  TASK_READ: 'task.read',
-  CATALOG_WRITE: 'catalog.write',
-  REFERENCES_WRITE: 'references.write',          // справочники: единицы работ, причины, шкала сложности
-  DIRECTIONS_MANAGE: 'directions.manage',        // создание и настройка направлений
-  USERS_MANAGE: 'users.manage',
-  AUDIT_READ: 'audit.read',                      // история изменений карточки
-  PERSONAL_DATA_EXPORT: 'personal_data.export',  // выгрузка списков с персональными данными
-  PERSONAL_DATA_ERASE: 'personal_data.erase',    // обезличивание по запросу
-} as const;
-
-export type Scope = 'ALL' | 'RESPONSIBLE' | 'TEAM' | 'ASSIGNED' | 'SELF';
-
-// access/policy/role-grants.ts — роль → набор (разрешение, область)
-export const ROLE_GRANTS: Record<Role, Grant[]> = {
-  PERFORMER: [
-    { permission: P.PROJECT_READ, scope: 'ASSIGNED' },
-    { permission: P.TASK_READ, scope: 'ASSIGNED' },
-    { permission: P.ACCRUAL_READ, scope: 'SELF' },
-    { permission: P.COMPENSATION_READ, scope: 'SELF' },
-  ],
-  // ...
-};
+// Правило — на каждом методе. Метод без правила закрыт для всех, два правила — ошибка при запуске.
+@Get()
+@RequirePermission(P.PROJECT_READ)
+findAll(@CurrentAccess() access: AccessContext) { … }
+// @Authenticated() — любому вошедшему; @Public() — без входа (только вход и health)
 ```
 
 ```ts
-// Построитель области видимости — фильтр в SQL, а не после выборки
-projectWhere(ctx: AccessContext, permission: Permission): Prisma.ProjectWhereInput {
-  const scopes = ctx.scopesFor(permission);
-  if (scopes.has('ALL')) return {};
-  const or: Prisma.ProjectWhereInput[] = [];
-  if (scopes.has('ASSIGNED') && ctx.employeeId)
-    or.push({ assignments: { some: { employeeId: ctx.employeeId, validTo: null } } });
-  if (scopes.has('TEAM') && ctx.employeeId)
-    or.push({ assignments: { some: { employeeId: ctx.employeeId, validTo: null, projectRole: { code: 'TEAM_LEAD' } } } });
-  if (scopes.has('RESPONSIBLE')) or.push({ responsibleUserId: ctx.userId });
-  return or.length ? { OR: or } : { id: { in: [] } }; // нет области → пустой результат
-}
+// Область видимости — фильтр в SQL, а не после выборки. Условия описывает модуль-владелец данных
+where: scopeWhere<Prisma.ProjectWhereInput>(access, P.PROJECT_READ, {
+  RESPONSIBLE: ({ userId }) => ({ responsibleUserId: userId }),
+  ASSIGNED: ({ employeeId }) =>
+    employeeId ? { assignments: { some: { employeeId, validTo: null } } } : null,
+  // TEAM — по той же схеме; нет условия для области → область ничего не открывает
+})
 ```
+
+- **`AccessContext`** создаётся на каждый запрос из текущих данных БД. В JWT лежит только id, поэтому смена ролей и деактивация действуют сразу.
+- **Нет подходящей области — пустой результат.** Это проверяется на реальной БД (`access-scope.int-spec.ts`). В условиях нельзя возвращать `{}` и поля со значением `undefined`: Prisma считает их отсутствием фильтра.
+- **Область `SELF`** работает через `employees.user_id`. Архивный сотрудник доступа к «своим» данным не даёт.
+- **Чтение и запись разделены.** `compensation.read` не позволяет менять ставку, для этого нужно `compensation.write`. Без него запрос со ставкой получает `403 COMPENSATION_WRITE_FORBIDDEN`.
+- **Задачи сделок и проектов — разные разрешения** (`deal.task.read`, `task.read`): РОП видит задачи только по сделкам.
+- **Собственные роли менять нельзя** (`422 OWN_ROLES_CHANGE_FORBIDDEN`). Кто выдал роль, хранится в `user_roles.granted_by_id`, каждое изменение — в `audit_log`.
 
 **Совмещение ролей (ТЗ §8):** права = объединение пар *(разрешение, область)* всех ролей. Права с одного ресурса не переносятся на другой: например, у МОП `deal.finance.read` действует только для своих сделок (`RESPONSIBLE`) и **не** даёт `project.finance.read`. Пользователь «МОП + Исполнитель» видит свои сделки и проекты, где он назначен, но не маржу проектов.
 
@@ -1010,7 +984,7 @@ projectWhere(ctx: AccessContext, permission: Permission): Prisma.ProjectWhereInp
 | Юрист | — | — | ALL: чтение + согласование² | — | — | — | — | — | — |
 | Администратор | — | — | — | — | — | — | — | — | — |
 
-Пользователи, роли и запись в справочники: Администратор и Опер. директор (как сейчас). Направления создают CEO и Опер. директор (`directions.manage`). Чтение справочников — все авторизованные, **но оклады и ставки в `/employees` скрываются без `compensation.read`**. ¹ РОП видит все сделки и их финансы и может переназначить ответственного; МОП — только свои (решение ПМ). ² Юрист: чтение договоров, приложений и версий + решение по согласованию (`contract.approve`), без финансов проекта и окладов (решение ПМ). Администратор — технический, без доступа к деньгам; при необходимости ему назначается вторая роль CEO (решение ПМ). Выгрузка списков с персональными данными (`personal_data.export`) и обезличивание (`personal_data.erase`) — только CEO и Опер. директор, каждая операция пишется в аудит (решение ПМ). **Переключатель направлений** показывает направления, к которым привязан сотрудник пользователя (`employee_directions`); роли с областью `ALL` видят все направления (допущение, §19).
+Пользователи и роли (`users.manage`): только Администратор. Запись в справочники (`catalog.write`, `employees.write`, `references.write`): Администратор и Опер. директор. Ставки (`compensation.write`) и журнал изменений (`audit.read`, в нём есть финансовые значения): CEO и Опер. директор. Счета и оплаты (`invoice.read`): CEO, Опер. директор, Финансист, Бухгалтер. Направления создают CEO и Опер. директор (`directions.manage`). Чтение справочников — все авторизованные, **но ставка и её единица в `/employees` скрываются без `compensation.read`**. ¹ РОП видит все сделки и их финансы и может переназначить ответственного; МОП — только свои (решение ПМ). ² Юрист: чтение договоров, приложений и версий + решение по согласованию (`contract.approve`), без финансов проекта и окладов (решение ПМ). Администратор — технический, без доступа к деньгам; при необходимости ему назначается вторая роль CEO (решение ПМ). Выгрузка списков с персональными данными (`personal_data.export`) и обезличивание (`personal_data.erase`) — только CEO и Опер. директор, каждая операция пишется в аудит (решение ПМ). **Переключатель направлений** показывает направления, к которым привязан сотрудник пользователя (`employee_directions`); роли с областью `ALL` видят все направления (допущение, §19).
 
 ### 6.3. Что меняется в API доступа
 
@@ -1089,7 +1063,7 @@ margin_pct          = check > 0 ? margin / check : null
 | 1 | `tz01_01_enum_extensions` | Новые значения `Role` (отдельно: новое значение enum нельзя использовать в той же транзакции, где оно добавлено) | — | — |
 | 2 | `tz01_02_platform` ✅ | `btree_gist`, `pg_trgm`, `audit_log`; моменты времени → `timestamptz(3)` (ADR-19) | — | `ALTER … TYPE timestamptz USING col AT TIME ZONE 'UTC'` |
 | 3 | `tz01_03_references` | `project_roles`, `directions`, `work_units`, `deal_loss_reasons`, `prolongation_refusal_reasons`, `project_complexity_levels`, `exchange_rates` | — | `INSERT … ON CONFLICT (code) DO NOTHING` — обязательные справочные значения (ADR-10) |
-| 4 | `tz01_04_identity` | `user_roles`, `employees.user_id`, `employee_directions`, `UNIQUE(lower(email))` | `users.role` | `users.role` → `user_roles`. При дублях email миграция останавливается |
+| 4 | `tz01_04_identity` | `user_roles`, `employees.user_id`, `employee_directions` (в PR-2), `ck_users_email_normalized` | `users.role` | `users.role` → `user_roles`. Email приводится к нижнему регистру; если адреса отличаются только регистром или пробелами, миграция останавливается |
 | 5 | `tz01_05_catalog` | Направление, единица, базовый объём у услуг, пакетов и позиций; `version` у `services`, `packages`, `employees` | — | Строки остаются на месте |
 | 6 | `tz01_06_compensation_norms` | `payment_terms`, `payment_term_tiers`, `capacity_norms`, `role_rate_cards` | `employees.base_rate`, `rate_unit` | Ставки → базовые `payment_terms` в KZT (`месяц` → FIXED, `проект` → PER_PROJECT, иначе MANUAL с исходной единицей в комментарии; `valid_from` — дата создания сотрудника в Asia/Almaty) |
 | 7 | `tz01_07_sales` | `clients` (тип, `inn` → `bin_iin`, реквизиты), `client_contacts`, `deals`, `deal_stage_history`, `proposals`, `proposal_items` + CHECK | `clients.contacts` | — |
@@ -1196,7 +1170,7 @@ END $$;
 |---|---|---|
 | `role` → `roles[]` в `/auth/me`, `/auth/login`, `/users`; добавлены `employeeId`, `permissions[]` | PR-1 | Разделы и кнопки — по `permissions[]` |
 | `PATCH /users/:id/role` → `PUT /users/:id/roles`; `POST /users` принимает `roles[]` вместо `role`; из `/meta/roles` удаляется `currentApi` | PR-1 | Выбор нескольких ролей; список ролей берётся с backend, а не из `CRM_ROLES` |
-| `baseRate` без `compensation.read` возвращается как `null` (исправление SEC-2) | PR-1 | Экран показывает «—» и не отправляет ставку при сохранении, чтобы не затереть её |
+| `baseRate` и `rateUnit` без `compensation.read` возвращаются как `null` (исправление SEC-2); менять их можно только с `compensation.write` | PR-1 | В таблице «—»; без `compensation.write` полей ставки в форме нет, и она не отправляется, чтобы не затереть скрытое значение |
 | `baseRate`, `rateUnit` удаляются из `/employees`, вместо них `/employees/:id/payment-terms` (только с `compensation.read`) | PR-2 | Форма сотрудника работает с условиями оплаты |
 | Пути `/api/...` без версии удаляются вместе с заголовками `Deprecation` и `Link` | PR-0g | `client.ts` переходит на `/api/v1` |
 | Вход: вместо токена на 8 часов — access на 15 минут и refresh-cookie, без старого режима | PR-0g, PR-F | Полный переход — в PR-F. До него в среде разработки нужно входить заново каждые 15 минут. **Запуск без PR-F невозможен** |
@@ -1901,8 +1875,9 @@ flowchart LR
 | PR-0d Структура модулей | ✅ | ARCH-5 (проверка границ; репозитории — PR-2) | Те же 41 маршрут и идентичный OpenAPI до и после переноса |
 | PR-0c Платформа | ✅ | SEC-3, SEC-7, SEC-8, DATA-6, ARCH-9, OPS-3, OPS-4, OPS-5; основа DATA-1 (`Money`, `@IsMoney` — применяются в PR-2) | 47 unit-тестов; миграция 2 на данных в Asia/Almaty без сдвига времени; OpenAPI изменился только в health; smoke 11/11 на `/api` и `/api/v1`; 503 без БД; SIGTERM |
 | PR-0e Тестовая инфраструктура | ✅ | TEST-1; DATA-7 теперь измерен и под контролем (11 из 34 FK без индекса, новые запрещены тестом) | 47 unit + 42 интеграционных/e2e теста; одинаково проходят на Testcontainers и на внешней базе; пороги покрытия; негативная проверка теста схемы |
-| PR-0f Безопасность данных | 🔍 | SEC-9, SEC-13, SEC-14 (частично), DATA-2 | 52 unit + 67 интеграционных/e2e тестов; репетиция §8.3 собранными командами: старая схема → снимок → миграция 2 → сверка OK, потеря строки обнаружена; в сборке фронтенда нет демо-учёток |
-| PR-1, PR-0g, PR-2a, PR-2, PR-3, PR-0h, PR-0i, PR-4…PR-8, PR-F | ⏳ | | |
+| PR-0f Безопасность данных | ✅ | SEC-9, SEC-13, SEC-14 (частично), DATA-2 | 52 unit + 67 интеграционных/e2e тестов; репетиция §8.3 собранными командами: старая схема → снимок → миграция 2 → сверка OK, потеря строки обнаружена; в сборке фронтенда нет демо-учёток |
+| PR-1 Доступ | 🔍 | SEC-1, SEC-2, SEC-12, ARCH-4, TEST-2 | 93 unit + 119 интеграционных/e2e тестов; явная таблица правил всех 43 маршрутов, 401 и 403 на каждом закрытом; матрица §6.2; тест миграций ловит потерю ролей и колонок (проверено намеренной поломкой); проверка в браузере под администратором и опер. директором, прав менеджера с двумя ролями — через API |
+| PR-0g, PR-2a, PR-2, PR-3, PR-0h, PR-0i, PR-4…PR-8, PR-F | ⏳ | | |
 
 ---
 
@@ -1979,6 +1954,7 @@ flowchart LR
 | 6 | Канал для алертов | Тимлид | Неделя 3 | Закрытый Telegram-канал команды разработки (не обсуждали) |
 | 7 | Обновить текст ТЗ §4.1 (отказ на 1.8) и README проекта | ПМ, тимлид | Следующая редакция ТЗ | Действует решение §19.1 №5 |
 | 8 | Согласовать с ПМ №24: а) ТЗ §9–§10 требуют сохранить данные и совместимость — достаточно ли теста миграций (§8.2), если рабочей базы и внешних клиентов API нет; б) один запуск на неделе 5 вместо Релиза 1 на неделе 3 | Тимлид → ПМ | До мержа PR-1 (там удаляется `users.role`) | Работаем по №24 |
+| 9 | Администратор не может изменить свои роли, но может создать или изменить другую учётную запись и выдать ей доступ к деньгам (это видно в журнале). Должен ли роли с доступом к деньгам выдавать только CEO или Опер. директор? Тогда первого CEO создаёт команда CLI | Тимлид → ПМ | До запуска | Выдаёт администратор, каждое изменение пишется в `audit_log` |
 
 ---
 

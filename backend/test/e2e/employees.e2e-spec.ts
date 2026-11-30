@@ -2,13 +2,20 @@ import { Role } from '@prisma/client';
 import request from 'supertest';
 import { type TestApp, createTestApp } from '../support/app';
 import { createEmployee } from '../support/factories';
-import { API, type AuthSession, dataOf, loginAs } from '../support/http';
+import {
+  API,
+  type AuthSession,
+  dataOf,
+  errorOf,
+  loginAs,
+} from '../support/http';
 
 interface EmployeeView {
   id: string;
   fullName: string;
   category: string;
   baseRate: string | null;
+  rateUnit: string | null;
   specializations: { name: string }[];
 }
 
@@ -81,18 +88,140 @@ describe('Employees (e2e)', () => {
       .expect(403);
   });
 
-  // SEC-2: оклады видит любой авторизованный — исправляется в PR-1
-  it.failing(
-    'скрывает оклад от пользователя без права compensation.read',
-    async () => {
+  describe('ставки (SEC-2)', () => {
+    const readOne = async (session: AuthSession, id: string) =>
+      dataOf<EmployeeView>(
+        await request(t.server)
+          .get(`${API}/employees/${id}`)
+          .set(session.auth)
+          .expect(200),
+      );
+
+    async function readFromList(session: AuthSession, id: string) {
+      const response = await request(t.server)
+        .get(`${API}/employees?status=all`)
+        .set(session.auth)
+        .expect(200);
+      return dataOf<{ items: EmployeeView[] }>(response).items.find(
+        (e) => e.id === id,
+      );
+    }
+
+    const HIDDEN = { baseRate: null, rateUnit: null };
+    const VISIBLE = { baseRate: '250000', rateUnit: 'месяц' };
+    const canSeeAllRates: readonly Role[] = [
+      Role.CEO,
+      Role.OPERATIONS_DIRECTOR,
+    ];
+
+    it.each(Object.values(Role))(
+      'чужую ставку видят только CEO и опер. директор: %s',
+      async (role) => {
+        const employee = await createEmployee(t.prisma);
+        const session = await loginAs(t.server, t.prisma, role);
+        const expected = canSeeAllRates.includes(role) ? VISIBLE : HIDDEN;
+
+        expect(await readOne(session, employee.id)).toMatchObject(expected);
+        expect(await readFromList(session, employee.id)).toMatchObject(
+          expected,
+        );
+      },
+    );
+
+    it('исполнитель видит свою ставку, но не чужую', async () => {
+      const performer = await loginAs(t.server, t.prisma, Role.PERFORMER);
+      const own = await createEmployee(t.prisma, {
+        userId: performer.user.id,
+      });
+      const other = await createEmployee(t.prisma);
+
+      expect(await readOne(performer, own.id)).toMatchObject(VISIBLE);
+      expect(await readOne(performer, other.id)).toMatchObject(HIDDEN);
+    });
+
+    it('архивный сотрудник не даёт доступа к своей ставке', async () => {
+      const performer = await loginAs(t.server, t.prisma, Role.PERFORMER);
+      const own = await createEmployee(t.prisma, {
+        userId: performer.user.id,
+        isActive: false,
+      });
+
+      expect(await readOne(performer, own.id)).toMatchObject(HIDDEN);
+    });
+
+    it('администратор создаёт и меняет сотрудника, но не видит и не трогает ставку', async () => {
+      const admin = await loginAs(t.server, t.prisma, Role.ADMIN);
+      const employee = await createEmployee(t.prisma);
+
+      const updated = await request(t.server)
+        .patch(`${API}/employees/${employee.id}`)
+        .set(admin.auth)
+        .send({ position: 'Дизайнер' })
+        .expect(200);
+      const created = await request(t.server)
+        .post(`${API}/employees`)
+        .set(admin.auth)
+        .send({
+          fullName: 'Без Ставки',
+          category: 'STAFF',
+          specializations: ['SMM'],
+        })
+        .expect(201);
+
+      expect(dataOf<EmployeeView>(updated)).toMatchObject(HIDDEN);
+      expect(dataOf<EmployeeView>(created)).toMatchObject(HIDDEN);
+      const stored = await t.prisma.employee.findUniqueOrThrow({
+        where: { id: employee.id },
+      });
+      expect(stored.position).toBe('Дизайнер');
+      expect(stored.baseRate.toFixed(2)).toBe('250000.00');
+    });
+
+    it.each([{ baseRate: 1 }, { rateUnit: 'проект' }, { baseRate: null }])(
+      'администратор не может изменить ставку: %j',
+      async (change) => {
+        const admin = await loginAs(t.server, t.prisma, Role.ADMIN);
+        const employee = await createEmployee(t.prisma);
+
+        const response = await request(t.server)
+          .patch(`${API}/employees/${employee.id}`)
+          .set(admin.auth)
+          .send(change)
+          .expect(403);
+
+        expect(errorOf(response).code).toBe('COMPENSATION_WRITE_FORBIDDEN');
+        expect(
+          await t.prisma.employee.findUniqueOrThrow({
+            where: { id: employee.id },
+          }),
+        ).toEqual(employee);
+      },
+    );
+
+    it('администратор со второй ролью CEO может менять ставку (решение ПМ)', async () => {
+      const session = await loginAs(t.server, t.prisma, Role.ADMIN, Role.CEO);
       const employee = await createEmployee(t.prisma);
 
       const response = await request(t.server)
-        .get(`${API}/employees/${employee.id}`)
-        .set(sales.auth)
+        .patch(`${API}/employees/${employee.id}`)
+        .set(session.auth)
+        .send({ baseRate: 300000 })
         .expect(200);
 
-      expect(dataOf<EmployeeView>(response).baseRate).toBeNull();
-    },
-  );
+      expect(dataOf<EmployeeView>(response).baseRate).toBe('300000');
+    });
+
+    it('null в ставке при создании — ошибка проверки, а не 500', async () => {
+      await request(t.server)
+        .post(`${API}/employees`)
+        .set(ops.auth)
+        .send({
+          fullName: 'Ставка Null',
+          category: 'STAFF',
+          specializations: ['SMM'],
+          baseRate: null,
+        })
+        .expect(400);
+    });
+  });
 });

@@ -22,6 +22,14 @@ export const ERRORS = {
   BAD_REQUEST: { status: 400, message: 'Некорректный запрос' },
   UNAUTHORIZED: { status: 401, message: 'Требуется вход в систему' },
   FORBIDDEN: { status: 403, message: 'Недостаточно прав для этого действия' },
+  OWN_ROLES_CHANGE_FORBIDDEN: {
+    status: 422,
+    message: 'Нельзя менять собственные роли. Попросите другого администратора',
+  },
+  COMPENSATION_WRITE_FORBIDDEN: {
+    status: 403,
+    message: 'Недостаточно прав, чтобы менять ставку сотрудника',
+  },
   NOT_FOUND: { status: 404, message: 'Запись не найдена' },
   CONFLICT: { status: 409, message: 'Действие конфликтует с текущими данными' },
   CONCURRENT_MODIFICATION: {

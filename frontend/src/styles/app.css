@@ -20,8 +20,8 @@
   --danger-soft: #f8e4e1;
   --shadow: 0 12px 28px rgba(16, 42, 45, 0.1);
   --radius: 12px;
-  --font-ui: "Manrope", sans-serif;
-  --font-display: "Sora", "Manrope", sans-serif;
+  --font-ui: 'Manrope', sans-serif;
+  --font-display: 'Sora', 'Manrope', sans-serif;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   color: var(--ink);
   font-family: var(--font-ui);
@@ -256,7 +256,9 @@ button {
   background: var(--accent);
   color: white;
   font-weight: 650;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.1s ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -404,7 +406,9 @@ button {
   box-shadow: var(--shadow);
   padding: 0.85rem 0.9rem;
   cursor: default;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
   border-left: 4px solid var(--accent);
 }
 
@@ -510,11 +514,21 @@ button {
   box-shadow: 0 0 0 1px rgba(16, 42, 45, 0.08);
 }
 
-.member-avatar.tone-0 { background: #0d7a66; }
-.member-avatar.tone-1 { background: #1f6f8b; }
-.member-avatar.tone-2 { background: #3d6b5a; }
-.member-avatar.tone-3 { background: #2a6f6a; }
-.member-avatar.tone-4 { background: #456a5c; }
+.member-avatar.tone-0 {
+  background: #0d7a66;
+}
+.member-avatar.tone-1 {
+  background: #1f6f8b;
+}
+.member-avatar.tone-2 {
+  background: #3d6b5a;
+}
+.member-avatar.tone-3 {
+  background: #2a6f6a;
+}
+.member-avatar.tone-4 {
+  background: #456a5c;
+}
 
 .member-meta {
   display: grid;
@@ -753,6 +767,39 @@ button {
   resize: vertical;
 }
 
+.role-picker {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 0 0 0.9rem;
+  padding: 0.35rem 0.85rem;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.role-picker legend {
+  padding: 0 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.role-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  cursor: pointer;
+}
+
+.role-option input {
+  margin-top: 0.2rem;
+  accent-color: var(--accent);
+}
+
+.role-option small {
+  display: block;
+  color: var(--muted);
+}
+
 .field-error {
   color: var(--danger);
   font-size: 0.85rem;
@@ -901,7 +948,11 @@ button {
 
 .login-hero {
   background:
-    radial-gradient(circle at 20% 20%, rgba(45, 212, 168, 0.28), transparent 42%),
+    radial-gradient(
+      circle at 20% 20%,
+      rgba(45, 212, 168, 0.28),
+      transparent 42%
+    ),
     linear-gradient(160deg, #0d7a66, #102a2d 72%);
   color: white;
   padding: clamp(1.5rem, 4vw, 3rem);

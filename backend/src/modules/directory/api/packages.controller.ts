@@ -8,13 +8,9 @@ import {
   Patch,
   Post,
   Query,
-  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
-import { JwtAuthGuard } from '../../../access/auth/jwt-auth.guard';
-import { RolesGuard } from '../../../access/policy/roles.guard';
-import { Roles } from '../../../access/policy/roles.decorator';
+import { P, RequirePermission } from '../../../access/policy';
 import { StatusListQueryDto } from '../../../platform/http/list-query.dto';
 import {
   CreatePackageDto,
@@ -26,18 +22,19 @@ import { PackagesService } from '../application/packages.service';
 
 @ApiTags('catalog-packages')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('catalog/packages')
 export class PackagesController {
   constructor(private readonly packagesService: PackagesService) {}
 
   @Get()
+  @RequirePermission(P.CATALOG_READ)
   @ApiOperation({ summary: 'List packages (search + status filter)' })
   findAll(@Query() query: StatusListQueryDto) {
     return this.packagesService.findAll(query);
   }
 
   @Get(':id/estimated-total')
+  @RequirePermission(P.CATALOG_READ)
   @ApiOperation({
     summary: 'Get estimated items total (informational, ≠ package price)',
   })
@@ -46,20 +43,21 @@ export class PackagesController {
   }
 
   @Get(':id')
+  @RequirePermission(P.CATALOG_READ)
   @ApiOperation({ summary: 'Get package with items and estimated total' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.packagesService.findOne(id);
   }
 
   @Post()
-  @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
+  @RequirePermission(P.CATALOG_WRITE)
   @ApiOperation({ summary: 'Create package with items' })
   create(@Body() dto: CreatePackageDto) {
     return this.packagesService.create(dto);
   }
 
   @Patch(':id')
-  @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
+  @RequirePermission(P.CATALOG_WRITE)
   @ApiOperation({ summary: 'Update package (replace items when provided)' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -69,14 +67,14 @@ export class PackagesController {
   }
 
   @Post(':id/items')
-  @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
+  @RequirePermission(P.CATALOG_WRITE)
   @ApiOperation({ summary: 'Add package item (catalog or manual)' })
   addItem(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PackageItemDto) {
     return this.packagesService.addItem(id, dto);
   }
 
   @Patch(':id/items/:itemId')
-  @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
+  @RequirePermission(P.CATALOG_WRITE)
   @ApiOperation({
     summary: 'Update package item locally (does not change catalog service)',
   })
@@ -89,7 +87,7 @@ export class PackagesController {
   }
 
   @Delete(':id/items/:itemId')
-  @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
+  @RequirePermission(P.CATALOG_WRITE)
   @ApiOperation({ summary: 'Remove package item (at least one must remain)' })
   removeItem(
     @Param('id', ParseUUIDPipe) id: string,
@@ -99,14 +97,14 @@ export class PackagesController {
   }
 
   @Post(':id/archive')
-  @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
+  @RequirePermission(P.CATALOG_WRITE)
   @ApiOperation({ summary: 'Archive package' })
   archive(@Param('id', ParseUUIDPipe) id: string) {
     return this.packagesService.archive(id);
   }
 
   @Post(':id/restore')
-  @Roles(Role.ADMIN, Role.OPERATIONS_DIRECTOR)
+  @RequirePermission(P.CATALOG_WRITE)
   @ApiOperation({ summary: 'Restore package from archive' })
   restore(@Param('id', ParseUUIDPipe) id: string) {
     return this.packagesService.restore(id);

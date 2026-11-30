@@ -17,23 +17,27 @@ Auth: `Authorization: Bearer <token>`
 
 ## Health / Auth / Users / Meta
 
-| Method | Path | Роль | Описание |
-|--------|------|------|----------|
+Каждый маршрут требует одно разрешение; без правила маршрут закрыт (403). Разрешения ролей: `src/access/policy/role-grants.ts`.
+
+| Method | Path | Доступ | Описание |
+|--------|------|--------|----------|
 | GET | `/health/live` | — | Процесс отвечает |
 | GET | `/health/ready` | — | БД доступна, миграции применены, экземпляр не останавливается; иначе 503 |
 | GET | `/health` | — | Устаревший алиас `/health/ready` |
 | POST | `/auth/login` | — | Вход |
 | POST | `/auth/logout` | JWT | Выход |
-| GET | `/auth/me` | JWT | Текущий пользователь |
-| POST/GET/PATCH | `/users...` | ADMIN | Пользователи и роли |
-| GET | `/users/assignees` | ADMIN \| OPS | Активные CRM-пользователи для назначения менеджера |
-| GET | `/meta/roles` | JWT | 6 ролей и текущие права MVP (`manageDirectories` и др.) |
+| GET | `/auth/me` | JWT | Текущий пользователь: `roles[]`, `employeeId`, `permissions[]` |
+| POST/GET | `/users`, `/users/:id` | `users.manage` | Пользователи; при создании — `roles[]` |
+| PUT | `/users/:id/roles` | `users.manage` | Заменить весь набор ролей `{ "roles": ["SALES", "PERFORMER"] }`. Свои роли менять нельзя (422 `OWN_ROLES_CHANGE_FORBIDDEN`) |
+| GET | `/users/assignees` | `employees.write` | Активные CRM-пользователи для назначения менеджера |
+| GET | `/meta/roles` | JWT | Все роли: `code`, `nameRu`, `purpose` |
 
 ---
 
 ## Справочники
 
-Чтение — любой JWT. Запись — `ADMIN` \| `OPERATIONS_DIRECTOR`.  
+Чтение — `catalog.read`, `employees.read` (все роли). Запись — `catalog.write`, `employees.write` (`ADMIN`, `OPERATIONS_DIRECTOR`).  
+Ставка сотрудника (`baseRate`, `rateUnit`) без `compensation.read` — `null`; менять её можно только с `compensation.write`, иначе 403 `COMPENSATION_WRITE_FORBIDDEN`.  
 Списки: `q`, `status=active|archived|all` (default `active`).  
 Сотрудники: ещё `category=STAFF|FREELANCER`.
 

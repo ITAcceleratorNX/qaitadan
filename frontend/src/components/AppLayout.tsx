@@ -2,17 +2,9 @@ import { useMemo, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
-const ROLE_LABELS: Record<string, string> = {
-  ADMIN: 'Администратор',
-  OPERATIONS_DIRECTOR: 'Операционный директор',
-  TEAM_LEAD: 'Тимлид',
-  SALES: 'Продажник',
-  FINANCIER: 'Финансист',
-  ACCOUNTANT: 'Бухгалтер',
-};
-
 export function AppLayout() {
-  const { user, loading, logout, canManageUsers } = useAuth();
+  const { user, loading, logout, can, roleNames } = useAuth();
+  const canManageUsers = can('users.manage');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
 
@@ -84,7 +76,7 @@ export function AppLayout() {
         <div className="sidebar-footer">
           <div className="sidebar-user">
             <strong>{user.fullName}</strong>
-            {ROLE_LABELS[user.role] ?? user.role}
+            {roleNames(user.roles)}
           </div>
           <button
             className="btn btn-sidebar"

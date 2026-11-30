@@ -2,8 +2,10 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../platform/database/prisma.service';
 import { verifyPassword } from '../../platform/security/password';
+import { normalizeEmail } from '../users/normalize-email';
 import { LoginDto } from './dto/login.dto';
-import type { AuthUser } from './current-user.decorator';
+import { PRINCIPAL_INCLUDE, toSessionUser } from './principal';
+import type { JwtPayload } from './strategies/jwt.strategy';
 
 @Injectable()
 export class AuthService {
@@ -14,10 +16,11 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({
-      where: { email: dto.email.toLowerCase() },
+      where: { email: normalizeEmail(dto.email) },
+      include: PRINCIPAL_INCLUDE,
     });
 
-    if (!user || !user.isActive) {
+    if (!user?.isActive) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -26,16 +29,11 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const accessToken = await this.jwt.signAsync({
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-    });
-
+    const payload: JwtPayload = { sub: user.id };
     return {
-      accessToken,
+      accessToken: await this.jwt.signAsync(payload),
       tokenType: 'Bearer',
-      user: this.toPublicUser(user),
+      user: toSessionUser(user),
     };
   }
 
@@ -44,30 +42,11 @@ export class AuthService {
     return { message: 'Logged out. Discard the access token on the client.' };
   }
 
-  async me(authUser: AuthUser) {
+  async me(userId: string) {
     const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: authUser.id },
+      where: { id: userId },
+      include: PRINCIPAL_INCLUDE,
     });
-    return this.toPublicUser(user);
-  }
-
-  private toPublicUser(user: {
-    id: string;
-    email: string;
-    fullName: string;
-    role: string;
-    isActive: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-  }) {
-    return {
-      id: user.id,
-      email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      isActive: user.isActive,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    };
+    return toSessionUser(user);
   }
 }

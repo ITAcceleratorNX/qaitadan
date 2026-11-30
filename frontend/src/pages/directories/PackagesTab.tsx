@@ -50,7 +50,8 @@ const emptyItem = (): DraftItem => ({
 });
 
 export function PackagesTab() {
-  const { canManageDirectories } = useAuth();
+  const { can } = useAuth();
+  const canManageDirectories = can('catalog.write');
   const [items, setItems] = useState<Package[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -181,7 +182,9 @@ export function PackagesTab() {
       return;
     }
     if (editingId && item.id) {
-      if (!confirm(`Исключить позицию «${item.name}» из сохранённого пакета?`)) {
+      if (
+        !confirm(`Исключить позицию «${item.name}» из сохранённого пакета?`)
+      ) {
         return;
       }
       try {
@@ -340,7 +343,11 @@ export function PackagesTab() {
           />
         </div>
         {canManageDirectories && (
-          <button className="btn" type="button" onClick={() => void openCreate()}>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => void openCreate()}
+          >
             + Пакет
           </button>
         )}
@@ -356,9 +363,7 @@ export function PackagesTab() {
           canDrag={canManageDirectories}
           onMove={onMove}
           renderCard={(pkg) => (
-            <article
-              className={`lead-card ${pkg.isActive ? '' : 'archived'}`}
-            >
+            <article className={`lead-card ${pkg.isActive ? '' : 'archived'}`}>
               <h4 className="lead-card-title">{pkg.name}</h4>
               <div className="lead-card-meta">
                 <div className="lead-card-row">
@@ -426,7 +431,11 @@ export function PackagesTab() {
           <form onSubmit={onSave}>
             <div className="field">
               <label>Название *</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} required />
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
             </div>
             <div className="field">
               <label>Описание</label>

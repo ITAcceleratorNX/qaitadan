@@ -1,6 +1,6 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../../access/auth/jwt-auth.guard';
+import { P, RequirePermission } from '../../../access/policy';
 
 /**
  * Stub for clients & projects module.
@@ -8,10 +8,10 @@ import { JwtAuthGuard } from '../../../access/auth/jwt-auth.guard';
  */
 @ApiTags('clients')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('clients')
 export class ClientsController {
   @Get()
+  @RequirePermission(P.DEAL_READ)
   @ApiOperation({
     summary: 'List clients (stub)',
     description: 'Placeholder route. Business CRUD arrives in a later stage.',

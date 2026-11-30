@@ -63,7 +63,10 @@ describe('API conventions (e2e)', () => {
       .expect(200);
 
     expect(response.body).toMatchObject({ success: true });
-    expect(dataOf<{ items: unknown[] }>(response).items).toHaveLength(6);
+    const { items } = dataOf<{ items: { code: string }[] }>(response);
+    expect(items.map(({ code }) => code).sort()).toEqual(
+      Object.values(Role).sort(),
+    );
   });
 
   it('отвечает 413 на слишком большое тело запроса', async () => {

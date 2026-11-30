@@ -30,8 +30,10 @@ describe('CLI create-admin (SEC-9)', () => {
 
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: 'first.admin@agency.kz' },
+      include: { roles: true },
     });
-    expect(user).toMatchObject({ role: Role.ADMIN, isActive: true });
+    expect(user.isActive).toBe(true);
+    expect(user.roles.map(({ role }) => role)).toEqual([Role.ADMIN]);
     expect(first.password).toHaveLength(24);
     expect(first.password).not.toBe(second.password);
     expect(user.passwordHash).not.toContain(first.password);
@@ -40,8 +42,7 @@ describe('CLI create-admin (SEC-9)', () => {
 
   it('не меняет существующего пользователя, даже если регистр email другой', async () => {
     const existing = await createUser(prisma, {
-      email: 'Mixed.Case@agency.kz',
-      role: Role.SALES,
+      email: 'mixed.case@agency.kz',
     });
 
     await expect(

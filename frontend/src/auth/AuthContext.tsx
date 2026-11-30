@@ -8,31 +8,30 @@ import {
   type ReactNode,
 } from 'react';
 import { api, setToken, hasToken } from '../api/client';
+import { listRoles, type RoleInfo } from '../api/users';
+
+/** Разрешения, от которых зависит интерфейс. Доступ к данным проверяет backend. */
+export type Permission =
+  'catalog.write' | 'employees.write' | 'compensation.write' | 'users.manage';
 
 export type User = {
   id: string;
   email: string;
   fullName: string;
-  role: string;
+  roles: string[];
+  employeeId: string | null;
+  permissions: string[];
   isActive: boolean;
 };
-
-type RoleMeta = {
-  code: string;
-  currentApi: {
-    manageDirectories?: boolean;
-    readDirectories?: boolean;
-    manageUsers?: boolean;
-  };
-};
-
-const FALLBACK_USER_ROLES = new Set(['ADMIN']);
 
 type AuthContextValue = {
   user: User | null;
   loading: boolean;
-  canManageDirectories: boolean;
-  canManageUsers: boolean;
+  /** Все роли CRM с названиями; пусто, если список не загрузился. */
+  roles: RoleInfo[];
+  can: (permission: Permission) => boolean;
+  /** Названия ролей через запятую; неизвестная роль показывается кодом. */
+  roleNames: (codes: string[]) => string;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -40,36 +39,17 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const FALLBACK_WRITE_ROLES = new Set(['ADMIN', 'OPERATIONS_DIRECTOR']);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [manageRoles, setManageRoles] = useState<Set<string> | null>(null);
-  const [userManageRoles, setUserManageRoles] = useState<Set<string> | null>(
-    null,
-  );
+  const [roles, setRoles] = useState<RoleInfo[]>([]);
 
-  const loadRoleMatrix = useCallback(async () => {
+  const loadRoles = useCallback(async () => {
     try {
-      const data = await api<{ items: RoleMeta[] }>('/meta/roles');
-      setManageRoles(
-        new Set(
-          data.items
-            .filter((r) => r.currentApi?.manageDirectories)
-            .map((r) => r.code),
-        ),
-      );
-      setUserManageRoles(
-        new Set(
-          data.items
-            .filter((r) => r.currentApi?.manageUsers)
-            .map((r) => r.code),
-        ),
-      );
+      setRoles((await listRoles()).items);
     } catch {
-      setManageRoles(null);
-      setUserManageRoles(null);
+      // Без названий интерфейс работает: вместо них показываются коды ролей
+      setRoles([]);
     }
   }, []);
 
@@ -82,14 +62,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const me = await api<User>('/auth/me');
       setUser(me);
-      await loadRoleMatrix();
+      await loadRoles();
     } catch {
       setToken(null);
       setUser(null);
     } finally {
       setLoading(false);
     }
-  }, [loadRoleMatrix]);
+  }, [loadRoles]);
 
   useEffect(() => {
     void refresh();
@@ -106,9 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
       setToken(data.accessToken);
       setUser(data.user);
-      await loadRoleMatrix();
+      await loadRoles();
     },
-    [loadRoleMatrix],
+    [loadRoles],
   );
 
   const logout = useCallback(async () => {
@@ -121,37 +101,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const canManageDirectories = useMemo(() => {
-    if (!user) return false;
-    const roles = manageRoles ?? FALLBACK_WRITE_ROLES;
-    return roles.has(user.role);
-  }, [user, manageRoles]);
+  const can = useCallback(
+    (permission: Permission) => user?.permissions.includes(permission) ?? false,
+    [user],
+  );
 
-  const canManageUsers = useMemo(() => {
-    if (!user) return false;
-    const roles = userManageRoles ?? FALLBACK_USER_ROLES;
-    return roles.has(user.role);
-  }, [user, userManageRoles]);
+  const roleNames = useCallback(
+    (codes: string[]) =>
+      codes
+        .map((code) => roles.find((r) => r.code === code)?.nameRu ?? code)
+        .join(', '),
+    [roles],
+  );
 
   const value = useMemo(
-    () => ({
-      user,
-      loading,
-      canManageDirectories,
-      canManageUsers,
-      login,
-      logout,
-      refresh,
-    }),
-    [
-      user,
-      loading,
-      canManageDirectories,
-      canManageUsers,
-      login,
-      logout,
-      refresh,
-    ],
+    () => ({ user, loading, roles, can, roleNames, login, logout, refresh }),
+    [user, loading, roles, can, roleNames, login, logout, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

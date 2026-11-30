@@ -4,7 +4,7 @@ export type Assignee = {
   id: string;
   fullName: string;
   email: string;
-  role: string;
+  roles: string[];
 };
 
 export type ResponsibleEmployee = {
@@ -58,8 +58,9 @@ export type Employee = {
   id: string;
   fullName: string;
   category: 'STAFF' | 'FREELANCER';
-  baseRate: string;
-  rateUnit: string;
+  /** null — нет права видеть ставку этого сотрудника */
+  baseRate: string | null;
+  rateUnit: string | null;
   isActive: boolean;
   specializations: { id: string; name: string }[];
   position?: string | null;
@@ -122,7 +123,10 @@ export function getPackageEstimatedTotal(id: string) {
   }>(`/catalog/packages/${id}/estimated-total`);
 }
 
-export function addPackageItem(packageId: string, body: Record<string, unknown>) {
+export function addPackageItem(
+  packageId: string,
+  body: Record<string, unknown>,
+) {
   return api<Package>(`/catalog/packages/${packageId}/items`, {
     method: 'POST',
     body: JSON.stringify(body),
