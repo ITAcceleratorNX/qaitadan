@@ -64,11 +64,12 @@ export type Employee = {
   isActive: boolean;
   specializations: { id: string; name: string }[];
   position?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  notes?: string | null;
+  /** null — поле пустое или скрыто */
+  email: string | null;
+  phone: string | null;
+  notes: string | null;
   managerUserId?: string | null;
-  managerUser?: Assignee | null;
+  managerUser?: { id: string; fullName: string } | null;
 };
 
 export type StatusFilter = 'active' | 'archived' | 'all';

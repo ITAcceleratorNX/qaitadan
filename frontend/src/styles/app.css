@@ -632,6 +632,16 @@ button {
   white-space: nowrap;
 }
 
+/* Имена в таблице видны целиком: переносятся по словам, но не обрезаются */
+.data-table .member-meta {
+  min-width: min-content;
+}
+
+.data-table .member-meta strong {
+  overflow: visible;
+  white-space: normal;
+}
+
 .data-table tr.is-archived td {
   opacity: 0.72;
 }
@@ -674,6 +684,13 @@ button {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-end;
+}
+
+/* Длинная подсказка переносится и не выталкивает кнопки за край таблицы */
+.actions-stack .muted-line {
+  max-width: 8.5rem;
+  text-align: right;
+  white-space: normal;
 }
 
 .chip-list {

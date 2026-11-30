@@ -1,10 +1,14 @@
 import { api } from './client';
 
+/** Самый строгий уровень ролей учётной записи: от него зависит, кто ею управляет. */
+export type AccountLevel = 'STANDARD' | 'MANAGEMENT' | 'SERVER';
+
 export type CrmUser = {
   id: string;
   email: string;
   fullName: string;
   roles: string[];
+  level: AccountLevel;
   isActive: boolean;
   /** Действует одноразовый пароль: пользователь ещё не задал свой */
   mustChangePassword: boolean;
@@ -16,8 +20,8 @@ export type RoleInfo = {
   code: string;
   nameRu: string;
   purpose: string;
-  /** Роль с доступом к деньгам: выдаёт только CEO или операционный директор */
-  privileged: boolean;
+  /** Кто выдаёт роль; CLOSED — никто, пока не согласован её доступ */
+  level: AccountLevel | 'CLOSED';
 };
 
 /** oneTimePassword показывается один раз; null — пароль не менялся */

@@ -5,9 +5,10 @@ import {
   type CrmUser,
   type UserWithPassword,
 } from '../../api/users';
-import { useAuth } from '../../auth/AuthContext';
+import { useAccountLevels } from '../../auth/accountLevels';
 import { Modal } from '../../components/Modal';
 import { RolePicker } from '../../components/RolePicker';
+import { MANAGEMENT_ROLE_REQUIRED } from './messages';
 
 type EditRolesModalProps = {
   user: CrmUser;
@@ -20,20 +21,28 @@ export function EditRolesModal({
   onClose,
   onSaved,
 }: EditRolesModalProps) {
-  const { can, roles } = useAuth();
+  const { canManage, hasManagementRole } = useAccountLevels();
   const [selected, setSelected] = useState(user.roles);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const hasPrivileged = (codes: string[]) =>
-    roles.some((r) => r.privileged && codes.includes(r.code));
+  // Через интерфейс уровень может повыситься только так: роли SERVER выдаёт команда
   const willResetPassword =
-    !hasPrivileged(user.roles) && hasPrivileged(selected);
+    user.level === 'STANDARD' && hasManagementRole(selected);
+  const needsManagementRole = !canManage(user.level);
+
+  function onRolesChange(next: string[]) {
+    setError('');
+    setSelected(next);
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
     if (selected.length === 0) return setError('Выберите хотя бы одну роль');
+    if (needsManagementRole && !hasManagementRole(selected)) {
+      return setError(MANAGEMENT_ROLE_REQUIRED);
+    }
 
     setSaving(true);
     try {
@@ -50,14 +59,15 @@ export function EditRolesModal({
       <form onSubmit={onSubmit}>
         <p className="hint">
           {willResetPassword
-            ? 'Это первая роль с доступом к деньгам. Прежний пароль перестанет действовать, все сессии завершатся. Новый одноразовый пароль появится после сохранения.'
-            : 'Новые права начнут действовать сразу.'}
+            ? 'Эта роль открывает доступ к деньгам. Прежний пароль перестанет действовать, все сессии завершатся. Новый одноразовый пароль появится после сохранения.'
+            : needsManagementRole
+              ? MANAGEMENT_ROLE_REQUIRED
+              : 'Новые права начнут действовать сразу.'}
         </p>
         <RolePicker
-          roles={roles}
           selected={selected}
-          canGrantPrivileged={can('users.grant_privileged')}
-          onChange={setSelected}
+          current={user.roles}
+          onChange={onRolesChange}
         />
         {error && <div className="field-error">{error}</div>}
         <div className="modal-actions">

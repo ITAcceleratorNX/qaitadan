@@ -8,6 +8,7 @@ import {
   type CrmUser,
   type UserWithPassword,
 } from '../api/users';
+import { LEVEL_HINTS, useAccountLevels } from '../auth/accountLevels';
 import { useAuth } from '../auth/AuthContext';
 import { MemberBadge } from '../components/MemberBadge';
 import { OneTimePasswordModal } from '../components/OneTimePasswordModal';
@@ -24,9 +25,9 @@ function formatLastLogin(value: string | null) {
 }
 
 export function UsersPage() {
-  const { can, roleNames, roles, user: currentUser } = useAuth();
+  const { can, roleNames, user: currentUser } = useAuth();
+  const { canManage, canChangeRoles } = useAccountLevels();
   const canManageUsers = can('users.manage');
-  const canGrantPrivileged = can('users.grant_privileged');
   const [items, setItems] = useState<CrmUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -51,14 +52,6 @@ export function UsersPage() {
 
   if (!canManageUsers) {
     return <Navigate to="/directories/services" replace />;
-  }
-
-  /** Учётную запись с доступом к деньгам меняет только тот, кто выдаёт такие роли */
-  function isLocked(target: CrmUser) {
-    return (
-      !canGrantPrivileged &&
-      roles.some((r) => r.privileged && target.roles.includes(r.code))
-    );
   }
 
   /** Сначала показываем пароль: он доступен только в этом ответе */
@@ -97,39 +90,37 @@ export function UsersPage() {
 
   function renderActions(item: CrmUser) {
     if (item.id === currentUser?.id) return null;
-    if (isLocked(item)) {
-      return (
-        <span
-          className="muted-line"
-          title="Эту учётную запись меняет только CEO или операционный директор"
-        >
-          Меняет CEO / опер. директор
-        </span>
-      );
-    }
     return (
       <div className="actions-stack">
-        <button
-          className="btn btn-ghost"
-          type="button"
-          onClick={() => setEditing(item)}
-        >
-          Изменить роли
-        </button>
-        <button
-          className="btn btn-ghost"
-          type="button"
-          onClick={() => onResetPassword(item)}
-        >
-          Сбросить пароль
-        </button>
-        <button
-          className="btn btn-ghost"
-          type="button"
-          onClick={() => onToggleActive(item)}
-        >
-          {item.isActive ? 'Отключить' : 'Включить'}
-        </button>
+        {canChangeRoles(item.level) && (
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={() => setEditing(item)}
+          >
+            Изменить роли
+          </button>
+        )}
+        {canManage(item.level) ? (
+          <>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => onResetPassword(item)}
+            >
+              Сбросить пароль
+            </button>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => onToggleActive(item)}
+            >
+              {item.isActive ? 'Отключить' : 'Включить'}
+            </button>
+          </>
+        ) : (
+          <span className="muted-line">{LEVEL_HINTS[item.level]}</span>
+        )}
       </div>
     );
   }
@@ -140,8 +131,8 @@ export function UsersPage() {
         <div className="toolbar-left">
           <p className="hint" style={{ margin: 0 }}>
             Учётные записи CRM. У пользователя может быть несколько ролей, их
-            права объединяются. Собственные роли изменить нельзя. Роли с
-            доступом к деньгам выдают только CEO и операционный директор.
+            права объединяются. Собственные роли изменить нельзя. Кто управляет
+            учётной записью, зависит от её ролей.
           </p>
         </div>
         <button className="btn" type="button" onClick={() => setCreating(true)}>
