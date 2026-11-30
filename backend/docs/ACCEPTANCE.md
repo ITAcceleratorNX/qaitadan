@@ -8,7 +8,7 @@
 |-------------|--------|---------------|
 | Backend запускается, БД и миграции | ✅ | `README.md`, `npx prisma migrate deploy` |
 | ERD соответствует миграциям | ✅ | `docs/erd.md`, `prisma/schema.prisma` |
-| Login / logout / me | ✅ | `POST/GET /api/auth/*`, Swagger |
+| Login / logout / me | ✅ | `POST/GET /api/v1/auth/*`, Swagger |
 | Неверный логин → отказ; без JWT → 401 | ✅ | Swagger / `docs/http/auth.http` |
 | Admin создаёт пользователя и назначает ему одну или несколько из 11 ролей | ✅ | `/api/v1/users`, `PUT /api/v1/users/:id/roles`, `/api/v1/meta/roles` |
 | Исполнители ≠ пользователи | ✅ | `employees` без User; seed не создаёт аккаунт сотруднику |
@@ -20,11 +20,11 @@
 
 | Критерий ТЗ | Статус | Где проверить |
 |-------------|--------|---------------|
-| CRUD услуг/пакетов/сотрудников через JWT | ✅ | `/api/catalog/*`, `/api/employees` |
+| CRUD услуг/пакетов/сотрудников через JWT | ✅ | `/api/v1/catalog/*`, `/api/v1/employees` |
 | Пакет: каталог + ручные позиции | ✅ | create/update + `POST .../items` |
 | Позиции независимо от услуги | ✅ | `PATCH .../items/:itemId` не меняет `services` |
 | Цена пакета ≠ ориентировочная сумма | ✅ | `price` + `estimatedItemsTotal`, `GET .../estimated-total` |
-| Сотрудник: спец-и, STAFF/FREELANCER, ставка+единица | ✅ | `/api/employees` |
+| Сотрудник: спец-и, STAFF/FREELANCER, ставка+единица | ✅ | `/api/v1/employees` |
 | Архив по умолчанию скрыт, фильтр + restore | ✅ | `?status=active\|archived\|all` |
 | Смена справочной цены/ставки не трогает снимки | ✅ | `npm run test:e2e` (тест `price-snapshots`) |
 | Миграции + описание API + тестовые запросы | ✅ | migrations, `docs/api.md`, `docs/http/*` |

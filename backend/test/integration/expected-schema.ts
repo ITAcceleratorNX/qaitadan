@@ -6,6 +6,10 @@
 
 /** CHECK и EXCLUDE ограничения, «таблица.имя». Каталог инвариантов — §5.4 плана. */
 export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
+  'auth_sessions.ck_auth_sessions_expires_after_created',
+  'auth_sessions.ck_auth_sessions_revocation',
+  'auth_sessions.ck_auth_sessions_rotation',
+  'auth_throttles.ck_auth_throttles_attempts',
   'users.ck_users_email_normalized',
 ];
 

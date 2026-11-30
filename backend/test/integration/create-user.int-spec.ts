@@ -35,6 +35,11 @@ describe('CLI create-user (SEC-9, §8.3)', () => {
       include: { roles: true },
     });
     expect(user.isActive).toBe(true);
+    const hoursLeft =
+      ((user.temporaryPasswordExpiresAt?.getTime() ?? 0) - Date.now()) /
+      3_600_000;
+    expect(hoursLeft).toBeGreaterThan(71);
+    expect(hoursLeft).toBeLessThanOrEqual(72);
     expect(user.roles.map(({ role }) => role)).toEqual([Role.ADMIN]);
     expect(first.password).toHaveLength(24);
     expect(first.password).not.toBe(second.password);

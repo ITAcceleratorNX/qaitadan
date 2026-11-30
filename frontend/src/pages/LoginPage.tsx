@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 
 export function LoginPage() {
@@ -20,7 +21,7 @@ export function LoginPage() {
       await login(email, password);
       navigate('/directories');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка входа');
+      setError(errorMessage(err, 'Ошибка входа'));
     } finally {
       setSubmitting(false);
     }
@@ -61,7 +62,6 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
             />
           </div>
           <button className="btn" type="submit" disabled={submitting}>

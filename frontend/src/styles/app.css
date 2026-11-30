@@ -670,6 +670,12 @@ button {
   text-align: right;
 }
 
+.actions-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
 .chip-list {
   display: flex;
   flex-wrap: wrap;
@@ -805,9 +811,32 @@ button {
   opacity: 0.6;
 }
 
-.muted-note {
-  color: var(--muted);
-  font-size: 0.8rem;
+.one-time-password {
+  display: block;
+  padding: 0.85rem;
+  border: 1px dashed var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.password-page {
+  min-height: 100vh;
+}
+
+.password-page .login-card .btn {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+
+.sidebar-footer .btn-sidebar {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  text-align: center;
+  text-decoration: none;
 }
 
 .field-error {

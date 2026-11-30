@@ -2,6 +2,7 @@ import { Role } from '@prisma/client';
 import request from 'supertest';
 import { type TestApp, createTestApp } from '../support/app';
 import { createUser } from '../support/factories';
+import { raceOnUserLock } from '../support/locks';
 import {
   API,
   type AuthSession,
@@ -52,7 +53,6 @@ describe('Роли с доступом к деньгам (e2e, SEC-15, §19.1 �
   const createWith = (email: string, roles: Role[], session: AuthSession) =>
     request(t.server).post(`${API}/users`).set(session.auth).send({
       email,
-      password: 'Strong-pass-1',
       fullName: 'Новый пользователь',
       roles,
     });
@@ -112,7 +112,7 @@ describe('Роли с доступом к деньгам (e2e, SEC-15, §19.1 �
         [Role.ACCOUNTANT],
         manager,
       ).expect(201);
-      const { id } = dataOf<{ id: string }>(created);
+      const { id } = dataOf<{ user: { id: string } }>(created).user;
       await putRoles(
         id,
         { roles: [Role.ACCOUNTANT, Role.LAWYER] },
@@ -153,32 +153,20 @@ describe('Роли с доступом к деньгам (e2e, SEC-15, §19.1 �
 
   it('роль, выданная во время запроса администратора, уже защищена (проверка под блокировкой)', async () => {
     const user = await createUser(t.prisma, { roles: [Role.SALES] });
-    const waitsForLock = async () => {
-      const [row] = await t.prisma.$queryRaw<{ waiting: boolean }[]>`
-        SELECT count(*) > 0 AS waiting FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-      return row?.waiting ?? false;
-    };
 
-    const pending = await t.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`
-        SELECT 1 FROM "users" WHERE "id" = ${user.id}::uuid FOR NO KEY UPDATE`;
-      // В массиве: сам запрос не ждём, он остановится на блокировке
-      const started = [
-        putRoles(user.id, { roles: [Role.TEAM_LEAD] }).then((r) => r),
-      ];
-      while (!(await waitsForLock())) {
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      }
-      await tx.userRole.deleteMany({ where: { userId: user.id } });
-      await tx.userRole.create({
-        data: { userId: user.id, role: Role.FINANCIER },
-      });
-      return started;
-    });
-    const [response] = await Promise.all(pending);
+    const response = await raceOnUserLock(
+      t.prisma,
+      user.id,
+      () => putRoles(user.id, { roles: [Role.TEAM_LEAD] }),
+      async (tx) => {
+        await tx.userRole.deleteMany({ where: { userId: user.id } });
+        await tx.userRole.create({
+          data: { userId: user.id, role: Role.FINANCIER },
+        });
+      },
+    );
 
-    expect(response?.status).toBe(403);
+    expect(response.status).toBe(403);
     expect(await rolesInDb(user.id)).toEqual([Role.FINANCIER]);
   });
 

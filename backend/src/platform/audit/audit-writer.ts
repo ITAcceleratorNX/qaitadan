@@ -34,6 +34,7 @@ export class AuditWriter {
         changes: entry.changes,
         actorUserId: this.context.actorUserId,
         requestId: this.context.requestId,
+        ip: this.context.client.ip,
       },
     });
   }

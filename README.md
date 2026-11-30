@@ -78,7 +78,7 @@ flowchart LR
 
 | Модуль | Статус | Что умеет |
 |---|---|---|
-| **Auth** | ✅ Готово | Вход по email и паролю, JWT-токен, `/auth/me` |
+| **Auth** | ✅ Готово | Вход с ограничением попыток, сессии, которые можно отозвать, одноразовые пароли, смена пароля |
 | **Users** | ✅ Готово | Админ создаёт пользователей и назначает им роли |
 | **Справочник услуг** | ✅ Готово | CRUD, архив и восстановление, ответственный, срок действия |
 | **Справочник пакетов** | ✅ Готово | Состав из услуг каталога и ручных позиций, своя цена, ориентировочная сумма |
@@ -169,7 +169,7 @@ npm run dev -w frontend
 
 Seed **только создаёт недостающее**: существующие пароли и данные он не меняет. Если база создана до PR-0f, у `ops` и `sales` остались старые пароли; новые появятся после `npm run db:reset` (удаляет все локальные данные). Seed работает только при `NODE_ENV=development` или `test` и останавливается, если в базе есть пользователи не из демо-набора: так он не тронет рабочую базу из-за ошибки в `DATABASE_URL`.
 
-**Первые администратор и CEO в production** создаются отдельной командой, seed там не запускается. Администратор заводит учётные записи, а роли с доступом к деньгам выдают только CEO и операционный директор. Одноразовый пароль печатается один раз:
+**Первые администратор и CEO в production** создаются отдельной командой, seed там не запускается. Администратор заводит учётные записи, а роли с доступом к деньгам выдают только CEO и операционный директор. Одноразовый пароль печатается один раз и действует 72 часа, при первом входе его нужно сменить:
 
 ```bash
 node dist/cli/create-user.js --role ADMIN --email ivan@agency.kz --name "Иван Петров"
@@ -232,8 +232,8 @@ node dist/cli/create-user.js --role CEO --email aida@agency.kz --name "Аида 
 
 ## API за 1 минуту
 
-- Базовый адрес: `http://localhost:3000/api/v1`. Старый `/api/...` пока работает и отвечает заголовками `Deprecation` и `Link`, но в PR-0g будет удалён
-- Авторизация: `POST /api/v1/auth/login` → в ответе токен → передавать его в заголовке `Authorization: Bearer <token>`
+- Базовый адрес: `http://localhost:3000/api/v1`. Путей без версии нет
+- Авторизация: `POST /api/v1/auth/login` → `accessToken` из ответа (15 минут) → заголовок `Authorization: Bearer <token>`. Новый токен — `POST /auth/refresh`: refresh-токен в cookie, заголовок `Origin` должен совпадать с `APP_ORIGIN`
 - Формат ответа:
   - успех: `{ "success": true, "data": ... }`
   - ошибка: `{ "success": false, "error": { "code": "...", "message": "...", "details": ..., "requestId": "..." } }` — `code` из каталога `backend/src/platform/errors/error-catalog.ts`, по `requestId` ошибка находится в логах
@@ -251,7 +251,7 @@ curl -s -X POST http://localhost:3000/api/v1/auth/login -H "Content-Type: applic
 | Путь | Назначение |
 |---|---|
 | `GET /health/live`, `GET /health/ready` | Процесс жив; готов принимать запросы (БД, миграции), иначе 503 |
-| `POST /auth/login`, `GET /auth/me` | Вход, текущий пользователь |
+| `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/change-password`; `GET /auth/me` | Вход, обновление сессии, выход, смена пароля, текущий пользователь |
 | `/users` | Пользователи и роли (ADMIN) |
 | `/catalog/services` | Услуги |
 | `/catalog/packages` | Пакеты и их позиции |
@@ -337,8 +337,10 @@ qaitadan/
 | `Can't reach database server at localhost:5432` | БД не запущена: `cd backend && docker compose up -d`. Статус проверяется командой `docker ps` |
 | `port 5432 is already allocated` | Порт занят другим Postgres. Остановите его или поменяйте порт в `docker-compose.yml` и `DATABASE_URL` в `.env` |
 | `@prisma/client did not initialize yet` | Не сгенерирован клиент: `npx prisma generate` |
-| Вход на фронте не работает, в терминале Vite `http proxy error ... ECONNREFUSED` | Backend не запущен на `:3000`. Проверьте http://localhost:3000/api/health |
-| `401 Unauthorized` | Нет токена или он истёк (живёт 8 часов, см. `JWT_EXPIRES_IN`). Войдите заново |
+| Вход на фронте не работает, в терминале Vite `http proxy error ... ECONNREFUSED` | Backend не запущен на `:3000`. Проверьте http://localhost:3000/api/v1/health/ready |
+| `401` | Access-токен истёк (15 минут) или сессию завершили: выход, смена или сброс пароля, отключение. Фронтенд обновляет сессию сам; в curl войдите заново |
+| `403 UNTRUSTED_ORIGIN` при обновлении сессии | Фронтенд открыт не по адресу из `APP_ORIGIN` в `backend/.env` |
+| `429` при входе | 5 неверных попыток. Подождите, сколько указано в ответе; пауза растёт до 15 минут |
 | Пароль из `.env` не подходит | Seed не меняет пароли существующих пользователей. Действует пароль, заданный при создании; локально его можно сбросить через `npm run db:reset` (удаляет данные) |
 | `Demo seed is allowed only with NODE_ENV=...` или `looks like a real database` | Сработала защита seed. Проверьте `NODE_ENV` и `DATABASE_URL` в `backend/.env`. Если это локальная база с вашими пользователями, запустите `SEED_FORCE=true npx prisma db seed` |
 | Поиск по русским названиям не находит запись, если регистр отличается | База создана с локалью `C`: PostgreSQL не меняет регистр кириллицы. Создайте базу с UTF-8 локалью (`en_US.UTF-8`); при старте backend пишет об этом предупреждение `DatabaseLocale` |

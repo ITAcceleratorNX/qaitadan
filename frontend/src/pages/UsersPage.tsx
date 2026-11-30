@@ -1,87 +1,56 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
-import { Modal } from '../components/Modal';
-import { MemberBadge } from '../components/MemberBadge';
-import { RolePicker } from '../components/RolePicker';
+import { errorMessage } from '../api/client';
 import {
-  createUser,
   listUsers,
-  setUserRoles,
+  resetUserPassword,
+  setUserActive,
   type CrmUser,
+  type UserWithPassword,
 } from '../api/users';
+import { useAuth } from '../auth/AuthContext';
+import { MemberBadge } from '../components/MemberBadge';
+import { OneTimePasswordModal } from '../components/OneTimePasswordModal';
+import { CreateUserModal } from './users/CreateUserModal';
+import { EditRolesModal } from './users/EditRolesModal';
 
-const emptyForm = {
-  fullName: '',
-  email: '',
-  password: '',
-  roles: [] as string[],
-};
+function formatLastLogin(value: string | null) {
+  if (!value) return 'Ещё не входил';
+  return new Date(value).toLocaleString('ru-KZ', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'Asia/Almaty',
+  });
+}
 
 export function UsersPage() {
-  const { can, roleNames, roles, user } = useAuth();
+  const { can, roleNames, roles, user: currentUser } = useAuth();
   const canManageUsers = can('users.manage');
   const canGrantPrivileged = can('users.grant_privileged');
   const [items, setItems] = useState<CrmUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState(emptyForm);
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CrmUser | null>(null);
-  const [editingRoles, setEditingRoles] = useState<string[]>([]);
+  const [issued, setIssued] = useState<UserWithPassword | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError('');
     try {
-      const data = await listUsers();
-      setItems(data);
+      setItems(await listUsers());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка загрузки');
+      setError(errorMessage(err, 'Ошибка загрузки'));
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (!canManageUsers) return;
-    void load();
+    if (canManageUsers) void load();
   }, [canManageUsers, load]);
 
   if (!canManageUsers) {
     return <Navigate to="/directories/services" replace />;
-  }
-
-  async function onCreate(e: FormEvent) {
-    e.preventDefault();
-    setFormError('');
-    if (!form.fullName.trim()) return setFormError('Укажите ФИО');
-    if (!form.email.trim()) return setFormError('Укажите email');
-    if (form.password.length < 8) {
-      return setFormError('Пароль не короче 8 символов');
-    }
-    if (form.roles.length === 0) {
-      return setFormError('Выберите хотя бы одну роль');
-    }
-
-    setSaving(true);
-    try {
-      await createUser({
-        fullName: form.fullName.trim(),
-        email: form.email.trim().toLowerCase(),
-        password: form.password,
-        roles: form.roles,
-      });
-      setModalOpen(false);
-      setForm(emptyForm);
-      await load();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Ошибка создания');
-    } finally {
-      setSaving(false);
-    }
   }
 
   /** Учётную запись с доступом к деньгам меняет только тот, кто выдаёт такие роли */
@@ -92,30 +61,77 @@ export function UsersPage() {
     );
   }
 
-  function openRoles(target: CrmUser) {
-    setEditing(target);
-    setEditingRoles(target.roles);
-    setFormError('');
+  /** Сначала показываем пароль: он доступен только в этом ответе */
+  function onChanged(result: UserWithPassword) {
+    setCreating(false);
+    setEditing(null);
+    if (result.oneTimePassword) setIssued(result);
+    void load();
   }
 
-  async function onSaveRoles(e: FormEvent) {
-    e.preventDefault();
-    if (!editing) return;
-    setFormError('');
-    if (editingRoles.length === 0) {
-      return setFormError('Выберите хотя бы одну роль');
-    }
-
-    setSaving(true);
+  async function run(action: () => Promise<void>) {
+    setError('');
     try {
-      await setUserRoles(editing.id, editingRoles);
-      setEditing(null);
-      await load();
+      await action();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Ошибка смены ролей');
-    } finally {
-      setSaving(false);
+      setError(errorMessage(err, 'Действие не выполнено'));
     }
+  }
+
+  function onResetPassword(target: CrmUser) {
+    const question = `Сбросить пароль «${target.fullName}»? Прежний пароль и все сессии перестанут действовать.`;
+    if (!confirm(question)) return;
+    void run(async () => onChanged(await resetUserPassword(target.id)));
+  }
+
+  function onToggleActive(target: CrmUser) {
+    const question = target.isActive
+      ? `Отключить «${target.fullName}»? Доступ пропадёт сразу, все сессии завершатся.`
+      : `Включить «${target.fullName}»?`;
+    if (!confirm(question)) return;
+    void run(async () => {
+      await setUserActive(target.id, !target.isActive);
+      await load();
+    });
+  }
+
+  function renderActions(item: CrmUser) {
+    if (item.id === currentUser?.id) return null;
+    if (isLocked(item)) {
+      return (
+        <span
+          className="muted-line"
+          title="Эту учётную запись меняет только CEO или операционный директор"
+        >
+          Меняет CEO / опер. директор
+        </span>
+      );
+    }
+    return (
+      <div className="actions-stack">
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => setEditing(item)}
+        >
+          Изменить роли
+        </button>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => onResetPassword(item)}
+        >
+          Сбросить пароль
+        </button>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => onToggleActive(item)}
+        >
+          {item.isActive ? 'Отключить' : 'Включить'}
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -128,20 +144,16 @@ export function UsersPage() {
             доступом к деньгам выдают только CEO и операционный директор.
           </p>
         </div>
-        <button
-          className="btn"
-          type="button"
-          onClick={() => {
-            setForm(emptyForm);
-            setFormError('');
-            setModalOpen(true);
-          }}
-        >
+        <button className="btn" type="button" onClick={() => setCreating(true)}>
           + Пользователь
         </button>
       </div>
 
-      {error && <div className="error-banner">{error}</div>}
+      {error && (
+        <div className="error-banner" role="alert">
+          {error}
+        </div>
+      )}
 
       {loading ? (
         <div className="state">Загрузка…</div>
@@ -155,13 +167,17 @@ export function UsersPage() {
                 <th>Пользователь</th>
                 <th>Email</th>
                 <th>Роли</th>
+                <th>Последний вход</th>
                 <th>Статус</th>
                 <th />
               </tr>
             </thead>
             <tbody>
               {items.map((item) => (
-                <tr key={item.id}>
+                <tr
+                  key={item.id}
+                  className={item.isActive ? '' : 'is-archived'}
+                >
                   <td>
                     <MemberBadge fullName={item.fullName} />
                   </td>
@@ -176,31 +192,19 @@ export function UsersPage() {
                     </div>
                   </td>
                   <td>
+                    {formatLastLogin(item.lastLoginAt)}
+                    {item.mustChangePassword && (
+                      <div className="muted-line">Одноразовый пароль</div>
+                    )}
+                  </td>
+                  <td>
                     <span
                       className={`status-pill ${item.isActive ? 'on' : 'off'}`}
                     >
-                      {item.isActive ? 'Активен' : 'Выключен'}
+                      {item.isActive ? 'Активен' : 'Отключён'}
                     </span>
                   </td>
-                  <td className="actions-cell">
-                    {item.id !== user?.id && isLocked(item) && (
-                      <span
-                        className="muted-note"
-                        title="Роли этой учётной записи меняет только CEO или операционный директор"
-                      >
-                        Меняет CEO / опер. директор
-                      </span>
-                    )}
-                    {item.id !== user?.id && !isLocked(item) && (
-                      <button
-                        className="btn btn-ghost"
-                        type="button"
-                        onClick={() => openRoles(item)}
-                      >
-                        Изменить роли
-                      </button>
-                    )}
-                  </td>
+                  <td className="actions-cell">{renderActions(item)}</td>
                 </tr>
               ))}
             </tbody>
@@ -208,90 +212,26 @@ export function UsersPage() {
         </div>
       )}
 
-      {modalOpen && (
-        <Modal
-          title="Новый пользователь CRM"
-          onClose={() => setModalOpen(false)}
-        >
-          <form onSubmit={onCreate}>
-            <div className="field">
-              <label>ФИО *</label>
-              <input
-                value={form.fullName}
-                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Email *</label>
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Пароль * (мин. 8)</label>
-              <input
-                type="password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                minLength={8}
-                required
-              />
-            </div>
-            <RolePicker
-              roles={roles}
-              selected={form.roles}
-              canGrantPrivileged={canGrantPrivileged}
-              onChange={(next) => setForm({ ...form, roles: next })}
-            />
-            {formError && <div className="field-error">{formError}</div>}
-            <div className="modal-actions">
-              <button
-                className="btn btn-secondary"
-                type="button"
-                onClick={() => setModalOpen(false)}
-              >
-                Отмена
-              </button>
-              <button className="btn" type="submit" disabled={saving}>
-                {saving ? 'Создание…' : 'Создать'}
-              </button>
-            </div>
-          </form>
-        </Modal>
+      {creating && (
+        <CreateUserModal
+          onClose={() => setCreating(false)}
+          onCreated={onChanged}
+        />
       )}
-
       {editing && (
-        <Modal
-          title={`Роли: ${editing.fullName}`}
+        <EditRolesModal
+          user={editing}
           onClose={() => setEditing(null)}
-        >
-          <form onSubmit={onSaveRoles}>
-            <p className="hint">Новые права начнут действовать сразу.</p>
-            <RolePicker
-              roles={roles}
-              selected={editingRoles}
-              canGrantPrivileged={canGrantPrivileged}
-              onChange={setEditingRoles}
-            />
-            {formError && <div className="field-error">{formError}</div>}
-            <div className="modal-actions">
-              <button
-                className="btn btn-secondary"
-                type="button"
-                onClick={() => setEditing(null)}
-              >
-                Отмена
-              </button>
-              <button className="btn" type="submit" disabled={saving}>
-                {saving ? 'Сохранение…' : 'Сохранить'}
-              </button>
-            </div>
-          </form>
-        </Modal>
+          onSaved={onChanged}
+        />
+      )}
+      {issued?.oneTimePassword && (
+        <OneTimePasswordModal
+          fullName={issued.user.fullName}
+          email={issued.user.email}
+          password={issued.oneTimePassword}
+          onClose={() => setIssued(null)}
+        />
       )}
     </div>
   );

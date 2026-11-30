@@ -7,15 +7,23 @@ const BCRYPT_ROUNDS = 12;
 /** 18 случайных байт — 24 символа base64url: подобрать невозможно, удобно скопировать. */
 const GENERATED_PASSWORD_BYTES = 18;
 
+/**
+ * Единая запись Unicode. Например, «й» может прийти одним символом или двумя («и» + знак):
+ * без этого правильный пароль с другого устройства не подошёл бы.
+ */
+export function normalizePassword(password: string): string {
+  return password.normalize('NFKC');
+}
+
 export function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, BCRYPT_ROUNDS);
+  return bcrypt.hash(normalizePassword(password), BCRYPT_ROUNDS);
 }
 
 export function verifyPassword(
   password: string,
   hash: string,
 ): Promise<boolean> {
-  return bcrypt.compare(password, hash);
+  return bcrypt.compare(normalizePassword(password), hash);
 }
 
 /** Одноразовый пароль, который показывают пользователю один раз. */

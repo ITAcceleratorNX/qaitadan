@@ -6,7 +6,8 @@ import {
   createEmployee,
   createUser,
 } from '../support/factories';
-import { API, dataOf, errorOf, loginAs } from '../support/http';
+import * as passwords from '../../src/platform/security/password';
+import { API, dataOf, errorOf, loginAs, postLogin } from '../support/http';
 
 describe('Auth (e2e)', () => {
   let t: TestApp;
@@ -29,10 +30,10 @@ describe('Auth (e2e)', () => {
 
     const body = dataOf<{
       accessToken: string;
-      tokenType: string;
+      expiresInSeconds: number;
       user: Record<string, unknown>;
     }>(response);
-    expect(body.tokenType).toBe('Bearer');
+    expect(body.expiresInSeconds).toBe(900);
     expect(body.accessToken.split('.')).toHaveLength(3);
     expect(body.user).toMatchObject({
       id: user.id,
@@ -67,14 +68,21 @@ describe('Auth (e2e)', () => {
       .expect(401);
   });
 
-  it('токен содержит только id: без email и ролей', async () => {
+  it('токен содержит только id пользователя и сессии: без email и ролей', async () => {
     const { token, user } = await loginAs(t.server, t.prisma, Role.ADMIN);
 
     const payload = JSON.parse(
       Buffer.from(token.split('.')[1] ?? '', 'base64url').toString(),
     ) as Record<string, unknown>;
 
-    expect(Object.keys(payload).sort()).toEqual(['exp', 'iat', 'sub']);
+    expect(Object.keys(payload).sort()).toEqual([
+      'aud',
+      'exp',
+      'iat',
+      'iss',
+      'sid',
+      'sub',
+    ]);
     expect(payload.sub).toBe(user.id);
   });
 
@@ -128,17 +136,16 @@ describe('Auth (e2e)', () => {
     expect(errorOf(response).code).toBe('VALIDATION_FAILED');
   });
 
-  // SEC-4: перебор паролей не ограничен — исправляется в PR-0g
-  it.failing('блокирует перебор пароля (429 после 5 попыток)', async () => {
-    const user = await createUser(t.prisma);
-    const attempt = () =>
-      request(t.server)
-        .post(`${API}/auth/login`)
-        .send({ email: user.email, password: 'wrong-password' });
+  it('сравнивает пароль и для несуществующего email: время ответа его не выдаёт (SEC-5)', async () => {
+    const verify = jest.spyOn(passwords, 'verifyPassword');
+    try {
+      await postLogin(t.server, 'nobody@test.local', TEST_PASSWORD).expect(401);
 
-    for (let i = 0; i < 5; i += 1) {
-      await attempt();
+      expect(verify).toHaveBeenCalledTimes(1);
+      // Хеш с рабочей стоимостью bcrypt: с более дешёвым ответ был бы быстрее
+      expect(verify.mock.calls[0]?.[1]).toMatch(/^\$2b\$12\$/);
+    } finally {
+      verify.mockRestore();
     }
-    await attempt().expect(429);
   });
 });

@@ -1,9 +1,11 @@
-### Health
-GET http://localhost:3000/api/health
+@base = http://localhost:3000/api/v1
 
-### Login
+### Health
+GET {{base}}/health/ready
+
+### Login (refresh-токен приходит в cookie)
 # @name login
-POST http://localhost:3000/api/auth/login
+POST {{base}}/auth/login
 Content-Type: application/json
 
 {
@@ -11,28 +13,46 @@ Content-Type: application/json
   "password": "Admin123!"
 }
 
+### Refresh (Origin должен совпадать с APP_ORIGIN)
+POST {{base}}/auth/refresh
+Origin: http://localhost:5173
+
 ### Me
-GET http://localhost:3000/api/auth/me
+GET {{base}}/auth/me
 Authorization: Bearer {{login.response.body.data.accessToken}}
 
-### Logout
-POST http://localhost:3000/api/auth/logout
-Authorization: Bearer {{login.response.body.data.accessToken}}
-
-### Create user (Admin)
-POST http://localhost:3000/api/users
+### Change password
+POST {{base}}/auth/change-password
 Authorization: Bearer {{login.response.body.data.accessToken}}
 Content-Type: application/json
 
 {
-  "email": "ops@qaitadan.local",
-  "password": "SecurePass1!",
-  "fullName": "Ops Director",
-  "roles": ["OPERATIONS_DIRECTOR"]
+  "currentPassword": "current or one-time password",
+  "newPassword": "a long phrase of several random words"
 }
 
-### Replace user roles (Admin, not your own)
-PUT http://localhost:3000/api/v1/users/{{userId}}/roles
+### Logout
+POST {{base}}/auth/logout
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Logout on all devices
+POST {{base}}/auth/logout-all
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Create user (in the response: oneTimePassword, shown once)
+# @name createUser
+POST {{base}}/users
+Authorization: Bearer {{login.response.body.data.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "performer@qaitadan.local",
+  "fullName": "Test Performer",
+  "roles": ["PERFORMER"]
+}
+
+### Replace user roles (not your own)
+PUT {{base}}/users/{{createUser.response.body.data.user.id}}/roles
 Authorization: Bearer {{login.response.body.data.accessToken}}
 Content-Type: application/json
 
@@ -40,6 +60,18 @@ Content-Type: application/json
   "roles": ["SALES", "PERFORMER"]
 }
 
+### Reset password (new oneTimePassword, all sessions end)
+POST {{base}}/users/{{createUser.response.body.data.user.id}}/reset-password
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Deactivate user (access ends immediately)
+POST {{base}}/users/{{createUser.response.body.data.user.id}}/deactivate
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Activate user
+POST {{base}}/users/{{createUser.response.body.data.user.id}}/activate
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
 ### List users
-GET http://localhost:3000/api/users
+GET {{base}}/users
 Authorization: Bearer {{login.response.body.data.accessToken}}

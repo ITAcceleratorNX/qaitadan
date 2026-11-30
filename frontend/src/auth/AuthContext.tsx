@@ -7,7 +7,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, setToken, hasToken } from '../api/client';
+import {
+  api,
+  onSessionLost,
+  refreshSession,
+  setAccessToken,
+  type SessionResponse,
+} from '../api/client';
 import { listRoles, type RoleInfo } from '../api/users';
 
 /** Разрешения, от которых зависит интерфейс. Доступ к данным проверяет backend. */
@@ -26,6 +32,8 @@ export type User = {
   employeeId: string | null;
   permissions: string[];
   isActive: boolean;
+  /** Действует одноразовый пароль: до его смены доступна только страница смены пароля */
+  mustChangePassword: boolean;
 };
 
 type AuthContextValue = {
@@ -37,8 +45,12 @@ type AuthContextValue = {
   /** Названия ролей через запятую; неизвестная роль показывается кодом. */
   roleNames: (codes: string[]) => string;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-  refresh: () => Promise<void>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<void>;
+  /** Бросает ошибку, если сервер не подтвердил выход: сессия ещё действует */
+  logout: (scope?: 'current' | 'all') => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -57,51 +69,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const refresh = useCallback(async () => {
-    if (!hasToken()) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-    try {
-      const me = await api<User>('/auth/me');
-      setUser(me);
-      await loadRoles();
-    } catch {
-      setToken(null);
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [loadRoles]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const data = await api<{ accessToken: string; user: User }>(
-        '/auth/login',
-        {
-          method: 'POST',
-          body: JSON.stringify({ email, password }),
-        },
-      );
-      setToken(data.accessToken);
-      setUser(data.user);
+  const startSession = useCallback(
+    async (session: SessionResponse<User>) => {
+      setAccessToken(session.accessToken);
+      setUser(session.user);
       await loadRoles();
     },
     [loadRoles],
   );
 
-  const logout = useCallback(async () => {
-    try {
-      if (hasToken()) await api('/auth/logout', { method: 'POST' });
-    } catch {
-      /* ignore */
-    }
-    setToken(null);
+  useEffect(() => {
+    onSessionLost(() => setUser(null));
+    // После перезагрузки страницы токена в памяти нет: сессия восстанавливается по cookie
+    refreshSession<User>()
+      .then((session) => session && startSession(session))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
+  }, [startSession]);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      await startSession(
+        await api<SessionResponse<User>>('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        }),
+      );
+    },
+    [startSession],
+  );
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      await startSession(
+        await api<SessionResponse<User>>('/auth/change-password', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        }),
+      );
+    },
+    [startSession],
+  );
+
+  const logout = useCallback(async (scope: 'current' | 'all' = 'current') => {
+    await api<void>(scope === 'all' ? '/auth/logout-all' : '/auth/logout', {
+      method: 'POST',
+    });
+    setAccessToken(null);
     setUser(null);
   }, []);
 
@@ -119,8 +133,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ user, loading, roles, can, roleNames, login, logout, refresh }),
-    [user, loading, roles, can, roleNames, login, logout, refresh],
+    () => ({
+      user,
+      loading,
+      roles,
+      can,
+      roleNames,
+      login,
+      changePassword,
+      logout,
+    }),
+    [user, loading, roles, can, roleNames, login, changePassword, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

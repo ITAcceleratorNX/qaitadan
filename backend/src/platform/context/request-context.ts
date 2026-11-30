@@ -1,9 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { ClsService, type ClsStore } from 'nestjs-cls';
 
-interface RequestStore extends ClsStore {
-  actorUserId?: string;
+/** Откуда пришёл запрос: для сессий, ограничения попыток и журнала. */
+export interface ClientInfo {
+  readonly ip: string | null;
+  readonly userAgent: string | null;
 }
+
+export interface RequestStore extends ClsStore {
+  actorUserId?: string;
+  client?: ClientInfo;
+}
+
+const UNKNOWN_CLIENT: ClientInfo = { ip: null, userAgent: null };
 
 /**
  * Типизированный доступ к контексту текущего запроса из любого слоя без передачи параметров.
@@ -22,7 +31,12 @@ export class RequestContext {
     return this.cls.isActive() ? this.cls.get('actorUserId') : undefined;
   }
 
-  /** Вызывается после проверки JWT. */
+  get client(): ClientInfo {
+    const client = this.cls.isActive() ? this.cls.get('client') : undefined;
+    return client ?? UNKNOWN_CLIENT;
+  }
+
+  /** Вызывается после проверки JWT или пароля. */
   setActor(userId: string): void {
     if (this.cls.isActive()) {
       this.cls.set('actorUserId', userId);

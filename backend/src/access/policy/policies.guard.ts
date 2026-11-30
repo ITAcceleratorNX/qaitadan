@@ -29,11 +29,14 @@ export class PoliciesGuard implements CanActivate {
       );
       throw new DomainError('FORBIDDEN');
     }
-    if (
-      rule.kind === 'permission' &&
-      !user.can(rule.permission as Permission)
-    ) {
-      throw new DomainError('FORBIDDEN');
+    if (rule.kind === 'permission') {
+      // Отдельный код: фронтенд покажет смену пароля, а не «недостаточно прав»
+      if (user.mustChangePassword) {
+        throw new DomainError('PASSWORD_CHANGE_REQUIRED');
+      }
+      if (!user.can(rule.permission as Permission)) {
+        throw new DomainError('FORBIDDEN');
+      }
     }
     return true;
   }
