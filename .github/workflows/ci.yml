@@ -112,6 +112,10 @@ jobs:
     env:
       DATABASE_URL: postgresql://qaitadan:qaitadan@localhost:5432/qaitadan_ci?schema=public
       SHADOW_DATABASE_URL: postgresql://qaitadan:qaitadan@localhost:5432/qaitadan_shadow?schema=public
+      # Seed работает только при явном NODE_ENV=development/test; пароли — только для CI
+      NODE_ENV: test
+      ADMIN_PASSWORD: ci-only-admin-password
+      DEMO_PASSWORD: ci-only-demo-password
     defaults:
       run:
         working-directory: backend

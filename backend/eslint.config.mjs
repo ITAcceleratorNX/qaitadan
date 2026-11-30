@@ -65,8 +65,8 @@ export default tseslint.config(
     },
   },
   {
-    // Одноразовые скрипты (seed, проверки) пишут в консоль осознанно
-    files: ['**/prisma/**/*.ts', '**/scripts/**/*.ts'],
+    // Одноразовые скрипты и CLI-команды пишут в консоль осознанно
+    files: ['**/prisma/**/*.ts', '**/scripts/**/*.ts', '**/src/cli/**/*.ts'],
     rules: { 'no-console': 'off' },
   },
   {
