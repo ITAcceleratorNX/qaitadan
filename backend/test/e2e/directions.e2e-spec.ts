@@ -194,7 +194,7 @@ describe('Направления и шкала сложности (e2e)', () => 
         'несуществующая роль',
         { prolongationOwnerRoleId: ANY_ID },
         422,
-        'PROJECT_ROLE_NOT_FOUND',
+        'PROJECT_ROLE_NOT_AVAILABLE',
       ],
       [
         'занятый префикс',

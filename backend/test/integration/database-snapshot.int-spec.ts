@@ -103,12 +103,12 @@ describe('db:snapshot и db:verify (§8.3)', () => {
   });
 
   it('сообщает об исчезнувшей денежной колонке', async () => {
-    await prisma.$executeRaw`ALTER TABLE employees DROP COLUMN base_rate`;
+    await prisma.$executeRaw`ALTER TABLE services DROP COLUMN unit_price`;
 
     const { problems } = compareSnapshots(before, await takeSnapshot(prisma));
 
     expect(problems).toEqual([
-      'employees.base_rate: numeric column is missing',
+      'services.unit_price: numeric column is missing',
     ]);
   });
 });

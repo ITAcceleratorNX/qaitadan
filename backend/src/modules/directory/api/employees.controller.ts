@@ -2,10 +2,12 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -15,32 +17,39 @@ import {
   P,
   RequirePermission,
 } from '../../../access/policy';
+import { EmployeeAccountsService } from '../application/employee-accounts.service';
+import { EmployeePrivacyService } from '../application/employee-privacy.service';
+import { EmployeesService } from '../application/employees.service';
 import {
+  AnonymizeEmployeeDto,
+  ChangeEmployeeAccountDto,
   CreateEmployeeDto,
   EmployeeListQueryDto,
   UpdateEmployeeDto,
 } from './dto/employee.dto';
-import { EmployeesService } from '../application/employees.service';
-import { StatusListQueryDto } from '../../../platform/http/list-query.dto';
 
 @ApiTags('employees')
 @ApiBearerAuth()
 @Controller('employees')
 export class EmployeesController {
-  constructor(private readonly employeesService: EmployeesService) {}
+  constructor(
+    private readonly employees: EmployeesService,
+    private readonly accounts: EmployeeAccountsService,
+    private readonly privacy: EmployeePrivacyService,
+  ) {}
 
   @Get()
   @RequirePermission(P.EMPLOYEES_READ)
   @ApiOperation({
-    summary: 'List employees (no CRM accounts)',
+    summary: 'List employees and external performers',
     description:
-      'Поиск по ФИО и должности, а по email — только среди тех, чьи контакты видны. Скрытые поля (ставка, контакты, заметки) равны null.',
+      'Поиск q — по ФИО и должности, а по email — только среди тех, чьи контакты видны. Скрытые поля (контакты, заметки, согласие, учётная запись) равны null. Условия оплаты — в /employees/{id}/payment-terms.',
   })
   findAll(
     @CurrentAccess() access: AccessContext,
     @Query() query: EmployeeListQueryDto,
   ) {
-    return this.employeesService.findAll(access, query);
+    return this.employees.findAll(access, query);
   }
 
   @Get(':id')
@@ -50,63 +59,91 @@ export class EmployeesController {
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.employeesService.findOne(access, id);
+    return this.employees.findOne(access, id);
   }
 
   @Post()
   @RequirePermission(P.EMPLOYEES_WRITE)
   @ApiOperation({
-    summary: 'Create employee (directory only, no user account)',
+    summary: 'Create employee',
+    description: 'Учётная запись не создаётся.',
   })
   create(
     @CurrentAccess() access: AccessContext,
     @Body() dto: CreateEmployeeDto,
   ) {
-    return this.employeesService.create(access, dto);
+    return this.employees.create(access, dto);
   }
 
   @Patch(':id')
   @RequirePermission(P.EMPLOYEES_WRITE)
-  @ApiOperation({ summary: 'Update employee' })
+  @ApiOperation({
+    summary: 'Update employee',
+    description:
+      'Нужна version из последнего ответа. Специализации и направления заменяются целиком. Обезличенную карточку изменить нельзя.',
+  })
   update(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateEmployeeDto,
   ) {
-    return this.employeesService.update(access, id, dto);
+    return this.employees.update(access, id, dto);
   }
 
   @Post(':id/archive')
   @RequirePermission(P.EMPLOYEES_WRITE)
-  @ApiOperation({ summary: 'Archive employee' })
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Archive employee',
+    description:
+      'Связанный пользователь больше не видит свои данные сотрудника, но его учётная запись остаётся включённой.',
+  })
   archive(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.employeesService.archive(access, id);
+    return this.employees.setActive(access, id, false);
   }
 
   @Post(':id/restore')
   @RequirePermission(P.EMPLOYEES_WRITE)
+  @HttpCode(200)
   @ApiOperation({ summary: 'Restore employee from archive' })
   restore(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.employeesService.restore(access, id);
+    return this.employees.setActive(access, id, true);
   }
-}
 
-@ApiTags('specializations')
-@ApiBearerAuth()
-@Controller('specializations')
-export class SpecializationsController {
-  constructor(private readonly employeesService: EmployeesService) {}
+  @Put(':id/account')
+  @RequirePermission(P.COMPENSATION_WRITE)
+  @ApiOperation({
+    summary: 'Link employee to a CRM account or remove the link',
+    description:
+      'По этой связи пользователь видит свои данные, поэтому меняет её только тот, кто ведёт ставки. Внешнему исполнителю учётную запись дать нельзя. Изменение видно в журнале доступов.',
+  })
+  changeAccount(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChangeEmployeeAccountDto,
+  ) {
+    return this.accounts.change(access, id, dto);
+  }
 
-  @Get()
-  @RequirePermission(P.EMPLOYEES_READ)
-  @ApiOperation({ summary: 'List specializations for multi-select' })
-  list(@Query() query: StatusListQueryDto) {
-    return this.employeesService.listSpecializations(query.q);
+  @Post(':id/anonymize')
+  @RequirePermission(P.PERSONAL_DATA_ERASE)
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Erase personal data of an archived employee (irreversible)',
+    description:
+      'Стирает ФИО, контакты, заметки, ссылку на согласие и связь с учётной записью — в карточке и в журнале. Условия оплаты, начисления и история событий остаются.',
+  })
+  anonymize(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { reason }: AnonymizeEmployeeDto,
+  ) {
+    return this.privacy.anonymize(access, id, reason);
   }
 }

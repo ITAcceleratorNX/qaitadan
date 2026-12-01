@@ -76,6 +76,22 @@ export function getMe(server: Server, session: Pick<AuthSession, 'auth'>) {
   return request(server).get(`${API}/auth/me`).set(session.auth);
 }
 
+/** Запросы от имени пользователя; путь — без /api/v1. */
+export function clientFor(server: Server, { auth }: Pick<AuthSession, 'auth'>) {
+  const agent = request(server);
+  return {
+    get: (path: string) => agent.get(`${API}${path}`).set(auth),
+    post: (path: string, body: object = {}) =>
+      agent.post(`${API}${path}`).set(auth).send(body),
+    put: (path: string, body: object) =>
+      agent.put(`${API}${path}`).set(auth).send(body),
+    patch: (path: string, body: object) =>
+      agent.patch(`${API}${path}`).set(auth).send(body),
+  };
+}
+
+export type ApiClient = ReturnType<typeof clientFor>;
+
 /** Создаёт пользователя с ролями (можно без них) и входит через настоящий POST /auth/login. */
 export async function loginAs(
   server: Server,

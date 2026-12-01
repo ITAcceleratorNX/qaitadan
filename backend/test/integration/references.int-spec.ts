@@ -1,34 +1,29 @@
-import {
-  EmployeeCategory,
-  ExchangeRateSource,
-  Prisma,
-  PrismaClient,
-  ServiceType,
-  TeamAssignmentMode,
-} from '@prisma/client';
+import { $Enums, Prisma, PrismaClient } from '@prisma/client';
 import { DEFAULT_COMPLEXITY_SCALE } from '../../src/modules/directory/domain/complexity-scale';
 import {
   SYSTEM_PROJECT_ROLES,
   TEAM_ASSIGNMENT_MODES,
 } from '../../src/modules/directory/domain/direction-policy';
-import { ENUM_LABELS } from '../../src/modules/directory/domain/enum-labels';
+import {
+  ENUM_LABELS,
+  enumCodes,
+} from '../../src/modules/directory/domain/enum-labels';
 import { type TestDatabase, createTestDatabase } from '../support/database';
 
 describe('Значения в коде и в БД совпадают', () => {
-  it.each([
-    ['teamAssignmentMode', TeamAssignmentMode],
-    ['exchangeRateSource', ExchangeRateSource],
-    ['serviceType', ServiceType],
-    ['employeeCategory', EmployeeCategory],
-  ] as const)('%s: у каждого значения есть подпись', (name, values) => {
-    expect(Object.keys(ENUM_LABELS[name]).sort()).toEqual(
-      Object.values(values).sort(),
-    );
-  });
+  it.each(Object.keys(ENUM_LABELS) as (keyof typeof ENUM_LABELS)[])(
+    '%s: у каждого значения есть подпись',
+    (name) => {
+      const enumName = name.replace(/^./, (first) => first.toUpperCase());
+      const values = Reflect.get($Enums, enumName) as object;
+
+      expect(enumCodes(name).sort()).toEqual(Object.values(values).sort());
+    },
+  );
 
   it('способы назначения команды', () => {
     expect([...TEAM_ASSIGNMENT_MODES].sort()).toEqual(
-      Object.values(TeamAssignmentMode).sort(),
+      Object.values($Enums.TeamAssignmentMode).sort(),
     );
   });
 });
@@ -66,6 +61,40 @@ describe('Справочники: ограничения и начальные �
     expect(roles.map(({ code }) => code).sort()).toEqual(
       [...SYSTEM_PROJECT_ROLES].sort(),
     );
+  });
+
+  it('у роли исполнителя есть специализация с тем же кодом (ТЗ №2, Т8)', async () => {
+    const roles = await prisma.projectRole.findMany({
+      select: { code: true, specialization: { select: { code: true } } },
+    });
+
+    expect(
+      Object.fromEntries(
+        roles.map(({ code, specialization }) => [
+          code,
+          specialization?.code ?? null,
+        ]),
+      ),
+    ).toEqual({
+      TARGETOLOGIST: 'TARGETOLOGIST',
+      SMM: 'SMM',
+      DESIGNER: 'DESIGNER',
+      VIDEOGRAPHER: 'VIDEOGRAPHER',
+      VIDEO_EDITOR: 'VIDEO_EDITOR',
+      WEB_DEVELOPER: 'WEB_DEVELOPER',
+      // Руководителям проекта специализация не нужна
+      OPERATIONS_MARKETER: null,
+      TEAM_LEAD: null,
+    });
+  });
+
+  it('специализацию с кодом нельзя отправить в архив даже в обход API', async () => {
+    await expect(
+      prisma.specialization.update({
+        where: { code: 'SMM' },
+        data: { isActive: false },
+      }),
+    ).rejects.toThrow('ck_specializations_system_active');
   });
 
   it.each<[string, Prisma.DirectionUpdateInput]>([

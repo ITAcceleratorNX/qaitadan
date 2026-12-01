@@ -1,26 +1,29 @@
 import { Role } from '@prisma/client';
-import request from 'supertest';
-import { P } from '../../src/access/policy';
-import { EmployeesService } from '../../src/modules/directory/application/employees.service';
-import { accessFor } from '../support/access';
 import { type TestApp, createTestApp } from '../support/app';
-import { createEmployee } from '../support/factories';
-import { API, type AuthSession, dataOf, loginAs } from '../support/http';
+import { auditChanges } from '../support/audit';
+import { createEmployee, createUser } from '../support/factories';
+import {
+  type AuthSession,
+  clientFor,
+  dataOf,
+  errorOf,
+  loginAs,
+} from '../support/http';
 
 interface EmployeeView {
   id: string;
-  fullName: string;
-  category: string;
-  email: string | null;
-  phone: string | null;
-  notes: string | null;
-  baseRate: string | null;
-  rateUnit: string | null;
-  managerUser: unknown;
-  specializations: { name: string }[];
+  consent: object | null;
 }
 
-describe('Employees (e2e)', () => {
+const ANY_ID = '00000000-0000-4000-8000-000000000000';
+const NEW_EMPLOYEE = {
+  fullName: 'Айгуль Тестова',
+  category: 'STAFF',
+  specializations: ['SMM'],
+};
+
+/** Кто какие поля видит — в employee-visibility.e2e-spec.ts. */
+describe('Сотрудники: карточка и список (e2e)', () => {
   let t: TestApp;
   let ops: AuthSession;
 
@@ -33,279 +36,267 @@ describe('Employees (e2e)', () => {
     await t.close();
   });
 
+  const as = (session: AuthSession) => clientFor(t.server, session);
+
   const post = (body: object, session = ops) =>
-    request(t.server).post(`${API}/employees`).set(session.auth).send(body);
+    as(session).post('/employees', body);
 
   const patch = (id: string, body: object, session = ops) =>
-    request(t.server)
-      .patch(`${API}/employees/${id}`)
-      .set(session.auth)
-      .send(body);
+    as(session).patch(`/employees/${id}`, body);
 
-  async function list(session: AuthSession, query = 'status=all') {
-    const response = await request(t.server)
-      .get(`${API}/employees?${query}`)
-      .set(session.auth)
-      .expect(200);
+  async function list(query: string) {
+    const response = await as(ops).get(`/employees?${query}`).expect(200);
     return dataOf<{ items: EmployeeView[] }>(response).items;
   }
 
-  const readOne = async (session: AuthSession, id: string) =>
-    dataOf<EmployeeView>(
-      await request(t.server)
-        .get(`${API}/employees/${id}`)
-        .set(session.auth)
-        .expect(200),
-    );
-
-  /** Карточка и строка списка должны скрывать одно и то же. */
-  async function expectFields(
-    session: AuthSession,
-    id: string,
-    expected: Partial<EmployeeView>,
-  ) {
-    const row = (await list(session)).find((employee) => employee.id === id);
-    expect(await readOne(session, id)).toMatchObject(expected);
-    expect(row).toMatchObject(expected);
-  }
-
-  /** МОП и юрист закрыты: для них весь раздел отвечает 403. */
-  const ROLES = Object.values(Role).filter(
-    (role) => role !== Role.SALES && role !== Role.LAWYER,
-  );
-  const MANAGEMENT: readonly Role[] = [Role.CEO, Role.OPERATIONS_DIRECTOR];
-
-  it('создаёт сотрудника без аккаунта CRM; специализации создаются по имени', async () => {
+  it('создаёт сотрудника без учётной записи; создание есть в журнале', async () => {
     const response = await post({
-      fullName: 'Айгуль Тестова',
-      category: 'FREELANCER',
-      specializations: ['SMM', ' smm-контент ', 'SMM'],
-      baseRate: 180000,
-      rateUnit: 'проект',
+      ...NEW_EMPLOYEE,
+      email: '  aigul@agency.kz ',
+      phone: '',
+      directionIds: [t.directions.ADWAVE],
+      consent: {
+        givenOn: '2026-12-01',
+        basis: 'EMPLOYMENT_CONTRACT',
+        documentRef: 'Договор № 15',
+      },
     }).expect(201);
 
     const employee = dataOf<EmployeeView>(response);
-    expect(employee.category).toBe('FREELANCER');
-    expect(employee.specializations.map((s) => s.name).sort()).toEqual([
-      'SMM',
-      'smm-контент',
-    ]);
+    expect(employee).toMatchObject({
+      email: 'aigul@agency.kz',
+      phone: null,
+      account: null,
+      directions: [{ code: 'ADWAVE' }],
+      consent: {
+        givenOn: '2026-12-01',
+        basis: 'EMPLOYMENT_CONTRACT',
+        documentRef: 'Договор № 15',
+      },
+      version: 1,
+    });
     expect(
-      await t.prisma.user.count({ where: { fullName: 'Айгуль Тестова' } }),
+      await t.prisma.user.count({ where: { fullName: NEW_EMPLOYEE.fullName } }),
     ).toBe(0);
+    expect(
+      await t.prisma.auditLog.count({
+        where: {
+          entityType: 'Employee',
+          entityId: employee.id,
+          action: 'CREATE',
+        },
+      }),
+    ).toBe(1);
   });
 
-  it('фильтрует по категории и статусу', async () => {
-    const staff = await createEmployee(t.prisma, { category: 'STAFF' });
-    const archived = await createEmployee(t.prisma, { isActive: false });
+  it('список отдаётся страницами, фильтрует по категории, статусу и менеджеру', async () => {
+    const manager = await createUser(t.prisma);
+    const own = { managerUserId: manager.id };
+    const staff = await createEmployee(t.prisma, { ...own, fullName: 'А' });
+    const external = await createEmployee(t.prisma, {
+      ...own,
+      fullName: 'Б',
+      category: 'FREELANCER',
+    });
+    await createEmployee(t.prisma, { ...own, isActive: false });
+    const ids = async (query: string) =>
+      (await list(`managerUserId=${manager.id}&${query}`)).map(({ id }) => id);
 
-    const ids = (await list(ops, 'category=STAFF')).map(({ id }) => id);
-
-    expect(ids).toContain(staff.id);
-    expect(ids).not.toContain(archived.id);
+    expect(await ids('')).toEqual([staff.id, external.id]);
+    expect(await ids('limit=1&page=2')).toEqual([external.id]);
+    expect(await ids('category=STAFF')).toEqual([staff.id]);
+    expect(await ids('status=all')).toHaveLength(3);
   });
 
-  it.each(ROLES.filter((role) => role !== Role.OPERATIONS_DIRECTOR))(
-    '%s не может создавать и менять сотрудников',
-    async (role) => {
-      const session = await loginAs(t.server, t.prisma, role);
-      const employee = await createEmployee(t.prisma);
+  it('фильтр по направлению показывает и тех, у кого направлений нет', async () => {
+    const worksIn = (directionId: string) => ({
+      directions: { create: { directionId } },
+    });
+    const manager = await createUser(t.prisma);
+    const own = { managerUserId: manager.id };
+    const adwave = await createEmployee(t.prisma, {
+      ...own,
+      fullName: 'А',
+      ...worksIn(t.directions.ADWAVE),
+    });
+    await createEmployee(t.prisma, {
+      ...own,
+      ...worksIn(t.directions.QAITADAN),
+    });
+    const anywhere = await createEmployee(t.prisma, { ...own, fullName: 'Б' });
 
-      await post(
-        { fullName: 'Новый', category: 'STAFF', specializations: ['SMM'] },
-        session,
-      ).expect(403);
-      await patch(employee.id, { position: 'Другая' }, session).expect(403);
-
-      expect(
-        await t.prisma.employee.findUniqueOrThrow({
-          where: { id: employee.id },
-        }),
-      ).toEqual(employee);
-    },
-  );
-
-  describe('контакты и заметки (§6.2 плана)', () => {
-    const CONTACTS = { email: 'aigul@agency.kz', phone: '+7 700 111 22 33' };
-    const NO_CONTACTS = { email: null, phone: null };
-    const NOTES = { notes: 'Испытательный срок до марта' };
-    const NO_NOTES = { notes: null };
-
-    it.each(ROLES)(
-      'контакты и заметки любого сотрудника видят только CEO и опер. директор: %s',
-      async (role) => {
-        const session = await loginAs(t.server, t.prisma, role);
-        const employee = await createEmployee(t.prisma, {
-          ...CONTACTS,
-          ...NOTES,
-        });
-
-        await expectFields(
-          session,
-          employee.id,
-          MANAGEMENT.includes(role)
-            ? { ...CONTACTS, ...NOTES }
-            : { ...NO_CONTACTS, ...NO_NOTES },
-        );
-      },
+    const found = await list(
+      `managerUserId=${manager.id}&directionId=${t.directions.ADWAVE}`,
     );
 
-    it('тимлид видит контакты своей команды, но не заметки и не чужую команду', async () => {
-      const lead = await loginAs(t.server, t.prisma, Role.TEAM_LEAD);
-      const otherLead = await loginAs(t.server, t.prisma, Role.TEAM_LEAD);
-      const own = await createEmployee(t.prisma, {
-        ...CONTACTS,
-        ...NOTES,
-        managerUserId: lead.user.id,
-      });
-
-      await expectFields(lead, own.id, { ...CONTACTS, ...NO_NOTES });
-      await expectFields(otherLead, own.id, NO_CONTACTS);
-    });
-
-    it('без роли тимлида ответственный менеджер контактов не видит', async () => {
-      const manager = await loginAs(t.server, t.prisma, Role.PERFORMER);
-      const employee = await createEmployee(t.prisma, {
-        ...CONTACTS,
-        managerUserId: manager.user.id,
-      });
-
-      await expectFields(manager, employee.id, NO_CONTACTS);
-    });
-
-    it('скрытый email нельзя подобрать поиском, видимый — можно найти', async () => {
-      const lead = await loginAs(t.server, t.prisma, Role.TEAM_LEAD);
-      const admin = await loginAs(t.server, t.prisma, Role.ADMIN);
-      const own = await createEmployee(t.prisma, {
-        email: 'needle-own@agency.kz',
-        managerUserId: lead.user.id,
-      });
-      const other = await createEmployee(t.prisma, {
-        email: 'needle-other@agency.kz',
-      });
-      const search = async (session: AuthSession) =>
-        (await list(session, 'q=NEEDLE')).map(({ id }) => id).sort();
-
-      expect(await search(admin)).toEqual([]);
-      expect(await search(lead)).toEqual([own.id]);
-      expect(await search(ops)).toEqual([own.id, other.id].sort());
-    });
-
-    it('поиск по ФИО и должности работает для всех, даже если email скрыт', async () => {
-      const admin = await loginAs(t.server, t.prisma, Role.ADMIN);
-      const employee = await createEmployee(t.prisma, {
-        fullName: 'Уникальная Фамилия',
-        position: 'Редкая должность',
-      });
-
-      for (const q of ['уникальная', 'редкая']) {
-        const found = await list(admin, `q=${encodeURIComponent(q)}`);
-        expect(found.map(({ id }) => id)).toEqual([employee.id]);
-      }
-    });
-
-    it('у ответственного менеджера видно только имя', async () => {
-      const lead = await loginAs(t.server, t.prisma, Role.TEAM_LEAD);
-      const employee = await createEmployee(t.prisma, {
-        managerUserId: lead.user.id,
-      });
-      const managerUser = { id: lead.user.id, fullName: lead.user.fullName };
-
-      for (const session of [ops, lead]) {
-        expect((await readOne(session, employee.id)).managerUser).toEqual(
-          managerUser,
-        );
-      }
-    });
+    expect(found.map(({ id }) => id)).toEqual([adwave.id, anywhere.id]);
   });
 
-  describe('ставки (SEC-2)', () => {
-    const HIDDEN = { baseRate: null, rateUnit: null };
-    const VISIBLE = { baseRate: '250000', rateUnit: 'месяц' };
-
-    it.each(ROLES)(
-      'чужую ставку видят только CEO и опер. директор: %s',
-      async (role) => {
-        const employee = await createEmployee(t.prisma);
-        const session = await loginAs(t.server, t.prisma, role);
-
-        await expectFields(
-          session,
-          employee.id,
-          MANAGEMENT.includes(role) ? VISIBLE : HIDDEN,
-        );
-      },
-    );
-
-    it.each(ROLES.filter((role) => !MANAGEMENT.includes(role)))(
-      'свою ставку видит только РОП: %s',
-      async (role) => {
-        const session = await loginAs(t.server, t.prisma, role);
-        const own = await createEmployee(t.prisma, {
-          userId: session.user.id,
-        });
-
-        await expectFields(
-          session,
-          own.id,
-          role === Role.SALES_HEAD ? VISIBLE : HIDDEN,
-        );
-      },
-    );
-
-    it('архивный сотрудник не даёт доступа к своей ставке', async () => {
-      const head = await loginAs(t.server, t.prisma, Role.SALES_HEAD);
-      const own = await createEmployee(t.prisma, {
-        userId: head.user.id,
-        isActive: false,
-      });
-
-      await expectFields(head, own.id, HIDDEN);
+  it('направления сотрудника не дают доступа его учётной записи', async () => {
+    const lead = await loginAs(t.server, t.prisma, Role.TEAM_LEAD);
+    await t.prisma.userRoleDirection.deleteMany({
+      where: { userId: lead.user.id, directionId: t.directions.QAITADAN },
+    });
+    await createEmployee(t.prisma, {
+      userId: lead.user.id,
+      directions: { create: { directionId: t.directions.QAITADAN } },
     });
 
-    it('ставку меняет опер. директор, а CEO не может, даже если он ещё и администратор', async () => {
-      const employee = await createEmployee(t.prisma);
-      const both = await loginAs(t.server, t.prisma, Role.ADMIN, Role.CEO);
-
-      await patch(employee.id, { baseRate: 1 }, both).expect(403);
-      const response = await patch(employee.id, { baseRate: 300000 }).expect(
-        200,
-      );
-
-      expect(dataOf<EmployeeView>(response).baseRate).toBe('300000');
-    });
-
-    /** Сейчас оба права есть только у опер. директора, поэтому контекст собран вручную. */
-    it.each([{ baseRate: 1 }, { rateUnit: 'проект' }, { baseRate: null }])(
-      'права менять карточку недостаточно, чтобы изменить ставку: %j',
-      async (change) => {
-        const employee = await createEmployee(t.prisma);
-        const access = accessFor([]);
-        jest
-          .spyOn(access, 'can')
-          .mockImplementation((permission) => permission === P.EMPLOYEES_WRITE);
-
-        await expect(
-          t.app
-            .get(EmployeesService)
-            .update(access, employee.id, change as { baseRate?: number }),
-        ).rejects.toMatchObject({ code: 'COMPENSATION_WRITE_FORBIDDEN' });
-
-        expect(
-          await t.prisma.employee.findUniqueOrThrow({
-            where: { id: employee.id },
-          }),
-        ).toEqual(employee);
-      },
+    const me = dataOf<{ grants: { directionIds: string[] | null }[] }>(
+      await as(lead).get('/auth/me').expect(200),
     );
 
-    it('null в ставке при создании — ошибка проверки, а не 500', async () => {
-      await post({
-        fullName: 'Ставка Null',
-        category: 'STAFF',
-        specializations: ['SMM'],
-        baseRate: null,
-      }).expect(400);
+    expect(
+      me.grants.flatMap(({ directionIds }) => directionIds ?? []),
+    ).not.toContain(t.directions.QAITADAN);
+  });
+
+  it('изменение карточки есть в журнале, без имени менеджера', async () => {
+    const manager = await createUser(t.prisma);
+    const employee = await createEmployee(t.prisma, { email: 'old@agency.kz' });
+
+    await patch(employee.id, {
+      email: null,
+      managerUserId: manager.id,
+      specializations: ['Дизайнер', 'SMM'],
+      directionIds: [t.directions.QAITADAN, t.directions.ADWAVE],
+      version: 1,
+    }).expect(200);
+    // Тот же набор в другом порядке — не изменение
+    await patch(employee.id, {
+      specializations: ['SMM', 'Дизайнер'],
+      directionIds: [t.directions.ADWAVE, t.directions.QAITADAN],
+      version: 2,
+    }).expect(200);
+
+    const changes = await auditChanges(t, 'Employee', employee.id);
+    expect(changes).toEqual([
+      {
+        email: { from: 'old@agency.kz', to: null },
+        managerUserId: { from: null, to: manager.id },
+        specializations: {
+          from: [],
+          to: expect.arrayContaining(['SMM', 'Дизайнер']) as string[],
+        },
+        directions: { from: [], to: ['ADWAVE', 'QAITADAN'] },
+      },
+    ]);
+  });
+
+  it('из двух одновременных правок сохраняется одна, вторая получает 409 (DATA-5)', async () => {
+    const employee = await createEmployee(t.prisma);
+
+    const responses = await Promise.all(
+      ['Первая', 'Вторая'].map((position) =>
+        patch(employee.id, { position, version: 1 }),
+      ),
+    );
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(await auditChanges(t, 'Employee', employee.id)).toHaveLength(1);
+  });
+
+  it('неверные поля — 400, а не 500 (ARCH-10)', async () => {
+    const employee = await createEmployee(t.prisma);
+
+    for (const change of [
+      { fullName: null },
+      { category: null },
+      { specializations: null },
+      { specializations: [] },
+      { specializations: ['  '] },
+      { specializations: [null] },
+      { directionIds: null },
+      { directionIds: [t.directions.ADWAVE, t.directions.ADWAVE] },
+      { email: 'не email' },
+      { notes: 'я'.repeat(2001) },
+      { consent: 'да' },
+      { consent: {} },
+      { consent: { givenOn: '2026-12-01' } },
+      { consent: { givenOn: '2026-13-01', basis: 'WRITTEN' } },
+      { baseRate: '1' },
+      { userId: ops.user.id },
+      { anonymizedAt: null },
+    ]) {
+      const { status } = await patch(employee.id, { ...change, version: 1 });
+      expect([change, status]).toEqual([change, 400]);
+    }
+  });
+
+  it('выбрать можно только действующие записи, прежние остаются и после архива', async () => {
+    const inactive = await createUser(t.prisma, { isActive: false });
+    const archived = await t.prisma.specialization.create({
+      data: { name: 'Архивная', isActive: false },
     });
+    const employee = await createEmployee(t.prisma, {
+      managerUserId: inactive.id,
+      specializations: { create: { specializationId: archived.id } },
+    });
+    const other = await createEmployee(t.prisma);
+    const links = {
+      managerUserId: inactive.id,
+      specializations: ['архивная', 'SMM'],
+    };
+
+    await patch(employee.id, { ...links, version: 1 }).expect(200);
+    for (const [change, code] of [
+      [{ managerUserId: inactive.id }, 'USER_NOT_AVAILABLE'],
+      [{ managerUserId: ANY_ID }, 'USER_NOT_AVAILABLE'],
+      [{ specializations: ['Архивная'] }, 'SPECIALIZATION_NOT_AVAILABLE'],
+      [{ directionIds: [ANY_ID] }, 'DIRECTION_NOT_AVAILABLE'],
+    ] as const) {
+      const response = await patch(other.id, { ...change, version: 1 });
+      expect([response.status, errorOf(response).code]).toEqual([422, code]);
+    }
+  });
+
+  it('организация может быть только внешним исполнителем', async () => {
+    const organization = { ...NEW_EMPLOYEE, isOrganization: true };
+
+    const rejected = await post(organization).expect(422);
+    const created = await post({
+      ...organization,
+      category: 'FREELANCER',
+    }).expect(201);
+
+    expect(errorOf(rejected).code).toBe('ORGANIZATION_MUST_BE_EXTERNAL');
+    const { id } = dataOf<EmployeeView>(created);
+    await patch(id, { category: 'STAFF', version: 1 }).expect(422);
+  });
+
+  it('отметку о согласии можно убрать', async () => {
+    const employee = await createEmployee(t.prisma, {
+      consentGivenOn: new Date('2026-12-01'),
+      consentBasis: 'WRITTEN',
+      consentDocumentRef: 'Скан',
+    });
+
+    const response = await patch(employee.id, {
+      consent: null,
+      version: 1,
+    }).expect(200);
+
+    expect(dataOf<EmployeeView>(response).consent).toBeNull();
+  });
+
+  it.each(
+    Object.values(Role).filter((role) => role !== Role.OPERATIONS_DIRECTOR),
+  )('%s не может создавать и менять сотрудников', async (role) => {
+    const session = await loginAs(t.server, t.prisma, role);
+    const employee = await createEmployee(t.prisma);
+
+    await post(NEW_EMPLOYEE, session).expect(403);
+    await patch(
+      employee.id,
+      { position: 'Другая', version: 1 },
+      session,
+    ).expect(403);
+    await as(session).post(`/employees/${employee.id}/archive`).expect(403);
+
+    expect(
+      await t.prisma.employee.findUniqueOrThrow({
+        where: { id: employee.id },
+      }),
+    ).toEqual(employee);
   });
 });

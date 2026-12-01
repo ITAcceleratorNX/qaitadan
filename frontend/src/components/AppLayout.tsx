@@ -2,16 +2,56 @@ import { useMemo, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { useAuth, type Permission } from '../auth/AuthContext';
+import { ReferencesProvider } from '../references/ReferencesContext';
+import { DirectionSwitcher } from './DirectionSwitcher';
 
-const SECTIONS: { to: string; label: string; permission: Permission }[] = [
-  { to: '/directories/services', label: 'Услуги', permission: 'catalog.read' },
-  { to: '/directories/packages', label: 'Пакеты', permission: 'catalog.read' },
+const CATALOG_SUBTITLE =
+  'Перетащите карточку между колонками. На карточке — сотрудник и срок действия.';
+
+type Section = {
+  to: string;
+  label: string;
+  subtitle: string;
+  permission: Permission;
+  /** Записи раздела относятся к направлениям */
+  byDirection?: boolean;
+};
+
+const SECTIONS: Section[] = [
+  {
+    to: '/directories/services',
+    label: 'Услуги',
+    subtitle: CATALOG_SUBTITLE,
+    permission: 'catalog.read',
+    byDirection: true,
+  },
+  {
+    to: '/directories/packages',
+    label: 'Пакеты',
+    subtitle: CATALOG_SUBTITLE,
+    permission: 'catalog.read',
+    byDirection: true,
+  },
   {
     to: '/directories/employees',
     label: 'Сотрудники',
+    subtitle:
+      'Сотрудники и внешние исполнители: специализации, направления и ответственный менеджер.',
     permission: 'employees.read',
+    byDirection: true,
   },
-  { to: '/users', label: 'Пользователи', permission: 'users.manage' },
+  {
+    to: '/users',
+    label: 'Пользователи',
+    subtitle: 'Учётные записи CRM: создание и назначение ролей.',
+    permission: 'users.manage',
+  },
+  {
+    to: '/access-log',
+    label: 'Журнал доступов',
+    subtitle: 'Вход, пароли, роли и отключение учётных записей.',
+    permission: 'access_log.read',
+  },
 ];
 
 export function AppLayout() {
@@ -21,10 +61,7 @@ export function AppLayout() {
   const location = useLocation();
 
   const nav = useMemo(
-    () =>
-      SECTIONS.filter((section) => can(section.permission)).map(
-        ({ to, label }) => ({ to, label }),
-      ),
+    () => SECTIONS.filter((section) => can(section.permission)),
     [can],
   );
 
@@ -53,15 +90,6 @@ export function AppLayout() {
   // Например, роль закрыта, пока не согласован её доступ
   const hasAccess = nav.length > 0;
   const activeNav = nav.find((item) => location.pathname.startsWith(item.to));
-  const title =
-    activeNav?.label ??
-    (location.pathname.startsWith('/users') ? 'Пользователи' : 'Справочники');
-
-  const subtitle = location.pathname.startsWith('/users')
-    ? 'Учётные записи CRM: создание и назначение ролей.'
-    : location.pathname.includes('/employees')
-      ? 'Справочник исполнителей: ставки, специализации и ответственный менеджер.'
-      : 'Перетащите карточку между колонками. На карточке — сотрудник и срок действия.';
 
   return (
     <div className="app-shell">
@@ -128,24 +156,27 @@ export function AppLayout() {
       </aside>
 
       <div className="shell-main">
-        <header className="topbar">
-          <div>
-            <button
-              type="button"
-              className="btn btn-secondary mobile-nav-toggle"
-              onClick={() => setSidebarOpen(true)}
-            >
-              Меню
-            </button>
-            <h1>{hasAccess ? title : 'Доступа пока нет'}</h1>
-            <p>
-              {hasAccess
-                ? subtitle
-                : 'У вашей роли ещё нет прав. Обратитесь к администратору.'}
-            </p>
-          </div>
-        </header>
-        <div className="board-area">{hasAccess && <Outlet />}</div>
+        <ReferencesProvider>
+          <header className="topbar">
+            <div>
+              <button
+                type="button"
+                className="btn btn-secondary mobile-nav-toggle"
+                onClick={() => setSidebarOpen(true)}
+              >
+                Меню
+              </button>
+              <h1>{hasAccess ? activeNav?.label : 'Доступа пока нет'}</h1>
+              <p>
+                {hasAccess
+                  ? activeNav?.subtitle
+                  : 'У вашей роли ещё нет прав. Обратитесь к администратору.'}
+              </p>
+            </div>
+            {activeNav?.byDirection && <DirectionSwitcher />}
+          </header>
+          <div className="board-area">{hasAccess && <Outlet />}</div>
+        </ReferencesProvider>
       </div>
     </div>
   );

@@ -1,192 +1,166 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { AuditWriter } from '../../../platform/audit/audit-writer';
+import { DomainError } from '../../../platform/errors/domain-error';
+import { pageWindow, toPage } from '../../../platform/http/page';
 import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { Employee, Prisma, Service } from '@prisma/client';
-import { PrismaService } from '../../../platform/database/prisma.service';
-import { CreateServiceDto, UpdateServiceDto } from '../api/dto/service.dto';
-import { StatusListQueryDto } from '../../../platform/http/list-query.dto';
+  type DatabaseClient,
+  assertSelectable,
+  claimVersion,
+} from '../../../platform/records';
+import type { EnumCode } from '../domain/enum-labels';
 import {
-  assertValidPeriod,
-  parseOptionalDate,
-  toDateString,
-} from '../../../platform/time/date.util';
+  CATALOG_ORDER,
+  CATALOG_SELECT,
+  type CatalogFields,
+  type CatalogFilter,
+  REFERENCE_SELECT,
+  assertCatalogLinks,
+  catalogWhere,
+  toCatalogAudit,
+  toCatalogData,
+  toPeriodView,
+} from './catalog';
 
-type ServiceWithResponsible = Service & {
-  responsibleEmployee: Pick<
-    Employee,
-    'id' | 'fullName' | 'category' | 'position'
-  > | null;
-};
+export interface ServiceFields extends CatalogFields {
+  readonly type: EnumCode<'serviceType'>;
+  /** Сумма строкой, чтобы не терять точность. */
+  readonly unitPrice: string;
+  readonly billingUnit: string;
+  readonly workScope?: string | null;
+  readonly workUnitId?: string | null;
+  /** Плановый объём в единицах workUnitId, число строкой. */
+  readonly baseVolume?: string | null;
+}
 
+const SELECT = {
+  ...CATALOG_SELECT,
+  type: true,
+  billingUnit: true,
+  workScope: true,
+  unitPrice: true,
+  workUnit: REFERENCE_SELECT,
+  baseVolume: true,
+} as const;
+
+const findService = (db: DatabaseClient, id: string) =>
+  db.service.findUnique({ where: { id }, select: SELECT });
+
+type ServiceRecord = NonNullable<Awaited<ReturnType<typeof findService>>>;
+
+/**
+ * Услуги агентства. Цена — справочная: КП, договор и проект хранят свой снимок, поэтому
+ * изменение услуги их не меняет.
+ */
 @Injectable()
 export class ServicesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly audit: AuditWriter,
+  ) {}
 
-  private readonly include = {
-    responsibleEmployee: {
-      select: { id: true, fullName: true, category: true, position: true },
-    },
-  } as const;
-
-  async findAll(query: StatusListQueryDto) {
-    const where: Prisma.ServiceWhereInput = {};
-    const status = query.status ?? 'active';
-    if (status === 'active') where.isActive = true;
-    if (status === 'archived') where.isActive = false;
-    if (query.q?.trim()) {
-      where.OR = [
-        { name: { contains: query.q.trim(), mode: 'insensitive' } },
-        { description: { contains: query.q.trim(), mode: 'insensitive' } },
-      ];
-    }
-
-    const items = await this.prisma.service.findMany({
-      where,
-      include: this.include,
-      orderBy: [{ name: 'asc' }],
-    });
-    return { items: items.map((s) => this.toPublic(s)) };
+  async findAll(filter: CatalogFilter) {
+    const where = catalogWhere(filter);
+    const { service } = this.txHost.tx;
+    const [items, total] = await Promise.all([
+      service.findMany({
+        where,
+        select: SELECT,
+        orderBy: [...CATALOG_ORDER],
+        ...pageWindow(filter),
+      }),
+      service.count({ where }),
+    ]);
+    return toPage(items.map(toView), total, filter);
   }
 
   async findOne(id: string) {
-    const service = await this.prisma.service.findUnique({
-      where: { id },
-      include: this.include,
-    });
-    if (!service) throw new NotFoundException('Service not found');
-    return this.toPublic(service);
+    return toView(await this.load(id));
   }
 
-  async create(dto: CreateServiceDto) {
-    await this.ensureEmployee(dto.responsibleEmployeeId);
-    const validFrom = parseOptionalDate(dto.validFrom) ?? null;
-    const validTo = parseOptionalDate(dto.validTo) ?? null;
-    assertValidPeriod(validFrom, validTo);
-    const service = await this.prisma.service.create({
-      data: {
-        name: dto.name.trim(),
-        description: dto.description?.trim() || null,
-        type: dto.type,
-        unitPrice: dto.unitPrice,
-        billingUnit: dto.billingUnit.trim(),
-        workScope: dto.workScope?.trim() || null,
-        responsibleEmployeeId: dto.responsibleEmployeeId || null,
-        validFrom,
-        validTo,
-      },
-      include: this.include,
-    });
-    return this.toPublic(service);
-  }
-
-  async update(id: string, dto: UpdateServiceDto) {
-    const existing = await this.prisma.service.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('Service not found');
-    if (dto.responsibleEmployeeId !== undefined) {
-      await this.ensureEmployee(dto.responsibleEmployeeId);
-    }
-    const validFrom =
-      dto.validFrom !== undefined
-        ? (parseOptionalDate(dto.validFrom) ?? null)
-        : existing.validFrom;
-    const validTo =
-      dto.validTo !== undefined
-        ? (parseOptionalDate(dto.validTo) ?? null)
-        : existing.validTo;
-    assertValidPeriod(validFrom, validTo);
-    const service = await this.prisma.service.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
-        ...(dto.description !== undefined
-          ? { description: dto.description?.trim() || null }
-          : {}),
-        ...(dto.type !== undefined ? { type: dto.type } : {}),
-        ...(dto.unitPrice !== undefined ? { unitPrice: dto.unitPrice } : {}),
-        ...(dto.billingUnit !== undefined
-          ? { billingUnit: dto.billingUnit.trim() }
-          : {}),
-        ...(dto.workScope !== undefined
-          ? { workScope: dto.workScope?.trim() || null }
-          : {}),
-        ...(dto.responsibleEmployeeId !== undefined
-          ? { responsibleEmployeeId: dto.responsibleEmployeeId || null }
-          : {}),
-        ...(dto.validFrom !== undefined
-          ? { validFrom: parseOptionalDate(dto.validFrom) ?? null }
-          : {}),
-        ...(dto.validTo !== undefined
-          ? { validTo: parseOptionalDate(dto.validTo) ?? null }
-          : {}),
-      },
-      include: this.include,
-    });
-    return this.toPublic(service);
-  }
-
-  async archive(id: string) {
-    await this.ensureExists(id);
-    const service = await this.prisma.service.update({
-      where: { id },
-      data: { isActive: false },
-      include: this.include,
-    });
-    return this.toPublic(service);
-  }
-
-  async restore(id: string) {
-    await this.ensureExists(id);
-    const service = await this.prisma.service.update({
-      where: { id },
-      data: { isActive: true },
-      include: this.include,
-    });
-    return this.toPublic(service);
-  }
-
-  private async ensureExists(id: string) {
-    const service = await this.prisma.service.findUnique({ where: { id } });
-    if (!service) throw new NotFoundException('Service not found');
-  }
-
-  private async ensureEmployee(employeeId?: string | null) {
-    if (!employeeId) return;
-    const employee = await this.prisma.employee.findFirst({
-      where: { id: employeeId, isActive: true },
-    });
-    if (!employee) {
-      throw new BadRequestException(
-        'Responsible employee not found or inactive',
+  create(fields: ServiceFields) {
+    return this.txHost.withTransaction(async () => {
+      await this.assertLinks(fields);
+      const created = toView(
+        await this.txHost.tx.service.create({
+          data: toCatalogData(fields),
+          select: SELECT,
+        }),
       );
-    }
+      await this.recordChange(null, created);
+      return created;
+    });
   }
 
-  private toPublic(service: ServiceWithResponsible) {
-    return {
-      id: service.id,
-      name: service.name,
-      code: service.code,
-      description: service.description,
-      type: service.type,
-      billingUnit: service.billingUnit,
-      workScope: service.workScope,
-      unitPrice: service.unitPrice.toString(),
-      isActive: service.isActive,
-      validFrom: toDateString(service.validFrom),
-      validTo: toDateString(service.validTo),
-      responsibleEmployeeId: service.responsibleEmployeeId,
-      responsibleEmployee: service.responsibleEmployee
-        ? {
-            id: service.responsibleEmployee.id,
-            fullName: service.responsibleEmployee.fullName,
-            category: service.responsibleEmployee.category,
-            position: service.responsibleEmployee.position,
-          }
-        : null,
-      createdAt: service.createdAt,
-      updatedAt: service.updatedAt,
-    };
+  update(
+    id: string,
+    { version, ...fields }: Partial<ServiceFields> & { version: number },
+  ) {
+    return this.change(id, fields, version);
+  }
+
+  setActive(id: string, isActive: boolean) {
+    return this.change(id, { isActive });
+  }
+
+  private change(
+    id: string,
+    fields: Partial<ServiceFields> & { isActive?: boolean },
+    version?: number,
+  ) {
+    return this.txHost.withTransaction(async () => {
+      await claimVersion(this.txHost.tx.service, id, version);
+      const before = await this.load(id);
+      await this.assertLinks(fields, before);
+      const after = toView(
+        await this.txHost.tx.service.update({
+          where: { id },
+          data: toCatalogData(fields),
+          select: SELECT,
+        }),
+      );
+      await this.recordChange(toView(before), after);
+      return after;
+    });
+  }
+
+  private async load(id: string): Promise<ServiceRecord> {
+    const service = await findService(this.txHost.tx, id);
+    if (!service) throw new DomainError('NOT_FOUND');
+    return service;
+  }
+
+  private async assertLinks(
+    fields: Partial<ServiceFields>,
+    before?: ServiceRecord,
+  ): Promise<void> {
+    await assertCatalogLinks(this.txHost.tx, fields, before);
+    await assertSelectable(
+      this.txHost.tx.workUnit,
+      'WORK_UNIT_NOT_AVAILABLE',
+      [fields.workUnitId],
+      [before?.workUnit?.id],
+    );
+  }
+
+  private recordChange(before: ServiceView | null, after: ServiceView) {
+    return this.audit.recordChange({
+      entityType: 'Service',
+      entityId: after.id,
+      before: before && toCatalogAudit(before),
+      after: toCatalogAudit(after),
+    });
   }
 }
+
+function toView(service: ServiceRecord) {
+  return {
+    ...service,
+    ...toPeriodView(service),
+    unitPrice: service.unitPrice.toFixed(2),
+    baseVolume: service.baseVolume?.toString() ?? null,
+  };
+}
+
+type ServiceView = ReturnType<typeof toView>;

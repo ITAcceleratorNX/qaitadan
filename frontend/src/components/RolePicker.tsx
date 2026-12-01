@@ -1,4 +1,4 @@
-import type { Direction } from '../api/directories';
+import type { Direction } from '../api/references';
 import type { RoleAssignment, RoleInfo } from '../api/users';
 import { LEVEL_HINTS, useAccountLevels } from '../auth/accountLevels';
 import { useAuth } from '../auth/AuthContext';

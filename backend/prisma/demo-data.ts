@@ -1,6 +1,8 @@
 import {
   EmployeeCategory,
   PackageItemSource,
+  PaymentScheme,
+  type Prisma,
   type PrismaClient,
   Role,
   ServiceType,
@@ -63,22 +65,34 @@ async function ensureEmployee(
     fullName: string;
     category: EmployeeCategory;
     position: string;
-    baseRate: string;
-    rateUnit: string;
     email: string;
     phone: string;
     managerUserId: string | null;
     specializations: readonly string[];
+    /** Коды направлений. */
+    directions: readonly string[];
+    paymentTerm: Pick<
+      Prisma.PaymentTermUncheckedCreateInput,
+      'scheme' | 'fixedAmount' | 'perProjectAmount'
+    >;
   },
 ) {
   const existing = await prisma.employee.findFirst({
     where: { fullName: employee.fullName },
   });
   if (existing) return existing;
-  const { specializations, ...data } = employee;
+  const { specializations, directions, paymentTerm, ...data } = employee;
   return prisma.employee.create({
     data: {
       ...data,
+      paymentTerms: {
+        create: { ...paymentTerm, validFrom: new Date('2026-01-01') },
+      },
+      directions: {
+        create: directions.map((code) => ({
+          direction: { connect: { code } },
+        })),
+      },
       specializations: {
         create: specializations.map((name) => ({
           specialization: {
@@ -104,8 +118,10 @@ async function ensureCatalog(
         type: ServiceType.MONTHLY,
         billingUnit: 'месяц',
         workScope: '8 Reels в месяц',
+        workUnit: { connect: { code: 'REELS' } },
+        baseVolume: '8',
         unitPrice: '150000.00',
-        responsibleEmployeeId: responsible.serviceEmployeeId,
+        responsibleEmployee: { connect: { id: responsible.serviceEmployeeId } },
         validFrom: new Date('2026-01-01'),
         validTo: new Date('2026-12-31'),
       },
@@ -119,16 +135,19 @@ async function ensureCatalog(
         name: 'Старт SMM',
         description: 'Демо-пакет',
         price: '400000.00',
-        responsibleEmployeeId: responsible.packageEmployeeId,
+        direction: { connect: { code: 'QAITADAN' } },
+        responsibleEmployee: { connect: { id: responsible.packageEmployeeId } },
         validFrom: new Date('2026-03-01'),
         validTo: new Date('2026-09-30'),
         items: {
           create: [
             {
               source: PackageItemSource.CATALOG,
-              serviceId: service.id,
+              service: { connect: { id: service.id } },
               name: 'SMM-ведение (в пакете)',
               workScope: '10 Reels в месяц',
+              workUnit: { connect: { code: 'REELS' } },
+              volume: '10',
               unitPrice: '160000.00',
               sortOrder: 0,
             },
@@ -251,23 +270,26 @@ export async function seedDemoData(
     fullName: 'Айгуль Нурланова',
     category: EmployeeCategory.STAFF,
     position: 'SMM-специалист',
-    baseRate: '250000.00',
-    rateUnit: 'месяц',
     email: 'aigul@example.com',
     phone: '+7 700 000 00 01',
     managerUserId: teamLead.id,
     specializations: ['SMM', 'Контент'],
+    directions: ['QAITADAN', 'ADWAVE'],
+    paymentTerm: { scheme: PaymentScheme.FIXED, fixedAmount: '250000.00' },
   });
   const designer = await ensureEmployee(prisma, {
     fullName: 'Ерлан Беков',
     category: EmployeeCategory.FREELANCER,
     position: 'Дизайнер',
-    baseRate: '180000.00',
-    rateUnit: 'проект',
     email: 'yerlan@example.com',
     phone: '+7 700 000 00 02',
     managerUserId: null,
-    specializations: ['Контент'],
+    specializations: ['Дизайнер'],
+    directions: ['ADWAVE'],
+    paymentTerm: {
+      scheme: PaymentScheme.PER_PROJECT,
+      perProjectAmount: '180000.00',
+    },
   });
 
   const { service, pkg } = await ensureCatalog(prisma, {

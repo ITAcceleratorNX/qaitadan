@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../../api/client';
-import type { Direction } from '../../api/directories';
+import type { Direction } from '../../api/references';
 import {
   createUser,
   type RoleAssignment,

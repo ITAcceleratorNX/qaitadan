@@ -1,73 +1,66 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
-  IsDateString,
-  IsEnum,
-  IsNotEmpty,
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Min,
-  MinLength,
-  ValidateIf,
-} from 'class-validator';
-import { Type } from 'class-transformer';
-import { ServiceType } from '@prisma/client';
+  ApiProperty,
+  ApiPropertyOptional,
+  IntersectionType,
+  PartialType,
+} from '@nestjs/swagger';
+import { IsIn, IsOptional, IsUUID } from 'class-validator';
+import { NullableText, Text } from '../../../../platform/http/text.decorator';
+import { VersionDto } from '../../../../platform/http/version.dto';
+import { IsMoney } from '../../../../platform/money/is-money.decorator';
+import { IsPositiveDecimal } from '../../../../platform/money/is-positive-decimal.decorator';
+import type { ServiceFields } from '../../application/services.service';
+import { type EnumCode, enumCodes } from '../../domain/enum-labels';
+import { CatalogFieldsDto, MAX_WORK_SCOPE_LENGTH, VOLUME } from './catalog.dto';
 
-export class CreateServiceDto {
-  @ApiProperty({ example: 'SMM-ведение' })
-  @IsString()
-  @MinLength(1)
-  name!: string;
+const SERVICE_TYPES = enumCodes('serviceType');
+const MAX_BILLING_UNIT_LENGTH = 50;
 
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  description?: string | null;
+export class CreateServiceDto
+  extends CatalogFieldsDto
+  implements ServiceFields
+{
+  @ApiProperty({ enum: SERVICE_TYPES, example: 'MONTHLY' })
+  @IsIn(SERVICE_TYPES)
+  type!: EnumCode<'serviceType'>;
 
-  @ApiProperty({ enum: ServiceType, example: ServiceType.MONTHLY })
-  @IsEnum(ServiceType)
-  type!: ServiceType;
+  @ApiProperty({ example: '150000.00', description: 'Цена в тенге, строкой' })
+  @IsMoney()
+  unitPrice!: string;
 
-  @ApiProperty({ example: 150000, minimum: 0 })
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  unitPrice!: number;
-
-  @ApiProperty({ example: 'месяц' })
-  @IsString()
-  @IsNotEmpty()
+  @ApiProperty({ example: 'месяц', description: 'За что указана цена' })
+  @Text(MAX_BILLING_UNIT_LENGTH)
   billingUnit!: string;
 
-  @ApiPropertyOptional({ example: '8 Reels в месяц' })
-  @IsOptional()
-  @IsString()
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '8 Reels в месяц',
+  })
+  @NullableText(MAX_WORK_SCOPE_LENGTH)
   workScope?: string | null;
 
-  @ApiPropertyOptional({ description: 'Employee responsible for this service' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Единица работ, в которой считается объём',
+  })
   @IsOptional()
-  @ValidateIf((_, v) => v !== null && v !== undefined && v !== '')
   @IsUUID()
-  responsibleEmployeeId?: string | null;
+  workUnitId?: string | null;
 
   @ApiPropertyOptional({
-    example: '2026-01-01',
-    description: 'Valid from (inclusive)',
+    type: String,
+    nullable: true,
+    example: '8',
+    description: 'Плановый объём, число строкой; нужна единица работ',
   })
   @IsOptional()
-  @ValidateIf((_, v) => v !== null && v !== undefined && v !== '')
-  @IsDateString()
-  validFrom?: string | null;
-
-  @ApiPropertyOptional({
-    example: '2026-12-31',
-    description: 'Valid until (inclusive)',
-  })
-  @IsOptional()
-  @ValidateIf((_, v) => v !== null && v !== undefined && v !== '')
-  @IsDateString()
-  validTo?: string | null;
+  @IsPositiveDecimal(VOLUME)
+  baseVolume?: string | null;
 }
 
-export class UpdateServiceDto extends PartialType(CreateServiceDto) {}
+export class UpdateServiceDto extends IntersectionType(
+  PartialType(CreateServiceDto, { skipNullProperties: false }),
+  VersionDto,
+) {}

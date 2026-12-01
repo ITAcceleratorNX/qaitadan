@@ -1,5 +1,4 @@
-import type { TransactionHost } from '@nestjs-cls/transactional';
-import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import type { DatabaseClient } from '../records';
 
 /** Запись простого справочника: у всех одинаковые поля (§4.4 плана). */
 export interface ReferenceRecord {
@@ -40,8 +39,6 @@ export interface ReferenceTable {
     data: Fields;
   }): Promise<ReferenceRecord>;
 }
-
-export type DatabaseClient = TransactionHost<TransactionalAdapterPrisma>['tx'];
 
 export interface ReferenceConfig {
   /** Путь: /references/<resource>. */

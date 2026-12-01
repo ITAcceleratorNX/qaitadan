@@ -8,6 +8,7 @@ import {
   type PageRequest,
   activeFilter,
   pageWindow,
+  searchFilter,
   toPage,
 } from '../../../platform/http/page';
 import { DEFAULT_COMPLEXITY_SCALE } from '../domain/complexity-scale';
@@ -54,11 +55,10 @@ export class DirectionsService {
   ) {}
 
   async findAll(query: PageRequest & StatusListQueryDto) {
-    const search = query.q?.trim();
-    const matches = { contains: search ?? '', mode: 'insensitive' } as const;
+    const matches = searchFilter(query.q);
     const where = {
       isActive: activeFilter(query.status),
-      ...(search && { OR: [{ name: matches }, { code: matches }] }),
+      ...(matches && { OR: [{ name: matches }, { code: matches }] }),
     };
     const { direction } = this.txHost.tx;
     const [items, total] = await Promise.all([

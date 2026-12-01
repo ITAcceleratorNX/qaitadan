@@ -26,7 +26,7 @@ const SECRET_FIELDS = new Set([
 ]);
 
 /** Технические поля меняются при каждом обновлении и ничего не говорят о сути изменения. */
-const IGNORED_FIELDS = new Set(['createdAt', 'updatedAt']);
+const IGNORED_FIELDS = new Set(['createdAt', 'updatedAt', 'version']);
 
 /** Приводит значение к JSON: Decimal, Date и bigint — к строке без потери точности. */
 function toAuditValue(value: unknown): AuditValue {

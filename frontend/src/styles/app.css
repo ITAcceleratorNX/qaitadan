@@ -297,6 +297,64 @@ button {
   background: var(--accent-soft);
 }
 
+.btn-danger {
+  background: var(--danger);
+}
+
+.topbar .direction-switcher {
+  flex: 0 0 210px;
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.check-group {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 0 0 0.9rem;
+  padding: 0.35rem 0.85rem 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.2rem;
+}
+
+.check-group legend {
+  padding: 0 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.check-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+}
+
+.check-line input {
+  accent-color: var(--accent);
+}
+
+form > .check-line {
+  display: flex;
+  margin-bottom: 0.9rem;
+}
+
+.term-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .btn-sidebar {
   width: 100%;
   background: var(--sidebar-2);
@@ -675,7 +733,7 @@ button {
   color: #647a76;
 }
 
-.actions-cell {
+.data-table .actions-cell {
   white-space: nowrap;
   text-align: right;
 }
@@ -1132,6 +1190,14 @@ button {
 
   .mobile-nav-toggle {
     display: inline-flex;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+  }
+
+  .topbar .direction-switcher {
+    flex-basis: 100%;
   }
 
   .login-page {

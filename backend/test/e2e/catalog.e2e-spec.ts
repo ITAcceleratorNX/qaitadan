@@ -1,233 +1,296 @@
 import { Role } from '@prisma/client';
-import request from 'supertest';
 import { type TestApp, createTestApp } from '../support/app';
-import { createPackage, createService } from '../support/factories';
+import { auditChanges } from '../support/audit';
 import {
-  API,
-  type AuthSession,
+  createEmployee,
+  createPackage,
+  createService,
+} from '../support/factories';
+import {
+  type ApiClient,
+  clientFor,
   dataOf,
   errorOf,
   loginAs,
 } from '../support/http';
 
-interface ServiceView {
+interface CatalogView {
   id: string;
   name: string;
-  unitPrice: string;
   isActive: boolean;
+  version: number;
 }
 
-interface PackageView {
-  id: string;
-  price: string;
-  estimatedItemsTotal: string;
-  items: { id: string; source: string }[];
+interface Page<T> {
+  items: T[];
+  meta: { total: number; page: number; limit: number };
 }
 
-describe('Catalog: services and packages (e2e)', () => {
+const ANY_ID = '00000000-0000-4000-8000-000000000000';
+const NEW_SERVICE = {
+  name: 'Таргет',
+  type: 'MONTHLY',
+  unitPrice: '200000.50',
+  billingUnit: 'месяц',
+};
+const MANUAL_ITEM = { source: 'MANUAL', name: 'Аудит', unitPrice: '1000' };
+const NEW_PACKAGE = { name: 'Старт', price: '400000', items: [MANUAL_ITEM] };
+
+/** Поля услуги и состав пакета — в catalog-items.e2e-spec.ts. */
+describe('Каталог: общие правила услуг и пакетов (e2e)', () => {
   let t: TestApp;
-  let ops: AuthSession;
-  let sales: AuthSession;
+  let ops: ApiClient;
+  let sales: ApiClient;
 
   beforeAll(async () => {
     t = await createTestApp();
-    ops = await loginAs(t.server, t.prisma, Role.OPERATIONS_DIRECTOR);
-    sales = await loginAs(t.server, t.prisma, Role.SALES_HEAD);
+    ops = clientFor(
+      t.server,
+      await loginAs(t.server, t.prisma, Role.OPERATIONS_DIRECTOR),
+    );
+    sales = clientFor(
+      t.server,
+      await loginAs(t.server, t.prisma, Role.SALES_HEAD),
+    );
   });
 
   afterAll(async () => {
     await t.close();
   });
 
-  describe('услуги', () => {
-    it('операционный директор создаёт услугу, цена возвращается строкой', async () => {
-      const response = await request(t.server)
-        .post(`${API}/catalog/services`)
-        .set(ops.auth)
-        .send({
-          name: '  Таргет  ',
-          type: 'MONTHLY',
-          unitPrice: 200000,
-          billingUnit: 'месяц',
-        })
-        .expect(201);
+  const names = async (path: string) =>
+    dataOf<Page<CatalogView>>(await ops.get(path).expect(200)).items.map(
+      ({ name }) => name,
+    );
 
-      const service = dataOf<ServiceView>(response);
-      expect(service.name).toBe('Таргет');
-      expect(service.unitPrice).toBe('200000');
-      expect(service.isActive).toBe(true);
+  /** Одинаковые правила услуг и пакетов проверяет один набор тестов. */
+  describe.each([
+    {
+      section: '/catalog/services',
+      entity: 'Service',
+      valid: NEW_SERVICE,
+      price: 'unitPrice',
+      create: (overrides?: object) => createService(t.prisma, overrides),
+    },
+    {
+      section: '/catalog/packages',
+      entity: 'Package',
+      valid: NEW_PACKAGE,
+      price: 'price',
+      create: (overrides?: object) => createPackage(t.prisma, overrides),
+    },
+  ])('$section', ({ section, entity, valid, price, create }) => {
+    it('читают все, а меняет только опер. директор', async () => {
+      const { id } = await create();
+
+      await sales.get(`${section}/${id}`).expect(200);
+      await sales.post(section, valid).expect(403);
+      await sales
+        .patch(`${section}/${id}`, { name: 'Взлом', version: 1 })
+        .expect(403);
+      await sales.post(`${section}/${id}/archive`).expect(403);
     });
 
-    it('продажник читает справочник, но не может его менять', async () => {
-      const service = await createService(t.prisma);
+    it('список отдаётся страницами', async () => {
+      for (const name of ['А', 'Б', 'В']) {
+        await create({ name: `Страница ${name}` });
+      }
+      const page = async (n: number) =>
+        dataOf<Page<CatalogView>>(
+          await ops.get(`${section}?q=страница&limit=2&page=${n}`).expect(200),
+        );
 
-      await request(t.server)
-        .get(`${API}/catalog/services/${service.id}`)
-        .set(sales.auth)
-        .expect(200);
-      await request(t.server)
-        .patch(`${API}/catalog/services/${service.id}`)
-        .set(sales.auth)
-        .send({ name: 'Взлом' })
-        .expect(403);
+      const [first, second] = [await page(1), await page(2)];
+
+      expect(first.meta).toEqual({ total: 3, page: 1, limit: 2 });
+      expect([...first.items, ...second.items].map((i) => i.name)).toEqual([
+        'Страница А',
+        'Страница Б',
+        'Страница В',
+      ]);
+      await ops.get(`${section}?limit=101`).expect(400);
+    });
+
+    it('фильтр по направлению показывает и общие записи, а поиск действует вместе с ним', async () => {
+      const directionIds = t.directions;
+      await create({ name: 'Фильтр общий', directionId: null });
+      await create({ name: 'Фильтр Q', directionId: directionIds.QAITADAN });
+      await create({ name: 'Фильтр A', directionId: directionIds.ADWAVE });
+      await create({ name: 'Другое A', directionId: directionIds.ADWAVE });
+
+      expect(
+        await names(`${section}?q=фильтр&directionId=${directionIds.ADWAVE}`),
+      ).toEqual(['Фильтр A', 'Фильтр общий']);
+      expect(await names(`${section}?q=фильтр`)).toHaveLength(3);
     });
 
     it('архивирует и восстанавливает; фильтр списка по статусу', async () => {
-      const service = await createService(t.prisma);
+      const { id, name } = await create({ name: `${entity} для архива` });
+      const search = `${section}?q=для архива`;
 
-      await request(t.server)
-        .post(`${API}/catalog/services/${service.id}/archive`)
-        .set(ops.auth)
-        .expect(201);
-      const archived = await request(t.server)
-        .get(`${API}/catalog/services?status=archived`)
-        .set(ops.auth)
-        .expect(200);
-      expect(
-        dataOf<{ items: ServiceView[] }>(archived).items.map((s) => s.id),
-      ).toContain(service.id);
+      const archived = await ops.post(`${section}/${id}/archive`).expect(200);
+      expect(dataOf<CatalogView>(archived)).toMatchObject({
+        isActive: false,
+        version: 2,
+      });
+      expect(await names(search)).toEqual([]);
+      expect(await names(`${search}&status=archived`)).toEqual([name]);
 
-      await request(t.server)
-        .post(`${API}/catalog/services/${service.id}/restore`)
-        .set(ops.auth)
-        .expect(201);
-      const active = await request(t.server)
-        .get(`${API}/catalog/services`)
-        .set(ops.auth)
-        .expect(200);
-      expect(
-        dataOf<{ items: ServiceView[] }>(active).items.map((s) => s.id),
-      ).toContain(service.id);
+      await ops.post(`${section}/${id}/restore`).expect(200);
+      expect(await names(search)).toEqual([name]);
+      expect(await auditChanges(t, entity, id)).toEqual([
+        { isActive: { from: true, to: false } },
+        { isActive: { from: false, to: true } },
+      ]);
     });
 
-    it('ищет по названию без учёта регистра', async () => {
-      await createService(t.prisma, { name: 'Уникальная Съёмка Reels' });
+    it('из двух одновременных правок сохраняется одна, вторая получает 409 (DATA-5)', async () => {
+      const { id } = await create();
+      const rename = (name: string) =>
+        ops.patch(`${section}/${id}`, { name, version: 1 });
 
-      const response = await request(t.server)
-        .get(`${API}/catalog/services?q=съёмка reels`)
-        .set(ops.auth)
-        .expect(200);
+      const responses = await Promise.all([rename('Один'), rename('Два')]);
 
-      expect(
-        dataOf<{ items: ServiceView[] }>(response).items.map((s) => s.name),
-      ).toEqual(['Уникальная Съёмка Reels']);
-    });
-
-    it('отклоняет отрицательную цену и период «с» позже «по»', async () => {
-      await request(t.server)
-        .post(`${API}/catalog/services`)
-        .set(ops.auth)
-        .send({
-          name: 'X',
-          type: 'MONTHLY',
-          unitPrice: -1,
-          billingUnit: 'месяц',
-        })
-        .expect(400);
-      await request(t.server)
-        .post(`${API}/catalog/services`)
-        .set(ops.auth)
-        .send({
-          name: 'X',
-          type: 'MONTHLY',
-          unitPrice: 1,
-          billingUnit: 'месяц',
-          validFrom: '2026-12-31',
-          validTo: '2026-01-01',
-        })
-        .expect(400);
-    });
-
-    it('отвечает 404 с requestId для несуществующей услуги', async () => {
-      const response = await request(t.server)
-        .get(`${API}/catalog/services/00000000-0000-0000-0000-000000000000`)
-        .set(ops.auth)
-        .expect(404);
-
-      expect(errorOf(response)).toMatchObject({ code: 'NOT_FOUND' });
-      expect(errorOf(response).requestId).toBe(
-        response.headers['x-request-id'],
+      expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+      const [saved, rejected] = [...responses].sort(
+        (a, b) => a.status - b.status,
       );
+      if (!saved || !rejected) throw new Error('two responses expected');
+      expect(errorOf(rejected).code).toBe('CONCURRENT_MODIFICATION');
+      const current = dataOf<CatalogView>(await ops.get(`${section}/${id}`));
+      expect(current).toMatchObject({
+        name: dataOf<CatalogView>(saved).name,
+        version: 2,
+      });
+      expect(await auditChanges(t, entity, id)).toHaveLength(1);
     });
 
-    // ARCH-10: @IsOptional пропускает null — исправляется в PR-2
-    it.failing('PATCH с name: null отвечает 400, а не 500', async () => {
-      const service = await createService(t.prisma);
+    it('без version не сохраняет, несуществующая запись — 404', async () => {
+      const { id } = await create();
 
-      await request(t.server)
-        .patch(`${API}/catalog/services/${service.id}`)
-        .set(ops.auth)
-        .send({ name: null })
-        .expect(400);
-    });
-  });
-
-  describe('пакеты', () => {
-    it('считает ориентировочную сумму позиций отдельно от цены пакета', async () => {
-      const pkg = await createPackage(t.prisma);
-
-      const response = await request(t.server)
-        .get(`${API}/catalog/packages/${pkg.id}`)
-        .set(sales.auth)
-        .expect(200);
-
-      const view = dataOf<PackageView>(response);
-      expect(view.price).toBe('400000');
-      expect(view.estimatedItemsTotal).toBe('210000.00');
-      expect(view.items).toHaveLength(2);
+      await ops.patch(`${section}/${id}`, { name: 'Без версии' }).expect(400);
+      for (const response of [
+        await ops.get(`${section}/${ANY_ID}`),
+        await ops.patch(`${section}/${ANY_ID}`, { name: 'X', version: 1 }),
+        await ops.post(`${section}/${ANY_ID}/archive`),
+      ]) {
+        expect(response.status).toBe(404);
+        expect(errorOf(response)).toMatchObject({
+          code: 'NOT_FOUND',
+          requestId: response.headers['x-request-id'] as string,
+        });
+      }
     });
 
-    it('не даёт ручной позиции ссылаться на услугу каталога', async () => {
-      const pkg = await createPackage(t.prisma);
-      const service = await createService(t.prisma);
+    it('null в обязательном поле и неверная сумма — 400, а не 500 (ARCH-10, DATA-1)', async () => {
+      const { id } = await create();
 
-      await request(t.server)
-        .post(`${API}/catalog/packages/${pkg.id}/items`)
-        .set(ops.auth)
-        .send({
-          source: 'MANUAL',
-          serviceId: service.id,
-          name: 'X',
-          unitPrice: 1,
+      for (const change of [
+        { name: null },
+        { name: '   ' },
+        { name: 'я'.repeat(201) },
+        { [price]: null },
+        { [price]: 150000 },
+        { [price]: '-1' },
+        { [price]: '1.234' },
+        { [price]: '1e5' },
+        { directionId: 'ADWAVE' },
+        { validFrom: '2026-02-30' },
+        { isActive: false },
+      ]) {
+        const response = await ops.patch(`${section}/${id}`, {
+          ...change,
+          version: 1,
+        });
+        expect([change, response.status]).toEqual([change, 400]);
+      }
+    });
+
+    it('период «с» позже «по» — 422, даже если меняется только одна дата', async () => {
+      const response = await ops
+        .post(section, {
+          ...valid,
+          validFrom: '2026-12-31',
+          validTo: '2026-12-31',
         })
-        .expect(400);
+        .expect(201);
+      const { id, version } = dataOf<CatalogView>(response);
+
+      const rejected = await ops
+        .patch(`${section}/${id}`, { validFrom: '2027-01-01', version })
+        .expect(422);
+
+      expect(errorOf(rejected).code).toBe('VALID_PERIOD_INVALID');
+      await ops
+        .patch(`${section}/${id}`, {
+          validFrom: '2027-01-01',
+          validTo: null,
+          version,
+        })
+        .expect(200);
     });
 
-    it('оставляет в пакете хотя бы одну позицию', async () => {
-      const pkg = await createPackage(t.prisma);
-      const [first, second] = pkg.items;
-      if (!first || !second) throw new Error('factory must create two items');
+    it('выбрать можно только действующие записи, но прежние ссылки после архива остаются', async () => {
+      const direction = await t.prisma.direction.create({
+        data: {
+          code: `OLD_${entity.toUpperCase()}`,
+          name: `Старое направление ${entity}`,
+          color: '#000000',
+          contractNumberPrefix: entity === 'Service' ? 'OS' : 'OP',
+          requiresStrategySession: false,
+          teamAssignmentMode: 'TEAM_LEADS',
+          prolongationOwnerRole: { connect: { code: 'TEAM_LEAD' } },
+        },
+      });
+      const employee = await createEmployee(t.prisma);
+      const links = {
+        directionId: direction.id,
+        responsibleEmployeeId: employee.id,
+      };
+      const response = await ops
+        .post(section, { ...valid, ...links })
+        .expect(201);
+      const { id, version } = dataOf<CatalogView>(response);
+      await t.prisma.direction.update({
+        where: { id: direction.id },
+        data: { isActive: false },
+      });
+      await t.prisma.employee.update({
+        where: { id: employee.id },
+        data: { isActive: false },
+      });
 
-      await request(t.server)
-        .delete(`${API}/catalog/packages/${pkg.id}/items/${first.id}`)
-        .set(ops.auth)
+      await ops
+        .patch(`${section}/${id}`, { name: 'Новое имя', ...links, version })
         .expect(200);
-      const response = await request(t.server)
-        .delete(`${API}/catalog/packages/${pkg.id}/items/${second.id}`)
-        .set(ops.auth)
-        .expect(400);
-
-      expect(errorOf(response).message).toMatch(/at least one item/);
+      for (const [link, code] of [
+        [{ directionId: direction.id }, 'DIRECTION_NOT_AVAILABLE'],
+        [{ directionId: ANY_ID }, 'DIRECTION_NOT_AVAILABLE'],
+        [{ responsibleEmployeeId: employee.id }, 'EMPLOYEE_NOT_AVAILABLE'],
+        [{ responsibleEmployeeId: ANY_ID }, 'EMPLOYEE_NOT_AVAILABLE'],
+      ] as const) {
+        const rejected = await ops.post(section, { ...valid, ...link });
+        expect([rejected.status, errorOf(rejected).code]).toEqual([422, code]);
+      }
     });
 
-    it('изменение прайса не меняет позиции уже созданного пакета', async () => {
-      const pkg = await createPackage(t.prisma);
-      const catalogItem = pkg.items.find((i) => i.source === 'CATALOG');
-      if (!catalogItem?.serviceId) throw new Error('catalog item expected');
+    it('в журнале нет имени ответственного, только id (§12.4)', async () => {
+      const employee = await createEmployee(t.prisma, {
+        fullName: `Секретная Фамилия ${entity}`,
+      });
+      const { id } = await create();
 
-      await request(t.server)
-        .patch(`${API}/catalog/services/${catalogItem.serviceId}`)
-        .set(ops.auth)
-        .send({ unitPrice: 999999 })
-        .expect(200);
-      const response = await request(t.server)
-        .get(`${API}/catalog/packages/${pkg.id}/estimated-total`)
-        .set(ops.auth)
+      await ops
+        .patch(`${section}/${id}`, {
+          responsibleEmployeeId: employee.id,
+          version: 1,
+        })
         .expect(200);
 
-      expect(
-        dataOf<{ estimatedItemsTotal: string }>(response).estimatedItemsTotal,
-      ).toBe('210000.00');
+      const changes = await auditChanges(t, entity, id);
+      expect(changes).toEqual([
+        { responsibleEmployeeId: { from: null, to: employee.id } },
+      ]);
     });
   });
 });

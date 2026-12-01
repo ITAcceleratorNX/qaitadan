@@ -63,6 +63,12 @@ export function toPage<T>(
   return { items, meta: { total, page, limit } };
 }
 
+/** Поиск по части строки без учёта регистра; undefined — искать нечего. */
+export function searchFilter(q: string | undefined) {
+  const text = q?.trim();
+  return text ? ({ contains: text, mode: 'insensitive' } as const) : undefined;
+}
+
 /** Фильтр по архиву: undefined — показать все записи. */
 export function activeFilter(
   status: StatusListQueryDto['status'],

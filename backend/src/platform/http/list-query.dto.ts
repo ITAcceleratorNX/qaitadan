@@ -1,10 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+
+const MAX_SEARCH_LENGTH = 200;
 
 export class StatusListQueryDto {
   @ApiPropertyOptional({ description: 'Search query' })
   @IsOptional()
   @IsString()
+  @MaxLength(MAX_SEARCH_LENGTH)
   q?: string;
 
   @ApiPropertyOptional({

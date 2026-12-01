@@ -2,6 +2,7 @@ import { hashSync } from 'bcrypt';
 import {
   EmployeeCategory,
   PackageItemSource,
+  PaymentScheme,
   Prisma,
   type PrismaClient,
   Role,
@@ -68,8 +69,23 @@ export function createEmployee(
     data: {
       fullName: `Test Employee ${n}`,
       category: EmployeeCategory.STAFF,
-      baseRate: new Prisma.Decimal('250000.00'),
-      rateUnit: 'месяц',
+      ...overrides,
+    },
+  });
+}
+
+/** Базовые условия: оклад 250 000 ₸ с начала 2026 года. */
+export function createPaymentTerm(
+  db: Db,
+  employeeId: string,
+  overrides: Partial<Prisma.PaymentTermUncheckedCreateInput> = {},
+) {
+  return db.paymentTerm.create({
+    data: {
+      employeeId,
+      scheme: PaymentScheme.FIXED,
+      fixedAmount: '250000.00',
+      validFrom: new Date('2026-01-01'),
       ...overrides,
     },
   });
@@ -135,6 +151,7 @@ export async function createSnapshotProject(db: Db) {
   const service = await createService(db);
   const pkg = await createPackage(db);
   const employee = await createEmployee(db);
+  const paymentTerm = await createPaymentTerm(db, employee.id);
   const client = await db.client.create({ data: { name: `Test Client ${n}` } });
   const project = await db.project.create({
     data: {
@@ -160,11 +177,11 @@ export async function createSnapshotProject(db: Db) {
         create: {
           employeeId: employee.id,
           roleLabel: 'SMM',
-          rateSnapshot: employee.baseRate,
-          rateUnitSnapshot: employee.rateUnit,
+          rateSnapshot: paymentTerm.fixedAmount,
+          rateUnitSnapshot: 'месяц',
         },
       },
     },
   });
-  return { project, service, pkg, employee };
+  return { project, service, pkg, employee, paymentTerm };
 }
