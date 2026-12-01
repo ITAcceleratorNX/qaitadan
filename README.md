@@ -209,21 +209,25 @@ node dist/cli/manage-user.js grant-role --email aida@agency.kz --role OPERATIONS
 | `npm run typecheck` | Проверка типов TypeScript (strict) |
 | `npm run format` / `npm run format:check` | Prettier: отформатировать / проверить |
 | `npm test` | Unit-тесты (`npm run test:cov -w backend` — с порогами покрытия) |
-| `npm run test:e2e` | Интеграционные и e2e-тесты на настоящем PostgreSQL 16: нужен запущенный Docker (Testcontainers поднимет базу сам) или своя база в `TEST_DATABASE_URL` (подключение с правом CREATE DATABASE) |
+| `npm run test:e2e` | Интеграционные и e2e-тесты на настоящем PostgreSQL 16: нужен запущенный Docker (Testcontainers поднимет базу сам) или своя база в `TEST_DATABASE_URL` (подключение суперпользователя: тесты создают базы и роли `app_*`, поэтому сервер должен быть только для тестов). Приложение в тестах работает под `app_runtime` |
 | `npm run build` | Сборка backend и frontend |
+| `infra/local/up.sh` | Весь стек в Docker, как на сервере: http://localhost:8080 (см. [ниже](#весь-стек-локально)) |
 
 Перед каждым коммитом husky запускает ESLint и Prettier для изменённых файлов, а commitlint проверяет сообщение коммита по [Conventional Commits](https://www.conventionalcommits.org/ru/): `feat(sales): deals and stage history`.
 
 > npm 11 запускает install-скрипты пакетов только из списка `allowScripts` в корневом `package.json`. Если после обновления Prisma, bcrypt или esbuild npm пишет «install scripts not yet covered by allowScripts», проверьте пакет и выполните `npm install-scripts approve <пакет>`.
 
-**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) запускается на каждый PR и на push в `main` и `feat/tz01-implementation`:
+**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) запускается на каждый PR и на push в `feat/tz01-implementation`. На push в `main` те же проверки запускает [`deploy.yml`](.github/workflows/deploy.yml):
 
 | Job | Что проверяет |
 |---|---|
 | Lint, types, tests, build | то же, что `npm run check`, unit-тесты с порогами покрытия и `npm run build` |
 | Integration and e2e tests | на PostgreSQL 16: e2e по HTTP (вход, роли, справочники, ошибки, health) и проверка схемы БД; пороги покрытия |
 | Migrations and schema | на чистом PostgreSQL 16: `prisma validate`, `prisma format --check`, применение всех миграций, дрейф между `schema.prisma` и миграциями, seed; в PR — squawk для новых миграций |
+| Images, deployment and backup | shellcheck; сборка образов и запуск всего стека; smoke-проверка, права процессов и ролей БД, бэкап с восстановлением, выкатка и откат под нагрузкой; Trivy для всех образов |
 | Dependencies and secrets | `npm audit` (падает на high и critical), gitleaks по истории git |
+
+**Выкатка:** после проверок `main` собирает образы и выкатывает их на staging. Это включает переменная репозитория `STAGING_ENABLED=true`, сейчас **staging ещё не создан**. Production запускают вручную на теге `vX.Y.Z`, и только с образами, которые прошли staging. Настройка окружений, выкатка и откат — [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md), бэкапы и восстановление — [`docs/runbooks/restore-db.md`](docs/runbooks/restore-db.md).
 
 Новые миграции локально проверяются так же, как в CI: `scripts/lint-new-migrations.sh` (правила — в `.squawk.toml`).
 
@@ -243,6 +247,25 @@ node dist/cli/manage-user.js grant-role --email aida@agency.kz --role OPERATIONS
 | `npx prisma studio` | Веб-просмотрщик таблиц БД (http://localhost:5555) |
 | `npm run db:reset` | ⚠️ **Удалить все данные**, заново применить миграции и seed |
 | `docker compose down` | Остановить БД (данные сохраняются в volume) |
+
+### Весь стек локально
+
+Для разработки удобнее [быстрый запуск](#быстрый-запуск). Этот стек нужен, чтобы проверить систему так, как она работает на сервере: те же образы и `compose.yml`, отдельные роли БД, два экземпляра backend и Caddy.
+
+```bash
+infra/local/up.sh
+```
+
+Скрипт напечатает адрес и путь к файлу с паролями. Секреты он создаёт сам в `infra/local/env/` (эта папка не попадает в git).
+
+| Команда | Что делает |
+|---|---|
+| `infra/smoke.sh http://localhost:8080` | Фронтенд, API, кеш и заголовки защиты |
+| `infra/test/stack.test.sh` | Права процессов и ролей БД, логи, подмена IP |
+| `infra/test/backup.test.sh` | Бэкап, восстановление и их ошибки |
+| `infra/test/in-linux.sh infra/test/deploy.test.sh` | Выкатка и откат под нагрузкой (на Linux — без `in-linux.sh`) |
+| `infra/local/compose.sh logs backend-a` | Любая команда `docker compose` для этого стека |
+| `infra/local/compose.sh down --volumes` | ⚠️ Остановить стек и **удалить его данные** |
 
 ---
 
@@ -313,9 +336,21 @@ qaitadan/
 ├── package.json               npm workspaces и общие команды (lint, typecheck, test)
 ├── .nvmrc                     версия Node.js (24 LTS)
 ├── .husky/                    pre-commit (lint-staged) и commit-msg (commitlint)
-├── .github/                   шаблон PR, CODEOWNERS
+├── .github/                   CI и выкатка (workflows), шаблон PR, CODEOWNERS
+├── .dockerignore              что попадает в сборку образов
+├── docs/runbooks/             выкатка, бэкап и восстановление, журнал проверок
+├── infra/                     поставка
+│   ├── compose.yml            стек на сервере: web, backend-a, backend-b, migrator, backup
+│   ├── deploy.sh, smoke.sh    выкатка, откат и проверка после неё
+│   ├── db/                    роли PostgreSQL и их права
+│   ├── web/Caddyfile          reverse proxy: TLS, заголовки защиты, лимит запросов
+│   ├── backup/, systemd/      бэкап, восстановление и расписание
+│   ├── ci/                    публикация образов, Trivy, выкатка по SSH
+│   ├── local/                 весь стек на своей машине
+│   └── test/                  тесты стека, бэкапа и выкатки
 ├── renovate.json              автообновление зависимостей
 ├── backend/                   NestJS API
+│   ├── Dockerfile             образы приложения, миграций и бэкапа
 │   ├── docker-compose.yml     PostgreSQL для локальной разработки
 │   ├── .env.example           шаблон настроек (скопировать в .env)
 │   ├── prisma/
@@ -345,6 +380,7 @@ qaitadan/
 │   │       └── sales/ projects/ documents/ finance/ reporting/   каркас следующих этапов
 │   └── docs/                  ERD, API, приёмка, план ТЗ №1
 └── frontend/                  React + Vite
+    ├── Dockerfile             образ web: статика и Caddy
     ├── vite.config.ts         порт 5173 и прокси /api → :3000
     └── src/
         ├── api/               запросы к backend
@@ -370,16 +406,16 @@ qaitadan/
 | `Demo seed is allowed only with NODE_ENV=...` или `looks like a real database` | Сработала защита seed. Проверьте `NODE_ENV` и `DATABASE_URL` в `backend/.env`. Если это локальная база с вашими пользователями, запустите `SEED_FORCE=true npx prisma db seed` |
 | Поиск по русским названиям не находит запись, если регистр отличается | База создана с локалью `C`: PostgreSQL не меняет регистр кириллицы. Создайте базу с UTF-8 локалью (`en_US.UTF-8`); при старте backend пишет об этом предупреждение `DatabaseLocale` |
 | `npm run test:e2e`: `Could not find a working container runtime strategy` | Не запущен Docker. Запустите Docker Desktop или укажите свою базу: `TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/postgres npm run test:e2e` |
+| `permission denied for table …` (в тестах, локальном стеке или на сервере) | У `app_runtime` нет права на эту операцию. Права описаны в `infra/db/grants.sql`, вручную их не выдают |
 
 ---
 
 ## Известные ограничения
 
-Найдены при аудите и уже включены в план ТЗ №1 (этап PR-0/PR-1):
+- **Система ещё не развёрнута.** Выкатка и восстановление из бэкапа проверены только локально. Staging нужно создать, а восстановление — проверить на нём.
+- Метрик, алертов и отправки ошибок в Sentry пока нет (PR-0i).
 
-- `npm run test:e2e` — это шаблонный тест NestJS, сейчас он не проходит.
-- Суммы в части расчётов считаются через `Number()`, а не в точной десятичной арифметике.
-- CORS открыт для всех источников. Переменные окружения не проверяются при старте.
+Что найдено при аудите и когда исправляется — §2.3 и §17.4 [плана](backend/docs/TZ01_ARCHITECTURE_AND_PLAN.md).
 
 ---
 
@@ -388,6 +424,7 @@ qaitadan/
 | Документ | О чём |
 |---|---|
 | [`backend/docs/TZ01_ARCHITECTURE_AND_PLAN.md`](backend/docs/TZ01_ARCHITECTURE_AND_PLAN.md) | **Главный документ на будущее**: аудит, архитектура, модель данных, доступы, финансы, миграции, план работ по ТЗ №1 |
+| [`docs/runbooks/`](docs/runbooks/) | Инструкции: выкатка и откат, бэкап и восстановление, журнал проверок |
 | [`backend/docs/erd.md`](backend/docs/erd.md) | Текущая схема БД (ERD) |
 | [`backend/docs/api.md`](backend/docs/api.md) | Описание API |
 | [`backend/docs/ACCEPTANCE.md`](backend/docs/ACCEPTANCE.md) | Приёмка по прошлым ТЗ (фундамент и справочники) |
