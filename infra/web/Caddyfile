@@ -1,0 +1,90 @@
+# Reverse proxy и статика фронтенда (§12.6, §14.5 плана).
+#
+# SITE_ADDRESS    домен (crm.example.kz): сертификат Caddy получит и продлит сам.
+#                 Для локального стека — порт (:8080), без TLS.
+# API_RATE_LIMIT  запросов к API в минуту с одного IP. У всего офиса IP обычно общий,
+#                 поэтому предел высокий: он защищает от лавины, а перебор паролей
+#                 останавливает сам backend.
+#
+# Журнала запросов нет: в адресе бывает поиск по фамилии, а backend пишет адреса без
+# параметров. Если перед Caddy появится ещё один прокси, нужны trusted_proxies здесь
+# и TRUST_PROXY=2 у backend, иначе все запросы будут с одного IP.
+{
+	admin off
+	order rate_limit before reverse_proxy
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+
+{$SITE_ADDRESS} {
+	handle /api/* {
+		rate_limit {
+			zone api {
+				key {client_ip}
+				events {$API_RATE_LIMIT:3000}
+				window 1m
+			}
+		}
+		# Чуть больше предела backend (1 МБ): понятную ошибку вернёт он
+		request_body {
+			max_size 2MB
+		}
+		# Экземпляр, который перезапускается, не получает запросов. Если соединение
+		# не установилось, запрос уходит второму: выкатка проходит без простоя
+		reverse_proxy backend-a:3000 backend-b:3000 {
+			health_uri /api/v1/health/ready
+			health_interval 2s
+			health_timeout 2s
+			fail_duration 5s
+			lb_try_duration 10s
+			lb_try_interval 250ms
+		}
+	}
+
+	handle {
+		root /srv
+		encode zstd gzip
+
+		# Заголовки API выставляет backend. Стили и шрифты Google уйдут вместе с PR-F
+		header {
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy same-origin
+			Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=()"
+			Cross-Origin-Opener-Policy same-origin
+		}
+
+		# В имени файла есть хеш содержимого, поэтому его можно хранить сколько угодно.
+		# Если файла нет — 404, а не index.html: иначе скрипт не загрузится с неясной ошибкой
+		handle /assets/* {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+
+		# Остальные адреса открывает сам фронтенд. index.html проверяется при каждом
+		# открытии: так после выкатки сразу загрузится новая версия
+		handle {
+			header Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+	}
+
+	# Ошибку нельзя хранить год, как файл
+	handle_errors {
+		header Cache-Control no-store
+		respond {err.status_code}
+	}
+}
+
+# Только для HEALTHCHECK: порт не публикуется
+:8081 {
+	respond 200
+}
