@@ -9,4 +9,7 @@
 # /backend/src/access/                @<tech-lead>
 # /backend/src/common/guards/         @<tech-lead>
 # /.github/                           @<tech-lead>
+# /infra/                             @<tech-lead>
+# /backend/Dockerfile                 @<tech-lead>
+# /frontend/Dockerfile                @<tech-lead>
 # /package.json                       @<tech-lead>

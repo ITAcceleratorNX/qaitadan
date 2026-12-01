@@ -1,0 +1,126 @@
+# Выкатка по §14.4 плана. Настройка сервера и GitHub — docs/runbooks/deploy.md.
+#
+#   push в main          проверки → сборка образов → staging. Выключено, пока нет
+#                        переменной репозитория STAGING_ENABLED=true
+#   ручной запуск        production: Actions → Deploy → Run workflow, выбрать тег vX.Y.Z.
+#                        Выкатываются образы этого коммита, которые уже прошли staging
+#
+# Ручной запуск и есть подтверждение: он работает на любом тарифе GitHub, а обязательных
+# ревьюеров у environment в приватном репозитории может не быть.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Выкатки идут по очереди, начатая не прерывается
+concurrency:
+  group: deploy-${{ github.event_name }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  checks:
+    name: Checks
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build and publish images
+    needs: checks
+    if: vars.STAGING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      release_env: ${{ steps.publish.outputs.release_env }}
+    steps:
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - &registry
+        name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login "$REGISTRY" --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+
+      # Имена образов в реестре — только строчными буквами
+      - &prefix
+        name: Choose image names
+        run: echo "PREFIX=$REGISTRY/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Build, scan and publish
+        id: publish
+        run: |
+          infra/ci/images.sh publish "$PREFIX" "$GITHUB_SHA" > release.env
+          { echo 'release_env<<END'; cat release.env; echo END; } >> "$GITHUB_OUTPUT"
+
+  staging:
+    name: Deploy to staging
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - *checkout
+      - *registry
+      - *prefix
+
+      - name: Write image versions
+        env:
+          RELEASE_ENV: ${{ needs.build.outputs.release_env }}
+        run: printf '%s\n' "$RELEASE_ENV" > release.env
+
+      - &deploy
+        name: Deploy
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: infra/ci/remote-deploy.sh "$GITHUB_SHA" release.env
+
+      # Только после успешной выкатки и smoke-проверки: без отметки production не начнётся
+      - name: Approve these images for production
+        run: infra/ci/images.sh approve "$PREFIX" "$GITHUB_SHA" release.env
+
+  production:
+    name: Deploy to production
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Require a version tag
+        run: |
+          if [[ ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Choose a version tag such as v1.2.0, not $GITHUB_REF" >&2
+            exit 1
+          fi
+      - *checkout
+      - *registry
+      - *prefix
+
+      - name: Find the images that passed staging
+        run: infra/ci/images.sh approved "$PREFIX" "$GITHUB_SHA" > release.env
+
+      - *deploy
