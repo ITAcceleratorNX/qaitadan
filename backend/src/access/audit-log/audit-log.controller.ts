@@ -1,0 +1,37 @@
+import { Controller, Get, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { P, RequirePermission } from '../policy';
+import { AuditLogService } from './audit-log.service';
+import { AccessLogQueryDto, AuditHistoryQueryDto } from './dto/audit-log.dto';
+
+const CURSOR_NOTE =
+  'Новые события сверху. Чтобы получить более старые, передайте meta.nextAfter в after; null — больше событий нет.';
+
+@ApiTags('audit')
+@ApiBearerAuth()
+@Controller()
+export class AuditLogController {
+  constructor(private readonly auditLog: AuditLogService) {}
+
+  @Get('access-log')
+  @RequirePermission(P.ACCESS_LOG_READ)
+  @ApiOperation({
+    summary: 'Access log: account events without financial values',
+    description: `Вход и выход, пароли, роли с направлениями, отключение и связь с карточкой сотрудника. user — чья учётная запись, actor — кто это сделал. ${CURSOR_NOTE}`,
+  })
+  findAccessEvents(@Query() { userId, ...cursor }: AccessLogQueryDto) {
+    return this.auditLog.findAccessEvents(userId, cursor);
+  }
+
+  @Get('audit')
+  @RequirePermission(P.AUDIT_READ)
+  @ApiOperation({
+    summary: 'History of one record, including financial values',
+    description: `Например, entityType=Employee и id карточки. Условия оплаты — отдельные записи: entityType=PaymentTerm. ${CURSOR_NOTE}`,
+  })
+  findHistory(
+    @Query() { entityType, entityId, ...cursor }: AuditHistoryQueryDto,
+  ) {
+    return this.auditLog.findHistory({ entityType, entityId }, cursor);
+  }
+}

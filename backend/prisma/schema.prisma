@@ -998,6 +998,7 @@ model AuditLog {
   reason      String?     @db.VarChar(500)
 
   @@index([entityType, entityId, occurredAt], map: "ix_audit_log_entity")
+  @@index([entityType, id], map: "ix_audit_log_entity_type_id")
   @@index([actorUserId, occurredAt], map: "ix_audit_log_actor")
   @@map("audit_log")
 }

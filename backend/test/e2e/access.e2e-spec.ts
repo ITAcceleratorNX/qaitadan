@@ -21,6 +21,8 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /auth/change-password': 'authenticated',
   'GET /auth/me': 'authenticated',
   'GET /meta/roles': 'authenticated',
+  'GET /access-log': 'access_log.read',
+  'GET /audit': 'audit.read',
   'POST /users': 'users.manage',
   'GET /users': 'users.manage',
   'GET /users/assignees': 'employees.write',

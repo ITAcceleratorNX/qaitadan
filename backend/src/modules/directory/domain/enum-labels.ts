@@ -37,6 +37,18 @@ export const ENUM_LABELS = {
     PER_UNIT: 'За единицу работы',
     MANUAL: 'Считается вручную',
   },
+  auditAction: {
+    CREATE: 'Создание',
+    UPDATE: 'Изменение',
+    DELETE: 'Удаление',
+    STATUS_CHANGE: 'Смена статуса',
+    LOGIN: 'Вход',
+    LOGIN_FAILED: 'Неудачный вход',
+    LOGOUT: 'Выход',
+    SESSION_REUSE_DETECTED: 'Повторное использование сессии',
+    PASSWORD_CHANGE: 'Смена пароля',
+    PASSWORD_RESET: 'Сброс пароля',
+  },
   capacityMetric: {
     MAX_ACTIVE_PROJECTS: 'Проектов одновременно',
     UNITS_PER_MONTH: 'Единиц работ в месяц',
