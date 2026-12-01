@@ -25,6 +25,9 @@ export type Permission =
   | 'employees.write'
   | 'compensation.read'
   | 'compensation.write'
+  | 'references.read'
+  | 'personal_data.erase'
+  | 'access_log.read'
   | 'users.manage'
   | 'users.manage.standard'
   | 'users.manage.management';

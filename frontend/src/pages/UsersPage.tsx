@@ -1,37 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { errorMessage } from '../api/client';
-import { listDirections, type Direction } from '../api/directories';
 import {
   listUsers,
   resetUserPassword,
   setUserActive,
   type CrmUser,
-  type RoleAssignment,
   type UserWithPassword,
 } from '../api/users';
 import { LEVEL_HINTS, useAccountLevels } from '../auth/accountLevels';
 import { useAuth } from '../auth/AuthContext';
 import { MemberBadge } from '../components/MemberBadge';
 import { OneTimePasswordModal } from '../components/OneTimePasswordModal';
+import { formatDateTime } from '../format';
+import { useDescribeRole } from '../hooks/useDescribeRole';
+import { useReferences } from '../references/ReferencesContext';
 import { CreateUserModal } from './users/CreateUserModal';
 import { EditRolesModal } from './users/EditRolesModal';
 
-function formatLastLogin(value: string | null) {
-  if (!value) return 'Ещё не входил';
-  return new Date(value).toLocaleString('ru-KZ', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-    timeZone: 'Asia/Almaty',
-  });
-}
-
 export function UsersPage() {
-  const { can, roleNames, user: currentUser } = useAuth();
+  const { can, user: currentUser } = useAuth();
+  const { directions } = useReferences();
+  const describeRole = useDescribeRole();
   const { canManage, canChangeRoles } = useAccountLevels();
   const canManageUsers = can('users.manage');
   const [items, setItems] = useState<CrmUser[]>([]);
-  const [directions, setDirections] = useState<Direction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
@@ -41,12 +34,7 @@ export function UsersPage() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const [users, references] = await Promise.all([
-        listUsers(),
-        listDirections(),
-      ]);
-      setItems(users);
-      setDirections(references.items);
+      setItems(await listUsers());
     } catch (err) {
       setError(errorMessage(err, 'Ошибка загрузки'));
     } finally {
@@ -94,15 +82,6 @@ export function UsersPage() {
       await setUserActive(target.id, !target.isActive);
       await load();
     });
-  }
-
-  /** «Тимлид: Adwave»; роль, которая действует везде, — просто название */
-  function describeRole({ role, directionIds }: RoleAssignment) {
-    const names = directions
-      .filter(({ id }) => directionIds?.includes(id))
-      .map(({ name }) => name);
-    const roleName = roleNames([role]);
-    return names.length > 0 ? `${roleName}: ${names.join(', ')}` : roleName;
   }
 
   function renderActions(item: CrmUser) {
@@ -201,7 +180,9 @@ export function UsersPage() {
                     </div>
                   </td>
                   <td>
-                    {formatLastLogin(item.lastLoginAt)}
+                    {item.lastLoginAt
+                      ? formatDateTime(item.lastLoginAt)
+                      : 'Ещё не входил'}
                     {item.mustChangePassword && (
                       <div className="muted-line">Одноразовый пароль</div>
                     )}

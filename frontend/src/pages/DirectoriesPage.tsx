@@ -1,7 +1,7 @@
 import { Navigate, useParams } from 'react-router-dom';
 import { ServicesTab } from './directories/ServicesTab';
 import { PackagesTab } from './directories/PackagesTab';
-import { EmployeesTab } from './directories/EmployeesTab';
+import { EmployeesTab } from './employees/EmployeesTab';
 
 const TABS = new Set(['services', 'packages', 'employees']);
 

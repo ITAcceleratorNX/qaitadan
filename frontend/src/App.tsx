@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { AppLayout } from './components/AppLayout';
+import { AccessLogPage } from './pages/AccessLogPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { DirectoriesPage } from './pages/DirectoriesPage';
@@ -19,6 +20,7 @@ export default function App() {
           />
           <Route path="/directories/:tab" element={<DirectoriesPage />} />
           <Route path="/users" element={<UsersPage />} />
+          <Route path="/access-log" element={<AccessLogPage />} />
           <Route
             path="/"
             element={<Navigate to="/directories/services" replace />}

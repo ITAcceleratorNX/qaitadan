@@ -142,12 +142,3 @@ export function errorMessage(error: unknown, fallback: string) {
   }
   return error.message;
 }
-
-export function formatMoney(value: string | number) {
-  const num = typeof value === 'string' ? Number(value) : value;
-  return new Intl.NumberFormat('ru-KZ', {
-    style: 'currency',
-    currency: 'KZT',
-    maximumFractionDigits: 0,
-  }).format(num);
-}
