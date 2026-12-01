@@ -21,16 +21,24 @@ const PRESERVED_TABLES = [
  */
 const TRANSFORMED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   users: ['role', 'email'],
+  employees: ['base_rate', 'rate_unit'],
 };
 const TIMESTAMP_COLUMNS = ['created_at', 'updated_at'];
+
+/** Сколько записей добавляют сами миграции. SMM уже есть: ей достаётся код, а не дубликат. */
+const ADDED_ROWS: Readonly<Record<string, number>> = { specializations: 5 };
 
 const ADMIN_ID = '00000000-0000-4000-8000-000000000001';
 const SALES_ID = '00000000-0000-4000-8000-000000000002';
 const LEAD_ID = '00000000-0000-4000-8000-000000000003';
 const EMPLOYEE_ID = '00000000-0000-4000-8000-000000000010';
+const PER_PROJECT_ID = '00000000-0000-4000-8000-000000000011';
+const MANUAL_ID = '00000000-0000-4000-8000-000000000012';
+const NO_RATE_ID = '00000000-0000-4000-8000-000000000013';
 const SPECIALIZATION_ID = '00000000-0000-4000-8000-000000000020';
 const SERVICE_ID = '00000000-0000-4000-8000-000000000030';
 const PACKAGE_ID = '00000000-0000-4000-8000-000000000040';
+/** В UTC ещё 20 ноября, в Алматы уже 21-е. */
 const CREATED_AT = '2026-11-20 20:30:00.123';
 
 describe('Миграции ТЗ №1 на базе с данными (§8.2, критерий ТЗ §10)', () => {
@@ -67,15 +75,26 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
     );
   }
 
+  async function insertEmployee(
+    id: string,
+    baseRate: string,
+    rateUnit: string,
+  ) {
+    await prisma.$executeRaw`
+      INSERT INTO employees (id, full_name, base_rate, rate_unit, created_at, updated_at)
+      VALUES (${id}::uuid, ${`Сотрудник ${rateUnit}`}, ${baseRate}::numeric, ${rateUnit},
+              ${CREATED_AT}::timestamp, ${CREATED_AT}::timestamp)`;
+  }
+
   async function insertRecordsBeforeTz01(): Promise<void> {
     await insertUser(ADMIN_ID, 'Admin.Person@Agency.kz', 'ADMIN');
     await insertUser(SALES_ID, 'sales@agency.kz', 'SALES');
     await insertUser(LEAD_ID, 'lead@agency.kz', 'TEAM_LEAD');
     const statements = [
       `INSERT INTO specializations (id, name) VALUES ('${SPECIALIZATION_ID}', 'SMM')`,
-      `INSERT INTO employees (id, full_name, category, position, email, phone, base_rate, rate_unit, manager_user_id, notes, updated_at)
+      `INSERT INTO employees (id, full_name, category, position, email, phone, base_rate, rate_unit, manager_user_id, notes, created_at, updated_at)
        VALUES ('${EMPLOYEE_ID}', 'Айгуль Нурланова', 'STAFF', 'SMM-специалист', 'aigul@agency.kz', '+7 700 000 00 00',
-               250000.55, 'месяц', '${ADMIN_ID}', 'Заметка', '${CREATED_AT}')`,
+               250000.55, 'месяц', '${ADMIN_ID}', 'Заметка', '${CREATED_AT}', '${CREATED_AT}')`,
       `INSERT INTO employee_specializations (employee_id, specialization_id) VALUES ('${EMPLOYEE_ID}', '${SPECIALIZATION_ID}')`,
       `INSERT INTO services (id, name, type, unit_price, responsible_employee_id, valid_from, updated_at)
        VALUES ('${SERVICE_ID}', 'SMM-ведение', 'MONTHLY', 150000.10, '${EMPLOYEE_ID}', '2026-01-01', '${CREATED_AT}')`,
@@ -87,9 +106,13 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
     for (const statement of statements) {
       await prisma.$executeRawUnsafe(statement);
     }
+    await insertEmployee(PER_PROJECT_ID, '180000', ' Проект ');
+    await insertEmployee(MANUAL_ID, '7000.5', 'за ролик');
+    await insertEmployee(NO_RATE_ID, '0', 'месяц');
   }
 
-  it('сохраняют записи всех таблиц с рабочими экранами и переносят роли', async () => {
+  /** Старые записи со всеми миграциями после них. */
+  async function migrateOldRecords(): Promise<Map<string, Row[]>> {
     applyMigrations(database.url, { before: 'tz01_02_platform' });
     await insertRecordsBeforeTz01();
     const before = new Map<string, Row[]>();
@@ -101,6 +124,11 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
 
     applyMigrations(database.url);
     await reconnect();
+    return before;
+  }
+
+  it('сохраняют записи всех таблиц с рабочими экранами и переносят роли', async () => {
+    const before = await migrateOldRecords();
 
     for (const [table, oldRows] of before) {
       const changed = new Set([
@@ -108,7 +136,7 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
         ...(TRANSFORMED_COLUMNS[table] ?? []),
       ]);
       const newRows = await readTable(table);
-      expect(newRows).toHaveLength(oldRows.length);
+      expect(newRows).toHaveLength(oldRows.length + (ADDED_ROWS[table] ?? 0));
       for (const row of oldRows) {
         const unchanged = Object.fromEntries(
           Object.entries(row).filter(([column]) => !changed.has(column)),
@@ -158,6 +186,80 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
         ],
         createdAt: '2026-11-20T20:30:00.123Z',
       },
+    ]);
+  });
+
+  it('ставки становятся базовыми условиями оплаты с даты создания сотрудника в Алматы', async () => {
+    await migrateOldRecords();
+
+    const terms = await prisma.paymentTerm.findMany({
+      omit: { id: true, createdAt: true, updatedAt: true },
+      orderBy: { employeeId: 'asc' },
+    });
+    const common = {
+      assignmentId: null,
+      unitRate: null,
+      workUnitId: null,
+      currency: 'KZT',
+      validFrom: '2026-11-21',
+      validTo: null,
+    };
+    expect(
+      terms.map((term) => ({
+        ...term,
+        fixedAmount: term.fixedAmount?.toFixed(2) ?? null,
+        perProjectAmount: term.perProjectAmount?.toFixed(2) ?? null,
+        validFrom: term.validFrom.toISOString().slice(0, 10),
+      })),
+    ).toEqual([
+      {
+        ...common,
+        employeeId: EMPLOYEE_ID,
+        scheme: 'FIXED',
+        fixedAmount: '250000.55',
+        perProjectAmount: null,
+        comment: null,
+        createdById: null,
+      },
+      {
+        ...common,
+        employeeId: PER_PROJECT_ID,
+        scheme: 'PER_PROJECT',
+        fixedAmount: null,
+        perProjectAmount: '180000.00',
+        comment: null,
+        createdById: null,
+      },
+      {
+        ...common,
+        employeeId: MANUAL_ID,
+        scheme: 'MANUAL',
+        fixedAmount: '7000.50',
+        perProjectAmount: null,
+        comment: 'Единица ставки: за ролик',
+        createdById: null,
+      },
+      // У NO_RATE_ID ставка не указана (0), поэтому условий нет
+    ]);
+  });
+
+  it('существующая специализация получает код и остаётся у сотрудника', async () => {
+    await migrateOldRecords();
+
+    const employee = await prisma.employee.findUniqueOrThrow({
+      where: { id: EMPLOYEE_ID },
+      include: { specializations: { include: { specialization: true } } },
+    });
+
+    expect(
+      employee.specializations.map(({ specialization }) => specialization),
+    ).toEqual([
+      expect.objectContaining({
+        id: SPECIALIZATION_ID,
+        name: 'SMM',
+        code: 'SMM',
+        isActive: true,
+      }),
     ]);
   });
 

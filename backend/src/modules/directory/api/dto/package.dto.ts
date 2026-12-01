@@ -1,156 +1,124 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
+  ApiProperty,
+  ApiPropertyOptional,
+  IntersectionType,
+  PartialType,
+} from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsDateString,
-  IsEnum,
-  IsNotEmpty,
-  IsNumber,
+  IsIn,
   IsOptional,
-  IsString,
   IsUUID,
-  Min,
-  MinLength,
-  ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
-import { PackageItemSource } from '@prisma/client';
+import { Omittable } from '../../../../platform/http/omittable.decorator';
+import { NullableText, Text } from '../../../../platform/http/text.decorator';
+import { VersionDto } from '../../../../platform/http/version.dto';
+import { IsMoney } from '../../../../platform/money/is-money.decorator';
+import { IsPositiveDecimal } from '../../../../platform/money/is-positive-decimal.decorator';
+import type {
+  PackageFields,
+  PackageItemFields,
+} from '../../application/packages.service';
+import { type EnumCode, enumCodes } from '../../domain/enum-labels';
+import {
+  CatalogFieldsDto,
+  MAX_CATALOG_NAME_LENGTH,
+  MAX_WORK_SCOPE_LENGTH,
+  QUANTITY,
+  VOLUME,
+} from './catalog.dto';
 
-export class PackageItemDto {
-  @ApiProperty({ enum: PackageItemSource })
-  @IsEnum(PackageItemSource)
-  source!: PackageItemSource;
+const ITEM_SOURCES = enumCodes('packageItemSource');
+const MAX_ITEMS = 100;
 
-  @ApiPropertyOptional({
-    description: 'Required when source=CATALOG',
-  })
-  @ValidateIf((o: PackageItemDto) => o.source === PackageItemSource.CATALOG)
-  @IsUUID()
-  serviceId?: string;
-
-  @ApiProperty({ example: 'SMM-ведение' })
-  @IsString()
-  @MinLength(1)
-  name!: string;
-
-  @ApiPropertyOptional({ example: '8 Reels в месяц' })
-  @IsOptional()
-  @IsString()
-  workScope?: string | null;
-
-  @ApiPropertyOptional({ example: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  quantity?: number;
-
-  @ApiProperty({ example: 150000, minimum: 0 })
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  unitPrice!: number;
-}
-
-export class CreatePackageDto {
-  @ApiProperty({ example: 'Старт SMM' })
-  @IsString()
-  @MinLength(1)
-  name!: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  description?: string | null;
-
-  @ApiProperty({ example: 400000, minimum: 0 })
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  price!: number;
-
-  @ApiProperty({ type: [PackageItemDto] })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ValidateNested({ each: true })
-  @Type(() => PackageItemDto)
-  items!: PackageItemDto[];
-
-  @ApiPropertyOptional({ description: 'Employee responsible for this package' })
-  @IsOptional()
-  @ValidateIf((_, v) => v !== null && v !== undefined && v !== '')
-  @IsUUID()
-  responsibleEmployeeId?: string | null;
+export class PackageItemDto implements PackageItemFields {
+  @ApiProperty({ enum: ITEM_SOURCES })
+  @IsIn(ITEM_SOURCES)
+  source!: EnumCode<'packageItemSource'>;
 
   @ApiPropertyOptional({
-    example: '2026-01-01',
-    description: 'Valid from (inclusive)',
+    type: String,
+    nullable: true,
+    description: 'Услуга: обязательна для CATALOG, для MANUAL её быть не может',
   })
-  @IsOptional()
-  @ValidateIf((_, v) => v !== null && v !== undefined && v !== '')
-  @IsDateString()
-  validFrom?: string | null;
-
-  @ApiPropertyOptional({
-    example: '2026-12-31',
-    description: 'Valid until (inclusive)',
-  })
-  @IsOptional()
-  @ValidateIf((_, v) => v !== null && v !== undefined && v !== '')
-  @IsDateString()
-  validTo?: string | null;
-}
-
-export class UpdatePackageDto extends PartialType(CreatePackageDto) {
-  @ApiPropertyOptional({ type: [PackageItemDto] })
-  @IsOptional()
-  @IsArray()
-  @ArrayMinSize(1)
-  @ValidateNested({ each: true })
-  @Type(() => PackageItemDto)
-  override items?: PackageItemDto[];
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  override name?: string;
-}
-
-export class UpdatePackageItemDto {
-  @ApiPropertyOptional({ enum: PackageItemSource })
-  @IsOptional()
-  @IsEnum(PackageItemSource)
-  source?: PackageItemSource;
-
-  @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
   serviceId?: string | null;
 
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  name?: string;
+  @ApiProperty({ example: 'SMM-ведение' })
+  @Text(MAX_CATALOG_NAME_LENGTH)
+  name!: string;
 
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '8 Reels в месяц',
+  })
+  @NullableText(MAX_WORK_SCOPE_LENGTH)
   workScope?: string | null;
 
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  quantity?: number;
+  @ApiPropertyOptional({
+    example: '1',
+    default: '1',
+    description: 'Число строкой',
+  })
+  @Omittable()
+  @IsPositiveDecimal(QUANTITY)
+  quantity?: string;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ example: '150000.00', description: 'Цена в тенге, строкой' })
+  @IsMoney()
+  unitPrice!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Единица работ, в которой считается объём',
+  })
   @IsOptional()
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  unitPrice?: number;
+  @IsUUID()
+  workUnitId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '8',
+    description: 'Плановый объём, число строкой; нужна единица работ',
+  })
+  @IsOptional()
+  @IsPositiveDecimal(VOLUME)
+  volume?: string | null;
 }
+
+export class CreatePackageDto
+  extends CatalogFieldsDto
+  implements PackageFields
+{
+  @ApiProperty({
+    example: '400000.00',
+    description: 'Цена в тенге, строкой. Не обязана совпадать с суммой позиций',
+  })
+  @IsMoney()
+  price!: string;
+
+  @ApiProperty({
+    type: [PackageItemDto],
+    description:
+      'Весь состав в нужном порядке: при изменении заменяет прежний. Нужна хотя бы одна позиция',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => PackageItemDto)
+  items!: PackageItemDto[];
+}
+
+export class UpdatePackageDto extends IntersectionType(
+  PartialType(CreatePackageDto, { skipNullProperties: false }),
+  VersionDto,
+) {}

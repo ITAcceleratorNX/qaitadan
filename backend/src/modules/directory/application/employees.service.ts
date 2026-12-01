@@ -1,271 +1,247 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { Employee, Prisma, Specialization, User } from '@prisma/client';
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { type AccessContext, P } from '../../../access/policy';
-import { PrismaService } from '../../../platform/database/prisma.service';
-import { DomainError } from '../../../platform/errors/domain-error';
+import { AuditWriter } from '../../../platform/audit/audit-writer';
+import type { StatusListQueryDto } from '../../../platform/http/list-query.dto';
 import {
-  CreateEmployeeDto,
-  EmployeeListQueryDto,
-  UpdateEmployeeDto,
-} from '../api/dto/employee.dto';
-import { employeesInScope, isEmployeeInScope } from './employee-access';
+  type PageRequest,
+  activeFilter,
+  pageWindow,
+  searchFilter,
+  toPage,
+} from '../../../platform/http/page';
+import { assertSelectable, claimVersion } from '../../../platform/records';
+import {
+  type BusinessDate,
+  businessDateToUtc,
+} from '../../../platform/time/business-date';
+import type { EnumCode } from '../domain/enum-labels';
+import { employeesInScope } from './employee-access';
+import {
+  EMPLOYEE_SELECT,
+  type EmployeeRecord,
+  loadEditableEmployee,
+  loadEmployee,
+  toEmployeeAudit,
+  toEmployeeView,
+} from './employee-record';
+import { SpecializationsService } from './specializations.service';
 
-type EmployeeWithSpecs = Employee & {
-  specializations: { specialization: Specialization }[];
-  managerUser: Pick<User, 'id' | 'fullName'> | null;
-};
+/** Отметка о согласии: само согласие — в договоре (§12.4). */
+export interface EmployeeConsent {
+  readonly givenOn: BusinessDate;
+  readonly basis: EnumCode<'employeeConsentBasis'>;
+  readonly documentRef?: string | null;
+}
 
+/** undefined — не менять, null — очистить. */
+export interface EmployeeFields {
+  readonly fullName: string;
+  readonly category: EnumCode<'employeeCategory'>;
+  /** Подрядчик-организация: только внешний исполнитель. */
+  readonly isOrganization?: boolean;
+  readonly position?: string | null;
+  readonly email?: string | null;
+  readonly phone?: string | null;
+  readonly notes?: string | null;
+  /** Ответственный менеджер. Если он тимлид, сотрудник входит в его команду. */
+  readonly managerUserId?: string | null;
+  /** Названия; недостающие создаются. */
+  readonly specializations: readonly string[];
+  /** Где сотрудник работает. Доступа не даёт. */
+  readonly directionIds?: readonly string[];
+  readonly consent?: EmployeeConsent | null;
+}
+
+export interface EmployeeFilter extends PageRequest, StatusListQueryDto {
+  readonly category?: EnumCode<'employeeCategory'>;
+  readonly directionId?: string;
+  readonly managerUserId?: string;
+}
+
+/** Карточки сотрудников и внешних исполнителей. Учётную запись карточка не создаёт. */
 @Injectable()
 export class EmployeesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly audit: AuditWriter,
+    private readonly specializations: SpecializationsService,
+  ) {}
 
-  private readonly include = {
-    specializations: { include: { specialization: true } },
-    managerUser: { select: { id: true, fullName: true } },
-  };
-
-  async findAll(access: AccessContext, query: EmployeeListQueryDto) {
-    const where: Prisma.EmployeeWhereInput = {};
-    const status = query.status ?? 'active';
-    if (status === 'active') where.isActive = true;
-    if (status === 'archived') where.isActive = false;
-    if (query.category) where.category = query.category;
-    const q = query.q?.trim();
-    if (q) {
-      const matches = { contains: q, mode: 'insensitive' } as const;
-      where.OR = [
-        { fullName: matches },
-        { position: matches },
-        // Скрытый email нельзя подобрать поиском (ТЗ №2, Т10)
-        {
-          AND: [
-            { email: matches },
-            employeesInScope(access, P.EMPLOYEES_CONTACTS_READ),
-          ],
-        },
-      ];
-    }
-
-    const items = await this.prisma.employee.findMany({
-      where,
-      include: this.include,
-      orderBy: [{ fullName: 'asc' }],
-    });
-    return { items: items.map((e) => this.toPublic(access, e)) };
+  async findAll(access: AccessContext, filter: EmployeeFilter) {
+    const where = employeesWhere(access, filter);
+    const { employee } = this.txHost.tx;
+    const [items, total] = await Promise.all([
+      employee.findMany({
+        where,
+        select: EMPLOYEE_SELECT,
+        orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+        ...pageWindow(filter),
+      }),
+      employee.count({ where }),
+    ]);
+    return toPage(
+      items.map((item) => toEmployeeView(access, item)),
+      total,
+      filter,
+    );
   }
 
   async findOne(access: AccessContext, id: string) {
-    const employee = await this.getOrThrow(id);
-    return this.toPublic(access, employee);
+    return toEmployeeView(access, await loadEmployee(this.txHost.tx, id));
   }
 
-  async create(access: AccessContext, dto: CreateEmployeeDto) {
-    this.assertCanWriteRate(access, dto);
-    await this.ensureUser(dto.managerUserId);
-    const employee = await this.prisma.$transaction(async (tx) => {
-      const specs = await this.resolveSpecializations(tx, dto.specializations);
-      return tx.employee.create({
+  create(access: AccessContext, fields: EmployeeFields) {
+    return this.txHost.withTransaction(async () => {
+      const { specializations, directions, ...data } =
+        await this.toData(fields);
+      const created = await this.txHost.tx.employee.create({
         data: {
-          fullName: dto.fullName.trim(),
-          category: dto.category,
-          baseRate: dto.baseRate,
-          rateUnit: dto.rateUnit?.trim(),
-          position: dto.position?.trim() || null,
-          email: dto.email?.trim() || null,
-          phone: dto.phone?.trim() || null,
-          notes: dto.notes?.trim() || null,
-          managerUserId: dto.managerUserId || null,
-          specializations: {
-            create: specs.map((s) => ({ specializationId: s.id })),
-          },
+          ...data,
+          specializations: { create: specializations },
+          directions: { create: directions },
         },
-        include: this.include,
+        select: EMPLOYEE_SELECT,
       });
+      await this.recordChange(null, created);
+      return toEmployeeView(access, created);
     });
-    return this.toPublic(access, employee);
   }
 
-  async update(access: AccessContext, id: string, dto: UpdateEmployeeDto) {
-    this.assertCanWriteRate(access, dto);
-    await this.getOrThrow(id);
-    if (dto.managerUserId !== undefined) {
-      await this.ensureUser(dto.managerUserId);
-    }
-    const employee = await this.prisma.$transaction(async (tx) => {
-      if (dto.specializations) {
-        const specs = await this.resolveSpecializations(
-          tx,
-          dto.specializations,
-        );
-        await tx.employeeSpecialization.deleteMany({
-          where: { employeeId: id },
-        });
-        await tx.employeeSpecialization.createMany({
-          data: specs.map((s) => ({
-            employeeId: id,
-            specializationId: s.id,
-          })),
-        });
-      }
-
-      return tx.employee.update({
-        where: { id },
-        data: {
-          ...(dto.fullName !== undefined
-            ? { fullName: dto.fullName.trim() }
-            : {}),
-          ...(dto.category !== undefined ? { category: dto.category } : {}),
-          ...(dto.baseRate !== undefined ? { baseRate: dto.baseRate } : {}),
-          ...(dto.rateUnit !== undefined
-            ? { rateUnit: dto.rateUnit.trim() }
-            : {}),
-          ...(dto.position !== undefined
-            ? { position: dto.position?.trim() || null }
-            : {}),
-          ...(dto.email !== undefined
-            ? { email: dto.email?.trim() || null }
-            : {}),
-          ...(dto.phone !== undefined
-            ? { phone: dto.phone?.trim() || null }
-            : {}),
-          ...(dto.notes !== undefined
-            ? { notes: dto.notes?.trim() || null }
-            : {}),
-          ...(dto.managerUserId !== undefined
-            ? { managerUserId: dto.managerUserId || null }
-            : {}),
-        },
-        include: this.include,
-      });
-    });
-    return this.toPublic(access, employee);
-  }
-
-  async archive(access: AccessContext, id: string) {
-    await this.getOrThrow(id);
-    const employee = await this.prisma.employee.update({
-      where: { id },
-      data: { isActive: false },
-      include: this.include,
-    });
-    return this.toPublic(access, employee);
-  }
-
-  async restore(access: AccessContext, id: string) {
-    await this.getOrThrow(id);
-    const employee = await this.prisma.employee.update({
-      where: { id },
-      data: { isActive: true },
-      include: this.include,
-    });
-    return this.toPublic(access, employee);
-  }
-
-  async listSpecializations(q?: string) {
-    const where: Prisma.SpecializationWhereInput = {};
-    if (q?.trim()) {
-      where.name = { contains: q.trim(), mode: 'insensitive' };
-    }
-    const items = await this.prisma.specialization.findMany({
-      where,
-      orderBy: { name: 'asc' },
-    });
-    return {
-      items: items.map((s) => ({ id: s.id, name: s.name })),
-    };
-  }
-
-  private async getOrThrow(id: string): Promise<EmployeeWithSpecs> {
-    const employee = await this.prisma.employee.findUnique({
-      where: { id },
-      include: this.include,
-    });
-    if (!employee) throw new NotFoundException('Employee not found');
-    return employee;
-  }
-
-  private async ensureUser(userId?: string | null) {
-    if (!userId) return;
-    const user = await this.prisma.user.findFirst({
-      where: { id: userId, isActive: true },
-    });
-    if (!user) {
-      throw new BadRequestException('Manager user not found or inactive');
-    }
-  }
-
-  private async resolveSpecializations(
-    tx: Prisma.TransactionClient,
-    names: string[],
-  ): Promise<Specialization[]> {
-    const cleaned = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
-    if (cleaned.length === 0) {
-      throw new BadRequestException('At least one specialization is required');
-    }
-
-    const result: Specialization[] = [];
-    for (const name of cleaned) {
-      const spec = await tx.specialization.upsert({
-        where: { name },
-        create: { name },
-        update: {},
-      });
-      result.push(spec);
-    }
-    return result;
-  }
-
-  /** Права на карточку сотрудника мало: менять ставку — отдельное право. */
-  private assertCanWriteRate(
+  update(
     access: AccessContext,
-    dto: Pick<UpdateEmployeeDto, 'baseRate' | 'rateUnit'>,
+    id: string,
+    { version, ...fields }: Partial<EmployeeFields> & { version: number },
   ) {
-    const changesRate =
-      dto.baseRate !== undefined || dto.rateUnit !== undefined;
-    if (changesRate && !access.can(P.COMPENSATION_WRITE)) {
-      throw new DomainError('COMPENSATION_WRITE_FORBIDDEN');
-    }
+    return this.change(access, id, version, async (before) => {
+      const { specializations, directions, ...data } = await this.toData(
+        fields,
+        before,
+      );
+      return {
+        ...data,
+        specializations: specializations && {
+          deleteMany: {},
+          create: specializations,
+        },
+        directions: directions && { deleteMany: {}, create: directions },
+      };
+    });
   }
 
-  /**
-   * Поля зависят от прав на этого сотрудника: ставка (SEC-2), контакты и заметки (§6.2).
-   * Скрытое поле — null. У ответственного менеджера видно только имя.
-   */
-  private toPublic(access: AccessContext, employee: EmployeeWithSpecs) {
-    const showRate = isEmployeeInScope(access, P.COMPENSATION_READ, employee);
-    const showContacts = isEmployeeInScope(
-      access,
-      P.EMPLOYEES_CONTACTS_READ,
-      employee,
+  setActive(access: AccessContext, id: string, isActive: boolean) {
+    return this.change(access, id, undefined, () => ({ isActive }));
+  }
+
+  private change<T extends object>(
+    access: AccessContext,
+    id: string,
+    version: number | undefined,
+    getData: (before: EmployeeRecord) => T | Promise<T>,
+  ) {
+    return this.txHost.withTransaction(async () => {
+      const db = this.txHost.tx;
+      await claimVersion(db.employee, id, version);
+      const before = await loadEditableEmployee(db, id);
+      const after = await db.employee.update({
+        where: { id },
+        data: await getData(before),
+        select: EMPLOYEE_SELECT,
+      });
+      await this.recordChange(before, after);
+      return toEmployeeView(access, after);
+    });
+  }
+
+  /** Проверяет ссылки и переводит поля в формат БД. */
+  private async toData<T extends Partial<EmployeeFields>>(
+    { specializations, directionIds, consent, ...fields }: T,
+    before?: EmployeeRecord,
+  ) {
+    const db = this.txHost.tx;
+    await assertSelectable(
+      db.user,
+      'USER_NOT_AVAILABLE',
+      [fields.managerUserId],
+      [before?.managerUserId],
     );
-    const showNotes = isEmployeeInScope(
-      access,
-      P.EMPLOYEES_NOTES_READ,
-      employee,
+    await assertSelectable(
+      db.direction,
+      'DIRECTION_NOT_AVAILABLE',
+      directionIds ?? [],
+      before?.directions.map(({ direction }) => direction.id),
+    );
+    const specializationIds =
+      specializations &&
+      (await this.specializations.findOrCreate(specializations));
+    await assertSelectable(
+      db.specialization,
+      'SPECIALIZATION_NOT_AVAILABLE',
+      specializationIds ?? [],
+      before?.specializations.map(({ specialization }) => specialization.id),
     );
     return {
-      id: employee.id,
-      fullName: employee.fullName,
-      category: employee.category,
-      position: employee.position,
-      email: showContacts ? employee.email : null,
-      phone: showContacts ? employee.phone : null,
-      baseRate: showRate ? employee.baseRate.toString() : null,
-      rateUnit: showRate ? employee.rateUnit : null,
-      isActive: employee.isActive,
-      notes: showNotes ? employee.notes : null,
-      managerUserId: employee.managerUserId,
-      managerUser: employee.managerUser,
-      specializations: employee.specializations.map((s) => ({
-        id: s.specialization.id,
-        name: s.specialization.name,
+      ...fields,
+      ...toConsentData(consent),
+      specializations: specializationIds?.map((specializationId) => ({
+        specializationId,
       })),
-      createdAt: employee.createdAt,
-      updatedAt: employee.updatedAt,
+      directions: directionIds?.map((directionId) => ({ directionId })),
     };
   }
+
+  private recordChange(before: EmployeeRecord | null, after: EmployeeRecord) {
+    return this.audit.recordChange({
+      entityType: 'Employee',
+      entityId: after.id,
+      before: before && toEmployeeAudit(before),
+      after: toEmployeeAudit(after),
+    });
+  }
+}
+
+function employeesWhere(access: AccessContext, filter: EmployeeFilter) {
+  const { q, status, category, directionId, managerUserId } = filter;
+  const matches = searchFilter(q);
+  return {
+    isActive: activeFilter(status),
+    category,
+    managerUserId,
+    AND: [
+      matches
+        ? {
+            OR: [
+              { fullName: matches },
+              { position: matches },
+              // Скрытый email нельзя подобрать поиском (ТЗ №2, Т10)
+              {
+                AND: [
+                  { email: matches },
+                  employeesInScope(access, P.EMPLOYEES_CONTACTS_READ),
+                ],
+              },
+            ],
+          }
+        : {},
+      // Сотрудник без направлений подходит каждому, как общая услуга
+      directionId
+        ? {
+            OR: [
+              { directions: { some: { directionId } } },
+              { directions: { none: {} } },
+            ],
+          }
+        : {},
+    ],
+  };
+}
+
+function toConsentData(consent: EmployeeConsent | null | undefined) {
+  if (consent === undefined) return {};
+  return {
+    consentGivenOn: consent && businessDateToUtc(consent.givenOn),
+    consentBasis: consent && consent.basis,
+    consentDocumentRef: consent && (consent.documentRef ?? null),
+  };
 }

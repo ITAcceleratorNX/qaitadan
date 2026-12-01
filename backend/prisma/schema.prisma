@@ -50,6 +50,10 @@ model User {
   managedEmployees Employee[]           @relation("EmployeeManager")
   exchangeRates    ExchangeRate[]
 
+  anonymizedEmployees Employee[]     @relation("EmployeeAnonymizedBy")
+  createdPaymentTerms PaymentTerm[]
+  createdNorms        CapacityNorm[]
+
   @@map("users")
 }
 
@@ -205,24 +209,33 @@ enum PackageItemSource {
 
 model Service {
   id                    String      @id @default(uuid()) @db.Uuid
-  name                  String
-  code                  String?     @unique
-  description           String?
+  name                  String      @db.VarChar(200)
+  code                  String?     @unique @db.VarChar(50)
+  description           String?     @db.VarChar(2000)
   type                  ServiceType @default(MONTHLY)
   /// e.g. месяц, проект, разовая работа
-  billingUnit           String      @default("месяц") @map("billing_unit")
+  billingUnit           String      @default("месяц") @map("billing_unit") @db.VarChar(50)
   /// Free-text work volume / composition
-  workScope             String?     @map("work_scope")
+  workScope             String?     @map("work_scope") @db.VarChar(500)
   /// Reference catalog price; changes must NOT affect ProjectService snapshots
   unitPrice             Decimal     @map("unit_price") @db.Decimal(14, 2)
+  /// NULL — услуга общая для всех направлений
+  directionId           String?     @map("direction_id") @db.Uuid
+  /// Плановый объём: например, 8 (baseVolume) Reels (workUnit). Без единицы объёма не бывает
+  workUnitId            String?     @map("work_unit_id") @db.Uuid
+  baseVolume            Decimal?    @map("base_volume") @db.Decimal(12, 3)
   /// Catalog validity period (inclusive dates)
   validFrom             DateTime?   @map("valid_from") @db.Date
   validTo               DateTime?   @map("valid_to") @db.Date
   responsibleEmployeeId String?     @map("responsible_employee_id") @db.Uuid
   isActive              Boolean     @default(true) @map("is_active")
+  /// Растёт при каждом изменении: защита от одновременной правки (§11.7 плана)
+  version               Int         @default(1)
   createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  direction           Direction?       @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_services_direction_id")
+  workUnit            WorkUnit?        @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_services_work_unit_id")
   responsibleEmployee Employee?        @relation("ServiceResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
   packageItems        PackageItem[]
   projectServices     ProjectService[]
@@ -230,24 +243,31 @@ model Service {
   @@index([isActive])
   @@index([name])
   @@index([responsibleEmployeeId])
+  @@index([directionId], map: "ix_services_direction_id")
+  @@index([workUnitId], map: "ix_services_work_unit_id")
   @@map("services")
 }
 
+/// Пакет и его позиции сохраняются целиком, version одна на всех
 model Package {
   id                    String    @id @default(uuid()) @db.Uuid
-  name                  String
-  code                  String?   @unique
-  description           String?
+  name                  String    @db.VarChar(200)
+  code                  String?   @unique @db.VarChar(50)
+  description           String?   @db.VarChar(2000)
   /// Independent sale price (not forced to equal sum of items)
   price                 Decimal   @db.Decimal(14, 2)
+  /// NULL — пакет общий для всех направлений
+  directionId           String?   @map("direction_id") @db.Uuid
   /// Catalog validity period (inclusive dates)
   validFrom             DateTime? @map("valid_from") @db.Date
   validTo               DateTime? @map("valid_to") @db.Date
   responsibleEmployeeId String?   @map("responsible_employee_id") @db.Uuid
   isActive              Boolean   @default(true) @map("is_active")
+  version               Int       @default(1)
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  direction           Direction?       @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_packages_direction_id")
   responsibleEmployee Employee?        @relation("PackageResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
   items               PackageItem[]
   projectPackages     ProjectPackage[]
@@ -255,29 +275,36 @@ model Package {
   @@index([isActive])
   @@index([name])
   @@index([responsibleEmployeeId])
+  @@index([directionId], map: "ix_packages_direction_id")
   @@map("packages")
 }
 
 model PackageItem {
-  id        String            @id @default(uuid()) @db.Uuid
-  packageId String            @map("package_id") @db.Uuid
-  source    PackageItemSource @default(CATALOG)
+  id         String            @id @default(uuid()) @db.Uuid
+  packageId  String            @map("package_id") @db.Uuid
+  source     PackageItemSource @default(CATALOG)
   /// Set only for CATALOG source; null for MANUAL
-  serviceId String?           @map("service_id") @db.Uuid
+  serviceId  String?           @map("service_id") @db.Uuid
   /// Local name inside package (may override catalog)
-  name      String
-  workScope String?           @map("work_scope")
-  quantity  Decimal           @default(1) @db.Decimal(10, 2)
+  name       String            @db.VarChar(200)
+  workScope  String?           @map("work_scope") @db.VarChar(500)
+  quantity   Decimal           @default(1) @db.Decimal(10, 2)
   /// Local reference unit price inside package
-  unitPrice Decimal           @map("unit_price") @db.Decimal(14, 2)
-  sortOrder Int               @default(0) @map("sort_order")
-  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  unitPrice  Decimal           @map("unit_price") @db.Decimal(14, 2)
+  /// Плановый объём позиции. Без единицы объёма не бывает
+  workUnitId String?           @map("work_unit_id") @db.Uuid
+  volume     Decimal?          @db.Decimal(12, 3)
+  sortOrder  Int               @default(0) @map("sort_order")
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  package Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
-  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  package  Package   @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  service  Service?  @relation(fields: [serviceId], references: [id], onDelete: Restrict, map: "fk_package_items_service_id")
+  workUnit WorkUnit? @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_package_items_work_unit_id")
 
   @@index([packageId])
+  @@index([serviceId], map: "ix_package_items_service_id")
+  @@index([workUnitId], map: "ix_package_items_work_unit_id")
   @@map("package_items")
 }
 
@@ -432,6 +459,11 @@ model Direction {
   prolongationOwnerRole ProjectRole              @relation(fields: [prolongationOwnerRoleId], references: [id], onDelete: Restrict, map: "fk_directions_prolongation_owner_project_role_id")
   complexityLevels      ProjectComplexityLevel[]
   roleDirections        UserRoleDirection[]
+  services              Service[]
+  packages              Package[]
+  employees             EmployeeDirection[]
+  capacityNorms         CapacityNorm[]
+  rateCards             RoleRateCard[]
 
   @@index([prolongationOwnerRoleId], map: "ix_directions_prolongation_owner_project_role_id")
   @@map("directions")
@@ -439,16 +471,22 @@ model Direction {
 
 /// Роль в проекте (таргетолог, SMM…), а не роль в системе. На коды опираются правила задач (§19.1 №31)
 model ProjectRole {
-  id        String   @id @default(uuid()) @db.Uuid
-  code      String   @unique(map: "uq_project_roles_code") @db.VarChar(50)
-  name      String   @unique(map: "uq_project_roles_name") @db.VarChar(100)
-  isActive  Boolean  @default(true) @map("is_active")
-  sortOrder Int      @default(1000) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id               String   @id @default(uuid()) @db.Uuid
+  code             String   @unique(map: "uq_project_roles_code") @db.VarChar(50)
+  name             String   @unique(map: "uq_project_roles_name") @db.VarChar(100)
+  /// Специализация, которая нужна для этой роли. Задаёт миграция, через API не меняется
+  specializationId String?  @map("specialization_id") @db.Uuid
+  isActive         Boolean  @default(true) @map("is_active")
+  sortOrder        Int      @default(1000) @map("sort_order")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  specialization         Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_project_roles_specialization_id")
   prolongationDirections Direction[]
+  capacityNorms          CapacityNorm[]
+  rateCards              RoleRateCard[]
 
+  @@index([specializationId], map: "ix_project_roles_specialization_id")
   @@map("project_roles")
 }
 
@@ -461,6 +499,11 @@ model WorkUnit {
   sortOrder Int      @default(1000) @map("sort_order")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  services      Service[]
+  packageItems  PackageItem[]
+  paymentTerms  PaymentTerm[]
+  capacityNorms CapacityNorm[]
 
   @@map("work_units")
 }
@@ -530,41 +573,70 @@ model ExchangeRate {
   @@map("exchange_rates")
 }
 
+/// Что умеет человек. Код есть только у специализаций, на которые опираются правила задач
+/// (ТЗ №2, Т8): его задаёт миграция, а такую специализацию нельзя изменить через API
 model Specialization {
   id        String   @id @default(uuid()) @db.Uuid
-  name      String   @unique
+  code      String?  @unique(map: "uq_specializations_code") @db.VarChar(50)
+  name      String   @unique @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  employees EmployeeSpecialization[]
+  employees    EmployeeSpecialization[]
+  projectRoles ProjectRole[]
 
   @@map("specializations")
 }
 
+/// Основание согласия на обработку персональных данных (§12.4 плана)
+enum EmployeeConsentBasis {
+  EMPLOYMENT_CONTRACT
+  SERVICE_CONTRACT
+  WRITTEN
+  OTHER
+}
+
+/// Условия оплаты хранятся отдельно: PaymentTerm
 model Employee {
-  id            String           @id @default(uuid()) @db.Uuid
-  /// Учётная запись этого сотрудника в CRM, если она есть: по ней определяются «свои» данные
-  userId        String?          @unique(map: "uq_employees_user_id") @map("user_id") @db.Uuid
-  fullName      String           @map("full_name")
-  category      EmployeeCategory @default(STAFF)
-  position      String?
-  email         String?
-  phone         String?
-  /// Catalog base rate; project assignment may snapshot/override later
-  baseRate      Decimal          @default(0) @map("base_rate") @db.Decimal(14, 2)
-  /// e.g. месяц, проект, объём работы, другое
-  rateUnit      String           @default("месяц") @map("rate_unit")
-  /// CRM user responsible for this performer (not a login for the employee)
-  managerUserId String?          @map("manager_user_id") @db.Uuid
-  isActive      Boolean          @default(true) @map("is_active")
-  notes         String?
-  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id             String           @id @default(uuid()) @db.Uuid
+  /// Учётная запись этого сотрудника в CRM, если она есть: по ней определяются «свои» данные.
+  /// Внешнему исполнителю учётную запись дать нельзя (ck_employees_external_no_account)
+  userId         String?          @unique(map: "uq_employees_user_id") @map("user_id") @db.Uuid
+  fullName       String           @map("full_name") @db.VarChar(200)
+  /// FREELANCER — внешний исполнитель
+  category       EmployeeCategory @default(STAFF)
+  /// Подрядчик-организация, всегда внешний
+  isOrganization Boolean          @default(false) @map("is_organization")
+  position       String?          @db.VarChar(100)
+  email          String?          @db.VarChar(254)
+  phone          String?          @db.VarChar(50)
+  /// Ответственный менеджер: по нему строится команда тимлида (область TEAM)
+  managerUserId  String?          @map("manager_user_id") @db.Uuid
+  isActive       Boolean          @default(true) @map("is_active")
+  notes          String?          @db.VarChar(2000)
+
+  /// Само согласие — в договоре, здесь только отметка о нём
+  consentGivenOn     DateTime?             @map("consent_given_on") @db.Date
+  consentBasis       EmployeeConsentBasis? @map("consent_basis")
+  consentDocumentRef String?               @map("consent_document_ref") @db.VarChar(300)
+
+  /// Персональные данные стёрты по запросу человека, карточку больше нельзя менять
+  anonymizedAt   DateTime? @map("anonymized_at") @db.Timestamptz(3)
+  anonymizedById String?   @map("anonymized_by_id") @db.Uuid
+
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user                User?                    @relation("EmployeeAccount", fields: [userId], references: [id], onDelete: SetNull, map: "fk_employees_user_id")
   managerUser         User?                    @relation("EmployeeManager", fields: [managerUserId], references: [id], onDelete: SetNull)
+  anonymizedBy        User?                    @relation("EmployeeAnonymizedBy", fields: [anonymizedById], references: [id], onDelete: SetNull, map: "fk_employees_anonymized_by_id")
   specializations     EmployeeSpecialization[]
+  directions          EmployeeDirection[]
   assignments         ProjectAssignment[]
   accruals            Accrual[]
+  paymentTerms        PaymentTerm[]
+  capacityNorms       CapacityNorm[]
   responsibleServices Service[]                @relation("ServiceResponsible")
   responsiblePackages Package[]                @relation("PackageResponsible")
 
@@ -572,7 +644,21 @@ model Employee {
   @@index([category])
   @@index([fullName])
   @@index([managerUserId])
+  @@index([anonymizedById], map: "ix_employees_anonymized_by_id")
   @@map("employees")
+}
+
+/// Где работает сотрудник. Доступ не даёт: его задают направления роли (UserRoleDirection)
+model EmployeeDirection {
+  employeeId  String @map("employee_id") @db.Uuid
+  directionId String @map("direction_id") @db.Uuid
+
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade, map: "fk_employee_directions_employee_id")
+  direction Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_employee_directions_direction_id")
+
+  @@id([employeeId, directionId])
+  @@index([directionId], map: "ix_employee_directions_direction_id")
+  @@map("employee_directions")
 }
 
 model EmployeeSpecialization {
@@ -583,7 +669,126 @@ model EmployeeSpecialization {
   specialization Specialization @relation(fields: [specializationId], references: [id], onDelete: Restrict)
 
   @@id([employeeId, specializationId])
+  @@index([specializationId], map: "ix_employee_specializations_specialization_id")
   @@map("employee_specializations")
+}
+
+// ─── Payment terms and capacity norms ───────────────────────────────────────
+
+enum PaymentScheme {
+  /// Оклад за месяц
+  FIXED
+  PER_PROJECT
+  FIXED_PLUS_PER_PROJECT
+  PER_UNIT
+  /// Расчёт вручную: сумма справочная, за что она — в комментарии
+  MANUAL
+}
+
+/// Условия оплаты с датами действия: новые условия — новая запись, прежние остаются.
+/// Какие поля нужны схеме, проверяет ck_payment_terms_scheme_fields, а пересечение
+/// периодов запрещают ex_payment_terms_*_no_overlap
+model PaymentTerm {
+  id               String        @id @default(uuid()) @db.Uuid
+  employeeId       String        @map("employee_id") @db.Uuid
+  /// NULL — базовые условия, иначе индивидуальные для назначения этого сотрудника
+  assignmentId     String?       @map("assignment_id") @db.Uuid
+  scheme           PaymentScheme
+  fixedAmount      Decimal?      @map("fixed_amount") @db.Decimal(14, 2)
+  perProjectAmount Decimal?      @map("per_project_amount") @db.Decimal(14, 2)
+  unitRate         Decimal?      @map("unit_rate") @db.Decimal(14, 2)
+  workUnitId       String?       @map("work_unit_id") @db.Uuid
+  currency         String        @default("KZT") @db.VarChar(3)
+  validFrom        DateTime      @map("valid_from") @db.Date
+  /// Последний день действия; NULL — бессрочно
+  validTo          DateTime?     @map("valid_to") @db.Date
+  comment          String?       @db.VarChar(500)
+  createdById      String?       @map("created_by_id") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  employee   Employee           @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_payment_terms_employee_id")
+  assignment ProjectAssignment? @relation(fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, map: "fk_payment_terms_assignment_employee")
+  workUnit   WorkUnit?          @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_work_unit_id")
+  createdBy  User?              @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_payment_terms_created_by_id")
+  tiers      PaymentTermTier[]
+
+  @@index([employeeId, validFrom], map: "ix_payment_terms_employee_id_valid_from")
+  @@index([assignmentId, employeeId], map: "ix_payment_terms_assignment_employee")
+  @@index([workUnitId], map: "ix_payment_terms_work_unit_id")
+  @@index([createdById], map: "ix_payment_terms_created_by_id")
+  @@map("payment_terms")
+}
+
+/// Тарифные интервалы. Как их применять, определит финансовое ТЗ, до него таблица пустая
+model PaymentTermTier {
+  id            String   @id @default(uuid()) @db.Uuid
+  paymentTermId String   @map("payment_term_id") @db.Uuid
+  fromVolume    Decimal  @map("from_volume") @db.Decimal(12, 3)
+  toVolume      Decimal? @map("to_volume") @db.Decimal(12, 3)
+  rate          Decimal  @db.Decimal(14, 2)
+
+  paymentTerm PaymentTerm @relation(fields: [paymentTermId], references: [id], onDelete: Cascade, map: "fk_payment_term_tiers_payment_term_id")
+
+  @@unique([paymentTermId, fromVolume], map: "uq_payment_term_tiers_from_volume")
+  @@map("payment_term_tiers")
+}
+
+enum CapacityMetric {
+  MAX_ACTIVE_PROJECTS
+  UNITS_PER_MONTH
+}
+
+/// Норматив загрузки роли или конкретного человека, значения задаёт агентство. Порядок
+/// применения: личный → роль и направление → роль. Пересечение периодов запрещает
+/// ex_capacity_norms_no_overlap
+model CapacityNorm {
+  id            String         @id @default(uuid()) @db.Uuid
+  projectRoleId String?        @map("project_role_id") @db.Uuid
+  employeeId    String?        @map("employee_id") @db.Uuid
+  directionId   String?        @map("direction_id") @db.Uuid
+  metric        CapacityMetric
+  workUnitId    String?        @map("work_unit_id") @db.Uuid
+  value         Decimal        @db.Decimal(12, 3)
+  validFrom     DateTime       @map("valid_from") @db.Date
+  validTo       DateTime?      @map("valid_to") @db.Date
+  createdById   String?        @map("created_by_id") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  projectRole ProjectRole? @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_project_role_id")
+  employee    Employee?    @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_employee_id")
+  direction   Direction?   @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_direction_id")
+  workUnit    WorkUnit?    @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_work_unit_id")
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_capacity_norms_created_by_id")
+
+  @@index([projectRoleId], map: "ix_capacity_norms_project_role_id")
+  @@index([employeeId], map: "ix_capacity_norms_employee_id")
+  @@index([directionId], map: "ix_capacity_norms_direction_id")
+  @@index([workUnitId], map: "ix_capacity_norms_work_unit_id")
+  @@index([createdById], map: "ix_capacity_norms_created_by_id")
+  @@map("capacity_norms")
+}
+
+/// Базовые ставки ролей для калькулятора, в KZT. До финансового ТЗ меняются только миграцией
+model RoleRateCard {
+  id                       String    @id @default(uuid()) @db.Uuid
+  projectRoleId            String    @map("project_role_id") @db.Uuid
+  directionId              String?   @map("direction_id") @db.Uuid
+  baseSalary               Decimal   @map("base_salary") @db.Decimal(14, 2)
+  plannedProjectsPerPerson Decimal   @map("planned_projects_per_person") @db.Decimal(12, 3)
+  ratePerProject           Decimal   @map("rate_per_project") @db.Decimal(14, 2)
+  validFrom                DateTime  @map("valid_from") @db.Date
+  validTo                  DateTime? @map("valid_to") @db.Date
+  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  projectRole ProjectRole @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_role_rate_cards_project_role_id")
+  direction   Direction?  @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_role_rate_cards_direction_id")
+
+  @@index([projectRoleId], map: "ix_role_rate_cards_project_role_id")
+  @@index([directionId], map: "ix_role_rate_cards_direction_id")
+  @@map("role_rate_cards")
 }
 
 model ProjectAssignment {
@@ -591,7 +796,7 @@ model ProjectAssignment {
   projectId        String    @map("project_id") @db.Uuid
   employeeId       String    @map("employee_id") @db.Uuid
   roleLabel        String?   @map("role_label")
-  /// Snapshot of rate at assignment; independent of Employee.baseRate
+  /// Snapshot of rate at assignment; independent of PaymentTerm
   rateSnapshot     Decimal?  @map("rate_snapshot") @db.Decimal(14, 2)
   rateUnitSnapshot String?   @map("rate_unit_snapshot")
   assignedAt       DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(3)
@@ -600,10 +805,13 @@ model ProjectAssignment {
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  employee     Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  paymentTerms PaymentTerm[]
 
   @@unique([projectId, employeeId, roleLabel])
+  /// Нужен составному внешнему ключу payment_terms: условия и назначение — одного сотрудника
+  @@unique([id, employeeId], map: "uq_project_assignments_id_employee_id")
   @@index([employeeId])
   @@map("project_assignments")
 }
@@ -771,9 +979,10 @@ enum AuditAction {
   PASSWORD_RESET
 }
 
-/// Журнал изменений значимых сущностей (§5.3, §5.6 плана). Только добавление строк:
-/// у роли приложения нет UPDATE/DELETE на эту таблицу (PR-0h). Без FK на users —
-/// журнал не зависит от жизненного цикла пользователей.
+/// Журнал изменений значимых сущностей (§5.3, §5.6 плана). Строки только добавляются.
+/// Исключение — обезличивание (§12.4): оно стирает персональные данные в changes, но не
+/// сами события. Поэтому роль приложения (PR-0h) получит UPDATE только на колонку changes
+/// и не получит DELETE. Без FK на users — журнал не зависит от жизненного цикла пользователей.
 model AuditLog {
   id          BigInt      @id @default(autoincrement())
   occurredAt  DateTime    @default(now()) @map("occurred_at") @db.Timestamptz(3)

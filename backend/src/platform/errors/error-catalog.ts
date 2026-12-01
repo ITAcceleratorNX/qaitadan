@@ -109,18 +109,106 @@ export const ERRORS = {
     status: 409,
     message: 'Курс этой валюты на эту дату уже есть. Исправьте его',
   },
-  PROJECT_ROLE_NOT_FOUND: {
+  PROJECT_ROLE_NOT_AVAILABLE: {
     status: 422,
-    message: 'Роль в проекте не найдена. Обновите страницу',
+    message:
+      'Такой роли в проекте нет или она в архиве. Выберите действующую роль',
+  },
+  WORK_UNIT_NOT_AVAILABLE: {
+    status: 422,
+    message:
+      'Такой единицы работ нет или она в архиве. Выберите действующую единицу',
+  },
+  SERVICE_NOT_AVAILABLE: {
+    status: 422,
+    message: 'Такой услуги нет или она в архиве. Выберите действующую услугу',
+  },
+  EMPLOYEE_NOT_AVAILABLE: {
+    status: 422,
+    message:
+      'Такого сотрудника нет или он в архиве. Выберите действующего сотрудника',
+  },
+  USER_NOT_AVAILABLE: {
+    status: 422,
+    message:
+      'Такого пользователя нет или он отключён. Выберите действующего пользователя',
+  },
+  SPECIALIZATION_NOT_AVAILABLE: {
+    status: 422,
+    message:
+      'Одна из специализаций в архиве. Восстановите её или укажите другую',
+  },
+  VALID_PERIOD_INVALID: {
+    status: 422,
+    message: 'Дата начала не может быть позже даты окончания',
+  },
+  VOLUME_UNIT_REQUIRED: {
+    status: 422,
+    message: 'Чтобы указать объём, выберите единицу работ',
+  },
+  PACKAGE_ITEM_SERVICE_INVALID: {
+    status: 422,
+    message:
+      'Для позиции из каталога выберите услугу. У ручной позиции услуги быть не может',
   },
   SYSTEM_REFERENCE_PROTECTED: {
     status: 422,
     message:
       'На эту запись опираются правила системы, поэтому её нельзя отправить в архив. Изменить можно название и порядок',
   },
-  COMPENSATION_WRITE_FORBIDDEN: {
-    status: 403,
-    message: 'Недостаточно прав, чтобы менять ставку сотрудника',
+  SYSTEM_SPECIALIZATION_PROTECTED: {
+    status: 422,
+    message:
+      'На эту специализацию опираются правила задач, поэтому изменить её нельзя',
+  },
+  EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN: {
+    status: 422,
+    message:
+      'У внешнего исполнителя не может быть учётной записи. Если сотрудник стал внешним, сначала уберите связь с его учётной записью',
+  },
+  ACCOUNT_ALREADY_LINKED: {
+    status: 409,
+    message: 'Эта учётная запись уже связана с другим сотрудником',
+  },
+  ORGANIZATION_MUST_BE_EXTERNAL: {
+    status: 422,
+    message: 'Организация может быть только внешним исполнителем',
+  },
+  EMPLOYEE_ACTIVE: {
+    status: 422,
+    message:
+      'Обезличить можно только архивную карточку. Сначала отправьте сотрудника в архив',
+  },
+  EMPLOYEE_ANONYMIZED: {
+    status: 422,
+    message: 'Данные сотрудника обезличены, поэтому карточку нельзя изменить',
+  },
+  PAYMENT_TERMS_EXIST: {
+    status: 409,
+    message:
+      'Условия оплаты с этой даты уже есть. Исправьте их или укажите другую дату',
+  },
+  PAYMENT_TERMS_FIELDS_INVALID: {
+    status: 422,
+    message:
+      'Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий',
+  },
+  CAPACITY_NORM_EXISTS: {
+    status: 409,
+    message: 'Такой норматив с этой даты уже есть. Укажите другую дату',
+  },
+  CAPACITY_NORM_SUBJECT_REQUIRED: {
+    status: 422,
+    message: 'Укажите роль в проекте, сотрудника или обоих',
+  },
+  CAPACITY_NORM_UNIT_INVALID: {
+    status: 422,
+    message:
+      'Единица работ обязательна для норматива «единиц в месяц», а для числа проектов её быть не может',
+  },
+  CAPACITY_NORM_VALUE_INVALID: {
+    status: 422,
+    message: 'Число проектов должно быть целым',
   },
   NOT_FOUND: { status: 404, message: 'Запись не найдена' },
   CONFLICT: { status: 409, message: 'Действие конфликтует с текущими данными' },

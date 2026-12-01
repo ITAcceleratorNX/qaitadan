@@ -5,6 +5,8 @@ import { AuditAction } from '@prisma/client';
 import { RequestContext } from '../context/request-context';
 import { type AuditChanges, diffChanges } from './audit-diff';
 
+const ERASED = JSON.stringify({ from: '[ERASED]', to: '[ERASED]' });
+
 export interface AuditEntry {
   readonly action: AuditAction;
   /** Имя сущности из глоссария: User, Service, Deal... */
@@ -49,6 +51,44 @@ export class AuditWriter {
       action: before ? AuditAction.UPDATE : AuditAction.CREATE,
       changes,
     });
+  }
+
+  /**
+   * Обезличивание (§12.4): стирает значения полей в истории записи. Сами события остаются:
+   * видно, кто, когда и какое поле менял.
+   */
+  async eraseFields(
+    entityType: string,
+    entityId: string,
+    fields: readonly string[],
+  ): Promise<void> {
+    await this.txHost.tx.$executeRaw`
+      UPDATE "audit_log"
+      SET "changes" = (
+        SELECT jsonb_object_agg(
+          key, CASE WHEN key = ANY(${fields}::text[]) THEN ${ERASED}::jsonb ELSE value END
+        )
+        FROM jsonb_each("changes")
+      )
+      WHERE "entity_type" = ${entityType}
+        AND "entity_id" = ${entityId}
+        AND "changes" ?| ${fields}::text[]`;
+  }
+
+  /** Стирает поле в истории других записей, если в нём указано это значение. */
+  async eraseReferences(
+    entityType: string,
+    field: string,
+    value: string,
+  ): Promise<void> {
+    await this.txHost.tx.$executeRaw`
+      UPDATE "audit_log"
+      SET "changes" = jsonb_set("changes", ARRAY[${field}::text], ${ERASED}::jsonb)
+      WHERE "entity_type" = ${entityType}
+        AND ${value} IN (
+          "changes" -> ${field}::text ->> 'from',
+          "changes" -> ${field}::text ->> 'to'
+        )`;
   }
 
   async record(entry: AuditEntry): Promise<void> {

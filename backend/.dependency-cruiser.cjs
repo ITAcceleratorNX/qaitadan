@@ -1,7 +1,5 @@
 // Правила зависимостей между слоями и модулями — §4.2 плана (backend/docs/TZ01_ARCHITECTURE_AND_PLAN.md).
 // Нарушение правила с severity "error" роняет `npm run lint` и CI.
-// Правила с "warn" — цели, которые текущий код ещё не выполняет; после рефакторинга
-// справочников в PR-2 они становятся "error".
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -48,7 +46,7 @@ module.exports = {
         path: [
           '^src/modules/[^/]+/(api|application|infrastructure)/',
           '^src/access/',
-          '^src/platform/(audit|config|context|database|errors|health|http|logging|security)/',
+          '^src/platform/(audit|config|context|database|errors|health|http|logging|records|security)/',
           'node_modules/(@nestjs|@prisma|express|class-validator|class-transformer)/',
         ],
         // DomainError и каталог кодов — чистый TypeScript, домен их использует
@@ -65,9 +63,9 @@ module.exports = {
     },
     {
       name: 'application-without-request-dto',
-      severity: 'warn',
+      severity: 'error',
       comment:
-        'Цель: use case принимает команду своего слоя, DTO → команда маппит контроллер. Станет error после PR-2.',
+        'Use case описывает входные данные своим интерфейсом, а DTO его реализует.',
       from: { path: '^src/modules/([^/]+)/application/' },
       to: { path: '^src/modules/$1/api/dto/' },
     },
@@ -86,9 +84,9 @@ module.exports = {
     },
     {
       name: 'application-without-prisma',
-      severity: 'warn',
+      severity: 'error',
       comment:
-        'Цель (ADR-12): use case работает через репозитории, а не через PrismaService. Станет error после PR-2.',
+        'ADR-12: use case работает через TransactionHost или репозиторий, без PrismaService и типов Prisma.',
       from: { path: '^src/modules/[^/]+/application/' },
       to: {
         path: ['node_modules/@prisma/client/', '^src/platform/database/'],
@@ -96,9 +94,9 @@ module.exports = {
     },
     {
       name: 'api-without-prisma',
-      severity: 'warn',
+      severity: 'error',
       comment:
-        'Цель: API не зависит от схемы БД (enum-ы и типы Prisma в DTO). Станет error после PR-2.',
+        'API не зависит от схемы БД: допустимые значения описаны в domain/, а не берутся из Prisma.',
       from: { path: '^src/modules/[^/]+/api/' },
       to: {
         path: ['node_modules/@prisma/client/', '^src/platform/database/'],
