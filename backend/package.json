@@ -117,6 +117,7 @@
     "collectCoverageFrom": [
       "platform/money/**/*.ts",
       "platform/time/business-date.ts",
+      "platform/time/validity-period.ts",
       "platform/errors/to-api-error.ts",
       "platform/errors/domain-error.ts",
       "platform/errors/error-catalog.ts",

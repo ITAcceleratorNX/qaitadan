@@ -7,6 +7,7 @@ import {
   type StatusPageQueryDto,
   activeFilter,
   pageWindow,
+  searchFilter,
   toPage,
 } from '../http/page';
 import type {
@@ -25,11 +26,10 @@ export class ReferenceDataService {
   ) {}
 
   async findAll(query: StatusPageQueryDto): Promise<Page<ReferenceRecord>> {
-    const search = query.q?.trim();
-    const matches = { contains: search ?? '', mode: 'insensitive' } as const;
+    const matches = searchFilter(query.q);
     const where = {
       isActive: activeFilter(query.status),
-      ...(search && { OR: [{ name: matches }, { code: matches }] }),
+      ...(matches && { OR: [{ name: matches }, { code: matches }] }),
     };
     const [items, total] = await Promise.all([
       this.table.findMany({
