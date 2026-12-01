@@ -1,3 +1,4 @@
+import { SALES_ERRORS } from './sales-errors';
 /**
  * Единый каталог кодов ошибок API (§11.3 плана).
  *
@@ -210,6 +211,7 @@ export const ERRORS = {
     status: 422,
     message: 'Число проектов должно быть целым',
   },
+  ...SALES_ERRORS,
   NOT_FOUND: { status: 404, message: 'Запись не найдена' },
   CONFLICT: { status: 409, message: 'Действие конфликтует с текущими данными' },
   CONCURRENT_MODIFICATION: {

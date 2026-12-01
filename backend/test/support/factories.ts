@@ -185,3 +185,56 @@ export async function createSnapshotProject(db: Db) {
   });
   return { project, service, pkg, employee, paymentTerm };
 }
+
+export function createClient(
+  db: Db,
+  overrides: Partial<Prisma.ClientUncheckedCreateInput> = {},
+) {
+  return db.client.create({
+    data: { name: `Test Client ${next()}`, ...overrides },
+  });
+}
+export async function createDeal(
+  db: Db,
+  overrides: Partial<Prisma.DealUncheckedCreateInput> = {},
+) {
+  const clientId = overrides.clientId ?? (await createClient(db)).id;
+  const responsibleUserId =
+    overrides.responsibleUserId ??
+    (await createUser(db, { roles: [Role.SALES_HEAD] })).id;
+  return db.deal.create({
+    data: {
+      title: `Test Deal ${next()}`,
+      clientId,
+      responsibleUserId,
+      ...overrides,
+    },
+  });
+}
+export async function createProposal(
+  db: Db,
+  overrides: Partial<Prisma.ProposalUncheckedCreateInput> = {},
+) {
+  const dealId = overrides.dealId ?? (await createDeal(db)).id;
+  return db.proposal.create({
+    data: {
+      dealId,
+      versionNo: 1,
+      kind: 'FINAL',
+      totalAmount: '100',
+      ...overrides,
+      items: {
+        create: {
+          lineNo: 1,
+          source: 'MANUAL',
+          name: 'Снимок услуги',
+          billingType: 'MONTHLY',
+          quantity: '1',
+          unitPrice: '100',
+          totalPrice: '100',
+        },
+      },
+    },
+    include: { items: true },
+  });
+}

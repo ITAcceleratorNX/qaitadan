@@ -8,6 +8,10 @@
  */
 export const P = {
   /** Карточка сделки и её КП целиком. У кого она есть, у того есть и deal.amount.read. */
+  CLIENT_MINIMAL_READ: 'client.minimal.read',
+  CLIENT_REQUISITES_READ: 'client.requisites.read',
+  CLIENT_READ: 'client.read',
+  CLIENT_WRITE: 'client.write',
   DEAL_READ: 'deal.read',
   /** Только сумма сделки и связь с договором. */
   DEAL_AMOUNT_READ: 'deal.amount.read',

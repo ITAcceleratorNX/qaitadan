@@ -1,0 +1,218 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { Prisma } from '@prisma/client';
+import { type AccessContext, P, type Permission } from '../../../access/policy';
+import { DomainError } from '../../../platform/errors/domain-error';
+import { pageWindow, toPage } from '../../../platform/http/page';
+import { assertSelectable, claimVersion } from '../../../platform/records';
+import {
+  businessDateToUtc,
+  utcToBusinessDate,
+} from '../../../platform/time/business-date';
+import {
+  DealRepository,
+  type DealChange,
+} from '../application/deal.repository';
+import type {
+  DealFields,
+  DealFilter,
+  DealRecord,
+} from '../application/sales.types';
+import { assertClientLink, dealsInScope } from './sales-scope';
+import { dealListWhere } from './deal-search';
+
+@Injectable()
+export class PrismaDealRepository extends DealRepository {
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+  ) {
+    super();
+  }
+
+  async list(access: AccessContext, filter: DealFilter) {
+    const where = dealListWhere(access, filter);
+    const db = this.txHost.tx;
+    const [rows, total] = await Promise.all([
+      db.deal.findMany({
+        where,
+        orderBy: [{ number: 'desc' }],
+        ...pageWindow(filter),
+      }),
+      db.deal.count({ where }),
+    ]);
+    return toPage(rows.map(toDeal), total, filter);
+  }
+  async get(access: AccessContext, id: string, permission: Permission) {
+    const row = await this.txHost.tx.deal.findFirst({
+      where: { AND: [{ id }, dealsInScope(access, permission)] },
+    });
+    if (!row) throw new DomainError('NOT_FOUND');
+    return toDeal(row);
+  }
+  async claim(
+    access: AccessContext,
+    id: string,
+    permission: Permission,
+    version?: number,
+  ) {
+    const db = this.txHost.tx;
+    const scope = dealsInScope(access, permission);
+    await claimVersion(
+      {
+        updateMany: ({ where, data }) =>
+          db.deal.updateMany({ where: { AND: [where, scope] }, data }),
+        count: ({ where }) => db.deal.count({ where: { AND: [where, scope] } }),
+      },
+      id,
+      version,
+    );
+  }
+  async create(actorId: string, fields: DealFields) {
+    return toDeal(
+      await this.txHost.tx.deal.create({
+        data: {
+          ...dealData(fields),
+          responsibleUserId: actorId,
+          createdById: actorId,
+          updatedById: actorId,
+        },
+      }),
+    );
+  }
+  async save(id: string, actorId: string, fields: DealChange) {
+    return toDeal(
+      await this.txHost.tx.deal.update({
+        where: { id },
+        data: { ...dealData(fields), updatedById: actorId },
+      }),
+    );
+  }
+  async assertLinks(
+    access: AccessContext,
+    fields: DealFields,
+    before?: DealRecord,
+  ) {
+    const db = this.txHost.tx;
+    if (
+      fields.clientId !== before?.clientId &&
+      !(await assertClientLink(db, access, fields.clientId))
+    ) {
+      throw new DomainError('NOT_FOUND');
+    }
+    await assertSelectable(
+      db.client,
+      'CLIENT_NOT_AVAILABLE',
+      [fields.clientId],
+      [before?.clientId],
+    );
+    await assertSelectable(
+      db.direction,
+      'DIRECTION_NOT_AVAILABLE',
+      [fields.directionId],
+      [before?.directionId],
+    );
+    if (
+      fields.contactId &&
+      (fields.contactId !== before?.contactId ||
+        fields.clientId !== before.clientId)
+    ) {
+      const contact = await db.clientContact.count({
+        where: {
+          id: fields.contactId,
+          clientId: fields.clientId,
+          isActive: true,
+        },
+      });
+      if (!contact) throw new DomainError('CONTACT_NOT_AVAILABLE');
+    }
+  }
+  async assertResponsible(userId: string, directionId: string | null) {
+    const db = this.txHost.tx;
+    // Та же блокировка, что у AccountChanges: выдача/отзыв роли не гоняется с назначением.
+    await db.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+    const found = await db.user.count({
+      where: {
+        id: userId,
+        isActive: true,
+        roles: {
+          some: {
+            role: 'SALES_HEAD',
+            directions: { some: directionId ? { directionId } : {} },
+          },
+        },
+      },
+    });
+    if (!found) throw new DomainError('DEAL_RESPONSIBLE_INVALID');
+  }
+  async assertLossReason(id: string) {
+    await assertSelectable(
+      this.txHost.tx.dealLossReason,
+      'DEAL_LOSS_REASON_REQUIRED',
+      [id],
+    );
+  }
+  async hasApprovedFinal({ id, approvedProposalId }: DealRecord) {
+    return (
+      approvedProposalId !== null &&
+      (await this.txHost.tx.proposal.count({
+        where: {
+          id: approvedProposalId,
+          dealId: id,
+          kind: 'FINAL',
+          status: 'APPROVED',
+        },
+      })) === 1
+    );
+  }
+  async recordStage(
+    before: DealRecord | null,
+    after: DealRecord,
+    actorId: string,
+    at: Date,
+    comment?: string,
+  ) {
+    await this.txHost.tx.dealStageHistory.create({
+      data: {
+        dealId: after.id,
+        fromStage: before?.stage,
+        toStage: after.stage,
+        fromStatus: before?.status,
+        toStatus: after.status,
+        changedById: actorId,
+        changedAt: at,
+        comment,
+      },
+    });
+  }
+  async history(access: AccessContext, id: string, after?: string) {
+    await this.get(access, id, P.DEAL_READ);
+    const rows = await this.txHost.tx.dealStageHistory.findMany({
+      where: { dealId: id, id: after ? { lt: BigInt(after) } : undefined },
+      orderBy: { id: 'desc' },
+      take: 51,
+    });
+    const items = rows
+      .slice(0, 50)
+      .map((row) => ({ ...row, id: row.id.toString() }));
+    return {
+      items,
+      nextCursor: rows.length > 50 ? (items.at(-1)?.id ?? null) : null,
+    };
+  }
+}
+function dealData<T extends Partial<DealFields>>(fields: T) {
+  return {
+    ...fields,
+    expectedCloseOn:
+      fields.expectedCloseOn && businessDateToUtc(fields.expectedCloseOn),
+  };
+}
+function toDeal(row: Prisma.DealGetPayload<object>): DealRecord {
+  return {
+    ...row,
+    amount: row.amount?.toFixed(2) ?? null,
+    expectedCloseOn:
+      row.expectedCloseOn && utcToBusinessDate(row.expectedCloseOn),
+  };
+}

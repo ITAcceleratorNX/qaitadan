@@ -2,6 +2,11 @@ import { PrismaClient } from '@prisma/client';
 import { type TestDatabase, createEmptyDatabase } from '../support/database';
 import { applyMigrations } from '../support/migrations';
 
+import {
+  checkSalesMigrationGuard,
+  checkSalesMigrationRename,
+} from './sales-migration-checks';
+
 type Row = Record<string, unknown>;
 
 /** Таблицы с рабочими экранами: их записи миграции обязаны сохранить (§8.2 плана). */
@@ -278,5 +283,12 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
     const [table] = await prisma.$queryRaw<{ present: boolean }[]>`
       SELECT to_regclass('public.user_roles') IS NOT NULL AS present`;
     expect(table?.present).toBe(false);
+  });
+  it('продажи: предохранитель не удаляет непустые contacts', async () => {
+    await checkSalesMigrationGuard(database.url, prisma);
+  });
+
+  it('продажи: БИН/ИИН сохраняется при переименовании inn', async () => {
+    await checkSalesMigrationRename(database.url, prisma);
   });
 });

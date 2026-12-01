@@ -48,7 +48,9 @@ WEB_IMAGE=qaitadan-web:local
 ENV
 fi
 
-"$local_dir/compose.sh" --profile tasks build
+# backend-b использует тот же образ, что backend-a. Два параллельных экспорта
+# одного тега могут конфликтовать в BuildKit, поэтому каждый образ собираем один раз.
+"$local_dir/compose.sh" --profile tasks build backend-a migrator backup seed web
 "$local_dir/compose.sh" up --detach --wait
 
 echo

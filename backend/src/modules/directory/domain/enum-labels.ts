@@ -4,6 +4,45 @@
  * Совпадение с enum в БД проверяет references.int-spec.ts.
  */
 export const ENUM_LABELS = {
+  clientType: {
+    LEGAL_ENTITY: 'Юридическое лицо',
+    SOLE_PROPRIETOR: 'ИП',
+    INDIVIDUAL: 'Физическое лицо',
+  },
+  clientConsentBasis: {
+    CONTRACT: 'Договор',
+    WRITTEN: 'Письменное согласие',
+    OTHER: 'Другое',
+  },
+  dealStage: {
+    NEW_LEAD: '1.1 Новая заявка',
+    QUALIFICATION: '1.2 Квалификация',
+    FIRST_CALL: '1.3 Первый созвон',
+    PROJECT_CALCULATION: '1.4 Расчёт проекта',
+    INDIVIDUAL_PROPOSAL: '1.5 Индивидуальное КП',
+    SECOND_CALL: '1.6 Второй созвон',
+    FINAL_PROPOSAL: '1.7 Финальное КП',
+    CONTRACT_APPROVAL: '1.8 Согласование договора',
+    CONTRACT_SIGNED: '1.9 Договор подписан',
+  },
+  dealStatus: { OPEN: 'В работе', WON: 'Выиграна', LOST: 'Отказ' },
+  proposalKind: {
+    CALCULATION: 'Расчёт',
+    INDIVIDUAL: 'Индивидуальное КП',
+    FINAL: 'Финальное КП',
+  },
+  proposalStatus: {
+    DRAFT: 'Черновик',
+    SENT: 'Отправлено',
+    APPROVED: 'Согласовано',
+    REJECTED: 'Отклонено',
+    SUPERSEDED: 'Заменено новой версией',
+  },
+  proposalItemSource: {
+    SERVICE: 'Услуга',
+    PACKAGE: 'Пакет',
+    MANUAL: 'Вручную',
+  },
   teamAssignmentMode: {
     OPERATIONS_DIRECTOR: 'Команду назначает операционный директор',
     TEAM_LEADS: 'Проекты распределяют тимлиды',

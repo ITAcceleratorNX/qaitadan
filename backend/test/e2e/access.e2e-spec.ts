@@ -1,6 +1,7 @@
+import { sendRoute as send } from '../support/send-route';
 import { Controller, Get } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import request, { type Test as SupertestRequest } from 'supertest';
+import request from 'supertest';
 import { RequirePermission } from '../../src/access/policy';
 import { Public } from '../../src/platform/http/access-rule';
 import { type TestApp, createTestApp } from '../support/app';
@@ -31,7 +32,30 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /users/:id/reset-password': 'users.manage',
   'POST /users/:id/deactivate': 'users.manage',
   'POST /users/:id/activate': 'users.manage',
-  'GET /clients': 'deal.read',
+  'GET /clients': 'client.minimal.read',
+  'GET /clients/:id': 'client.minimal.read',
+  'POST /clients': 'client.write',
+  'PATCH /clients/:id': 'client.write',
+  'GET /clients/:clientId/contacts': 'client.read',
+  'POST /clients/:clientId/contacts': 'client.write',
+  'PATCH /client-contacts/:id': 'client.write',
+  'POST /client-contacts/:id/anonymize': 'personal_data.erase',
+  'GET /deals': 'deal.amount.read',
+  'GET /deals/:id': 'deal.amount.read',
+  'GET /deals/:id/history': 'deal.read',
+  'POST /deals': 'deal.write',
+  'PATCH /deals/:id': 'deal.write',
+  'POST /deals/:id/stage': 'deal.write',
+  'POST /deals/:id/lose': 'deal.write',
+  'POST /deals/:id/return': 'deal.write',
+  'PUT /deals/:id/responsible': 'deal.reassign',
+  'GET /deals/:dealId/proposals': 'deal.read',
+  'POST /deals/:dealId/proposals': 'deal.write',
+  'GET /proposals/:id': 'deal.read',
+  'PUT /proposals/:id': 'deal.write',
+  'POST /proposals/:id/send': 'deal.write',
+  'POST /proposals/:id/approve': 'deal.write',
+  'POST /proposals/:id/reject': 'deal.write',
   'GET /projects': 'project.read',
   'GET /references/directions': 'references.read',
   'GET /references/directions/:id': 'references.read',
@@ -109,27 +133,6 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'GET /documents': 'contract.read',
 };
 
-const ANY_ID = '00000000-0000-4000-8000-000000000000';
-
-function send(t: TestApp, route: Route): SupertestRequest {
-  const path = `${API}${route.path.replace(/:\w+/g, ANY_ID)}`;
-  const agent = request(t.server);
-  switch (route.method) {
-    case 'GET':
-      return agent.get(path);
-    case 'POST':
-      return agent.post(path);
-    case 'PUT':
-      return agent.put(path);
-    case 'PATCH':
-      return agent.patch(path);
-    case 'DELETE':
-      return agent.delete(path);
-    default:
-      throw new Error(`Unsupported method ${route.method}`);
-  }
-}
-
 describe('Доступ к маршрутам (e2e, SEC-1)', () => {
   let t: TestApp;
   let routes: Route[];
@@ -184,11 +187,11 @@ describe('Доступ к маршрутам (e2e, SEC-1)', () => {
       ['clients', 'projects', 'documents', 'invoices', 'accruals'],
     ],
     [Role.SALES_HEAD, ['clients', 'documents', 'accruals']],
-    [Role.FINANCIER, ['documents', 'invoices', 'accruals']],
-    [Role.ACCOUNTANT, ['documents', 'invoices', 'accruals']],
-    [Role.TEAM_LEAD, ['projects']],
-    [Role.OPERATIONS_MARKETER, ['projects']],
-    [Role.PERFORMER, ['projects', 'accruals']],
+    [Role.FINANCIER, ['clients', 'documents', 'invoices', 'accruals']],
+    [Role.ACCOUNTANT, ['clients', 'documents', 'invoices', 'accruals']],
+    [Role.TEAM_LEAD, ['clients', 'projects']],
+    [Role.OPERATIONS_MARKETER, ['clients', 'projects']],
+    [Role.PERFORMER, ['clients', 'projects', 'accruals']],
     [Role.SALES, []],
     [Role.LAWYER, []],
   ])('%s открывает только свои разделы: %j', async (role, allowed) => {

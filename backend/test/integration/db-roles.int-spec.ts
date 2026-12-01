@@ -12,6 +12,7 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   _prisma_migrations: ['SELECT'],
   // UPDATE — только для колонки changes, это проверяется отдельно
   audit_log: ['SELECT', 'INSERT'],
+  deal_stage_history: ['SELECT', 'INSERT'],
 };
 
 /** Здесь секреты. В users права даны на отдельные колонки. */

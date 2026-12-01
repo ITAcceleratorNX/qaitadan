@@ -185,14 +185,36 @@ erDiagram
   }
 ```
 
+## Продажи (PR-3)
+
+```mermaid
+erDiagram
+  Client ||--o{ ClientContact : contacts
+  Client ||--o{ Deal : deals
+  ClientContact |o--o{ Deal : same_client
+  User ||--o{ Deal : responsible
+  Direction |o--o{ Deal : direction
+  DealLossReason |o--o{ Deal : lost_reason
+  Deal ||--o{ DealStageHistory : transitions
+  Deal ||--o{ Proposal : versions
+  Deal |o--o| Proposal : approved_same_deal
+  Proposal ||--o{ ProposalItem : snapshots
+  Service |o--o{ ProposalItem : optional_source
+  Package |o--o{ ProposalItem : optional_source
+  WorkUnit |o--o{ ProposalItem : volume_unit
+```
+
+`clients.inn` переименован в `bin_iin`; непустой `clients.contacts` останавливает миграцию до DDL. Вместо JSON-контактов — `client_contacts` с согласием и обезличиванием. `deal_stage_history` доступна приложению только для чтения и добавления. Согласованное КП и контакт закреплены составными FK. Снимки КП и его позиций защищены триггерами. Полный список ограничений, предохранитель и индексы проверяют `sales-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-schema.int-spec.ts`.
+
 ## Модули
 
 | Модуль | Таблицы | Назначение |
 |--------|---------|------------|
 | Доступ | `users` | Учётки CRM + роли |
-| Клиенты/проекты | `clients`, `projects` | Клиент → проекты |
+| Клиенты/проекты | `clients`, `client_contacts`, `projects` | Клиент, отдельные контакты с согласием → проекты |
 | Каталог | `services`, `packages`, `package_items` | Справочники; архив через `is_active` |
-| Продажи | `project_services`, `project_packages` | Снапшоты договорных цен |
+| Продажи | `deals`, `deal_stage_history`, `proposals`, `proposal_items` | Воронка и неизменяемые версии КП |
+| Снимки проектов | `project_services`, `project_packages` | Прежний фундамент до PR-5 |
 | Команда | `employees`, `employee_directions`, `specializations`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; снимок ставки в назначении |
 | Условия оплаты | `payment_terms`, `payment_term_tiers` | История условий по датам; тарифные интервалы — после финансового ТЗ |
 | Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards` | Загрузка по ролям и людям; ставки ролей для калькулятора |
