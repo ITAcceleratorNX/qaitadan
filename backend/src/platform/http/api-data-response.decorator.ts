@@ -1,9 +1,9 @@
 import { applyDecorators, type Type } from '@nestjs/common';
 import { ApiExtraModels, ApiResponse, getSchemaPath } from '@nestjs/swagger';
-import { ERRORS } from '../../../platform/errors/error-catalog';
+import { ERRORS } from '../errors/error-catalog';
 
 /** Описывает настоящий конверт TransformInterceptor, включая страницы и курсоры. */
-export function SalesResponse(
+export function ApiDataResponse(
   type: Type<unknown>,
   shape: 'one' | 'page' | 'cursor' = 'one',
   status = 200,
@@ -47,7 +47,7 @@ export function SalesResponse(
     }),
   );
 }
-export function SalesErrors() {
+export function ApiErrors() {
   return applyDecorators(
     ...[400, 401, 403, 404, 409, 422].map((status) =>
       ApiResponse({

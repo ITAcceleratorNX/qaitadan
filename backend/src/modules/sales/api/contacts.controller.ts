@@ -24,17 +24,20 @@ import {
   UpdateContactDto,
 } from './dto/client.dto';
 import { ContactResponse } from './dto/sales-response.dto';
-import { SalesErrors, SalesResponse } from './sales-response.decorator';
+import {
+  ApiErrors,
+  ApiDataResponse,
+} from '../../../platform/http/api-data-response.decorator';
 
 @ApiTags('client-contacts')
 @ApiBearerAuth()
-@SalesErrors()
+@ApiErrors()
 @Controller()
 export class ContactsController {
   constructor(private readonly contacts: ContactsService) {}
   @Get('clients/:clientId/contacts')
   @RequirePermission(P.CLIENT_READ)
-  @SalesResponse(ContactResponse, 'page')
+  @ApiDataResponse(ContactResponse, 'page')
   @ApiOperation({ summary: 'Контакты клиента' })
   list(
     @CurrentAccess() access: AccessContext,
@@ -45,7 +48,7 @@ export class ContactsController {
   }
   @Post('clients/:clientId/contacts')
   @RequirePermission(P.CLIENT_WRITE)
-  @SalesResponse(ContactResponse, 'one', 201)
+  @ApiDataResponse(ContactResponse, 'one', 201)
   @ApiOperation({ summary: 'Добавить контакт' })
   create(
     @CurrentAccess() access: AccessContext,
@@ -56,7 +59,7 @@ export class ContactsController {
   }
   @Patch('client-contacts/:id')
   @RequirePermission(P.CLIENT_WRITE)
-  @SalesResponse(ContactResponse)
+  @ApiDataResponse(ContactResponse)
   @ApiOperation({ summary: 'Изменить контакт; isActive — архив' })
   update(
     @CurrentAccess() access: AccessContext,
@@ -68,7 +71,7 @@ export class ContactsController {
   @Post('client-contacts/:id/anonymize')
   @HttpCode(200)
   @RequirePermission(P.PERSONAL_DATA_ERASE)
-  @SalesResponse(ContactResponse)
+  @ApiDataResponse(ContactResponse)
   @ApiOperation({ summary: 'Обезличить архивный контакт и очистить его аудит' })
   anonymize(
     @CurrentAccess() access: AccessContext,

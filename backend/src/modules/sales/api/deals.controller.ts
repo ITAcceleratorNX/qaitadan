@@ -25,17 +25,19 @@ import {
   DealListQueryDto,
   LoseDealDto,
   ReassignDealDto,
-  ReturnDealDto,
   StageDealDto,
   StageHistoryQueryDto,
   UpdateDealDto,
 } from './dto/deal.dto';
 import { DealResponse, StageHistoryResponse } from './dto/sales-response.dto';
-import { SalesErrors, SalesResponse } from './sales-response.decorator';
+import {
+  ApiErrors,
+  ApiDataResponse,
+} from '../../../platform/http/api-data-response.decorator';
 
 @ApiTags('deals')
 @ApiBearerAuth()
-@SalesErrors()
+@ApiErrors()
 @Controller('deals')
 export class DealsController {
   constructor(
@@ -44,7 +46,7 @@ export class DealsController {
   ) {}
   @Get()
   @RequirePermission(P.DEAL_AMOUNT_READ)
-  @SalesResponse(DealResponse, 'page')
+  @ApiDataResponse(DealResponse, 'page')
   @ApiOperation({
     summary: 'Сделки',
     description:
@@ -62,7 +64,7 @@ export class DealsController {
   }
   @Get(':id')
   @RequirePermission(P.DEAL_AMOUNT_READ)
-  @SalesResponse(DealResponse)
+  @ApiDataResponse(DealResponse)
   @ApiOperation({ summary: 'Сделка: полная карточка или только сумма' })
   async get(
     @CurrentAccess() access: AccessContext,
@@ -72,7 +74,7 @@ export class DealsController {
   }
   @Get(':id/history')
   @RequirePermission(P.DEAL_READ)
-  @SalesResponse(StageHistoryResponse, 'cursor')
+  @ApiDataResponse(StageHistoryResponse, 'cursor')
   @ApiOperation({ summary: 'История этапов сделки, новые первыми' })
   history(
     @CurrentAccess() access: AccessContext,
@@ -83,7 +85,7 @@ export class DealsController {
   }
   @Post()
   @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(DealResponse, 'one', 201)
+  @ApiDataResponse(DealResponse, 'one', 201)
   @ApiOperation({ summary: 'Создать свою сделку' })
   async create(
     @CurrentAccess() access: AccessContext,
@@ -93,7 +95,7 @@ export class DealsController {
   }
   @Patch(':id')
   @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(DealResponse)
+  @ApiDataResponse(DealResponse)
   @ApiOperation({ summary: 'Изменить свою сделку на 1.1–1.7' })
   async update(
     @CurrentAccess() access: AccessContext,
@@ -105,7 +107,7 @@ export class DealsController {
   @Post(':id/stage')
   @HttpCode(200)
   @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(DealResponse)
+  @ApiDataResponse(DealResponse)
   @ApiOperation({ summary: 'Следующий этап до согласования договора' })
   async stage(
     @CurrentAccess() access: AccessContext,
@@ -120,7 +122,7 @@ export class DealsController {
   @Post(':id/lose')
   @HttpCode(200)
   @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(DealResponse)
+  @ApiDataResponse(DealResponse)
   @ApiOperation({ summary: 'Отказ с причиной на 1.1–1.7' })
   async lose(
     @CurrentAccess() access: AccessContext,
@@ -132,24 +134,9 @@ export class DealsController {
       await this.deals.lose(access, id, dto.version, dto.reasonId, dto.comment),
     );
   }
-  @Post(':id/return')
-  @HttpCode(200)
-  @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(DealResponse)
-  @ApiOperation({ summary: 'Вернуть с 1.8 на 1.7 с причиной (§19.2 №12)' })
-  async returnToProposal(
-    @CurrentAccess() access: AccessContext,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ReturnDealDto,
-  ) {
-    return presentDeal(
-      access,
-      await this.deals.returnToProposal(access, id, dto.version, dto.comment),
-    );
-  }
   @Put(':id/responsible')
   @RequirePermission(P.DEAL_REASSIGN)
-  @SalesResponse(DealResponse)
+  @ApiDataResponse(DealResponse)
   @ApiOperation({
     summary: 'Сменить ответственного РОП с проверкой направления',
   })

@@ -1,7 +1,50 @@
 import { Module } from '@nestjs/common';
+import { DirectoryModule } from '../directory';
+import { SalesModule } from '../sales';
+import { ContractsController } from './api/contracts.controller';
+import { ContractVersionsController } from './api/contract-versions.controller';
 import { DocumentsController } from './api/documents.controller';
+import { ReturnDealController } from './api/return-deal.controller';
+import { ApproveContractUseCase } from './application/approve-contract.use-case';
+import { ContractAudit } from './application/contract-audit';
+import { ContractLocks } from './application/contract-locks';
+import { ContractQueries } from './application/contract-queries';
+import { ContractRepository } from './application/contract.repository';
+import { ContractSnapshots } from './application/contract-snapshots';
+import { ContractVersionsService } from './application/contract-versions.service';
+import { ContractsService } from './application/contracts.service';
+import { CreateContractUseCase } from './application/create-contract.use-case';
+import {
+  DocumentCounterRepository,
+  DocumentNumbers,
+} from './application/document-numbers';
+import { ReturnDealUseCase } from './application/return-deal.use-case';
+import { ContractReader } from './infrastructure/contract-reader';
+import { PrismaContractRepository } from './infrastructure/contract.repository';
+import { PrismaDocumentCounters } from './infrastructure/document-counter.repository';
 
 @Module({
-  controllers: [DocumentsController],
+  imports: [DirectoryModule, SalesModule],
+  controllers: [
+    ContractsController,
+    ContractVersionsController,
+    DocumentsController,
+    ReturnDealController,
+  ],
+  providers: [
+    ContractLocks,
+    ContractAudit,
+    ContractQueries,
+    ContractSnapshots,
+    ContractVersionsService,
+    ContractsService,
+    CreateContractUseCase,
+    ApproveContractUseCase,
+    ReturnDealUseCase,
+    DocumentNumbers,
+    ContractReader,
+    { provide: ContractRepository, useClass: PrismaContractRepository },
+    { provide: DocumentCounterRepository, useClass: PrismaDocumentCounters },
+  ],
 })
 export class DocumentsModule {}
