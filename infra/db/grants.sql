@@ -1,0 +1,61 @@
+-- Права ролей на таблицы (§12.4 плана, SEC-10). Выполняет app_migrator после каждой
+-- миграции: образ migrator делает это сам.
+--
+-- Здесь описаны все права, а не их изменения. Сначала права снимаются, потом выдаются
+-- заново, поэтому новая таблица сразу получает нужные, а правки вручную не накапливаются.
+-- Всё в одной транзакции: работающее приложение не остаётся без прав.
+-- Проверяет db-roles.int-spec.ts.
+
+BEGIN;
+
+-- Вместе с правами на таблицу снимаются и права на её колонки
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, app_runtime, app_backup, app_readonly;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, app_runtime, app_backup, app_readonly;
+REVOKE ALL ON SCHEMA public FROM PUBLIC, app_runtime, app_backup, app_readonly;
+
+GRANT USAGE ON SCHEMA public TO app_runtime, app_backup, app_readonly;
+
+-- Внешние ключи PostgreSQL проверяет от имени владельца таблиц. Обычно app_migrator владеет
+-- и базой, но у восстановленной копии владелец может быть другим: без этого права в ней
+-- не сохранилась бы ни одна запись с внешним ключом
+GRANT USAGE, CREATE ON SCHEMA public TO app_migrator;
+
+-- ─── Приложение: данные без изменения структуры ─────────────────────────────
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_runtime;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO app_runtime;
+
+-- Историю миграций приложение только читает: её проверяет /health/ready
+REVOKE INSERT, UPDATE, DELETE ON "_prisma_migrations" FROM app_runtime;
+
+-- Журнал только пополняется. Исключение — обезличивание: оно стирает данные в changes,
+-- но не может изменить остальное или удалить событие
+REVOKE UPDATE, DELETE ON "audit_log" FROM app_runtime;
+GRANT UPDATE ("changes") ON "audit_log" TO app_runtime;
+
+-- ─── Бэкап: чтение всего, иначе копия будет неполной ────────────────────────
+
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_backup;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO app_backup;
+
+-- ─── Аналитика и поддержка: чтение без секретов ─────────────────────────────
+
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_readonly;
+REVOKE SELECT ON "auth_sessions", "auth_throttles", "users" FROM app_readonly;
+
+-- Все колонки users, кроме хеша пароля
+DO $$
+BEGIN
+  EXECUTE (
+    SELECT format(
+      'GRANT SELECT (%s) ON users TO app_readonly',
+      string_agg(quote_ident(column_name), ', ')
+    )
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'users'
+      AND column_name <> 'password_hash'
+  );
+END $$;
+
+COMMIT;

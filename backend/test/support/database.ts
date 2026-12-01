@@ -1,14 +1,19 @@
 import { randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
+import type { DatabaseRole } from './database-roles';
 import {
   TEMPLATE_DATABASE,
   TEST_DATABASE_PREFIX,
   requiredEnv,
   withDatabase,
+  withRole,
 } from './database-url';
 
 export interface TestDatabase {
+  /** Подключение администратора: подготовка данных и проверка схемы. */
   readonly url: string;
+  /** Подключение роли с её настоящими правами. */
+  urlFor(role: DatabaseRole): string;
   drop(): Promise<void>;
 }
 
@@ -55,8 +60,10 @@ async function createDatabase(template: string): Promise<TestDatabase> {
     }
   });
 
+  const url = withDatabase(requiredEnv('TEST_ADMIN_DATABASE_URL'), name);
   return {
-    url: withDatabase(requiredEnv('TEST_ADMIN_DATABASE_URL'), name),
+    url,
+    urlFor: (role) => withRole(url, role, requiredEnv('TEST_ROLE_PASSWORD')),
     drop: () =>
       withAdmin(async (admin) => {
         await admin.$executeRawUnsafe(

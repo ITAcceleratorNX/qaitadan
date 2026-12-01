@@ -8,6 +8,18 @@ export function withDatabase(connectionUrl: string, database: string): string {
   return url.toString();
 }
 
+/** Та же база под другой ролью PostgreSQL. */
+export function withRole(
+  connectionUrl: string,
+  role: string,
+  password: string,
+): string {
+  const url = new URL(connectionUrl);
+  url.username = role;
+  url.password = password;
+  return url.toString();
+}
+
 export function requiredEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
