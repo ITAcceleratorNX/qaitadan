@@ -1,0 +1,8 @@
+// Публичный API политики доступа: бизнес-модули импортируют только отсюда.
+export { Authenticated, Public } from '../../platform/http/access-rule';
+export { AccessContext } from './access-context';
+export { CurrentAccess } from './current-access.decorator';
+export { P, type Permission, type Scope } from './permissions';
+export type { RoleAssignment } from './role-assignment';
+export { RequirePermission } from './require-permission.decorator';
+export { type ScopeCondition, scopeWhere } from './scope-where';

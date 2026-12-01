@@ -1,0 +1,23 @@
+# Зависимости и артефакты сборки
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Окружение: секреты никогда не попадают в репозиторий (§11.2 плана)
+.env
+.env.*
+!.env.example
+
+# IDE и ОС
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+
+# Логи
+*.log
+npm-debug.log*
+
+# Секреты локального стека (infra/local/up.sh)
+infra/local/env/

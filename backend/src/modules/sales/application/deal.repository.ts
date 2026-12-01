@@ -1,0 +1,61 @@
+import type { AccessContext, Permission } from '../../../access/policy';
+import type { Page } from '../../../platform/http/page';
+import type { DealStage, DealStatus } from '../domain/deal-policy';
+import type { DealFields, DealFilter, DealRecord } from './sales.types';
+
+export interface DealChange extends Partial<DealFields> {
+  readonly stage?: DealStage;
+  readonly status?: DealStatus;
+  readonly responsibleUserId?: string;
+  readonly approvedProposalId?: string | null;
+  readonly lostReasonId?: string;
+  readonly lostComment?: string;
+  readonly lostAt?: Date;
+  readonly wonAt?: Date;
+}
+export abstract class DealRepository {
+  abstract list(
+    access: AccessContext,
+    filter: DealFilter,
+  ): Promise<Page<DealRecord>>;
+  abstract get(
+    access: AccessContext,
+    id: string,
+    permission: Permission,
+  ): Promise<DealRecord>;
+  abstract claim(
+    access: AccessContext,
+    id: string,
+    permission: Permission,
+    version?: number,
+  ): Promise<void>;
+  abstract create(actorId: string, fields: DealFields): Promise<DealRecord>;
+  abstract save(
+    id: string,
+    actorId: string,
+    fields: DealChange,
+  ): Promise<DealRecord>;
+  abstract assertLinks(
+    access: AccessContext,
+    fields: DealFields,
+    before?: DealRecord,
+  ): Promise<void>;
+  abstract assertResponsible(
+    userId: string,
+    directionId: string | null,
+  ): Promise<void>;
+  abstract assertLossReason(id: string): Promise<void>;
+  abstract hasApprovedFinal(deal: DealRecord): Promise<boolean>;
+  abstract recordStage(
+    before: DealRecord | null,
+    after: DealRecord,
+    actorId: string,
+    at: Date,
+    comment?: string,
+  ): Promise<void>;
+  abstract history(
+    access: AccessContext,
+    id: string,
+    after?: string,
+  ): Promise<{ items: object[]; nextCursor: string | null }>;
+}

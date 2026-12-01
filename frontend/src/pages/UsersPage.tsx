@@ -1,96 +1,124 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
-import { Modal } from '../components/Modal';
-import { Select } from '../components/Select';
-import { MemberBadge, CRM_ROLE_LABELS } from '../components/MemberBadge';
+import { errorMessage } from '../api/client';
 import {
-  CRM_ROLES,
-  createUser,
   listUsers,
-  updateUserRole,
-  type CrmRole,
+  resetUserPassword,
+  setUserActive,
   type CrmUser,
+  type UserWithPassword,
 } from '../api/users';
-
-const emptyForm = {
-  fullName: '',
-  email: '',
-  password: '',
-  role: 'SALES' as CrmRole,
-};
+import { LEVEL_HINTS, useAccountLevels } from '../auth/accountLevels';
+import { useAuth } from '../auth/AuthContext';
+import { MemberBadge } from '../components/MemberBadge';
+import { OneTimePasswordModal } from '../components/OneTimePasswordModal';
+import { formatDateTime } from '../format';
+import { useDescribeRole } from '../hooks/useDescribeRole';
+import { useReferences } from '../references/ReferencesContext';
+import { CreateUserModal } from './users/CreateUserModal';
+import { EditRolesModal } from './users/EditRolesModal';
 
 export function UsersPage() {
-  const { canManageUsers, user } = useAuth();
+  const { can, user: currentUser } = useAuth();
+  const { directions } = useReferences();
+  const describeRole = useDescribeRole();
+  const { canManage, canChangeRoles } = useAccountLevels();
+  const canManageUsers = can('users.manage');
   const [items, setItems] = useState<CrmUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState(emptyForm);
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [roleBusyId, setRoleBusyId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<CrmUser | null>(null);
+  const [issued, setIssued] = useState<UserWithPassword | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError('');
     try {
-      const data = await listUsers();
-      setItems(data);
+      setItems(await listUsers());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка загрузки');
+      setError(errorMessage(err, 'Ошибка загрузки'));
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (!canManageUsers) return;
-    void load();
+    if (canManageUsers) void load();
   }, [canManageUsers, load]);
 
   if (!canManageUsers) {
     return <Navigate to="/directories/services" replace />;
   }
 
-  async function onCreate(e: FormEvent) {
-    e.preventDefault();
-    setFormError('');
-    if (!form.fullName.trim()) return setFormError('Укажите ФИО');
-    if (!form.email.trim()) return setFormError('Укажите email');
-    if (form.password.length < 8) {
-      return setFormError('Пароль не короче 8 символов');
-    }
+  /** Сначала показываем пароль: он доступен только в этом ответе */
+  function onChanged(result: UserWithPassword) {
+    setCreating(false);
+    setEditing(null);
+    if (result.oneTimePassword) setIssued(result);
+    void load();
+  }
 
-    setSaving(true);
+  async function run(action: () => Promise<void>) {
+    setError('');
     try {
-      await createUser({
-        fullName: form.fullName.trim(),
-        email: form.email.trim().toLowerCase(),
-        password: form.password,
-        role: form.role,
-      });
-      setModalOpen(false);
-      setForm(emptyForm);
-      await load();
+      await action();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Ошибка создания');
-    } finally {
-      setSaving(false);
+      setError(errorMessage(err, 'Действие не выполнено'));
     }
   }
 
-  async function onChangeRole(id: string, role: CrmRole) {
-    setRoleBusyId(id);
-    setError('');
-    try {
-      await updateUserRole(id, role);
+  function onResetPassword(target: CrmUser) {
+    const question = `Сбросить пароль «${target.fullName}»? Прежний пароль и все сессии перестанут действовать.`;
+    if (!confirm(question)) return;
+    void run(async () => onChanged(await resetUserPassword(target.id)));
+  }
+
+  function onToggleActive(target: CrmUser) {
+    const question = target.isActive
+      ? `Отключить «${target.fullName}»? Доступ пропадёт сразу, все сессии завершатся.`
+      : `Включить «${target.fullName}»?`;
+    if (!confirm(question)) return;
+    void run(async () => {
+      await setUserActive(target.id, !target.isActive);
       await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка смены роли');
-    } finally {
-      setRoleBusyId(null);
-    }
+    });
+  }
+
+  function renderActions(item: CrmUser) {
+    if (item.id === currentUser?.id) return null;
+    return (
+      <div className="actions-stack">
+        {canChangeRoles(item.level) && (
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={() => setEditing(item)}
+          >
+            Изменить роли
+          </button>
+        )}
+        {canManage(item.level) ? (
+          <>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => onResetPassword(item)}
+            >
+              Сбросить пароль
+            </button>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => onToggleActive(item)}
+            >
+              {item.isActive ? 'Отключить' : 'Включить'}
+            </button>
+          </>
+        ) : (
+          <span className="muted-line">{LEVEL_HINTS[item.level]}</span>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -98,24 +126,22 @@ export function UsersPage() {
       <div className="toolbar">
         <div className="toolbar-left">
           <p className="hint" style={{ margin: 0 }}>
-            Пользователи CRM (не исполнители). Создание и смена роли — только
-            администратор.
+            Учётные записи CRM. У пользователя может быть несколько ролей, их
+            права объединяются. РОП, тимлид, маркетолог и исполнитель работают
+            только в выбранных направлениях. Собственные роли изменить нельзя.
+            Кто управляет учётной записью, зависит от её ролей.
           </p>
         </div>
-        <button
-          className="btn"
-          type="button"
-          onClick={() => {
-            setForm(emptyForm);
-            setFormError('');
-            setModalOpen(true);
-          }}
-        >
+        <button className="btn" type="button" onClick={() => setCreating(true)}>
           + Пользователь
         </button>
       </div>
 
-      {error && <div className="error-banner">{error}</div>}
+      {error && (
+        <div className="error-banner" role="alert">
+          {error}
+        </div>
+      )}
 
       {loading ? (
         <div className="state">Загрузка…</div>
@@ -128,39 +154,47 @@ export function UsersPage() {
               <tr>
                 <th>Пользователь</th>
                 <th>Email</th>
-                <th>Роль</th>
+                <th>Роли</th>
+                <th>Последний вход</th>
                 <th>Статус</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {items.map((item) => (
-                <tr key={item.id}>
+                <tr
+                  key={item.id}
+                  className={item.isActive ? '' : 'is-archived'}
+                >
                   <td>
-                    <MemberBadge
-                      fullName={item.fullName}
-                      role={CRM_ROLE_LABELS[item.role] ?? item.role}
-                    />
+                    <MemberBadge fullName={item.fullName} />
                   </td>
                   <td>{item.email}</td>
-                  <td style={{ minWidth: 200 }}>
-                    <Select
-                      aria-label={`Роль ${item.fullName}`}
-                      value={item.role}
-                      disabled={roleBusyId === item.id || item.id === user?.id}
-                      onChange={(v) => void onChangeRole(item.id, v as CrmRole)}
-                      options={CRM_ROLES.map((r) => ({
-                        value: r.value,
-                        label: r.label,
-                      }))}
-                    />
+                  <td>
+                    <div className="chip-list">
+                      {item.roles.map((assignment) => (
+                        <span className="chip" key={assignment.role}>
+                          {describeRole(assignment)}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                  <td>
+                    {item.lastLoginAt
+                      ? formatDateTime(item.lastLoginAt)
+                      : 'Ещё не входил'}
+                    {item.mustChangePassword && (
+                      <div className="muted-line">Одноразовый пароль</div>
+                    )}
                   </td>
                   <td>
                     <span
                       className={`status-pill ${item.isActive ? 'on' : 'off'}`}
                     >
-                      {item.isActive ? 'Активен' : 'Выключен'}
+                      {item.isActive ? 'Активен' : 'Отключён'}
                     </span>
                   </td>
+                  <td className="actions-cell">{renderActions(item)}</td>
                 </tr>
               ))}
             </tbody>
@@ -168,66 +202,28 @@ export function UsersPage() {
         </div>
       )}
 
-      {modalOpen && (
-        <Modal
-          title="Новый пользователь CRM"
-          onClose={() => setModalOpen(false)}
-        >
-          <form onSubmit={onCreate}>
-            <div className="field">
-              <label>ФИО *</label>
-              <input
-                value={form.fullName}
-                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Email *</label>
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Пароль * (мин. 8)</label>
-              <input
-                type="password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                minLength={8}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Роль *</label>
-              <Select
-                aria-label="Роль пользователя"
-                value={form.role}
-                onChange={(v) => setForm({ ...form, role: v as CrmRole })}
-                options={CRM_ROLES.map((r) => ({
-                  value: r.value,
-                  label: r.label,
-                }))}
-              />
-            </div>
-            {formError && <div className="field-error">{formError}</div>}
-            <div className="modal-actions">
-              <button
-                className="btn btn-secondary"
-                type="button"
-                onClick={() => setModalOpen(false)}
-              >
-                Отмена
-              </button>
-              <button className="btn" type="submit" disabled={saving}>
-                {saving ? 'Создание…' : 'Создать'}
-              </button>
-            </div>
-          </form>
-        </Modal>
+      {creating && (
+        <CreateUserModal
+          directions={directions}
+          onClose={() => setCreating(false)}
+          onCreated={onChanged}
+        />
+      )}
+      {editing && (
+        <EditRolesModal
+          directions={directions}
+          user={editing}
+          onClose={() => setEditing(null)}
+          onSaved={onChanged}
+        />
+      )}
+      {issued?.oneTimePassword && (
+        <OneTimePasswordModal
+          fullName={issued.user.fullName}
+          email={issued.user.email}
+          password={issued.oneTimePassword}
+          onClose={() => setIssued(null)}
+        />
       )}
     </div>
   );

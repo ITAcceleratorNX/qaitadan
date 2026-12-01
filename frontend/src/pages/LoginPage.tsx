@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 
 export function LoginPage() {
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@qaitadan.local');
-  const [password, setPassword] = useState('Admin123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -20,7 +21,7 @@ export function LoginPage() {
       await login(email, password);
       navigate('/directories');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка входа');
+      setError(errorMessage(err, 'Ошибка входа'));
     } finally {
       setSubmitting(false);
     }
@@ -61,7 +62,6 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
             />
           </div>
           <button className="btn" type="submit" disabled={submitting}>

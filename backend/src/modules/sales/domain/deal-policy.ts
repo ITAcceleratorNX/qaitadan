@@ -1,0 +1,66 @@
+import { DomainError } from '../../../platform/errors/domain-error';
+
+export const DEAL_STAGES = [
+  'NEW_LEAD',
+  'QUALIFICATION',
+  'FIRST_CALL',
+  'PROJECT_CALCULATION',
+  'INDIVIDUAL_PROPOSAL',
+  'SECOND_CALL',
+  'FINAL_PROPOSAL',
+  'CONTRACT_APPROVAL',
+  'CONTRACT_SIGNED',
+] as const;
+export type DealStage = (typeof DEAL_STAGES)[number];
+export type DealStatus = 'OPEN' | 'WON' | 'LOST';
+export interface DealState {
+  readonly stage: DealStage;
+  readonly status: DealStatus;
+  readonly directionId: string | null;
+}
+
+export function assertOpen(deal: DealState): void {
+  if (deal.status !== 'OPEN') throw new DomainError('DEAL_CLOSED');
+}
+export function assertSalesEditable(deal: DealState): void {
+  assertOpen(deal);
+  if (DEAL_STAGES.indexOf(deal.stage) >= 7)
+    throw new DomainError('DEAL_STAGE_INVALID');
+}
+export function assertDirection(deal: DealState): void {
+  if (DEAL_STAGES.indexOf(deal.stage) >= 3 && !deal.directionId) {
+    throw new DomainError('DEAL_DIRECTION_REQUIRED');
+  }
+}
+export function advanceDeal(
+  deal: DealState,
+  to: DealStage,
+  hasFinalProposal: boolean,
+): DealStage {
+  assertOpen(deal);
+  const next = DEAL_STAGES.indexOf(deal.stage) + 1;
+  // Подписание — только из модуля договоров (PR-4).
+  if (DEAL_STAGES[next] !== to || next >= 8)
+    throw new DomainError('DEAL_STAGE_INVALID');
+  assertDirection({ ...deal, stage: to });
+  if (to === 'CONTRACT_APPROVAL' && !hasFinalProposal)
+    throw new DomainError('FINAL_PROPOSAL_REQUIRED');
+  return to;
+}
+export function assertCanLose(
+  deal: DealState,
+  reasonId: string,
+  comment: string,
+): void {
+  if (DEAL_STAGES.indexOf(deal.stage) >= 7)
+    throw new DomainError('DEAL_LOSS_NOT_ALLOWED');
+  assertOpen(deal);
+  if (!reasonId || !comment.trim())
+    throw new DomainError('DEAL_LOSS_REASON_REQUIRED');
+}
+export function returnDeal(deal: DealState, comment: string): DealStage {
+  assertOpen(deal);
+  if (deal.stage !== 'CONTRACT_APPROVAL' || !comment.trim())
+    throw new DomainError('DEAL_STAGE_INVALID');
+  return 'FINAL_PROPOSAL';
+}

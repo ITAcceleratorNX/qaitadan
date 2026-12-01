@@ -1,0 +1,198 @@
+import { PrismaClient } from '@prisma/client';
+import { type TestDatabase, createTestDatabase } from '../support/database';
+import { createUser } from '../support/factories';
+import { executeDbScript } from '../support/prisma-cli';
+
+const PRIVILEGES = ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'];
+
+const DATA = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
+
+/** Таблицы, где у приложения меньше прав: новая таблица истории добавляется и сюда. */
+const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
+  _prisma_migrations: ['SELECT'],
+  // UPDATE — только для колонки changes, это проверяется отдельно
+  audit_log: ['SELECT', 'INSERT'],
+  deal_stage_history: ['SELECT', 'INSERT'],
+};
+
+/** Здесь секреты. В users права даны на отдельные колонки. */
+const HIDDEN_FROM_READONLY = ['auth_sessions', 'auth_throttles', 'users'];
+
+describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
+  let database: TestDatabase;
+  let admin: PrismaClient;
+  let runtime: PrismaClient;
+
+  beforeAll(async () => {
+    database = await createTestDatabase();
+    admin = new PrismaClient({ datasourceUrl: database.url });
+    runtime = new PrismaClient({
+      datasourceUrl: database.urlFor('app_runtime'),
+    });
+    await createUser(admin, { email: 'person@test.local' });
+  });
+
+  afterAll(async () => {
+    await runtime.$disconnect();
+    await admin.$disconnect();
+    await database.drop();
+  });
+
+  /** Права роли на каждую таблицу базы. */
+  async function tablePrivileges(role: string) {
+    const rows = await admin.$queryRaw<
+      { table: string; privileges: string[] }[]
+    >`
+      SELECT c.relname AS "table",
+             array(
+               SELECT p FROM unnest(${PRIVILEGES}::text[]) AS p
+               WHERE has_table_privilege(${role}, c.oid, p)
+             ) AS privileges
+      FROM pg_class c
+      WHERE c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace`;
+    expect(rows.length).toBeGreaterThan(30);
+    return Object.fromEntries(rows.map((r) => [r.table, r.privileges]));
+  }
+
+  const expectedFor = (
+    actual: object,
+    privilegesOf: (table: string) => readonly string[],
+  ) =>
+    Object.fromEntries(
+      Object.keys(actual).map((table) => [table, privilegesOf(table)]),
+    );
+
+  it('приложение меняет данные, но не журнал и не историю миграций', async () => {
+    const actual = await tablePrivileges('app_runtime');
+
+    expect(actual).toEqual(
+      expectedFor(actual, (table) => RUNTIME_EXCEPTIONS[table] ?? DATA),
+    );
+  });
+
+  it('бэкап читает все таблицы и последовательности и ничего не меняет', async () => {
+    const actual = await tablePrivileges('app_backup');
+
+    expect(actual).toEqual(expectedFor(actual, () => ['SELECT']));
+    const [sequences] = await admin.$queryRaw<{ unreadable: bigint }[]>`
+      SELECT count(*) AS unreadable FROM pg_sequence
+      WHERE NOT has_sequence_privilege('app_backup', seqrelid, 'SELECT')`;
+    expect(sequences?.unreadable).toBe(0n);
+  });
+
+  it('аналитика только читает и не видит секретов, войти под ней нельзя', async () => {
+    const actual = await tablePrivileges('app_readonly');
+
+    expect(actual).toEqual(
+      expectedFor(actual, (table) =>
+        HIDDEN_FROM_READONLY.includes(table) ? [] : ['SELECT'],
+      ),
+    );
+    const columns = await admin.$queryRaw<{ hidden: string }[]>`
+      SELECT attname AS hidden FROM pg_attribute
+      WHERE attrelid = 'users'::regclass AND attnum > 0 AND NOT attisdropped
+        AND NOT has_column_privilege('app_readonly', attrelid, attnum, 'SELECT')`;
+    expect(columns).toEqual([{ hidden: 'password_hash' }]);
+    const [role] = await admin.$queryRaw<{ rolcanlogin: boolean }[]>`
+      SELECT rolcanlogin FROM pg_roles WHERE rolname = 'app_readonly'`;
+    expect(role?.rolcanlogin).toBe(false);
+  });
+
+  it('у ролей нет прав суперпользователя, создания баз, ролей и обхода политик', async () => {
+    const roles = await admin.$queryRaw<{ rolname: string }[]>`
+      SELECT rolname FROM pg_roles
+      WHERE rolname LIKE 'app\_%'
+        AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)`;
+
+    expect(roles).toEqual([]);
+  });
+
+  it.each([
+    'CREATE TABLE "stolen" ("id" int)',
+    'ALTER TABLE "users" ADD COLUMN "x" int',
+    'DROP TABLE "users"',
+    'TRUNCATE "users" CASCADE',
+    'CREATE SCHEMA "other"',
+    'CREATE EXTENSION "hstore"',
+    'DELETE FROM "audit_log"',
+    `UPDATE "audit_log" SET "actor_user_id" = NULL`,
+    `UPDATE "audit_log" SET "changes" = NULL, "reason" = NULL`,
+    `UPDATE "_prisma_migrations" SET "finished_at" = NULL`,
+    'SET ROLE app_migrator',
+  ])('приложению запрещено: %s', async (statement) => {
+    await expect(runtime.$executeRawUnsafe(statement)).rejects.toThrow(
+      /permission denied|must be owner/,
+    );
+  });
+
+  it('стереть данные в changes приложение может: это нужно обезличиванию', async () => {
+    await expect(
+      runtime.$executeRaw`UPDATE "audit_log" SET "changes" = '{}'`,
+    ).resolves.toBe(0);
+  });
+
+  it('у зависшего запроса приложения есть предел времени', async () => {
+    const [settings] = await runtime.$queryRaw<
+      { statement: string; lock: string; idle: string }[]
+    >`
+      SELECT current_setting('statement_timeout') AS statement,
+             current_setting('lock_timeout') AS lock,
+             current_setting('idle_in_transaction_session_timeout') AS idle`;
+
+    expect(settings).toEqual({ statement: '30s', lock: '10s', idle: '1min' });
+  });
+
+  it('в базе другого владельца внешние ключи проверяются', async () => {
+    const [owner] = await admin.$queryRaw<{ name: string }[]>`
+      SELECT pg_get_userbyid(datdba) AS name FROM pg_database
+      WHERE datname = current_database()`;
+    expect(owner?.name).not.toBe('app_migrator');
+
+    const { id } = await runtime.employee.create({
+      data: { fullName: 'Айгуль' },
+      select: { id: true },
+    });
+    await expect(
+      runtime.paymentTerm.create({
+        data: {
+          employeeId: id,
+          scheme: 'FIXED',
+          fixedAmount: '1',
+          validFrom: new Date('2026-01-01'),
+        },
+      }),
+    ).resolves.toMatchObject({ employeeId: id });
+  });
+
+  it('после миграции права выдаются заново: новая таблица доступна, ручные правки сняты', async () => {
+    const migratorUrl = database.urlFor('app_migrator');
+    const migrator = new PrismaClient({ datasourceUrl: migratorUrl });
+    try {
+      await migrator.$executeRawUnsafe('CREATE TABLE "new_table" ("id" int)');
+      await migrator.$executeRawUnsafe(
+        'GRANT DELETE, UPDATE ("reason") ON "audit_log" TO app_runtime',
+      );
+      await migrator.$executeRawUnsafe(
+        'GRANT SELECT ("password_hash") ON "users" TO app_readonly',
+      );
+      await migrator.$executeRawUnsafe('GRANT SELECT ON "users" TO PUBLIC');
+    } finally {
+      await migrator.$disconnect();
+    }
+
+    executeDbScript(migratorUrl, 'grants.sql');
+
+    expect(await tablePrivileges('app_runtime')).toMatchObject({
+      new_table: DATA,
+      audit_log: ['SELECT', 'INSERT'],
+    });
+    await expect(
+      runtime.$executeRaw`UPDATE "audit_log" SET "reason" = NULL`,
+    ).rejects.toThrow('permission denied');
+    const [readonly] = await admin.$queryRaw<{ seesHash: boolean }[]>`
+      SELECT has_column_privilege(
+        'app_readonly', 'users', 'password_hash', 'SELECT'
+      ) AS "seesHash"`;
+    expect(readonly?.seesHash).toBe(false);
+  });
+});

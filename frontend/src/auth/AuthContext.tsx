@@ -7,151 +7,158 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, setToken, hasToken } from '../api/client';
+import {
+  api,
+  onSessionLost,
+  refreshSession,
+  setAccessToken,
+  type SessionResponse,
+} from '../api/client';
+import { listRoles, type RoleAssignment, type RoleInfo } from '../api/users';
+
+/** Разрешения, от которых зависит интерфейс. Доступ к данным проверяет backend. */
+export type Permission =
+  | 'catalog.read'
+  | 'catalog.write'
+  | 'employees.read'
+  | 'employees.contacts.read'
+  | 'employees.write'
+  | 'compensation.read'
+  | 'compensation.write'
+  | 'references.read'
+  | 'personal_data.erase'
+  | 'access_log.read'
+  | 'users.manage'
+  | 'users.manage.standard'
+  | 'users.manage.management';
 
 export type User = {
   id: string;
   email: string;
   fullName: string;
-  role: string;
+  roles: RoleAssignment[];
+  employeeId: string | null;
+  /** Права с областями и направлениями (null — все): одно право может быть в нескольких областях */
+  grants: {
+    permission: string;
+    scope: string;
+    directionIds: string[] | null;
+  }[];
   isActive: boolean;
+  /** Действует одноразовый пароль: до его смены доступна только страница смены пароля */
+  mustChangePassword: boolean;
 };
-
-type RoleMeta = {
-  code: string;
-  currentApi: {
-    manageDirectories?: boolean;
-    readDirectories?: boolean;
-    manageUsers?: boolean;
-  };
-};
-
-const FALLBACK_USER_ROLES = new Set(['ADMIN']);
 
 type AuthContextValue = {
   user: User | null;
   loading: boolean;
-  canManageDirectories: boolean;
-  canManageUsers: boolean;
+  /** Все роли CRM с названиями; пусто, если список не загрузился. */
+  roles: RoleInfo[];
+  /** Право есть хотя бы в одной области; какие записи видны, решает backend. */
+  can: (permission: Permission) => boolean;
+  /** Названия ролей через запятую; неизвестная роль показывается кодом. */
+  roleNames: (codes: string[]) => string;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-  refresh: () => Promise<void>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<void>;
+  /** Бросает ошибку, если сервер не подтвердил выход: сессия ещё действует */
+  logout: (scope?: 'current' | 'all') => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const FALLBACK_WRITE_ROLES = new Set(['ADMIN', 'OPERATIONS_DIRECTOR']);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [manageRoles, setManageRoles] = useState<Set<string> | null>(null);
-  const [userManageRoles, setUserManageRoles] = useState<Set<string> | null>(
-    null,
-  );
+  const [roles, setRoles] = useState<RoleInfo[]>([]);
 
-  const loadRoleMatrix = useCallback(async () => {
+  const loadRoles = useCallback(async () => {
     try {
-      const data = await api<{ items: RoleMeta[] }>('/meta/roles');
-      setManageRoles(
-        new Set(
-          data.items
-            .filter((r) => r.currentApi?.manageDirectories)
-            .map((r) => r.code),
-        ),
-      );
-      setUserManageRoles(
-        new Set(
-          data.items
-            .filter((r) => r.currentApi?.manageUsers)
-            .map((r) => r.code),
-        ),
-      );
+      setRoles((await listRoles()).items);
     } catch {
-      setManageRoles(null);
-      setUserManageRoles(null);
+      // Без названий интерфейс работает: вместо них показываются коды ролей
+      setRoles([]);
     }
   }, []);
 
-  const refresh = useCallback(async () => {
-    if (!hasToken()) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-    try {
-      const me = await api<User>('/auth/me');
-      setUser(me);
-      await loadRoleMatrix();
-    } catch {
-      setToken(null);
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [loadRoleMatrix]);
+  const startSession = useCallback(
+    async (session: SessionResponse<User>) => {
+      setAccessToken(session.accessToken);
+      setUser(session.user);
+      await loadRoles();
+    },
+    [loadRoles],
+  );
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    onSessionLost(() => setUser(null));
+    // После перезагрузки страницы токена в памяти нет: сессия восстанавливается по cookie
+    refreshSession<User>()
+      .then((session) => session && startSession(session))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
+  }, [startSession]);
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const data = await api<{ accessToken: string; user: User }>(
-        '/auth/login',
-        {
+      await startSession(
+        await api<SessionResponse<User>>('/auth/login', {
           method: 'POST',
           body: JSON.stringify({ email, password }),
-        },
+        }),
       );
-      setToken(data.accessToken);
-      setUser(data.user);
-      await loadRoleMatrix();
     },
-    [loadRoleMatrix],
+    [startSession],
   );
 
-  const logout = useCallback(async () => {
-    try {
-      if (hasToken()) await api('/auth/logout', { method: 'POST' });
-    } catch {
-      /* ignore */
-    }
-    setToken(null);
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      await startSession(
+        await api<SessionResponse<User>>('/auth/change-password', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        }),
+      );
+    },
+    [startSession],
+  );
+
+  const logout = useCallback(async (scope: 'current' | 'all' = 'current') => {
+    await api<void>(scope === 'all' ? '/auth/logout-all' : '/auth/logout', {
+      method: 'POST',
+    });
+    setAccessToken(null);
     setUser(null);
   }, []);
 
-  const canManageDirectories = useMemo(() => {
-    if (!user) return false;
-    const roles = manageRoles ?? FALLBACK_WRITE_ROLES;
-    return roles.has(user.role);
-  }, [user, manageRoles]);
+  const can = useCallback(
+    (permission: Permission) =>
+      user?.grants.some((grant) => grant.permission === permission) ?? false,
+    [user],
+  );
 
-  const canManageUsers = useMemo(() => {
-    if (!user) return false;
-    const roles = userManageRoles ?? FALLBACK_USER_ROLES;
-    return roles.has(user.role);
-  }, [user, userManageRoles]);
+  const roleNames = useCallback(
+    (codes: string[]) =>
+      codes
+        .map((code) => roles.find((r) => r.code === code)?.nameRu ?? code)
+        .join(', '),
+    [roles],
+  );
 
   const value = useMemo(
     () => ({
       user,
       loading,
-      canManageDirectories,
-      canManageUsers,
+      roles,
+      can,
+      roleNames,
       login,
+      changePassword,
       logout,
-      refresh,
     }),
-    [
-      user,
-      loading,
-      canManageDirectories,
-      canManageUsers,
-      login,
-      logout,
-      refresh,
-    ],
+    [user, loading, roles, can, roleNames, login, changePassword, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

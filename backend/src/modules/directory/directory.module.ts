@@ -1,0 +1,69 @@
+import { Module } from '@nestjs/common';
+import { ReferenceDataModule } from '../../platform/reference-data';
+import {
+  ComplexityLevelsController,
+  DirectionsController,
+} from './api/directions.controller';
+import {
+  CapacityNormsController,
+  RoleRateCardsController,
+} from './api/capacity.controller';
+import { EmployeesController } from './api/employees.controller';
+import { EnumLabelsController } from './api/enum-labels.controller';
+import { ExchangeRatesController } from './api/exchange-rates.controller';
+import { PackagesController } from './api/packages.controller';
+import { ServicesController } from './api/services.controller';
+import { SpecializationsController } from './api/specializations.controller';
+import { CapacityNormsService } from './application/capacity-norms.service';
+import { ComplexityLevelsService } from './application/complexity-levels.service';
+import { DirectionsService } from './application/directions.service';
+import { EmployeeAccountsService } from './application/employee-accounts.service';
+import { EmployeePrivacyService } from './application/employee-privacy.service';
+import { EmployeesFacade } from './application/employees.facade';
+import { EmployeesService } from './application/employees.service';
+import { ExchangeRatesService } from './application/exchange-rates.service';
+import { PackagesService } from './application/packages.service';
+import { RoleRateCardsService } from './application/role-rate-cards.service';
+import { ServicesService } from './application/services.service';
+import { SpecializationsService } from './application/specializations.service';
+import { ExchangeRateSnapshots } from './application/exchange-rate-snapshots';
+import { CatalogSelection } from './application/catalog-selection';
+import { SIMPLE_REFERENCES } from './simple-references';
+
+/**
+ * Справочники и команда (§4.1 плана): направления и простые справочники, курсы валют,
+ * каталог услуг и пакетов, сотрудники и специализации, нормативы и базовые ставки ролей.
+ */
+@Module({
+  imports: [ReferenceDataModule.forFeature(SIMPLE_REFERENCES)],
+  controllers: [
+    DirectionsController,
+    ComplexityLevelsController,
+    ExchangeRatesController,
+    EnumLabelsController,
+    ServicesController,
+    PackagesController,
+    EmployeesController,
+    SpecializationsController,
+    CapacityNormsController,
+    RoleRateCardsController,
+  ],
+  providers: [
+    DirectionsService,
+    ComplexityLevelsService,
+    ExchangeRatesService,
+    ServicesService,
+    PackagesService,
+    EmployeesService,
+    EmployeeAccountsService,
+    EmployeePrivacyService,
+    EmployeesFacade,
+    SpecializationsService,
+    ExchangeRateSnapshots,
+    CatalogSelection,
+    CapacityNormsService,
+    RoleRateCardsService,
+  ],
+  exports: [EmployeesFacade, CatalogSelection, ExchangeRateSnapshots],
+})
+export class DirectoryModule {}

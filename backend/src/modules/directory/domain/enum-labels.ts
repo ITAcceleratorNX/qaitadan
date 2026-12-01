@@ -1,0 +1,106 @@
+/**
+ * Значения, которые агентство не меняет само, и их русские подписи. Фронтенд берёт подписи
+ * из API, а не хранит копию; казахские позже добавятся здесь же (§16.2 плана).
+ * Совпадение с enum в БД проверяет references.int-spec.ts.
+ */
+export const ENUM_LABELS = {
+  clientType: {
+    LEGAL_ENTITY: 'Юридическое лицо',
+    SOLE_PROPRIETOR: 'ИП',
+    INDIVIDUAL: 'Физическое лицо',
+  },
+  clientConsentBasis: {
+    CONTRACT: 'Договор',
+    WRITTEN: 'Письменное согласие',
+    OTHER: 'Другое',
+  },
+  dealStage: {
+    NEW_LEAD: '1.1 Новая заявка',
+    QUALIFICATION: '1.2 Квалификация',
+    FIRST_CALL: '1.3 Первый созвон',
+    PROJECT_CALCULATION: '1.4 Расчёт проекта',
+    INDIVIDUAL_PROPOSAL: '1.5 Индивидуальное КП',
+    SECOND_CALL: '1.6 Второй созвон',
+    FINAL_PROPOSAL: '1.7 Финальное КП',
+    CONTRACT_APPROVAL: '1.8 Согласование договора',
+    CONTRACT_SIGNED: '1.9 Договор подписан',
+  },
+  dealStatus: { OPEN: 'В работе', WON: 'Выиграна', LOST: 'Отказ' },
+  proposalKind: {
+    CALCULATION: 'Расчёт',
+    INDIVIDUAL: 'Индивидуальное КП',
+    FINAL: 'Финальное КП',
+  },
+  proposalStatus: {
+    DRAFT: 'Черновик',
+    SENT: 'Отправлено',
+    APPROVED: 'Согласовано',
+    REJECTED: 'Отклонено',
+    SUPERSEDED: 'Заменено новой версией',
+  },
+  proposalItemSource: {
+    SERVICE: 'Услуга',
+    PACKAGE: 'Пакет',
+    MANUAL: 'Вручную',
+  },
+  teamAssignmentMode: {
+    OPERATIONS_DIRECTOR: 'Команду назначает операционный директор',
+    TEAM_LEADS: 'Проекты распределяют тимлиды',
+  },
+  exchangeRateSource: {
+    MANUAL: 'Введён вручную',
+    NBRK: 'Нацбанк РК',
+  },
+  serviceType: {
+    MONTHLY: 'Ежемесячная',
+    ONE_TIME: 'Разовая',
+  },
+  packageItemSource: {
+    CATALOG: 'Из каталога',
+    MANUAL: 'Вручную',
+  },
+  employeeCategory: {
+    STAFF: 'Штатный',
+    FREELANCER: 'Фрилансер',
+  },
+  employeeConsentBasis: {
+    EMPLOYMENT_CONTRACT: 'Трудовой договор',
+    SERVICE_CONTRACT: 'Договор с исполнителем',
+    WRITTEN: 'Письменное согласие',
+    OTHER: 'Другое',
+  },
+  paymentScheme: {
+    FIXED: 'Оклад в месяц',
+    PER_PROJECT: 'За проект',
+    FIXED_PLUS_PER_PROJECT: 'Оклад и доплата за проект',
+    PER_UNIT: 'За единицу работы',
+    MANUAL: 'Считается вручную',
+  },
+  auditAction: {
+    CREATE: 'Создание',
+    UPDATE: 'Изменение',
+    DELETE: 'Удаление',
+    STATUS_CHANGE: 'Смена статуса',
+    LOGIN: 'Вход',
+    LOGIN_FAILED: 'Неудачный вход',
+    LOGOUT: 'Выход',
+    SESSION_REUSE_DETECTED: 'Повторное использование сессии',
+    PASSWORD_CHANGE: 'Смена пароля',
+    PASSWORD_RESET: 'Сброс пароля',
+  },
+  capacityMetric: {
+    MAX_ACTIVE_PROJECTS: 'Проектов одновременно',
+    UNITS_PER_MONTH: 'Единиц работ в месяц',
+  },
+} as const satisfies Record<string, Record<string, string>>;
+
+type Labels = typeof ENUM_LABELS;
+
+/** Допустимое значение, например EnumCode<'serviceType'> = 'MONTHLY' | 'ONE_TIME'. */
+export type EnumCode<Name extends keyof Labels> = keyof Labels[Name];
+
+export function enumCodes<Name extends keyof Labels>(
+  name: Name,
+): EnumCode<Name>[] {
+  return Object.keys(ENUM_LABELS[name]) as EnumCode<Name>[];
+}

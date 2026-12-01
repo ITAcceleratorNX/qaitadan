@@ -13,15 +13,6 @@ function toneFromName(name: string) {
   return `tone-${hash}`;
 }
 
-export const CRM_ROLE_LABELS: Record<string, string> = {
-  ADMIN: 'Администратор',
-  OPERATIONS_DIRECTOR: 'Операционный директор',
-  TEAM_LEAD: 'Тимлид',
-  SALES: 'Продажник',
-  FINANCIER: 'Финансист',
-  ACCOUNTANT: 'Бухгалтер',
-};
-
 export function employeeRoleLabel(person: {
   position?: string | null;
   category?: 'STAFF' | 'FREELANCER' | string | null;

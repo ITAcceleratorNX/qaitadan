@@ -1,0 +1,317 @@
+import { sendRoute as send } from '../support/send-route';
+import { Controller, Get } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import request from 'supertest';
+import { RequirePermission } from '../../src/access/policy';
+import { Public } from '../../src/platform/http/access-rule';
+import { type TestApp, createTestApp } from '../support/app';
+import { API, errorOf, loginAs } from '../support/http';
+import { type Route, describeRule, listRoutes } from '../support/routes';
+
+/**
+ * Правило доступа каждого маршрута. Новый маршрут или изменённое правило роняет тест,
+ * пока строка не обновлена, — так изменение доступа всегда видно на ревью.
+ */
+const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
+  'GET /health/live': 'public',
+  'GET /health/ready': 'public',
+  'POST /auth/login': 'public',
+  'POST /auth/refresh': 'public',
+  'POST /auth/logout': 'authenticated',
+  'POST /auth/logout-all': 'authenticated',
+  'POST /auth/change-password': 'authenticated',
+  'GET /auth/me': 'authenticated',
+  'GET /meta/roles': 'authenticated',
+  'GET /access-log': 'access_log.read',
+  'GET /audit': 'audit.read',
+  'POST /users': 'users.manage',
+  'GET /users': 'users.manage',
+  'GET /users/assignees': 'employees.write',
+  'GET /users/:id': 'users.manage',
+  'PUT /users/:id/roles': 'users.manage',
+  'POST /users/:id/reset-password': 'users.manage',
+  'POST /users/:id/deactivate': 'users.manage',
+  'POST /users/:id/activate': 'users.manage',
+  'GET /clients': 'client.minimal.read',
+  'GET /clients/:id': 'client.minimal.read',
+  'POST /clients': 'client.write',
+  'PATCH /clients/:id': 'client.write',
+  'GET /clients/:clientId/contacts': 'client.read',
+  'POST /clients/:clientId/contacts': 'client.write',
+  'PATCH /client-contacts/:id': 'client.write',
+  'POST /client-contacts/:id/anonymize': 'personal_data.erase',
+  'GET /deals': 'deal.amount.read',
+  'GET /deals/:id': 'deal.amount.read',
+  'GET /deals/:id/history': 'deal.read',
+  'POST /deals': 'deal.write',
+  'PATCH /deals/:id': 'deal.write',
+  'POST /deals/:id/stage': 'deal.write',
+  'POST /deals/:id/lose': 'deal.write',
+  'POST /deals/:id/return': 'deal.write',
+  'PUT /deals/:id/responsible': 'deal.reassign',
+  'GET /deals/:dealId/proposals': 'deal.read',
+  'POST /deals/:dealId/proposals': 'deal.write',
+  'GET /proposals/:id': 'deal.read',
+  'PUT /proposals/:id': 'deal.write',
+  'POST /proposals/:id/send': 'deal.write',
+  'POST /proposals/:id/approve': 'deal.write',
+  'POST /proposals/:id/reject': 'deal.write',
+  'GET /projects': 'project.read',
+  'GET /references/directions': 'references.read',
+  'GET /references/directions/:id': 'references.read',
+  'GET /references/directions/:id/complexity-levels': 'references.read',
+  'POST /references/directions': 'directions.manage',
+  'PATCH /references/directions/:id': 'directions.manage',
+  'POST /references/directions/:id/archive': 'directions.manage',
+  'POST /references/directions/:id/restore': 'directions.manage',
+  'PATCH /references/complexity-levels/:id': 'references.write',
+  'GET /references/exchange-rates': 'references.read',
+  'POST /references/exchange-rates': 'references.write',
+  'PATCH /references/exchange-rates/:id': 'references.write',
+  'GET /references/enums': 'references.read',
+  'GET /references/work-units': 'references.read',
+  'GET /references/work-units/:id': 'references.read',
+  'POST /references/work-units': 'references.write',
+  'PATCH /references/work-units/:id': 'references.write',
+  'POST /references/work-units/:id/archive': 'references.write',
+  'POST /references/work-units/:id/restore': 'references.write',
+  'GET /references/project-roles': 'references.read',
+  'GET /references/project-roles/:id': 'references.read',
+  'POST /references/project-roles': 'references.write',
+  'PATCH /references/project-roles/:id': 'references.write',
+  'POST /references/project-roles/:id/archive': 'references.write',
+  'POST /references/project-roles/:id/restore': 'references.write',
+  'GET /references/deal-loss-reasons': 'references.read',
+  'GET /references/deal-loss-reasons/:id': 'references.read',
+  'POST /references/deal-loss-reasons': 'references.write',
+  'PATCH /references/deal-loss-reasons/:id': 'references.write',
+  'POST /references/deal-loss-reasons/:id/archive': 'references.write',
+  'POST /references/deal-loss-reasons/:id/restore': 'references.write',
+  'GET /references/prolongation-refusal-reasons': 'references.read',
+  'GET /references/prolongation-refusal-reasons/:id': 'references.read',
+  'POST /references/prolongation-refusal-reasons': 'references.write',
+  'PATCH /references/prolongation-refusal-reasons/:id': 'references.write',
+  'POST /references/prolongation-refusal-reasons/:id/archive':
+    'references.write',
+  'POST /references/prolongation-refusal-reasons/:id/restore':
+    'references.write',
+  'GET /catalog/services': 'catalog.read',
+  'GET /catalog/services/:id': 'catalog.read',
+  'POST /catalog/services': 'catalog.write',
+  'PATCH /catalog/services/:id': 'catalog.write',
+  'POST /catalog/services/:id/archive': 'catalog.write',
+  'POST /catalog/services/:id/restore': 'catalog.write',
+  'GET /catalog/packages': 'catalog.read',
+  'GET /catalog/packages/:id': 'catalog.read',
+  'POST /catalog/packages': 'catalog.write',
+  'PATCH /catalog/packages/:id': 'catalog.write',
+  'POST /catalog/packages/:id/archive': 'catalog.write',
+  'POST /catalog/packages/:id/restore': 'catalog.write',
+  'GET /employees': 'employees.read',
+  'GET /employees/:id': 'employees.read',
+  'POST /employees': 'employees.write',
+  'PATCH /employees/:id': 'employees.write',
+  'POST /employees/:id/archive': 'employees.write',
+  'POST /employees/:id/restore': 'employees.write',
+  'PUT /employees/:id/account': 'compensation.write',
+  'POST /employees/:id/anonymize': 'personal_data.erase',
+  'GET /employees/:employeeId/payment-terms': 'compensation.read',
+  'POST /employees/:employeeId/payment-terms': 'compensation.write',
+  'PUT /employees/:employeeId/payment-terms/:id': 'compensation.write',
+  'GET /specializations': 'employees.read',
+  'PATCH /specializations/:id': 'references.write',
+  'POST /specializations/:id/archive': 'references.write',
+  'POST /specializations/:id/restore': 'references.write',
+  'GET /capacity-norms': 'workload.read',
+  'POST /capacity-norms': 'references.write',
+  'GET /role-rate-cards': 'compensation.read',
+  'GET /reporting/periods': 'project.read',
+  'GET /finance/invoices': 'invoice.read',
+  'GET /finance/payments': 'invoice.read',
+  'GET /finance/schedule': 'invoice.read',
+  'GET /finance/accruals': 'accrual.read',
+  'GET /documents': 'contract.read',
+};
+
+describe('Доступ к маршрутам (e2e, SEC-1)', () => {
+  let t: TestApp;
+  let routes: Route[];
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    routes = listRoutes(t.app);
+  });
+
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it('у каждого маршрута ровно то правило, которое ожидается', () => {
+    const actual = Object.fromEntries(
+      routes.map((r) => [`${r.method} ${r.path}`, describeRule(r.rule)]),
+    );
+
+    expect(actual).toEqual(EXPECTED_ACCESS);
+  });
+
+  it('без токена каждый непубличный маршрут отвечает 401', async () => {
+    const statuses: Record<string, number> = {};
+    const closed = routes.filter((route) => route.rule?.kind !== 'public');
+    for (const route of closed) {
+      const { status } = await send(t, route);
+      if (status !== 401) statuses[`${route.method} ${route.path}`] = status;
+    }
+
+    expect(closed.length).toBeGreaterThan(30);
+    expect(statuses).toEqual({});
+  });
+
+  it('пользователь без ролей получает 403 везде, где нужно разрешение', async () => {
+    const session = await loginAs(t.server, t.prisma);
+    const statuses: Record<string, number> = {};
+    for (const route of routes) {
+      if (route.rule?.kind !== 'permission') continue;
+      const { status } = await send(t, route).set(session.auth);
+      if (status !== 403) statuses[`${route.method} ${route.path}`] = status;
+    }
+
+    expect(statuses).toEqual({});
+    await request(t.server).get(`${API}/auth/me`).set(session.auth).expect(200);
+  });
+
+  it.each<[Role, readonly string[]]>([
+    [Role.ADMIN, []],
+    [Role.CEO, ['clients', 'projects', 'documents', 'invoices', 'accruals']],
+    [
+      Role.OPERATIONS_DIRECTOR,
+      ['clients', 'projects', 'documents', 'invoices', 'accruals'],
+    ],
+    [Role.SALES_HEAD, ['clients', 'documents', 'accruals']],
+    [Role.FINANCIER, ['clients', 'documents', 'invoices', 'accruals']],
+    [Role.ACCOUNTANT, ['clients', 'documents', 'invoices', 'accruals']],
+    [Role.TEAM_LEAD, ['clients', 'projects']],
+    [Role.OPERATIONS_MARKETER, ['clients', 'projects']],
+    [Role.PERFORMER, ['clients', 'projects', 'accruals']],
+    [Role.SALES, []],
+    [Role.LAWYER, []],
+  ])('%s открывает только свои разделы: %j', async (role, allowed) => {
+    const session = await loginAs(t.server, t.prisma, role);
+    const sections = {
+      clients: '/clients',
+      projects: '/projects',
+      documents: '/documents',
+      invoices: '/finance/invoices',
+      accruals: '/finance/accruals',
+    };
+
+    const opened: string[] = [];
+    for (const [name, path] of Object.entries(sections)) {
+      const { status } = await request(t.server)
+        .get(`${API}${path}`)
+        .set(session.auth);
+      expect([200, 403]).toContain(status);
+      if (status === 200) opened.push(name);
+    }
+
+    expect(opened).toEqual(allowed);
+  });
+
+  it('справочники читают все роли, кроме закрытых, меняет опер. директор, а направления — ещё и CEO', async () => {
+    const closed: readonly Role[] = [Role.SALES, Role.LAWYER];
+    const writers: string[] = [];
+    for (const role of Object.values(Role)) {
+      const session = await loginAs(t.server, t.prisma, role);
+      for (const path of [
+        '/catalog/services',
+        '/employees',
+        '/references/work-units',
+        '/references/exchange-rates',
+        '/references/directions',
+      ]) {
+        await request(t.server)
+          .get(`${API}${path}`)
+          .set(session.auth)
+          .expect(closed.includes(role) ? 403 : 200);
+        // Пустое тело: с правом на запись — 400 (проверка полей), без него — 403
+        const { status } = await request(t.server)
+          .post(`${API}${path}`)
+          .set(session.auth)
+          .send({});
+        if (status !== 403) {
+          expect(status).toBe(400);
+          writers.push(`${role} ${path}`);
+        }
+      }
+    }
+
+    expect(writers).toEqual([
+      'OPERATIONS_DIRECTOR /catalog/services',
+      'OPERATIONS_DIRECTOR /employees',
+      'OPERATIONS_DIRECTOR /references/work-units',
+      'OPERATIONS_DIRECTOR /references/exchange-rates',
+      'OPERATIONS_DIRECTOR /references/directions',
+      'CEO /references/directions',
+    ]);
+  });
+});
+
+describe('Маршрут, для которого забыли правило (e2e)', () => {
+  @Controller('probe')
+  class ProbeController {
+    @Get('forgotten')
+    forgotten() {
+      return { secret: true };
+    }
+
+    @Get('open')
+    @Public()
+    open() {
+      return { ok: true };
+    }
+  }
+
+  let t: TestApp;
+
+  beforeAll(async () => {
+    t = await createTestApp({ controllers: [ProbeController] });
+  });
+
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it('закрыт для всех, даже если у пользователя есть все роли', async () => {
+    const session = await loginAs(t.server, t.prisma, ...Object.values(Role));
+
+    await request(t.server).get(`${API}/probe/forgotten`).expect(401);
+    const response = await request(t.server)
+      .get(`${API}/probe/forgotten`)
+      .set(session.auth)
+      .expect(403);
+
+    expect(errorOf(response)).toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'Недостаточно прав для этого действия',
+    });
+    expect(JSON.stringify(response.body)).not.toContain('secret');
+  });
+
+  it('публичный сосед в том же контроллере его не открывает', async () => {
+    await request(t.server).get(`${API}/probe/open`).expect(200);
+  });
+
+  it('два правила на одном маршруте — ошибка при загрузке кода', () => {
+    const declareConflict = () => {
+      class Conflict {
+        @Public()
+        @RequirePermission('users.manage')
+        route() {
+          return null;
+        }
+      }
+      return Conflict;
+    };
+
+    expect(declareConflict).toThrow(/exactly one access rule/);
+  });
+});

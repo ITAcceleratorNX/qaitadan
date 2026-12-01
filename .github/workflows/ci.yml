@@ -1,0 +1,238 @@
+# CI по §14.3 плана: каждый PR и push в основные ветки проходит одинаковые проверки.
+# Сторонние actions закреплены по SHA коммита (§12.5), версия — в комментарии; обновляет Renovate.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [feat/tz01-implementation]
+  # main проверяет deploy.yml: перед выкаткой он запускает эти же задания
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # При вызове из deploy.yml github.workflow — это имя deploy.yml: группы не совпадают
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Lint, types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate -w backend
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Formatting
+        run: npm run format:check
+
+      - name: Unit tests (coverage thresholds)
+        run: npm run test:cov -w backend
+
+      - name: Build
+        run: npm run build
+
+  integration:
+    name: Integration and e2e tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: qaitadan
+          POSTGRES_PASSWORD: qaitadan
+          POSTGRES_DB: qaitadan_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qaitadan -d qaitadan_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Тесты создают шаблонную базу с миграциями и копию на каждый тестовый файл (§11.11)
+      TEST_DATABASE_URL: postgresql://qaitadan:qaitadan@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate -w backend
+
+      - name: Integration and e2e tests (coverage thresholds)
+        run: npm run test:e2e:cov -w backend
+
+  database:
+    name: Migrations and schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # Та же мажорная версия, что в docker-compose и в production
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: qaitadan
+          POSTGRES_PASSWORD: qaitadan
+          POSTGRES_DB: qaitadan_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qaitadan -d qaitadan_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://qaitadan:qaitadan@localhost:5432/qaitadan_ci?schema=public
+      SHADOW_DATABASE_URL: postgresql://qaitadan:qaitadan@localhost:5432/qaitadan_shadow?schema=public
+      # Seed работает только при явном NODE_ENV=development/test; пароли — только для CI
+      NODE_ENV: test
+      ADMIN_PASSWORD: ci-only-admin-password
+      DEMO_PASSWORD: ci-only-demo-password
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # Полная история нужна, чтобы найти миграции, добавленные в PR
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        working-directory: .
+        run: npm ci
+
+      # npm ci оставляет заглушку клиента: без генерации seed не находит типы Prisma (TS2305)
+      - name: Generate Prisma Client
+        working-directory: .
+        run: npm run prisma:generate -w backend
+
+      - name: Create shadow database
+        run: psql "postgresql://qaitadan:qaitadan@localhost:5432/postgres" -c 'CREATE DATABASE qaitadan_shadow'
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Prisma schema formatting
+        run: npx prisma format --check
+
+      - name: Apply migrations to an empty database
+        run: npx prisma migrate deploy
+
+      - name: Schema drift (schema.prisma vs migrations)
+        # Prisma не видит CHECK, EXCLUDE и partial index (спайк PR-0b), поэтому
+        # их сохранность проверяет отдельный тест наличия ограничений (§5.4)
+        run: >-
+          npx prisma migrate diff
+          --from-migrations prisma/migrations
+          --to-schema-datamodel prisma/schema.prisma
+          --shadow-database-url "$SHADOW_DATABASE_URL"
+          --exit-code
+
+      - name: Seed (dev data must stay loadable)
+        run: npx prisma db seed
+
+      - name: Lint new migrations (squawk)
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        run: scripts/lint-new-migrations.sh "origin/${{ github.base_ref }}"
+
+  images:
+    name: Images, deployment and backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Lint shell scripts
+        run: shellcheck -x scripts/*.sh infra/*.sh infra/*/*.sh
+
+      # Тот же compose.yml, что на сервере: роли базы, миграции, два backend и web
+      - name: Build images and start the whole stack
+        run: infra/local/up.sh
+
+      - name: Smoke test
+        run: infra/smoke.sh http://localhost:8080
+
+      - name: Security test of the running stack
+        run: infra/test/stack.test.sh
+
+      - name: Backup and restore test
+        run: infra/test/backup.test.sh
+
+      - name: Deployment test under load
+        run: infra/test/deploy.test.sh
+
+      - name: Scan images (Trivy, fails on fixable high and critical)
+        run: >-
+          infra/ci/scan.sh qaitadan-backend:local qaitadan-migrator:local
+          qaitadan-backup:local qaitadan-web:local
+
+      - name: Container logs
+        if: failure()
+        run: infra/local/compose.sh logs --no-color --tail 100
+
+  security:
+    name: Dependencies and secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: npm audit (fails on high and critical)
+        run: npm audit --audit-level=high
+
+      - name: npm audit report (all severities, informational)
+        if: always()
+        run: npm audit || true
+
+      - name: Secret scan (gitleaks)
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo"
+          ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --config /repo/.gitleaks.toml --redact --no-banner --verbose

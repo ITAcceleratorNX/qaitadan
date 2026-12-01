@@ -5,30 +5,44 @@
   "author": "",
   "private": true,
   "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  },
   "scripts": {
     "build": "nest build",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format": "prettier --write \"{src,test,scripts,prisma}/**/*.ts\"",
+    "format:check": "prettier --check \"{src,test,scripts,prisma}/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
-    "test": "jest",
+    "lint": "eslint . && npm run lint:deps",
+    "lint:fix": "eslint . --fix",
+    "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
+    "gen:module": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node scripts/gen-module.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "jest --passWithNoTests",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:e2e": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --config ./test/jest-e2e.json",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
-    "verify:snapshots": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node scripts/verify-snapshots.ts"
+    "test:e2e:cov": "NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" jest --config ./test/jest-e2e.json --coverage",
+    "cli:create-user": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node src/cli/create-user.ts",
+    "cli:manage-user": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node src/cli/manage-user.ts",
+    "db:snapshot": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node src/cli/db-snapshot.ts",
+    "db:verify": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\"}' ts-node src/cli/db-verify.ts"
   },
   "prisma": {
     "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
   },
   "dependencies": {
+    "@nestjs-cls/transactional": "^4.0.3",
+    "@nestjs-cls/transactional-adapter-prisma": "^2.0.3",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^11.0.1",
@@ -36,14 +50,26 @@
     "@nestjs/passport": "^12.0.2",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.4.8",
+    "@nestjs/terminus": "^12.2.0",
     "@prisma/client": "^6.19.3",
+    "@zxcvbn-ts/core": "^4.3.0",
+    "@zxcvbn-ts/language-common": "^4.2.0",
+    "@zxcvbn-ts/language-ru": "^4.1.1",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "cookie-parser": "^1.4.7",
+    "decimal.js": "^10.6.0",
+    "helmet": "^8.3.0",
+    "nestjs-cls": "^7.1.0",
+    "nestjs-pino": "^5.3.2",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -51,17 +77,21 @@
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
+    "@testcontainers/postgresql": "^12.2.2",
     "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
     "@types/passport-jwt": "^4.0.1",
     "@types/supertest": "^7.0.0",
+    "dependency-cruiser": "^18.9.0",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",
     "eslint-plugin-prettier": "^5.2.2",
     "globals": "^17.0.0",
     "jest": "^30.0.0",
+    "pino-pretty": "^13.2.0",
     "prettier": "^3.4.2",
     "prisma": "^6.19.3",
     "source-map-support": "^0.5.21",
@@ -85,9 +115,24 @@
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "platform/money/**/*.ts",
+      "platform/time/business-date.ts",
+      "platform/time/validity-period.ts",
+      "platform/errors/to-api-error.ts",
+      "platform/errors/domain-error.ts",
+      "platform/errors/error-catalog.ts",
+      "modules/*/domain/**/*.ts",
+      "!**/*.spec.ts"
     ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "coverageDirectory": "../coverage/unit",
+    "testEnvironment": "node",
+    "coverageThreshold": {
+      "global": {
+        "statements": 95,
+        "branches": 85,
+        "functions": 95,
+        "lines": 95
+      }
+    }
   }
 }

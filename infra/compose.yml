@@ -1,0 +1,78 @@
+# Стек на сервере (§14.5 плана): web, два экземпляра backend и разовые задачи.
+# База — управляемый PostgreSQL вне этого файла. Запускает deploy.sh.
+#
+# Образы задаёт release.env (пишет deploy.sh), адрес сайта — site.env. Секреты каждого
+# контейнера лежат в отдельном файле ENV_DIR: у приложения нет доступа мигратора и бэкапа.
+name: ${COMPOSE_PROJECT_NAME:-qaitadan}
+
+x-container: &container
+  restart: unless-stopped
+  # Процесс не от root, не может менять свои файлы и получить новые права
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  networks: [internal]
+  # Без ограничения журналы со временем заполнили бы диск
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '5' }
+
+x-backend: &backend
+  <<: *container
+  image: ${BACKEND_IMAGE:?set by deploy.sh}
+  env_file: ['${ENV_DIR:-./env}/app.env']
+  environment:
+    # За это время Caddy заметит, что экземпляр останавливается: проверка раз в 2 с,
+    # ещё до 2 с ждёт ответа (infra/web/Caddyfile)
+    SHUTDOWN_DELAY_SECONDS: 6
+  mem_limit: 512m
+  # Пауза выше и время, чтобы завершить начатые запросы
+  stop_grace_period: 40s
+  healthcheck:
+    # ready, а не live: выкатка ждёт, пока экземпляр сможет принимать запросы
+    test: wget -qO /dev/null http://127.0.0.1:3000/api/v1/health/ready
+    interval: 3s
+    timeout: 3s
+    start_period: 30s
+    retries: 10
+
+services:
+  # Два экземпляра обновляются по очереди, поэтому выкатка проходит без простоя
+  backend-a: *backend
+  backend-b: *backend
+
+  web:
+    <<: *container
+    image: ${WEB_IMAGE:?set by deploy.sh}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set in site.env}
+      API_RATE_LIMIT: ${API_RATE_LIMIT:-3000}
+    mem_limit: 256m
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes:
+      # Сертификаты: без тома они выпускались бы заново при каждом обновлении
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Разовые задачи: docker compose run --rm migrator
+  migrator:
+    <<: *container
+    image: ${MIGRATOR_IMAGE:?set by deploy.sh}
+    restart: 'no'
+    profiles: [tasks]
+    env_file: ['${ENV_DIR:-./env}/migrator.env']
+
+  backup:
+    <<: *container
+    image: ${BACKUP_IMAGE:?set by deploy.sh}
+    restart: 'no'
+    profiles: [tasks]
+    env_file: ['${ENV_DIR:-./env}/backup.env']
+
+networks:
+  internal:
+
+volumes:
+  caddy_data:
+  caddy_config:

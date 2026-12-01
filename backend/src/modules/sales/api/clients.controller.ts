@@ -1,0 +1,85 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  type AccessContext,
+  CurrentAccess,
+  P,
+  RequirePermission,
+} from '../../../access/policy';
+import { presentClient } from './client.presenter';
+import { ClientsService } from '../application/clients.service';
+import {
+  CreateClientDto,
+  UpdateClientDto,
+  ClientListQueryDto,
+} from './dto/client.dto';
+import { ClientResponse } from './dto/sales-response.dto';
+import { SalesErrors, SalesResponse } from './sales-response.decorator';
+
+@ApiTags('clients')
+@ApiBearerAuth()
+@SalesErrors()
+@Controller('clients')
+export class ClientsController {
+  constructor(private readonly clients: ClientsService) {}
+  @Get()
+  @RequirePermission(P.CLIENT_MINIMAL_READ)
+  @SalesResponse(ClientResponse, 'page')
+  @ApiOperation({
+    summary: 'Клиенты с учётом области и набора полей',
+    description:
+      'Поиск только по видимому названию. Контакты — отдельным запросом.',
+  })
+  async list(
+    @CurrentAccess() access: AccessContext,
+    @Query() query: ClientListQueryDto,
+  ) {
+    const page = await this.clients.list(access, query);
+    return {
+      ...page,
+      items: page.items.map((row) => presentClient(access, row)),
+    };
+  }
+  @Get(':id')
+  @RequirePermission(P.CLIENT_MINIMAL_READ)
+  @SalesResponse(ClientResponse)
+  @ApiOperation({ summary: 'Карточка клиента' })
+  async get(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return presentClient(access, await this.clients.get(access, id));
+  }
+  @Post()
+  @RequirePermission(P.CLIENT_WRITE)
+  @SalesResponse(ClientResponse, 'one', 201)
+  @ApiOperation({ summary: 'Создать клиента' })
+  async create(
+    @CurrentAccess() access: AccessContext,
+    @Body() dto: CreateClientDto,
+  ) {
+    return presentClient(access, await this.clients.create(access, dto));
+  }
+  @Patch(':id')
+  @RequirePermission(P.CLIENT_WRITE)
+  @SalesResponse(ClientResponse)
+  @ApiOperation({
+    summary: 'Изменить клиента; isActive — архив или восстановление',
+  })
+  async update(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateClientDto,
+  ) {
+    return presentClient(access, await this.clients.update(access, id, dto));
+  }
+}

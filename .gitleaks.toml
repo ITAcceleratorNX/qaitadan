@@ -1,0 +1,17 @@
+# Поиск секретов в истории git (§12.5 плана). Используются стандартные правила gitleaks.
+[extend]
+useDefault = true
+
+# Демо-учётки для локальной разработки и шаблон окружения — не секреты.
+# Список узкий: настоящий секрет в любом другом файле CI остановит.
+# seed.ts остаётся: старые демо-пароли есть в истории git (gitleaks проверяет всю историю),
+# в текущем коде их нет (PR-0f, SEC-9).
+[[allowlists]]
+description = "Demo credentials and env template"
+paths = [
+  '''^backend/\.env\.example$''',
+  '''^backend/prisma/seed\.ts$''',
+  '''^backend/docs/http/.*\.http$''',
+  '''^README\.md$''',
+  '''^backend/README\.md$''',
+]

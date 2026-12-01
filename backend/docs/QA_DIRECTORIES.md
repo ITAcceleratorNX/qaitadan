@@ -8,7 +8,7 @@
 - [x] `price` пакета ≠ `estimatedItemsTotal`
 - [x] Сотрудник STAFF/FREELANCER с несколькими специализациями и rateUnit
 - [x] Архив/restore сотрудника
-- [x] JWT обязателен; write только ADMIN / OPERATIONS_DIRECTOR; SALES — 403 на write, read OK
+- [x] JWT обязателен; write только OPERATIONS_DIRECTOR (с PR-1b); SALES_HEAD — 403 на write, read OK
 - [x] Миграции применены; ERD/API обновлены
 
 ## Frontend
@@ -17,7 +17,7 @@
 - [x] Услуги: список, поиск, фильтр, форма, архив/restore
 - [x] Пакеты: состав каталог+вручную, ориентировочная сумма отдельно от цены
 - [x] Сотрудники: штатные/фрилансеры, специализации, ставка+единица
-- [x] Кнопки изменения только для ADMIN / OPERATIONS_DIRECTOR
+- [x] Кнопки изменения только для OPERATIONS_DIRECTOR (с PR-1b)
 - [x] Состояния loading / empty / error
 - [x] Адаптив базовый (toolbar/tabs wrap, modal scroll)
 
