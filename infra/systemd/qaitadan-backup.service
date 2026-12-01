@@ -1,0 +1,10 @@
+[Unit]
+Description=Qaitadan CRM database backup
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+ExecStart=/opt/qaitadan/current/compose.sh run --rm backup
+TimeoutStartSec=1h

@@ -5,12 +5,15 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, feat/tz01-implementation]
+    branches: [feat/tz01-implementation]
+  # main проверяет deploy.yml: перед выкаткой он запускает эти же задания
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
+  # При вызове из deploy.yml github.workflow — это имя deploy.yml: группы не совпадают
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -169,6 +172,43 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: .
         run: scripts/lint-new-migrations.sh "origin/${{ github.base_ref }}"
+
+  images:
+    name: Images, deployment and backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Lint shell scripts
+        run: shellcheck -x scripts/*.sh infra/*.sh infra/*/*.sh
+
+      # Тот же compose.yml, что на сервере: роли базы, миграции, два backend и web
+      - name: Build images and start the whole stack
+        run: infra/local/up.sh
+
+      - name: Smoke test
+        run: infra/smoke.sh http://localhost:8080
+
+      - name: Security test of the running stack
+        run: infra/test/stack.test.sh
+
+      - name: Backup and restore test
+        run: infra/test/backup.test.sh
+
+      - name: Deployment test under load
+        run: infra/test/deploy.test.sh
+
+      - name: Scan images (Trivy, fails on fixable high and critical)
+        run: >-
+          infra/ci/scan.sh qaitadan-backend:local qaitadan-migrator:local
+          qaitadan-backup:local qaitadan-web:local
+
+      - name: Container logs
+        if: failure()
+        run: infra/local/compose.sh logs --no-color --tail 100
 
   security:
     name: Dependencies and secrets

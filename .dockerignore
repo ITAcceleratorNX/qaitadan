@@ -1,0 +1,18 @@
+# В сборку попадает только перечисленное: ни .git, ни .env, ни документы в образ не уйдут
+*
+!package.json
+!package-lock.json
+!backend
+!frontend
+!infra
+
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+**/*.log
+**/*.tsbuildinfo
+backend/docs
+backend/test
+infra/local

@@ -1,23 +1,32 @@
+import { setTimeout } from 'node:timers/promises';
 import { BeforeApplicationShutdown, Injectable, Logger } from '@nestjs/common';
 import { HealthIndicatorService } from '@nestjs/terminus';
+import { AppConfig } from '../config/app-config';
 import { PrismaService } from '../database/prisma.service';
 
 /**
- * При SIGTERM экземпляр сразу перестаёт быть «готовым»: балансировщик убирает его из ротации,
- * пока текущие запросы завершаются (graceful shutdown, OPS-5).
+ * При SIGTERM экземпляр сразу перестаёт быть «готовым», но ещё отвечает, пока reverse proxy
+ * не уберёт его из ротации (SHUTDOWN_DELAY_SECONDS). Только потом Nest закрывает соединения.
+ * Без паузы прокси мог отправить запрос в закрывающееся соединение: GET он повторил бы, а
+ * POST пропал бы, и у пользователя не сохранилась бы форма (OPS-5, infra/test).
  */
 @Injectable()
 export class ShutdownIndicator implements BeforeApplicationShutdown {
   private readonly logger = new Logger('Shutdown');
   private shuttingDown = false;
 
-  constructor(private readonly indicator: HealthIndicatorService) {}
+  constructor(
+    private readonly indicator: HealthIndicatorService,
+    private readonly config: AppConfig,
+  ) {}
 
-  beforeApplicationShutdown(signal?: string): void {
+  async beforeApplicationShutdown(signal?: string): Promise<void> {
     this.shuttingDown = true;
+    const delay = this.config.env.SHUTDOWN_DELAY_SECONDS;
     this.logger.log(
-      `Received ${signal ?? 'shutdown'}: readiness is down, finishing in-flight requests`,
+      `Received ${signal ?? 'shutdown'}: readiness is down, closing in ${delay} s`,
     );
+    await setTimeout(delay * 1000);
   }
 
   check(key: string) {

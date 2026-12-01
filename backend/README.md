@@ -29,6 +29,8 @@ npm run start:dev
 
 Docker Postgres (опционально): `docker compose up -d` и URL из `.env.example`.
 
+Весь стек, как на сервере, — `infra/local/up.sh` из корня ([README](../README.md#весь-стек-локально)). Выкатка и бэкапы — [`docs/runbooks/`](../docs/runbooks/).
+
 ## Приёмка по ТЗ
 
 ```bash

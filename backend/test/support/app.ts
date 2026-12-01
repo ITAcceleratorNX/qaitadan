@@ -25,8 +25,8 @@ export interface TestApp {
 const TEST_JWT_SECRET = 'e2e-test-secret-not-for-production-0123456789';
 
 /**
- * Полноценное приложение на своей базе: тот же AppModule и та же HTTP-настройка,
- * что в production (configureApp), — тесты проверяют реальное поведение API.
+ * Полноценное приложение на своей базе: тот же AppModule, та же HTTP-настройка
+ * (configureApp) и те же права в базе, что в production (роль app_runtime).
  * controllers — дополнительные контроллеры для проверки глобальных guards;
  * clock — управляемые часы; env — переменные окружения для этого приложения.
  *
@@ -43,7 +43,7 @@ export async function createTestApp(
   const database = await createTestDatabase();
   Object.assign(process.env, {
     NODE_ENV: 'test',
-    DATABASE_URL: database.url,
+    DATABASE_URL: database.urlFor('app_runtime'),
     JWT_SECRET: TEST_JWT_SECRET,
     LOG_LEVEL: 'silent',
     ...options.env,

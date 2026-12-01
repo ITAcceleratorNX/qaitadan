@@ -30,6 +30,11 @@ export function requestUserId(req: object): string | undefined {
   return typeof user?.userId === 'string' ? user.userId : undefined;
 }
 
+/** Адрес без параметров: в них бывает поиск по фамилии или email. */
+export function requestPath(url: unknown): string | undefined {
+  return typeof url === 'string' ? url.split('?', 1)[0] : undefined;
+}
+
 /**
  * Структурные JSON-логи (pino, ADR-16): одна строка на событие, у каждой строки запроса —
  * requestId и userId. Тела запросов не логируются: в них зарплаты и контакты клиентов.
@@ -63,7 +68,7 @@ export function requestUserId(req: object): string | undefined {
             req: (req: { id: unknown; method: unknown; url: unknown }) => ({
               id: req.id,
               method: req.method,
-              url: req.url,
+              url: requestPath(req.url),
             }),
             res: (res: { statusCode: unknown }) => ({
               statusCode: res.statusCode,

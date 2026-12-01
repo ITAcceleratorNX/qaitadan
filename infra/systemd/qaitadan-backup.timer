@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Qaitadan CRM database backup
+
+[Timer]
+# Ночью в CRM никто не работает: снимок и дамп описывают одни и те же данные
+OnCalendar=*-*-* 03:00:00 Asia/Almaty
+# Если сервер был выключен, бэкап выполнится после запуска
+Persistent=true
+
+[Install]
+WantedBy=timers.target

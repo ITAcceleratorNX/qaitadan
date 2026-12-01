@@ -1,9 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { BACKEND_ROOT, runPrisma } from './prisma-cli';
 
-const BACKEND_ROOT = join(__dirname, '..', '..');
 const PRISMA_DIR = join(BACKEND_ROOT, 'prisma');
 
 /**
@@ -36,15 +35,8 @@ export function applyMigrations(
         { recursive: true },
       );
     }
-    execFileSync(
-      'npx',
-      ['prisma', 'migrate', 'deploy', '--schema', join(dir, 'schema.prisma')],
-      {
-        cwd: BACKEND_ROOT,
-        env: { ...process.env, DATABASE_URL: databaseUrl },
-        stdio: 'pipe',
-      },
-    );
+    const schema = join(dir, 'schema.prisma');
+    runPrisma(databaseUrl, 'migrate', 'deploy', '--schema', schema);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

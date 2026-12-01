@@ -1,10 +1,14 @@
 import { PrismaClient } from '@prisma/client';
+import { setRolePasswords } from '../support/database-roles';
 import {
   TEMPLATE_DATABASE,
   TEST_DATABASE_PREFIX,
 } from '../support/database-url';
 
-/** Убирает за собой: контейнер останавливается, во внешней базе удаляются тестовые базы. */
+/**
+ * Убирает за собой. Контейнер останавливается. На внешнем сервере удаляются тестовые базы,
+ * а роли остаются, но без пароля: войти под ними нельзя.
+ */
 export default async function globalTeardown(): Promise<void> {
   const container = globalThis.__TEST_PG_CONTAINER__;
   if (container) {
@@ -30,4 +34,5 @@ export default async function globalTeardown(): Promise<void> {
   } finally {
     await admin.$disconnect();
   }
+  await setRolePasswords(adminUrl, 'NULL');
 }
