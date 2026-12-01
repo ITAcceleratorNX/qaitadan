@@ -53,6 +53,11 @@ export const envSchema = z
     CORS_ORIGINS: csvList.pipe(z.array(origin)).default([]),
     /** Сколько reverse proxy стоит перед приложением (для реального IP клиента). */
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+    /**
+     * Сколько экземпляр ещё отвечает после SIGTERM. За это время reverse proxy должен
+     * заметить, что он не готов: нужно больше, чем интервал и таймаут его проверки.
+     */
+    SHUTDOWN_DELAY_SECONDS: z.coerce.number().int().min(0).max(60).default(0),
     BODY_LIMIT: z
       .string()
       .regex(/^\d+(kb|mb)$/)
