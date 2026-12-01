@@ -1,13 +1,14 @@
 @base = http://localhost:3000/api/v1
 
-### Login admin
+### Вход: справочники меняет только операционный директор.
+### Пароль — DEMO_PASSWORD из .env, задайте его в переменной demoPassword
 # @name login
 POST {{base}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "admin@qaitadan.local",
-  "password": "Admin123!"
+  "email": "ops@qaitadan.local",
+  "password": "{{demoPassword}}"
 }
 
 ### Roles meta
@@ -23,7 +24,7 @@ Content-Type: application/json
 {
   "name": "Таргет",
   "type": "MONTHLY",
-  "unitPrice": 200000,
+  "unitPrice": "200000.00",
   "billingUnit": "месяц",
   "workScope": "ведение рекламы",
   "validFrom": "2026-01-01",
@@ -46,42 +47,44 @@ Content-Type: application/json
 
 {
   "name": "Пакет тест",
-  "price": 500000,
+  "price": "500000.00",
   "items": [
     {
       "source": "CATALOG",
       "serviceId": "{{createService.response.body.data.id}}",
       "name": "Таргет в пакете",
       "workScope": "расширенный",
-      "quantity": 1,
-      "unitPrice": 220000
+      "quantity": "1",
+      "unitPrice": "220000.00"
     },
     {
       "source": "MANUAL",
       "name": "Аудит",
-      "quantity": 1,
-      "unitPrice": 30000
+      "quantity": "1",
+      "unitPrice": "30000.00"
     }
   ]
 }
 
-### Estimated total
-GET {{base}}/catalog/packages/{{createPackage.response.body.data.id}}/estimated-total
-Authorization: Bearer {{login.response.body.data.accessToken}}
-
-### Add package item
-POST {{base}}/catalog/packages/{{createPackage.response.body.data.id}}/items
+### Update package: items заменяет состав целиком, version — из последнего ответа
+PATCH {{base}}/catalog/packages/{{createPackage.response.body.data.id}}
 Authorization: Bearer {{login.response.body.data.accessToken}}
 Content-Type: application/json
 
 {
-  "source": "MANUAL",
-  "name": "Доп. работа",
-  "quantity": 1,
-  "unitPrice": 10000
+  "version": {{createPackage.response.body.data.version}},
+  "items": [
+    {
+      "source": "MANUAL",
+      "name": "Доп. работа",
+      "quantity": "1",
+      "unitPrice": "10000.00"
+    }
+  ]
 }
 
 ### Create employee
+# @name createEmployee
 POST {{base}}/employees
 Authorization: Bearer {{login.response.body.data.accessToken}}
 Content-Type: application/json
@@ -89,14 +92,31 @@ Content-Type: application/json
 {
   "fullName": "Тест Исполнитель",
   "category": "FREELANCER",
-  "specializations": ["Дизайн", "Motion"],
-  "baseRate": 90000,
-  "rateUnit": "проект",
+  "specializations": ["Дизайнер", "Motion"],
   "position": "Motion-дизайнер",
   "email": "freelancer@example.com",
   "phone": "+77001234567",
   "notes": "демо"
 }
+
+### Payment terms from a date
+POST {{base}}/employees/{{createEmployee.response.body.data.id}}/payment-terms
+Authorization: Bearer {{login.response.body.data.accessToken}}
+Content-Type: application/json
+
+{
+  "scheme": "PER_PROJECT",
+  "perProjectAmount": "90000.00",
+  "validFrom": "2026-12-01"
+}
+
+### Payment terms history
+GET {{base}}/employees/{{createEmployee.response.body.data.id}}/payment-terms
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Access log
+GET {{base}}/access-log?limit=20
+Authorization: Bearer {{login.response.body.data.accessToken}}
 
 ### Archive service
 POST {{base}}/catalog/services/{{createService.response.body.data.id}}/archive
