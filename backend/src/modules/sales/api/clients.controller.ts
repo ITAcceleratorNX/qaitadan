@@ -1,25 +1,85 @@
-import { Controller, Get } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { P, RequirePermission } from '../../../access/policy';
+import {
+  type AccessContext,
+  CurrentAccess,
+  P,
+  RequirePermission,
+} from '../../../access/policy';
+import { presentClient } from './client.presenter';
+import { ClientsService } from '../application/clients.service';
+import {
+  CreateClientDto,
+  UpdateClientDto,
+  ClientListQueryDto,
+} from './dto/client.dto';
+import { ClientResponse } from './dto/sales-response.dto';
+import { SalesErrors, SalesResponse } from './sales-response.decorator';
 
-/**
- * Stub for clients & projects module.
- * Full CRUD is out of MVP foundation scope.
- */
 @ApiTags('clients')
 @ApiBearerAuth()
+@SalesErrors()
 @Controller('clients')
 export class ClientsController {
+  constructor(private readonly clients: ClientsService) {}
   @Get()
-  @RequirePermission(P.DEAL_READ)
+  @RequirePermission(P.CLIENT_MINIMAL_READ)
+  @SalesResponse(ClientResponse, 'page')
   @ApiOperation({
-    summary: 'List clients (stub)',
-    description: 'Placeholder route. Business CRUD arrives in a later stage.',
+    summary: 'Клиенты с учётом области и набора полей',
+    description:
+      'Поиск только по видимому названию. Контакты — отдельным запросом.',
   })
-  list() {
+  async list(
+    @CurrentAccess() access: AccessContext,
+    @Query() query: ClientListQueryDto,
+  ) {
+    const page = await this.clients.list(access, query);
     return {
-      items: [],
-      message: 'Clients module scaffolded. CRUD will be implemented next.',
+      ...page,
+      items: page.items.map((row) => presentClient(access, row)),
     };
+  }
+  @Get(':id')
+  @RequirePermission(P.CLIENT_MINIMAL_READ)
+  @SalesResponse(ClientResponse)
+  @ApiOperation({ summary: 'Карточка клиента' })
+  async get(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return presentClient(access, await this.clients.get(access, id));
+  }
+  @Post()
+  @RequirePermission(P.CLIENT_WRITE)
+  @SalesResponse(ClientResponse, 'one', 201)
+  @ApiOperation({ summary: 'Создать клиента' })
+  async create(
+    @CurrentAccess() access: AccessContext,
+    @Body() dto: CreateClientDto,
+  ) {
+    return presentClient(access, await this.clients.create(access, dto));
+  }
+  @Patch(':id')
+  @RequirePermission(P.CLIENT_WRITE)
+  @SalesResponse(ClientResponse)
+  @ApiOperation({
+    summary: 'Изменить клиента; isActive — архив или восстановление',
+  })
+  async update(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateClientDto,
+  ) {
+    return presentClient(access, await this.clients.update(access, id, dto));
   }
 }

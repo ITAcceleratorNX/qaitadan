@@ -26,6 +26,8 @@ import { PackagesService } from './application/packages.service';
 import { RoleRateCardsService } from './application/role-rate-cards.service';
 import { ServicesService } from './application/services.service';
 import { SpecializationsService } from './application/specializations.service';
+import { ExchangeRateSnapshots } from './application/exchange-rate-snapshots';
+import { CatalogSelection } from './application/catalog-selection';
 import { SIMPLE_REFERENCES } from './simple-references';
 
 /**
@@ -57,9 +59,11 @@ import { SIMPLE_REFERENCES } from './simple-references';
     EmployeePrivacyService,
     EmployeesFacade,
     SpecializationsService,
+    ExchangeRateSnapshots,
+    CatalogSelection,
     CapacityNormsService,
     RoleRateCardsService,
   ],
-  exports: [EmployeesFacade],
+  exports: [EmployeesFacade, CatalogSelection, ExchangeRateSnapshots],
 })
 export class DirectoryModule {}

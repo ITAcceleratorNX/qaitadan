@@ -1,8 +1,38 @@
 import { Module } from '@nestjs/common';
+import { DirectoryModule } from '../directory';
+import { SalesQueries } from './application/sales-queries';
 import { ClientsController } from './api/clients.controller';
+import { ContactsController } from './api/contacts.controller';
+import { DealsController } from './api/deals.controller';
+import { ProposalsController } from './api/proposals.controller';
+import { ClientAccess } from './application/client-access';
+import { ClientsService } from './application/clients.service';
+import { ContactsService } from './application/contacts.service';
+import { DealRepository } from './application/deal.repository';
+import { DealsService } from './application/deals.service';
+import { ProposalRepository } from './application/proposal.repository';
+import { ProposalsService } from './application/proposals.service';
+import { PrismaClientAccess } from './infrastructure/client-access';
+import { PrismaDealRepository } from './infrastructure/deal.repository';
+import { PrismaProposalRepository } from './infrastructure/proposal.repository';
 
-/** Клиенты и продажи (§4.1 плана). Сделки и КП появятся в PR-3. */
 @Module({
-  controllers: [ClientsController],
+  imports: [DirectoryModule],
+  controllers: [
+    ClientsController,
+    ContactsController,
+    DealsController,
+    ProposalsController,
+  ],
+  providers: [
+    SalesQueries,
+    ClientsService,
+    ContactsService,
+    DealsService,
+    ProposalsService,
+    { provide: ClientAccess, useClass: PrismaClientAccess },
+    { provide: DealRepository, useClass: PrismaDealRepository },
+    { provide: ProposalRepository, useClass: PrismaProposalRepository },
+  ],
 })
 export class SalesModule {}
