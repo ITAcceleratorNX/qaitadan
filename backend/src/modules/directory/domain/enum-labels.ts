@@ -4,6 +4,32 @@
  * Совпадение с enum в БД проверяет references.int-spec.ts.
  */
 export const ENUM_LABELS = {
+  contractKind: { CONTRACT: 'Договор', APPENDIX: 'Приложение' },
+  contractStatus: {
+    DRAFT: 'Черновик',
+    ON_APPROVAL: 'На согласовании',
+    SIGNED: 'Подписан',
+    COMPLETED: 'Завершён',
+    TERMINATED: 'Закрыт',
+  },
+  contractVersionStatus: {
+    DRAFT: 'Черновик',
+    ON_APPROVAL: 'На согласовании',
+    APPROVED: 'Согласована',
+    REJECTED: 'Отклонена',
+    SUPERSEDED: 'Заменена',
+  },
+  contractItemSource: {
+    SERVICE: 'Услуга',
+    PACKAGE: 'Пакет',
+    MANUAL: 'Вручную',
+  },
+  contractApprovalDecision: {
+    PENDING: 'Ожидается',
+    APPROVED: 'Согласовано',
+    REJECTED: 'Отклонено',
+  },
+  periodUnit: { MONTH: 'Месяц', DAY: 'День' },
   clientType: {
     LEGAL_ENTITY: 'Юридическое лицо',
     SOLE_PROPRIETOR: 'ИП',

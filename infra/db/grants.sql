@@ -34,7 +34,7 @@ REVOKE UPDATE, DELETE ON "audit_log" FROM app_runtime;
 GRANT UPDATE ("changes") ON "audit_log" TO app_runtime;
 
 -- История этапов неизменяема: исправления — новым событием.
-REVOKE UPDATE, DELETE ON "deal_stage_history" FROM app_runtime;
+REVOKE UPDATE, DELETE ON "deal_stage_history", "contract_approvals" FROM app_runtime;
 
 -- ─── Бэкап: чтение всего, иначе копия будет неполной ────────────────────────
 

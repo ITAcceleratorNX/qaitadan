@@ -65,7 +65,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/src/modules/sales/**/*.ts', '**/src/modules/finance/**/*.ts'],
+    files: ['**/src/modules/sales/**/*.ts', '**/src/modules/finance/**/*.ts', '**/src/modules/documents/**/*.ts'],
     rules: { 'no-restricted-syntax': ['error',
       { selector: 'CallExpression[callee.name="Number"]', message: 'Для денежных значений используйте Money/Decimal, не Number().' },
       { selector: 'CallExpression[callee.name="parseFloat"]', message: 'Для денежных значений используйте Money/Decimal, не parseFloat().' },

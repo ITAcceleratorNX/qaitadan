@@ -69,12 +69,33 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'proposal_items.ck_proposal_items_volume',
   'proposal_items.ck_proposal_items_amounts',
   'proposal_items.ck_proposal_items_parent',
+  'contracts.ck_contracts_appendix',
+  'contracts.ck_contracts_signed_fields',
+  'contract_versions.ck_contract_versions_currency',
+  'contract_versions.ck_contract_versions_fx_rate',
+  'contract_versions.ck_contract_versions_amounts',
+  'contract_versions.ck_contract_versions_valid_period',
+  'contract_versions.ck_contract_versions_period',
+  'contract_versions.ck_contract_versions_lock_state',
+  'contract_versions.ck_contract_versions_version_no',
+  'contract_items.ck_contract_items_source',
+  'contract_items.ck_contract_items_volume',
+  'contract_items.ck_contract_items_amounts',
+  'contract_items.ck_contract_items_parent',
+  'contract_approvals.ck_contract_approvals_decision',
+  'contract_approvals.ck_contract_approvals_role',
+  'document_counters.ck_document_counters_value',
+  'documents.ck_documents_binding',
+  'documents.ck_documents_size',
   'users.ck_users_email_normalized',
   'work_units.ck_work_units_code',
 ];
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */
 export const EXPECTED_TRIGGERS: readonly string[] = [
+  'contracts.trg_contracts_signed',
+  'contract_versions.trg_contract_versions_locked',
+  'contract_items.trg_contract_items_locked',
   'proposals.trg_proposals_locked',
   'proposal_items.trg_proposal_items_locked',
 ];
@@ -85,8 +106,6 @@ export const EXPECTED_TRIGGERS: readonly string[] = [
  */
 export const KNOWN_UNINDEXED_FOREIGN_KEYS: readonly string[] = [
   'accruals.accruals_period_id_fkey',
-  'documents.documents_client_id_fkey',
-  'documents.documents_contract_id_fkey',
   'payments.payments_period_id_fkey',
   'project_packages.project_packages_package_id_fkey',
   'project_services.project_services_service_id_fkey',

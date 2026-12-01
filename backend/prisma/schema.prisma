@@ -62,6 +62,13 @@ model User {
   updatedProposals   Proposal[]         @relation("ProposalUpdatedBy")
   approvedProposals  Proposal[]         @relation("ProposalApprovedBy")
 
+  createdContracts        Contract[]         @relation("ContractCreatedBy")
+  updatedContracts        Contract[]         @relation("ContractUpdatedBy")
+  signedContracts         Contract[]         @relation("ContractSignedBy")
+  createdContractVersions ContractVersion[]  @relation("ContractVersionCreatedBy")
+  updatedContractVersions ContractVersion[]  @relation("ContractVersionUpdatedBy")
+  contractApprovals       ContractApproval[]
+
   anonymizedEmployees Employee[]     @relation("EmployeeAnonymizedBy")
   createdPaymentTerms PaymentTerm[]
   createdNorms        CapacityNorm[]
@@ -286,8 +293,11 @@ model Deal {
   history          DealStageHistory[]
   createdBy        User?              @relation("DealCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_deals_created_by_id")
   updatedBy        User?              @relation("DealUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_deals_updated_by_id")
+  contracts        Contract[]
+  documents        Document[]
 
   @@unique([id, directionId], map: "uq_deals_id_direction_id")
+  @@unique([id, clientId], map: "uq_deals_id_client_id")
   @@index([clientId], map: "ix_deals_client_id")
   @@index([contactId, clientId], map: "ix_deals_contact_client")
   @@index([responsibleUserId, status], map: "ix_deals_responsible_status")
@@ -361,12 +371,13 @@ model Proposal {
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  deal             Deal           @relation("DealProposals", fields: [dealId], references: [id], onDelete: Restrict, map: "fk_proposals_deal_id")
-  approvedForDeals Deal[]         @relation("DealApprovedProposal")
+  deal             Deal              @relation("DealProposals", fields: [dealId], references: [id], onDelete: Restrict, map: "fk_proposals_deal_id")
+  approvedForDeals Deal[]            @relation("DealApprovedProposal")
   items            ProposalItem[]
-  approvedBy       User?          @relation("ProposalApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict, map: "fk_proposals_approved_by_id")
-  createdBy        User?          @relation("ProposalCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_proposals_created_by_id")
-  updatedBy        User?          @relation("ProposalUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_proposals_updated_by_id")
+  approvedBy       User?             @relation("ProposalApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict, map: "fk_proposals_approved_by_id")
+  createdBy        User?             @relation("ProposalCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_proposals_created_by_id")
+  updatedBy        User?             @relation("ProposalUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_proposals_updated_by_id")
+  contractVersions ContractVersion[]
 
   @@unique([dealId, versionNo], map: "uq_proposals_version")
   @@unique([id, dealId], map: "uq_proposals_id_deal_id")
@@ -426,7 +437,6 @@ model Project {
   createdBy        User?                 @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   projectServices  ProjectService[]
   projectPackages  ProjectPackage[]
-  contracts        Contract[]
   documents        Document[]
   assignments      ProjectAssignment[]
   reportingPeriods ReportingPeriod[]
@@ -485,6 +495,7 @@ model Service {
   packageItems        PackageItem[]
   projectServices     ProjectService[]
   proposalItems       ProposalItem[]
+  contractItems       ContractItem[]
 
   @@index([isActive])
   @@index([name])
@@ -518,6 +529,7 @@ model Package {
   items               PackageItem[]
   projectPackages     ProjectPackage[]
   proposalItems       ProposalItem[]
+  contractItems       ContractItem[]
 
   @@index([isActive])
   @@index([name])
@@ -601,69 +613,225 @@ model ProjectPackage {
 
 enum ContractStatus {
   DRAFT
-  ACTIVE
+  ON_APPROVAL
+  SIGNED
   COMPLETED
   TERMINATED
 }
 
+enum ContractKind {
+  CONTRACT
+  APPENDIX
+}
+
+enum ContractVersionStatus {
+  DRAFT
+  ON_APPROVAL
+  APPROVED
+  REJECTED
+  SUPERSEDED
+}
+
+enum ContractItemSource {
+  SERVICE
+  PACKAGE
+  MANUAL
+}
+
+enum ContractApprovalDecision {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PeriodUnit {
+  MONTH
+  DAY
+}
+
+enum DocumentCounterKind {
+  CONTRACT
+}
+
+/// CHECK подписания/приложения; текущая версия и родитель закреплены составными FK.
 model Contract {
-  id        String         @id @default(uuid()) @db.Uuid
-  clientId  String         @map("client_id") @db.Uuid
-  projectId String?        @map("project_id") @db.Uuid
-  number    String
-  title     String?
-  status    ContractStatus @default(DRAFT)
-  signedAt  DateTime?      @map("signed_at") @db.Date
-  startsAt  DateTime?      @map("starts_at") @db.Date
-  endsAt    DateTime?      @map("ends_at") @db.Date
-  amount    Decimal?       @db.Decimal(14, 2)
-  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String         @id @default(uuid()) @db.Uuid
+  clientId          String         @map("client_id") @db.Uuid
+  dealId            String         @map("deal_id") @db.Uuid
+  kind              ContractKind   @default(CONTRACT)
+  parentContractId  String?        @map("parent_contract_id") @db.Uuid
+  appendixNo        Int?           @map("appendix_no")
+  number            String         @unique(map: "uq_contracts_number") @db.VarChar(100)
+  title             String?        @db.VarChar(200)
+  status            ContractStatus @default(DRAFT)
+  currentVersionId  String?        @map("current_version_id") @db.Uuid
+  signedById        String?        @map("signed_by_id") @db.Uuid
+  signedOn          DateTime?      @map("signed_on") @db.Date
+  signedDocumentUrl String?        @map("signed_document_url") @db.VarChar(2000)
+  version           Int            @default(1)
+  createdById       String?        @map("created_by_id") @db.Uuid
+  updatedById       String?        @map("updated_by_id") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  client    Client     @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  project   Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  documents Document[]
+  client         Client            @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  deal           Deal              @relation(fields: [dealId, clientId], references: [id, clientId], onDelete: Restrict, onUpdate: NoAction, map: "fk_contracts_deal_client")
+  parentContract Contract?         @relation("ContractAppendices", fields: [parentContractId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_contracts_parent_same_deal")
+  appendices     Contract[]        @relation("ContractAppendices")
+  currentVersion ContractVersion?  @relation("ContractCurrentVersion", fields: [currentVersionId, id], references: [id, contractId], onDelete: Restrict, onUpdate: NoAction, map: "fk_contracts_current_version")
+  versions       ContractVersion[] @relation("ContractVersions")
+  signedBy       User?             @relation("ContractSignedBy", fields: [signedById], references: [id], onDelete: Restrict, map: "fk_contracts_signed_by_id")
+  createdBy      User?             @relation("ContractCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_contracts_created_by_id")
+  updatedBy      User?             @relation("ContractUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_contracts_updated_by_id")
+  documents      Document[]
 
+  @@unique([id, dealId], map: "uq_contracts_id_deal_id")
+  @@unique([parentContractId, appendixNo], map: "uq_contracts_appendix_no")
   @@index([clientId])
-  @@index([projectId])
+  @@index([dealId, clientId], map: "ix_contracts_deal_client")
+  @@index([parentContractId, dealId], map: "ix_contracts_parent_deal")
+  @@index([currentVersionId, id], map: "ix_contracts_current_version")
+  @@index([signedById], map: "ix_contracts_signed_by_id")
+  @@index([createdById], map: "ix_contracts_created_by_id")
+  @@index([updatedById], map: "ix_contracts_updated_by_id")
   @@map("contracts")
 }
 
-/// Metadata for file attachment; actual upload is a later stage
-enum DocumentEntityType {
-  CLIENT
-  PROJECT
-  CONTRACT
-  INVOICE
-  PAYMENT
-  REPORT
-  OTHER
+/// Содержимое и позиции после передачи на согласование неизменяемы; срок — структурированные поля.
+model ContractVersion {
+  id               String                @id @default(uuid()) @db.Uuid
+  contractId       String                @map("contract_id") @db.Uuid
+  dealId           String                @map("deal_id") @db.Uuid
+  versionNo        Int                   @map("version_no")
+  status           ContractVersionStatus @default(DRAFT)
+  sourceProposalId String?               @map("source_proposal_id") @db.Uuid
+  currency         String                @default("KZT") @db.Char(3)
+  fxRate           Decimal?              @map("fx_rate") @db.Decimal(18, 6)
+  fxRateDate       DateTime?             @map("fx_rate_date") @db.Date
+  amount           Decimal               @db.Decimal(14, 2)
+  discountAmount   Decimal               @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  startsOn         DateTime?             @map("starts_on") @db.Date
+  endsOn           DateTime?             @map("ends_on") @db.Date
+  periodLength     Int?                  @map("period_length")
+  periodUnit       PeriodUnit?           @map("period_unit")
+  externalUrl      String?               @map("external_url") @db.VarChar(2000)
+  lockedAt         DateTime?             @map("locked_at") @db.Timestamptz(3)
+  approvedAt       DateTime?             @map("approved_at") @db.Timestamptz(3)
+  version          Int                   @default(1)
+  createdById      String?               @map("created_by_id") @db.Uuid
+  updatedById      String?               @map("updated_by_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract            Contract           @relation("ContractVersions", fields: [contractId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_contract_versions_contract_deal")
+  currentForContracts Contract[]         @relation("ContractCurrentVersion")
+  sourceProposal      Proposal?          @relation(fields: [sourceProposalId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_contract_versions_source_proposal")
+  createdBy           User?              @relation("ContractVersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_contract_versions_created_by_id")
+  updatedBy           User?              @relation("ContractVersionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_contract_versions_updated_by_id")
+  items               ContractItem[]
+  approvals           ContractApproval[]
+  documents           Document[]
+
+  @@unique([contractId, versionNo], map: "uq_contract_versions_version")
+  @@unique([id, contractId], map: "uq_contract_versions_id_contract_id")
+  @@index([contractId, dealId], map: "ix_contract_versions_contract_deal")
+  @@index([sourceProposalId, dealId], map: "ix_contract_versions_source_proposal")
+  @@index([createdById], map: "ix_contract_versions_created_by_id")
+  @@index([updatedById], map: "ix_contract_versions_updated_by_id")
+  @@map("contract_versions")
 }
 
+/// Собственные снимки строк, независимые от КП и каталога. CHECK источника, объёма и суммы.
+model ContractItem {
+  id                String             @id @default(uuid()) @db.Uuid
+  contractVersionId String             @map("contract_version_id") @db.Uuid
+  lineNo            Int                @map("line_no")
+  source            ContractItemSource
+  serviceId         String?            @map("service_id") @db.Uuid
+  packageId         String?            @map("package_id") @db.Uuid
+  parentItemId      String?            @map("parent_item_id") @db.Uuid
+  name              String             @db.VarChar(200)
+  billingType       ServiceType        @map("billing_type")
+  workUnitId        String?            @map("work_unit_id") @db.Uuid
+  volume            Decimal?           @db.Decimal(12, 3)
+  quantity          Decimal            @db.Decimal(12, 3)
+  unitPrice         Decimal            @map("unit_price") @db.Decimal(14, 2)
+  totalPrice        Decimal            @map("total_price") @db.Decimal(14, 2)
+
+  contractVersion ContractVersion @relation(fields: [contractVersionId], references: [id], onDelete: Restrict, map: "fk_contract_items_contract_version_id")
+  service         Service?        @relation(fields: [serviceId], references: [id], onDelete: Restrict, map: "fk_contract_items_service_id")
+  package         Package?        @relation(fields: [packageId], references: [id], onDelete: Restrict, map: "fk_contract_items_package_id")
+  workUnit        WorkUnit?       @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_contract_items_work_unit_id")
+  parent          ContractItem?   @relation("ContractItemChildren", fields: [parentItemId, contractVersionId], references: [id, contractVersionId], onDelete: Restrict, onUpdate: NoAction, map: "fk_contract_items_parent")
+  children        ContractItem[]  @relation("ContractItemChildren")
+
+  @@unique([contractVersionId, lineNo], map: "uq_contract_items_line_no")
+  @@unique([id, contractVersionId], map: "uq_contract_items_id_version_id")
+  @@index([serviceId], map: "ix_contract_items_service_id")
+  @@index([packageId], map: "ix_contract_items_package_id")
+  @@index([workUnitId], map: "ix_contract_items_work_unit_id")
+  @@index([parentItemId, contractVersionId], map: "ix_contract_items_parent")
+  @@map("contract_items")
+}
+
+/// Решения по версиям только добавляются: app_runtime не меняет и не удаляет их.
+model ContractApproval {
+  id                String                   @id @default(uuid()) @db.Uuid
+  contractVersionId String                   @map("contract_version_id") @db.Uuid
+  approverUserId    String                   @map("approver_user_id") @db.Uuid
+  approverRole      Role                     @map("approver_role")
+  decision          ContractApprovalDecision
+  comment           String?                  @db.VarChar(2000)
+  decidedAt         DateTime?                @map("decided_at") @db.Timestamptz(3)
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  contractVersion ContractVersion @relation(fields: [contractVersionId], references: [id], onDelete: Restrict, map: "fk_contract_approvals_version_id")
+  approver        User            @relation(fields: [approverUserId], references: [id], onDelete: Restrict, map: "fk_contract_approvals_approver_id")
+
+  @@index([contractVersionId, createdAt], map: "ix_contract_approvals_version_id")
+  @@index([approverUserId], map: "ix_contract_approvals_approver_id")
+  @@map("contract_approvals")
+}
+
+/// Счётчик номера на направление и год. UPSERT … RETURNING внутри транзакции создания.
+model DocumentCounter {
+  directionId String              @map("direction_id") @db.Uuid
+  kind        DocumentCounterKind @default(CONTRACT)
+  year        Int                 @db.SmallInt
+  lastValue   Int                 @map("last_value")
+  direction   Direction           @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_document_counters_direction_id")
+
+  @@id([directionId, kind, year])
+  @@map("document_counters")
+}
+
+/// Метаданные файла; загрузка вне объёма. CHECK требует хотя бы одну типизированную связь.
 model Document {
-  id         String             @id @default(uuid()) @db.Uuid
-  entityType DocumentEntityType @map("entity_type")
-  entityId   String             @map("entity_id") @db.Uuid
-  type       String
-  fileName   String             @map("file_name")
-  /// Storage key / URL placeholder for future file service
-  storageKey String?            @map("storage_key")
-  mimeType   String?            @map("mime_type")
-  sizeBytes  Int?               @map("size_bytes")
-  uploadedAt DateTime           @default(now()) @map("uploaded_at") @db.Timestamptz(3)
-  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  id                String   @id @default(uuid()) @db.Uuid
+  type              String   @db.VarChar(50)
+  fileName          String   @map("file_name") @db.VarChar(255)
+  storageKey        String?  @map("storage_key") @db.VarChar(2000)
+  mimeType          String?  @map("mime_type") @db.VarChar(100)
+  sizeBytes         Int?     @map("size_bytes")
+  uploadedAt        DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  clientId          String?  @map("client_id") @db.Uuid
+  projectId         String?  @map("project_id") @db.Uuid
+  contractId        String?  @map("contract_id") @db.Uuid
+  dealId            String?  @map("deal_id") @db.Uuid
+  contractVersionId String?  @map("contract_version_id") @db.Uuid
 
-  /// Optional typed FKs for integrity where known
-  clientId   String? @map("client_id") @db.Uuid
-  projectId  String? @map("project_id") @db.Uuid
-  contractId String? @map("contract_id") @db.Uuid
+  client          Client?          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  project         Project?         @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  contract        Contract?        @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  deal            Deal?            @relation(fields: [dealId], references: [id], onDelete: Restrict, map: "fk_documents_deal_id")
+  contractVersion ContractVersion? @relation(fields: [contractVersionId], references: [id], onDelete: Restrict, map: "fk_documents_contract_version_id")
 
-  client   Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  project  Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  contract Contract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
-
-  @@index([entityType, entityId])
+  @@index([clientId], map: "ix_documents_client_id")
   @@index([projectId])
+  @@index([contractId], map: "ix_documents_contract_id")
+  @@index([dealId], map: "ix_documents_deal_id")
+  @@index([contractVersionId], map: "ix_documents_contract_version_id")
   @@map("documents")
 }
 
@@ -712,6 +880,7 @@ model Direction {
   capacityNorms         CapacityNorm[]
   rateCards             RoleRateCard[]
   deals                 Deal[]
+  documentCounters      DocumentCounter[]
 
   @@index([prolongationOwnerRoleId], map: "ix_directions_prolongation_owner_project_role_id")
   @@map("directions")
@@ -754,6 +923,8 @@ model WorkUnit {
   capacityNorms CapacityNorm[]
 
   proposalItems ProposalItem[]
+
+  contractItems ContractItem[]
 
   @@map("work_units")
 }
