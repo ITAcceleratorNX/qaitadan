@@ -65,6 +65,13 @@ export default tseslint.config(
     },
   },
   {
+    files: ['**/src/modules/sales/**/*.ts', '**/src/modules/finance/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error',
+      { selector: 'CallExpression[callee.name="Number"]', message: 'Для денежных значений используйте Money/Decimal, не Number().' },
+      { selector: 'CallExpression[callee.name="parseFloat"]', message: 'Для денежных значений используйте Money/Decimal, не parseFloat().' },
+    ] },
+  },
+  {
     // Одноразовые скрипты и CLI-команды пишут в консоль осознанно
     files: ['**/prisma/**/*.ts', '**/scripts/**/*.ts', '**/src/cli/**/*.ts'],
     rules: { 'no-console': 'off' },

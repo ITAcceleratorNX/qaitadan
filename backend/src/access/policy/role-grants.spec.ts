@@ -19,6 +19,9 @@ type Cell = readonly Scope[];
  * Столбцы: CEO и опер. директор; РОП; финансист и бухгалтер; тимлид; маркетолог; исполнитель.
  */
 const READ: readonly (readonly [Permission, ...Cell[]])[] = [
+  [P.CLIENT_MINIMAL_READ, [A], [R], [A], [S], [S], [S]],
+  [P.CLIENT_READ, [A], [R], [], [S], [S], []],
+  [P.CLIENT_REQUISITES_READ, [A], [R], [A], [], [], []],
   [P.DEAL_READ, [A], [R], [], [], [], []],
   [P.DEAL_AMOUNT_READ, [A], [R], [A], [], [], []],
   [P.DEAL_FINANCE_READ, [A], [R], [], [], [], []],
@@ -62,6 +65,7 @@ const OPS: readonly Role[] = ['OPERATIONS_DIRECTOR'];
 
 /** Таблица действий §6.2: у кого есть право и с какой областью. */
 const ACTIONS: readonly (readonly [Permission, readonly Role[], Scope])[] = [
+  [P.CLIENT_WRITE, ['SALES_HEAD'], R],
   [P.DEAL_WRITE, ['SALES_HEAD'], R],
   [P.DEAL_REASSIGN, MANAGEMENT, A],
   [P.CONTRACT_APPROVE, MANAGEMENT, A],

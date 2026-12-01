@@ -53,12 +53,31 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'services.ck_services_valid_period',
   'specializations.ck_specializations_code',
   'specializations.ck_specializations_system_active',
+  'clients.ck_clients_bin_iin',
+  'client_contacts.ck_client_contacts_consent',
+  'client_contacts.ck_client_contacts_anonymized',
+  'deals.ck_deals_direction_from_calculation',
+  'deals.ck_deals_loss_rules',
+  'deals.ck_deals_won_stage',
+  'deals.ck_deals_amount_non_negative',
+  'proposals.ck_proposals_currency',
+  'proposals.ck_proposals_fx_rate',
+  'proposals.ck_proposals_amounts_non_negative',
+  'proposals.ck_proposals_version_no',
+  'proposals.ck_proposals_lock_state',
+  'proposal_items.ck_proposal_items_source',
+  'proposal_items.ck_proposal_items_volume',
+  'proposal_items.ck_proposal_items_amounts',
+  'proposal_items.ck_proposal_items_parent',
   'users.ck_users_email_normalized',
   'work_units.ck_work_units_code',
 ];
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */
-export const EXPECTED_TRIGGERS: readonly string[] = [];
+export const EXPECTED_TRIGGERS: readonly string[] = [
+  'proposals.trg_proposals_locked',
+  'proposal_items.trg_proposal_items_locked',
+];
 
 /**
  * DATA-7: внешние ключи, у которых пока нет индекса. Список может только уменьшаться:
@@ -66,7 +85,6 @@ export const EXPECTED_TRIGGERS: readonly string[] = [];
  */
 export const KNOWN_UNINDEXED_FOREIGN_KEYS: readonly string[] = [
   'accruals.accruals_period_id_fkey',
-  'clients.clients_created_by_id_fkey',
   'documents.documents_client_id_fkey',
   'documents.documents_contract_id_fkey',
   'payments.payments_period_id_fkey',
