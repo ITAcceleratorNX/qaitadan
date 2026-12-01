@@ -8,6 +8,7 @@ import {
   DEAL_STAGES,
   type DealState,
   returnDeal,
+  signDeal,
 } from './deal-policy';
 const open = (
   stage: DealState['stage'] = 'NEW_LEAD',
@@ -94,5 +95,15 @@ describe('Правила сделки (§5.4 №3–5, №26)', () => {
     );
     expect(() => returnDeal(open(), 'Причина')).toThrow();
     expect(() => returnDeal(open('CONTRACT_APPROVAL'), ' ')).toThrow();
+  });
+});
+
+describe('Подписание договора через фасад продаж', () => {
+  it('переводит в 1.9 только открытую сделку с 1.8', () => {
+    expect(signDeal(open('CONTRACT_APPROVAL'))).toBe('CONTRACT_SIGNED');
+    expect(() => signDeal(open('FINAL_PROPOSAL'))).toThrow();
+    expect(() =>
+      signDeal({ ...open('CONTRACT_APPROVAL'), status: 'WON' }),
+    ).toThrow();
   });
 });

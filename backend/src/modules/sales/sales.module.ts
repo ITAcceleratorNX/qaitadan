@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DirectoryModule } from '../directory';
+import { SalesFacade } from './application/sales.facade';
+import { SalesFacadeImpl } from './application/sales.facade.impl';
 import { SalesQueries } from './application/sales-queries';
 import { ClientsController } from './api/clients.controller';
 import { ContactsController } from './api/contacts.controller';
@@ -25,6 +27,7 @@ import { PrismaProposalRepository } from './infrastructure/proposal.repository';
     ProposalsController,
   ],
   providers: [
+    { provide: SalesFacade, useClass: SalesFacadeImpl },
     SalesQueries,
     ClientsService,
     ContactsService,
@@ -34,5 +37,6 @@ import { PrismaProposalRepository } from './infrastructure/proposal.repository';
     { provide: DealRepository, useClass: PrismaDealRepository },
     { provide: ProposalRepository, useClass: PrismaProposalRepository },
   ],
+  exports: [SalesFacade],
 })
 export class SalesModule {}

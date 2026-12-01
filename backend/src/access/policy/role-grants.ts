@@ -32,6 +32,7 @@ const MANAGEMENT = [
     P.DEAL_AMOUNT_READ,
     P.DEAL_FINANCE_READ,
     P.DEAL_TASK_READ,
+    P.CONTRACT_SCOPE_READ,
     P.CONTRACT_READ,
     P.PROJECT_READ,
     P.PROJECT_FINANCE_READ,
@@ -50,6 +51,7 @@ const MANAGEMENT = [
     'ALL',
     P.DEAL_REASSIGN,
     P.CONTRACT_APPROVE,
+    P.CONTRACT_WRITE,
     P.DIRECTIONS_MANAGE,
     P.PERSONAL_DATA_EXPORT,
     P.PERSONAL_DATA_ERASE,
@@ -66,6 +68,7 @@ const FINANCE = [
     P.CLIENT_MINIMAL_READ,
     P.CLIENT_REQUISITES_READ,
     P.DEAL_AMOUNT_READ,
+    P.CONTRACT_SCOPE_READ,
     P.CONTRACT_READ,
     P.ACCRUAL_READ,
     P.INVOICE_READ,
@@ -104,14 +107,19 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
       P.DEAL_AMOUNT_READ,
       P.DEAL_FINANCE_READ,
       P.DEAL_WRITE,
+      P.CONTRACT_SCOPE_READ,
       P.CONTRACT_READ,
     ),
     ...grant('SELF', P.COMPENSATION_READ, P.ACCRUAL_READ),
   ],
   [Role.FINANCIER]: FINANCE,
-  [Role.ACCOUNTANT]: [...FINANCE, ...grant('ALL', P.CONTRACT_SIGN)],
+  [Role.ACCOUNTANT]: [
+    ...FINANCE,
+    ...grant('ALL', P.CONTRACT_SIGN, P.CONTRACT_NUMBER_WRITE),
+  ],
   [Role.TEAM_LEAD]: [
     ...BUSINESS,
+    ...grant('ASSIGNED', P.CONTRACT_SCOPE_READ),
     ...grant(
       'ASSIGNED',
       P.CLIENT_MINIMAL_READ,
@@ -123,6 +131,7 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   ],
   [Role.OPERATIONS_MARKETER]: [
     ...BUSINESS,
+    ...grant('ASSIGNED', P.CONTRACT_SCOPE_READ),
     ...grant(
       'ASSIGNED',
       P.CLIENT_MINIMAL_READ,
@@ -135,6 +144,7 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   ],
   [Role.PERFORMER]: [
     ...BUSINESS,
+    ...grant('ASSIGNED', P.CONTRACT_SCOPE_READ),
     ...grant('ASSIGNED', P.CLIENT_MINIMAL_READ, P.PROJECT_READ, P.TEAM_READ),
     ...grant('SELF', P.ACCRUAL_READ),
   ],
