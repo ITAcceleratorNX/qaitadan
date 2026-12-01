@@ -186,7 +186,11 @@ async function ensureSnapshotProject(
       where: { name: 'Demo Client Qaitadan' },
     })) ??
     (await prisma.client.create({
-      data: { name: 'Demo Client Qaitadan', createdById: refs.createdById },
+      data: {
+        name: 'Demo Client Qaitadan',
+        type: 'LEGAL_ENTITY',
+        createdById: refs.createdById,
+      },
     }));
 
   return prisma.project.create({

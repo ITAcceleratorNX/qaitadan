@@ -141,6 +141,38 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 
 ---
 
+## Клиенты, контакты, сделки и КП (PR-3)
+
+Списки — `{ items, meta: { total, page, limit } }`, `page` с 1, `limit` до 100. Все изменения карточек и действия с существующей сделкой/КП требуют `version` из последнего ответа, кроме создания очередной версии КП и обезличивания. Создание или изменение КП увеличивает также версию сделки: перед последующим действием перечитайте сделку. Суммы, количество, объём и курс — строки. API-описание каждого ответа и ошибок доступно в OpenAPI.
+
+| Метод | Путь | Право | Поведение |
+|---|---|---|---|
+| GET | `/clients`, `/clients/:id` | `client.minimal.read` | Минимум — `id`, `name`; `client.requisites.read` добавляет `type`, `legalName`, `binIin`, `requisites`; `client.read` — заметки, архив и версию. `q` ищет только по названию. Без `status` показываются все видимые, `active/archived` отбирает только полные карточки; `all` не фильтрует архив |
+| POST/PATCH | `/clients`, `/clients/:id` | `client.write` | РОП: создание и правка своего клиента. `type`: `LEGAL_ENTITY/SOLE_PROPRIETOR/INDIVIDUAL`. `binIin` — 12 цифр с контрольной суммой, БИН юрлица уникален. `requisites`: `address`, `bankName`, `iban`, `bic`; `null` очищает объект. `isActive` архивирует/восстанавливает |
+| GET/POST | `/clients/:clientId/contacts` | `client.read` / `client.write` | Страница контактов / создание. `fullName`, `position?`, `phone?`, `email?`, `isPrimary?`, `consent?: { givenOn, basis, documentRef? }`; основание — `CONTRACT/WRITTEN/OTHER`. Основной действующий контакт только один |
+| PATCH | `/client-contacts/:id` | `client.write` | Правка, архив через `isActive: false`; архив снимает `isPrimary` |
+| POST | `/client-contacts/:id/anonymize` | `personal_data.erase` | `{ reason }`: только архивный контакт, необратимо. Персональные поля и их прежние значения в аудите стираются; сделки, суммы и история остаются |
+| GET | `/deals`, `/deals/:id` | `deal.amount.read` | Финансист/бухгалтер: `id`, `number`, `amount`, `currency: KZT`. `deal.read` добавляет карточку. Порядок — номер по убыванию. Фильтры `q`, `stage`, `status`, `clientId`, `responsibleUserId`, `directionId` действуют только на полных видимых карточках |
+| POST/PATCH | `/deals`, `/deals/:id` | `deal.write` | РОП создаёт свою сделку и ведёт её на 1.1–1.7. `title`, `clientId`, `contactId?`, `directionId?`, предварительная сумма `amount?` в KZT, `expectedCloseOn?`. При согласованном КП сумму меняет только согласование новой версии |
+| GET | `/deals/:id/history` | `deal.read` | Новые события первыми, `after` — строковый курсор, до 50 событий; `{ items, nextCursor }` |
+| POST | `/deals/:id/stage` | `deal.write` | `{ version, stage, comment? }`: следующий этап до 1.8. Направление обязательно с 1.4; для 1.8 нужно согласованное `FINAL` КП. На 1.9 переводит подписание договора в PR-4 |
+| POST | `/deals/:id/lose` | `deal.write` | `{ version, reasonId, comment }`: отказ только на 1.1–1.7. Этап отказа остаётся в карточке |
+| POST | `/deals/:id/return` | `deal.write` | `{ version, comment }`: РОП возвращает свою сделку с 1.8 на 1.7 по допущению §19.2 №12. Очистка неподписанного договора — PR-4, предподбора команды — PR-5 |
+| PUT | `/deals/:id/responsible` | `deal.reassign` | CEO/опер. директор: `{ version, responsibleUserId }`. Новый ответственный — действующий РОП с направлением сделки. Прежний теряет доступ со следующего запроса |
+| GET/POST | `/deals/:dealId/proposals` | `deal.read` / `deal.write` | Страница версий / новый черновик с очередным `versionNo` |
+| GET/PUT | `/proposals/:id` | `deal.read` / `deal.write` | Чтение / полная замена черновика: поля создания плюс `version` |
+| POST | `/proposals/:id/send`, `/approve`, `/reject` | `deal.write` | `{ version }`: фиксация отправленного КП, согласование с клиентом, отказ по отправленному КП. Согласование меняет `deals.approvedProposalId` и сумму в KZT, прежнее согласованное КП становится `SUPERSEDED` |
+
+`newLeads=true` выбирает только сделки без направления. С `directionId` приходят сделки выбранного направления и «Новые заявки». РОП видит только свои, руководство — все. Клиент доступен РОП через его сделки; до первой сделки — создавшему карточку. Финансист + РОП получает полную свою карточку, а чужую — только в финансовом наборе. Клиентам по назначению в проекте область откроется вместе с моделью проектов в PR-5; сейчас она закрыта.
+
+Создание КП: `{ kind: CALCULATION|INDIVIDUAL|FINAL, currency, fxRateDate?, discountAmount?, validUntil?, items }`. Для валюты, отличной от KZT, курс берётся из справочника строго за `fxRateDate`, для KZT дата курса не указывается. Позиция: `{ source: SERVICE|PACKAGE|MANUAL, serviceId?, packageId?, name, billingType: MONTHLY|ONE_TIME, workUnitId?, volume?, quantity, unitPrice }`. Источник и ссылки согласованы, для объёма нужна единица работ. Значения строки — снимок, итог считает сервер. В ответе есть `totalAmount`, `amountKzt`, `fxRate` и `fxRateDate`. После отправки содержимое неизменяемо; для исправления создают новую версию. Поведение снимка курса при правке черновика описано в [ADR-21](adr/0021-sales-snapshots-and-access.md).
+
+Коды ошибок: `CLIENT_IDENTIFIER_INVALID`, `CLIENT_IDENTIFIER_EXISTS`, `CONTACT_NOT_AVAILABLE`, `CONTACT_PRIMARY_EXISTS`, `CONTACT_ACTIVE`, `CONTACT_ANONYMIZED`, `DEAL_DIRECTION_REQUIRED`, `DEAL_RESPONSIBLE_INVALID`, `DEAL_STAGE_INVALID`, `DEAL_CLOSED`, `DEAL_LOSS_NOT_ALLOWED`, `FINAL_PROPOSAL_REQUIRED`, `DEAL_AMOUNT_FROM_PROPOSAL`, `PROPOSAL_LOCKED`, `PROPOSAL_STATE_INVALID`, `PROPOSAL_DISCOUNT_INVALID`, `PROPOSAL_ITEM_INVALID`, `PROPOSAL_AMOUNT_TOO_LARGE`, `EXCHANGE_RATE_REQUIRED`, `CATALOG_DIRECTION_MISMATCH`. Скрытая запись и отсутствующая — одинаковый 404; устаревшая версия видимой записи — 409.
+
+Проверка контрольного разряда ИИН — алгоритм двух циклов из [правил МВД РК №521](https://adilet.zan.kz/rus/docs/V2300032942); структура БИН — [правила №423](https://adilet.zan.kz/rus/docs/V2300032918). Проверка защищает от ошибки ввода, принадлежность номера организациям CRM не подтверждает.
+
+---
+
 ## Снимки цен (для проектов)
 
 Таблицы `project_services`, `project_packages`, `project_assignments.rate_snapshot` хранят зафиксированные значения.  
@@ -150,4 +182,4 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 
 ## Каркас следующих этапов
 
-`/clients`, `/projects`, `/reporting/*`, `/finance/*`, `/documents` — stubs без бизнес-CRUD.
+`/projects`, `/reporting/*`, `/finance/*`, `/documents` — stubs без бизнес-CRUD.
