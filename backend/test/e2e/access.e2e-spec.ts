@@ -1,3 +1,4 @@
+import { DOCUMENT_ACCESS } from '../support/document-access';
 import { sendRoute as send } from '../support/send-route';
 import { Controller, Get } from '@nestjs/common';
 import { Role } from '@prisma/client';
@@ -13,6 +14,7 @@ import { type Route, describeRule, listRoutes } from '../support/routes';
  * пока строка не обновлена, — так изменение доступа всегда видно на ревью.
  */
 const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
+  ...DOCUMENT_ACCESS,
   'GET /health/live': 'public',
   'GET /health/ready': 'public',
   'POST /auth/login': 'public',

@@ -10,7 +10,6 @@ import {
   assertCanLose,
   assertDirection,
   assertSalesEditable,
-  returnDeal,
   type DealStage,
 } from '../domain/deal-policy';
 import { DealRepository, type DealChange } from './deal.repository';
@@ -103,20 +102,6 @@ export class DealsService {
           lostAt: this.clock.now(),
         };
       },
-      comment,
-    );
-  }
-  returnToProposal(
-    access: AccessContext,
-    id: string,
-    version: number,
-    comment: string,
-  ) {
-    return this.change(
-      access,
-      id,
-      version,
-      (before) => Promise.resolve({ stage: returnDeal(before, comment) }),
       comment,
     );
   }

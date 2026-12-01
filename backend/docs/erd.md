@@ -206,6 +206,28 @@ erDiagram
 
 `clients.inn` переименован в `bin_iin`; непустой `clients.contacts` останавливает миграцию до DDL. Вместо JSON-контактов — `client_contacts` с согласием и обезличиванием. `deal_stage_history` доступна приложению только для чтения и добавления. Согласованное КП и контакт закреплены составными FK. Снимки КП и его позиций защищены триггерами. Полный список ограничений, предохранитель и индексы проверяют `sales-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-schema.int-spec.ts`.
 
+## Документы (PR-4)
+
+```mermaid
+erDiagram
+  Deal ||--o{ Contract : same_client
+  Contract |o--o{ Contract : appendix_same_deal
+  Contract ||--|{ ContractVersion : versions_same_deal
+  Contract |o--o| ContractVersion : current_same_contract
+  Proposal |o--o{ ContractVersion : source_same_deal
+  ContractVersion ||--o{ ContractItem : snapshots
+  ContractItem |o--o{ ContractItem : parent_same_version
+  ContractVersion ||--o{ ContractApproval : decisions
+  User ||--o{ ContractApproval : approver
+  User |o--o{ Contract : signed_by
+  Direction ||--o{ DocumentCounter : kind_year
+  Deal |o--o{ Document : typed_binding
+  Contract |o--o{ Document : typed_binding
+  ContractVersion |o--o{ Document : typed_binding
+```
+
+`contracts.project_id` удалён; связь проекта с договором добавит PR-5. Валюта, курс, скидка, период и позиции хранятся в версии договора независимо от КП и каталога. Составные FK сохраняют принадлежность версии договору, а исходного КП и родительского договора — сделке. Триггеры блокируют содержимое переданной на согласование версии и её позиций, а также правку/удаление подписанного заголовка. `contract_approvals` доступны `app_runtime` только для чтения и добавления. Нумерация разделена по направлению/виду/бизнес-году и защищена атомарным счётчиком и UNIQUE. `documents.entity_type/entity_id` заменены типизированными FK с CHECK наличия хотя бы одной связи; на каждом FK есть индекс. Непустые старые `contracts` или `documents` останавливают миграцию до DDL. Проверки: `contracts-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-schema.int-spec.ts`, `db-roles.int-spec.ts`.
+
 ## Модули
 
 | Модуль | Таблицы | Назначение |
@@ -218,7 +240,8 @@ erDiagram
 | Команда | `employees`, `employee_directions`, `specializations`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; снимок ставки в назначении |
 | Условия оплаты | `payment_terms`, `payment_term_tiers` | История условий по датам; тарифные интервалы — после финансового ТЗ |
 | Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards` | Загрузка по ролям и людям; ставки ролей для калькулятора |
-| Документы / отчётность / финансы | см. фундамент | Без изменений в этом этапе |
+| Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
+| Отчётность / финансы | см. фундамент | Следующие этапы |
 
 ## Инварианты справочников
 

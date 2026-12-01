@@ -64,3 +64,11 @@ export function returnDeal(deal: DealState, comment: string): DealStage {
     throw new DomainError('DEAL_STAGE_INVALID');
   return 'FINAL_PROPOSAL';
 }
+
+/** Подписание вызывается только после проверенного договора, из публичного фасада. */
+export function signDeal(deal: DealState): DealStage {
+  assertOpen(deal);
+  if (deal.stage !== 'CONTRACT_APPROVAL')
+    throw new DomainError('DEAL_STAGE_INVALID');
+  return 'CONTRACT_SIGNED';
+}

@@ -23,11 +23,14 @@ import { ProposalsService } from '../application/proposals.service';
 import { presentProposal } from './deal.presenter';
 import { CreateProposalDto, ReplaceProposalDto } from './dto/proposal.dto';
 import { ProposalResponse } from './dto/proposal-response.dto';
-import { SalesErrors, SalesResponse } from './sales-response.decorator';
+import {
+  ApiErrors,
+  ApiDataResponse,
+} from '../../../platform/http/api-data-response.decorator';
 
 @ApiTags('proposals')
 @ApiBearerAuth()
-@SalesErrors()
+@ApiErrors()
 @Controller()
 export class ProposalsController {
   constructor(
@@ -36,7 +39,7 @@ export class ProposalsController {
   ) {}
   @Get('deals/:dealId/proposals')
   @RequirePermission(P.DEAL_READ)
-  @SalesResponse(ProposalResponse, 'page')
+  @ApiDataResponse(ProposalResponse, 'page')
   @ApiOperation({ summary: 'Версии КП своей или доступной сделки' })
   async list(
     @CurrentAccess() access: AccessContext,
@@ -48,7 +51,7 @@ export class ProposalsController {
   }
   @Get('proposals/:id')
   @RequirePermission(P.DEAL_READ)
-  @SalesResponse(ProposalResponse)
+  @ApiDataResponse(ProposalResponse)
   @ApiOperation({ summary: 'Зафиксированная версия или черновик КП' })
   async get(
     @CurrentAccess() access: AccessContext,
@@ -58,7 +61,7 @@ export class ProposalsController {
   }
   @Post('deals/:dealId/proposals')
   @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(ProposalResponse, 'one', 201)
+  @ApiDataResponse(ProposalResponse, 'one', 201)
   @ApiOperation({ summary: 'Создать очередную версию КП' })
   async create(
     @CurrentAccess() access: AccessContext,
@@ -69,7 +72,7 @@ export class ProposalsController {
   }
   @Put('proposals/:id')
   @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(ProposalResponse)
+  @ApiDataResponse(ProposalResponse)
   @ApiOperation({ summary: 'Заменить содержимое черновика КП' })
   async replace(
     @CurrentAccess() access: AccessContext,
@@ -84,7 +87,7 @@ export class ProposalsController {
   @Post('proposals/:id/send')
   @HttpCode(200)
   @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(ProposalResponse)
+  @ApiDataResponse(ProposalResponse)
   @ApiOperation({ summary: 'Зафиксировать отправленное КП' })
   async send(
     @CurrentAccess() access: AccessContext,
@@ -96,7 +99,7 @@ export class ProposalsController {
   @Post('proposals/:id/approve')
   @HttpCode(200)
   @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(ProposalResponse)
+  @ApiDataResponse(ProposalResponse)
   @ApiOperation({
     summary: 'Согласовать КП с клиентом и сохранить его сумму в сделке',
   })
@@ -110,7 +113,7 @@ export class ProposalsController {
   @Post('proposals/:id/reject')
   @HttpCode(200)
   @RequirePermission(P.DEAL_WRITE)
-  @SalesResponse(ProposalResponse)
+  @ApiDataResponse(ProposalResponse)
   @ApiOperation({ summary: 'Зафиксировать отказ по отправленной версии КП' })
   async reject(
     @CurrentAccess() access: AccessContext,

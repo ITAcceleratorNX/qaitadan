@@ -5,3 +5,4 @@ export { type EnumCode, enumCodes } from './domain/enum-labels';
 
 export { CatalogSelection } from './application/catalog-selection';
 export { ExchangeRateSnapshots } from './application/exchange-rate-snapshots';
+export { DocumentNumberPrefixes } from './application/document-number-prefixes';

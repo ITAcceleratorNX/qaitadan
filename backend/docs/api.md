@@ -155,9 +155,9 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 | GET | `/deals`, `/deals/:id` | `deal.amount.read` | Финансист/бухгалтер: `id`, `number`, `amount`, `currency: KZT`. `deal.read` добавляет карточку. Порядок — номер по убыванию. Фильтры `q`, `stage`, `status`, `clientId`, `responsibleUserId`, `directionId` действуют только на полных видимых карточках |
 | POST/PATCH | `/deals`, `/deals/:id` | `deal.write` | РОП создаёт свою сделку и ведёт её на 1.1–1.7. `title`, `clientId`, `contactId?`, `directionId?`, предварительная сумма `amount?` в KZT, `expectedCloseOn?`. При согласованном КП сумму меняет только согласование новой версии |
 | GET | `/deals/:id/history` | `deal.read` | Новые события первыми, `after` — строковый курсор, до 50 событий; `{ items, nextCursor }` |
-| POST | `/deals/:id/stage` | `deal.write` | `{ version, stage, comment? }`: следующий этап до 1.8. Направление обязательно с 1.4; для 1.8 нужно согласованное `FINAL` КП. На 1.9 переводит подписание договора в PR-4 |
+| POST | `/deals/:id/stage` | `deal.write` | `{ version, stage, comment? }`: следующий этап до 1.8. Направление обязательно с 1.4; для 1.8 нужно согласованное `FINAL` КП. На 1.9 переводит подписание договора |
 | POST | `/deals/:id/lose` | `deal.write` | `{ version, reasonId, comment }`: отказ только на 1.1–1.7. Этап отказа остаётся в карточке |
-| POST | `/deals/:id/return` | `deal.write` | `{ version, comment }`: РОП возвращает свою сделку с 1.8 на 1.7 по допущению §19.2 №12. Очистка неподписанного договора — PR-4, предподбора команды — PR-5 |
+| POST | `/deals/:id/return` | `deal.write` | `{ version, comment }`: РОП возвращает свою сделку с 1.8 на 1.7 по допущению §19.2 №12. В той же транзакции закрываются все неподписанные договоры; снятие предподбора команды — PR-5 |
 | PUT | `/deals/:id/responsible` | `deal.reassign` | CEO/опер. директор: `{ version, responsibleUserId }`. Новый ответственный — действующий РОП с направлением сделки. Прежний теряет доступ со следующего запроса |
 | GET/POST | `/deals/:dealId/proposals` | `deal.read` / `deal.write` | Страница версий / новый черновик с очередным `versionNo` |
 | GET/PUT | `/proposals/:id` | `deal.read` / `deal.write` | Чтение / полная замена черновика: поля создания плюс `version` |
@@ -173,6 +173,38 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 
 ---
 
+## Договоры, приложения и файлы (PR-4)
+
+Все пути имеют префикс `/api/v1`. Списки — страницы `{ items, meta }`, по умолчанию 20, максимум 100 записей. Ответы и коды ошибок описаны в OpenAPI.
+
+| Метод | Путь | Право | Поведение |
+|---|---|---|---|
+| GET | `/contracts`, `/contracts/:id` | `contract.scope.read` | Номер, вид, статус, направление, связь с родительским договором, согласованная версия с периодом и объёмами. `contract.read` добавляет клиента, сделку, название, цены, валюту/курс и подписание |
+| GET | `/deals/:id/contracts` | `contract.read` | Доступные договоры и приложения сделки, в том числе для финансиста и бухгалтера без доступа к КП |
+| POST | `/contracts` | `contract.write` | `{ dealId, kind?: CONTRACT\|APPENDIX, parentContractId?, sourceProposalId?, title? }`. Ответ `{ contract, initialVersion }`; договор — на 1.8 из согласованного `FINAL` КП; приложение — после подписания основного договора этой сделки |
+| PATCH | `/contracts/:id` | `contract.write` | `{ version, title }`: название до подписания; `null` очищает его |
+| PUT | `/contracts/:id/number` | `contract.number.write` | Бухгалтер: `{ version, number }`, только до подписания; уникальный номер до 100 символов |
+| GET | `/contracts/:id/versions`, `/contract-versions/:id` | `contract.scope.read` | История / отдельная версия с доступными наборами полей |
+| POST | `/contracts/:id/versions` | `contract.write` | `{ version }` — версия **карточки договора**. Новый черновик копирует последнюю версию после её согласования или отклонения |
+| PUT | `/contract-versions/:id` | `contract.write` | Полная замена содержимого черновика, включая позиции; требует версию **черновика**. Исходное КП остаётся прежним |
+| POST | `/contract-versions/:id/submit` | `contract.write` | `{ version }`: зафиксировать содержимое и передать на согласование |
+| POST | `/contract-versions/:id/approvals` | `contract.approve` | CEO или опер. директор: `{ version, decision: APPROVED\|REJECTED, comment? }`. Для отклонения нужна причина; ответ — обновлённая версия |
+| GET | `/contract-versions/:id/approvals` | `contract.read` | Неизменяемые решения: кто, когда, в какой роли, комментарий |
+| POST | `/contracts/:id/sign` | `contract.sign` | Бухгалтер: `{ version, signedOn, signedDocumentUrl }`, бизнес-дата `YYYY-MM-DD`, HTTPS-ссылка на скан. Только последняя согласованная версия; основной договор атомарно переводит сделку в `WON / CONTRACT_SIGNED` |
+| GET | `/documents` | `contract.read` | Страница метаданных файлов по видимым сделкам/договорам/версиям. Запись с несколькими контекстами доступна только при доступе ко всем указанным контекстам. Загрузка файлов и выдача ссылок на скачивание — отдельный этап |
+
+Фильтры `/contracts`: `q`, `dealId`, `clientId`, `directionId`, `status`, `kind`. Порядок — номер, затем id. Поиск по номеру доступен всем читателям; название и фильтр по клиенту — только в области `contract.read`. CEO/опер. директор создаёт, адаптирует и согласует; бухгалтер исправляет номер и подписывает; финансист читает; РОП читает свои договоры в направлениях своей роли. Смешение ролей не раскрывает цены чужой карточки. Область назначенных проектов (`ASSIGNED`) пока закрыта до PR-5. Файлы только с клиентом и любые файлы со связью с проектом пока не выдаются; дополнительная связь с клиентом также проверяется по области его сделок.
+
+Замена версии: `{ version, currency, fxRateDate?, discountAmount?, startsOn?, endsOn?, periodLength?, periodUnit?, externalUrl?, items }`. `periodLength` — целое 1–10000 вместе с `periodUnit: MONTH|DAY`, либо оба `null`; даты и ссылка допускают `null`. До 100 позиций того же формата, что в КП; деньги, количество и объём — строки. Для валюты ≠ KZT нужен курс на указанную дату. Если валюта и дата прежние, сохранится старый снимок курса. Итог `amount` равен сумме строк минус `discountAmount`, `amountKzt` использует курс снимка. Курс исходного согласованного КП копируется без обращения к текущему справочнику.
+
+Номер: `<префикс направления>-<год в Asia/Almaty>-<NNNN>`, приложение — `<номер договора>/<N>`. Номер, уже занятый вручную, пропускается генератором. Новая версия блокирует подписание старой до своего согласования. После подписания заголовок и условия неизменяемы, последующие изменения — новым приложением. Обновление документа увеличивает также версии договора и сделки: перед следующим действием перечитайте родительские карточки. Правила и границы транзакций — [ADR-22](adr/0022-contract-snapshots-and-orchestration.md).
+
+Допущение §19.2 №13: подписывать без согласования нельзя; номер до подписания исправляет бухгалтер. Закрытие неподписанных договоров при `POST /deals/:id/return` и история этапа сохраняются в одной транзакции. Предподбор команды и создание проекта после подписания — PR-5.
+
+Коды ошибок: `CONTRACT_STATE_INVALID`, `CONTRACT_DEAL_STAGE_INVALID`, `CONTRACT_PARENT_INVALID`, `CONTRACT_VERSION_LOCKED`, `CONTRACT_VERSION_STATE_INVALID`, `CONTRACT_APPROVAL_REQUIRED`, `CONTRACT_REJECTION_REASON_REQUIRED`, `CONTRACT_NUMBER_EXISTS`, `CONTRACT_NUMBER_TOO_LONG`, `CONTRACT_PERIOD_INVALID`, `CONTRACT_ITEM_INVALID`, `CONTRACT_ITEMS_REQUIRED`, `CONTRACT_DISCOUNT_INVALID`, `CONTRACT_AMOUNT_TOO_LARGE`, `CONTRACT_SIGNED`, `EXCHANGE_RATE_REQUIRED`. Конфликт версии — 409, скрытая запись — 404.
+
+---
+
 ## Снимки цен (для проектов)
 
 Таблицы `project_services`, `project_packages`, `project_assignments.rate_snapshot` хранят зафиксированные значения.  
@@ -182,4 +214,4 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 
 ## Каркас следующих этапов
 
-`/projects`, `/reporting/*`, `/finance/*`, `/documents` — stubs без бизнес-CRUD.
+`/projects`, `/reporting/*`, `/finance/*` — stubs без бизнес-CRUD.

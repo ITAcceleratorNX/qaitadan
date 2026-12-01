@@ -1,3 +1,7 @@
+import {
+  checkDocumentMigrationGuard,
+  checkSalesPreservedByDocuments,
+} from './document-migration-checks';
 import { PrismaClient } from '@prisma/client';
 import { type TestDatabase, createEmptyDatabase } from '../support/database';
 import { applyMigrations } from '../support/migrations';
@@ -290,5 +294,14 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
 
   it('продажи: БИН/ИИН сохраняется при переименовании inn', async () => {
     await checkSalesMigrationRename(database.url, prisma);
+  });
+  it.each(['contracts', 'documents'] as const)(
+    'документы: предохранитель сохраняет непустые %s',
+    async (table) => {
+      await checkDocumentMigrationGuard(database.url, prisma, table);
+    },
+  );
+  it('документы: сделки, КП и клиенты сохраняются без изменений', async () => {
+    await checkSalesPreservedByDocuments(database.url, prisma);
   });
 });
