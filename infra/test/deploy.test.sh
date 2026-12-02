@@ -5,7 +5,11 @@
 set -euo pipefail
 
 infra="$(cd "$(dirname "$0")/.." && pwd)"
-root="$infra/local/env/deploy-test"
+project="${COMPOSE_PROJECT_NAME:-qaitadan-local}"
+if [[ ! "$project" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then echo 'Invalid COMPOSE_PROJECT_NAME' >&2; exit 1; fi
+export COMPOSE_PROJECT_NAME="$project"
+load_name="$project-load"
+root="$infra/local/env/deploy-test-$project"
 url="${STACK_URL:-http://localhost:8080}"
 failed=0
 
@@ -56,16 +60,16 @@ link() { basename "$(readlink -f "$root/$1")"; }
 
 # Версии обоих экземпляров backend, которые сейчас работают
 running() {
-  docker inspect qaitadan-local-backend-a-1 qaitadan-local-backend-b-1 \
+  docker inspect "$project-backend-a-1" "$project-backend-b-1" \
     --format '{{index .Config.Labels "release"}}' | sort -u | xargs
 }
 
 started_at() {
-  docker inspect qaitadan-local-backend-a-1 --format '{{.State.StartedAt}}'
+  docker inspect "$project-backend-a-1" --format '{{.State.StartedAt}}'
 }
 
 start_load() {
-  docker run --detach --name qaitadan-load --network qaitadan-local_internal \
+  docker run --detach --name "$load_name" --network "${project}_internal" \
     --env TARGET=http://web:8080 --volume "$infra/test/load.js:/load.js:ro" \
     qaitadan-backend:local node /load.js > /dev/null
   sleep 2
@@ -74,16 +78,16 @@ start_load() {
 # Потерянные запросы; общее число запросов — на экран
 stop_load() {
   local result
-  docker stop qaitadan-load > /dev/null
-  result="$(docker logs qaitadan-load 2>&1 | tail -1)"
-  docker rm qaitadan-load > /dev/null
+  docker stop "$load_name" > /dev/null
+  result="$(docker logs "$load_name" 2>&1 | tail -1)"
+  docker rm "$load_name" > /dev/null
   echo "      load: $result" >&2
   sed 's/.*"lost"://; s/}$//' <<< "$result"
 }
 
 # ─── Подготовка ─────────────────────────────────────────────────────────────
 
-docker rm --force qaitadan-load > /dev/null 2>&1 || true
+docker rm --force "$load_name" > /dev/null 2>&1 || true
 rm -rf "$root"
 mkdir -p "$root/shared/env" "$root/releases" "$root/bin"
 
@@ -105,7 +109,7 @@ services:
     ports: !override ['127.0.0.1:8080:8080']
 YML
 cat > "$root/shared/site.env" <<ENV
-COMPOSE_PROJECT_NAME=qaitadan-local
+COMPOSE_PROJECT_NAME=$project
 SITE_ADDRESS=:8080
 SMOKE_URL=$url
 # Чтобы потерянные запросы не смешались с отказами по лимиту; сам лимит проверяется ниже

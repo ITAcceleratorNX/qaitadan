@@ -49,6 +49,14 @@ export const P = {
   PROJECT_FINANCE_READ: 'project.finance.read',
   /** Задачи, привязанные к проектам. */
   TASK_READ: 'task.read',
+  TASK_CREATE: 'task.create',
+  TASK_EXECUTE: 'task.execute',
+  TASK_REVIEW: 'task.review',
+  TASK_CANCEL: 'task.cancel',
+  TASK_DELETE: 'task.delete',
+  TASK_REASSIGN: 'task.reassign',
+  EVENT_READ: 'event.read',
+  STRATEGY_SESSION_WRITE: 'strategy_session.write',
   TEAM_READ: 'team.read',
   WORKLOAD_READ: 'workload.read',
   /** Оклады, ставки и условия оплаты. */

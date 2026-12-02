@@ -14,6 +14,11 @@ export interface DealChange extends Partial<DealFields> {
   readonly wonAt?: Date;
 }
 export abstract class DealRepository {
+  abstract claimWork(
+    access: AccessContext,
+    id: string,
+    anchor: import('../../../access/policy').WorkAnchor,
+  ): Promise<void>;
   abstract forProject(
     access: AccessContext,
     id: string,

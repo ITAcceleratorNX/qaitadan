@@ -13,6 +13,13 @@ import type { DealRecord } from './sales.types';
 
 @Injectable()
 export class SalesFacadeImpl extends SalesFacade {
+  claimWorkDeal(
+    access: AccessContext,
+    id: string,
+    anchor: import('../../../access/policy').WorkAnchor,
+  ) {
+    return this.deals.claimWork(access, id, anchor);
+  }
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly deals: DealRepository,

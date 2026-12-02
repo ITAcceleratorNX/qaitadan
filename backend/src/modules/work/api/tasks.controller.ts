@@ -1,0 +1,164 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  type AccessContext,
+  CurrentAccess,
+  P,
+  RequirePermission,
+} from '../../../access/policy';
+import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../../platform/http/api-data-response.decorator';
+import { VersionDto } from '../../../platform/http/version.dto';
+import { CreateTaskUseCase } from '../application/create-task.use-case';
+import { TaskActionsService } from '../application/task-actions.service';
+import { TransferTaskUseCase } from '../application/transfer-task.use-case';
+import {
+  NewTaskDto,
+  AcceptTaskDto,
+  TaskReasonDto,
+  TaskReworkDto,
+  TaskTransferDto,
+} from './dto/task.dto';
+import {
+  TaskResponse,
+  TaskAcceptanceResponse,
+  DeletedTaskResponse,
+} from './dto/work-response.dto';
+import { presentTask, presentAcceptance } from './work.presenter';
+@ApiTags('tasks')
+@ApiBearerAuth()
+@ApiErrors()
+@Controller('tasks')
+export class TasksController {
+  constructor(
+    private readonly creation: CreateTaskUseCase,
+    private readonly actions: TaskActionsService,
+    private readonly transfer: TransferTaskUseCase,
+  ) {}
+  @Post()
+  @RequirePermission(P.TASK_CREATE)
+  @ApiDataResponse(TaskResponse, 'one', 201)
+  @ApiOperation({ summary: 'Поставить задачу по проекту или сделке' })
+  async create(
+    @CurrentAccess() access: AccessContext,
+    @Body() body: NewTaskDto,
+  ) {
+    return presentTask(await this.creation.execute(access, body));
+  }
+  @Post(':id/start')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_EXECUTE)
+  @ApiDataResponse(TaskResponse)
+  @ApiOperation({ summary: 'Начать свою задачу' })
+  async start(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: VersionDto,
+  ) {
+    return presentTask(
+      await this.actions.execute(access, id, body.version, 'IN_PROGRESS'),
+    );
+  }
+  @Post(':id/submit')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_EXECUTE)
+  @ApiDataResponse(TaskResponse)
+  @ApiOperation({ summary: 'Сдать свою задачу на проверку' })
+  async submit(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: VersionDto,
+  ) {
+    return presentTask(
+      await this.actions.execute(access, id, body.version, 'ON_REVIEW'),
+    );
+  }
+  @Post(':id/rework')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_REVIEW)
+  @ApiDataResponse(TaskResponse)
+  @ApiOperation({ summary: 'Вернуть на доработку как текущий постановщик' })
+  async rework(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: TaskReworkDto,
+  ) {
+    return presentTask(
+      await this.actions.review(access, id, body.version, body.comment),
+    );
+  }
+  @Post(':id/accept')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_REVIEW)
+  @ApiDataResponse(TaskAcceptanceResponse)
+  @ApiOperation({
+    summary:
+      'Принять работу и зафиксировать единицы, повтор возвращает ту же приёмку',
+  })
+  async accept(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AcceptTaskDto,
+  ) {
+    return presentAcceptance(await this.actions.accept(access, id, body));
+  }
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_CANCEL)
+  @ApiDataResponse(TaskResponse)
+  @ApiOperation({ summary: 'Отменить начатую задачу с причиной' })
+  async cancel(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: TaskReasonDto,
+  ) {
+    return presentTask(
+      await this.actions.cancel(access, id, body.version, body.reason),
+    );
+  }
+  @Delete(':id')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_DELETE)
+  @ApiDataResponse(DeletedTaskResponse)
+  @ApiOperation({
+    summary: 'Удалить ошибочную неначатую задачу с сохранением аудита',
+  })
+  remove(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: VersionDto,
+  ) {
+    return this.actions.remove(access, id, body.version);
+  }
+  @Post(':id/reassign-assigner')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_REASSIGN)
+  @ApiDataResponse(TaskResponse)
+  @ApiOperation({
+    summary: 'Передать задачу уволенного или отключённого постановщика',
+  })
+  async reassign(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: TaskTransferDto,
+  ) {
+    return presentTask(
+      await this.transfer.execute(
+        access,
+        id,
+        body.version,
+        body.assignerUserId,
+      ),
+    );
+  }
+}

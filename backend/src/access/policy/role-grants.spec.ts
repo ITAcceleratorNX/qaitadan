@@ -38,6 +38,7 @@ const READ: readonly (readonly [Permission, ...Cell[]])[] = [
   [P.WORKLOAD_READ, [A], [], [], [T], [], []],
   [P.DEAL_TASK_READ, [A], [U], [U], [U], [U], [U]],
   [P.TASK_READ, [A], [U], [U], [S, U], [S, U], [U]],
+  [P.EVENT_READ, [A], [], [], [S], [S], [U]],
   [P.COMPENSATION_READ, [A], [ME], [], [], [], []],
   [P.ACCRUAL_READ, [A], [ME], [A], [], [], [ME]],
   [P.INVOICE_READ, [A], [], [A], [], [], []],
@@ -70,7 +71,48 @@ const MANAGEMENT: readonly Role[] = ['CEO', 'OPERATIONS_DIRECTOR'];
 const OPS: readonly Role[] = ['OPERATIONS_DIRECTOR'];
 
 /** Таблица действий §6.2: у кого есть право и с какой областью. */
-const ACTIONS: readonly (readonly [Permission, readonly Role[], Scope])[] = [
+const BUSINESS_ROLES: readonly Role[] = [
+  'CEO',
+  'OPERATIONS_DIRECTOR',
+  'SALES_HEAD',
+  'FINANCIER',
+  'ACCOUNTANT',
+  'TEAM_LEAD',
+  'OPERATIONS_MARKETER',
+  'PERFORMER',
+];
+const ACTIONS: readonly (readonly [
+  Permission,
+  readonly Role[],
+  Scope | Readonly<Partial<Record<Role, Scope>>>,
+])[] = [
+  [
+    P.TASK_CREATE,
+    [
+      'CEO',
+      'OPERATIONS_DIRECTOR',
+      'TEAM_LEAD',
+      'OPERATIONS_MARKETER',
+      'PERFORMER',
+    ],
+    {
+      CEO: A,
+      OPERATIONS_DIRECTOR: A,
+      TEAM_LEAD: S,
+      OPERATIONS_MARKETER: S,
+      PERFORMER: S,
+    },
+  ],
+  [
+    P.STRATEGY_SESSION_WRITE,
+    ['CEO', 'OPERATIONS_MARKETER'],
+    { CEO: A, OPERATIONS_MARKETER: S },
+  ],
+  [P.TASK_EXECUTE, BUSINESS_ROLES, U],
+  [P.TASK_REVIEW, BUSINESS_ROLES, U],
+  [P.TASK_CANCEL, BUSINESS_ROLES, U],
+  [P.TASK_DELETE, BUSINESS_ROLES, U],
+  [P.TASK_REASSIGN, OPS, A],
   [P.PROJECT_CREATE, OPS, A],
   [P.PROJECT_WRITE, OPS, A],
   [P.PROJECT_TEAM_WRITE, OPS, A],
@@ -138,7 +180,9 @@ describe('Матрица ролей (§6.2 плана, ТЗ №2)', () => {
     ]);
     const expected = ALL_ROLES.map((role) => [
       role,
-      roles.includes(role) ? [scope] : [],
+      roles.includes(role)
+        ? [typeof scope === 'string' ? scope : scope[role]]
+        : [],
     ]);
 
     expect(actual).toEqual(expected);

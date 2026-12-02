@@ -80,6 +80,8 @@ export function getMe(server: Server, session: Pick<AuthSession, 'auth'>) {
 export function clientFor(server: Server, { auth }: Pick<AuthSession, 'auth'>) {
   const agent = request(server);
   return {
+    delete: (path: string, body: object) =>
+      agent.delete(`${API}${path}`).set(auth).send(body),
     get: (path: string) => agent.get(`${API}${path}`).set(auth),
     post: (path: string, body: object = {}) =>
       agent.post(`${API}${path}`).set(auth).send(body),

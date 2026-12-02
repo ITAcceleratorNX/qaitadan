@@ -1,3 +1,4 @@
+import { WORK_ACCESS } from '../support/work-access';
 import { PROJECT_ACCESS } from '../support/project-access';
 import { DOCUMENT_ACCESS } from '../support/document-access';
 import { sendRoute as send } from '../support/send-route';
@@ -60,6 +61,7 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /proposals/:id/approve': 'deal.write',
   'POST /proposals/:id/reject': 'deal.write',
   ...PROJECT_ACCESS,
+  ...WORK_ACCESS,
   'GET /references/directions': 'references.read',
   'GET /references/directions/:id': 'references.read',
   'GET /references/directions/:id/complexity-levels': 'references.read',

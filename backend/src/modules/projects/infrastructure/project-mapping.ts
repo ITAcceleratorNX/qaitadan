@@ -1,3 +1,4 @@
+import { scopeItemInclude } from './scope-facts';
 import { Prisma } from '@prisma/client';
 import {
   type AccessContext,
@@ -12,14 +13,7 @@ import type {
 } from '../application/project.types';
 import { scopeItemsWhere } from './project-scope';
 export const PERIOD_INCLUDE = {
-  scopeItems: {
-    orderBy: { id: 'asc' },
-    include: {
-      assignments: {
-        select: { scopeItemId: true, assignmentId: true, plannedVolume: true },
-      },
-    },
-  },
+  scopeItems: { orderBy: { id: 'asc' }, include: scopeItemInclude() },
   contractVersion: true,
 } as const;
 export const ASSIGNMENT_INCLUDE = {
@@ -43,16 +37,7 @@ export function projectInclude(access: AccessContext) {
       include: {
         ...PERIOD_INCLUDE,
         scopeItems: {
-          include: {
-            assignments: {
-              where: { assignment: ownProjectAssignment(access) },
-              select: {
-                scopeItemId: true,
-                assignmentId: true,
-                plannedVolume: true,
-              },
-            },
-          },
+          include: scopeItemInclude(access),
           where: scopeItemsWhere(access),
           orderBy: { id: 'asc' },
         },
@@ -67,6 +52,7 @@ export function toScopeItem(
 ): ScopeItemRecord {
   return {
     ...row,
+    completedVolume: '0',
     ownVolume: row.assignments?.some((a) => a.plannedVolume !== null)
       ? row.assignments
           .reduce(

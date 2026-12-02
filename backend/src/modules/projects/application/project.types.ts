@@ -46,6 +46,7 @@ export interface ProjectRecord {
   readonly latestPeriod: PeriodRecord | null;
 }
 export interface ScopeItemRecord {
+  readonly completedVolume: string;
   readonly id: string;
   readonly projectId: string;
   readonly projectPeriodId: string;

@@ -4,7 +4,7 @@
 set -euo pipefail
 
 infra="$(cd "$(dirname "$0")/.." && pwd)"
-name="qaitadan-keepalive-$$"
+name="${COMPOSE_PROJECT_NAME:-qaitadan}-keepalive-$$-$RANDOM"
 backend=''
 proxy=''
 network=''
