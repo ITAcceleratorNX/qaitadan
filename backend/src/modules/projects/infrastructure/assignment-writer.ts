@@ -1,0 +1,78 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import {
+  type AccessContext,
+  ownProjectAssignment,
+} from '../../../access/policy';
+import { businessDateToUtc } from '../../../platform/time/business-date';
+import type { NewAssignment } from '../application/project.types';
+import type { AssignmentEnd } from '../domain/project-policy';
+import { ASSIGNMENT_INCLUDE, toAssignment } from './project-mapping';
+@Injectable()
+export class AssignmentWriter {
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+  ) {}
+  async create(actorId: string, fields: NewAssignment) {
+    return toAssignment(
+      await this.txHost.tx.projectAssignment.create({
+        data: {
+          ...fields,
+          validFrom: businessDateToUtc(fields.validFrom),
+          validTo: fields.validTo ? businessDateToUtc(fields.validTo) : null,
+          assignedById: actorId,
+        },
+        include: ASSIGNMENT_INCLUDE,
+      }),
+    );
+  }
+  async close(
+    id: string,
+    endsOn: string,
+    reason: AssignmentEnd,
+    replacementId?: string,
+  ) {
+    return toAssignment(
+      await this.txHost.tx.projectAssignment.update({
+        where: { id },
+        data: {
+          validTo: businessDateToUtc(endsOn),
+          endReason: reason,
+          replacedByAssignmentId: replacementId,
+        },
+        include: ASSIGNMENT_INCLUDE,
+      }),
+    );
+  }
+  async preliminary(dealId: string) {
+    return (
+      await this.txHost.tx.projectAssignment.findMany({
+        where: { dealId, stage: 'PRELIMINARY', endReason: null },
+        include: ASSIGNMENT_INCLUDE,
+        orderBy: { id: 'asc' },
+      })
+    ).map(toAssignment);
+  }
+  async ownLead(access: AccessContext, projectId: string) {
+    return (
+      (await this.txHost.tx.projectAssignment.count({
+        where: {
+          AND: [
+            ownProjectAssignment(access),
+            { projectId, projectRole: { code: 'TEAM_LEAD' } },
+          ],
+        },
+      })) > 0
+    );
+  }
+  async setReplacement(id: string, replacementId: string) {
+    return toAssignment(
+      await this.txHost.tx.projectAssignment.update({
+        where: { id },
+        data: { replacedByAssignmentId: replacementId },
+        include: ASSIGNMENT_INCLUDE,
+      }),
+    );
+  }
+}

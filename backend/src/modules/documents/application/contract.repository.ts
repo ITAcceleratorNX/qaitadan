@@ -14,6 +14,11 @@ import type {
 } from './contracts.types';
 
 export abstract class ContractRepository {
+  abstract signedForDeal(
+    access: AccessContext,
+    dealId: string,
+    permission: Permission,
+  ): Promise<ContractRecord>;
   abstract list(
     access: AccessContext,
     filter: ContractFilter,

@@ -3,6 +3,12 @@ import type { DealRecord, ProposalRecord } from './sales.types';
 
 /** Публичная граница продаж. Запись выполняется в транзакции вызывающего use case-а. */
 export abstract class SalesFacade {
+  abstract claimProjectDeal(
+    access: AccessContext,
+    id: string,
+    projectId: string,
+    permission: Permission,
+  ): Promise<DealRecord>;
   abstract readDeal(
     access: AccessContext,
     id: string,
