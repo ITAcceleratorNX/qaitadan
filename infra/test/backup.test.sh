@@ -6,8 +6,12 @@ set -euo pipefail
 
 infra="$(cd "$(dirname "$0")/.." && pwd)"
 env_dir="$infra/local/env"
-work="$env_dir/backup-test"
-network=qaitadan-local_internal
+project="${COMPOSE_PROJECT_NAME:-qaitadan-local}"
+if [[ ! "$project" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then echo 'Invalid COMPOSE_PROJECT_NAME' >&2; exit 1; fi
+export COMPOSE_PROJECT_NAME="$project"
+s3_name="$project-s3"
+work="$env_dir/backup-test-$project"
+network="${project}_internal"
 s3_image=ghcr.io/versity/versitygw:v1.11.0@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
 failed=0
 
@@ -64,7 +68,7 @@ new_database() {
 
 # ─── Подготовка: хранилище, ключи и база ────────────────────────────────────
 
-cleanup() { docker rm --force --volumes qaitadan-s3 > /dev/null 2>&1 || true; }
+cleanup() { docker rm --force --volumes "$s3_name" > /dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 rm -rf "$work"
@@ -80,12 +84,12 @@ done
 chmod 755 "$work" "$work/keys"
 chmod 644 "$work"/keys/*
 
-docker run --detach --name qaitadan-s3 --network "$network" --volume /data/backups \
+docker run --detach --name "$s3_name" --network "$network" --volume /data/backups \
   "$s3_image" --port :7070 --access "$access_key" --secret "$secret_key" posix /data > /dev/null
 cat > "$work/backup.env" <<ENV
 DATABASE_URL=$(url_for app_backup qaitadan)
 BACKUP_AGE_RECIPIENT=$(sed -n 's/^# public key: //p' "$work/keys/age.key")
-BACKUP_S3_URL=http://qaitadan-s3:7070/backups
+BACKUP_S3_URL=http://${s3_name}:7070/backups
 BACKUP_S3_REGION=us-east-1
 BACKUP_S3_ACCESS_KEY=$access_key
 BACKUP_S3_SECRET_KEY=$secret_key
@@ -96,7 +100,7 @@ ENV
 output="$(result backup)"
 expect 'the backup is uploaded' "$output" '^Backup is complete: .* bytes'
 archive="$(sed -n 's/^Backup is complete: \([^,]*\),.*/\1/p' <<< "$output")"
-docker cp --quiet "qaitadan-s3:/data/backups/$archive" "$work/archive.age"
+docker cp --quiet "$s3_name:/data/backups/$archive" "$work/archive.age"
 expect 'the archive is encrypted' "$(head -c 21 "$work/archive.age")" '^age-encryption.org/v1'
 
 expect 'wrong storage keys stop the backup' \
@@ -105,7 +109,7 @@ expect 'a wrong database password stops the backup' \
   "$(result backup --env DATABASE_URL=postgresql://app_backup:wrong@postgres:5432/qaitadan)" \
   'Authentication failed'
 expect 'failed backups upload nothing' \
-  "$(docker exec qaitadan-s3 ls /data/backups | wc -l | xargs)" '^1$'
+  "$(docker exec "$s3_name" ls /data/backups | wc -l | xargs)" '^1$'
 
 # ─── Восстановление ─────────────────────────────────────────────────────────
 
