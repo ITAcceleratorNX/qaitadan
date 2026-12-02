@@ -1,3 +1,4 @@
+import { DomainError } from '../../../platform/errors/domain-error';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
@@ -50,6 +51,25 @@ export class PrismaContractRepository extends ContractRepository {
   documents(access: AccessContext, page: PageRequest) {
     return this.reader.documents(access, page);
   }
+  async signedForDeal(
+    access: AccessContext,
+    dealId: string,
+    permission: Permission,
+  ) {
+    const row = await this.txHost.tx.contract.findFirst({
+      where: {
+        AND: [
+          { dealId, kind: 'CONTRACT', status: 'SIGNED' },
+          contractsInScope(access, permission),
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+    if (!row) throw new DomainError('PROJECT_SIGNED_CONTRACT_REQUIRED');
+    return this.get(access, row.id, permission);
+  }
+
   async claim(
     access: AccessContext,
     id: string,

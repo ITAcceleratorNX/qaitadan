@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { Prisma } from '@prisma/client';
-import { type AccessContext, P, type Permission } from '../../../access/policy';
+import {
+  type AccessContext,
+  P,
+  type Permission,
+  projectsInScope,
+} from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { pageWindow, toPage } from '../../../platform/http/page';
 import { assertSelectable, claimVersion } from '../../../platform/records';
@@ -30,6 +35,46 @@ export class PrismaDealRepository extends DealRepository {
     super();
   }
 
+  async claimProject(
+    access: AccessContext,
+    id: string,
+    projectId: string,
+    permission: Permission,
+  ) {
+    const db = this.txHost.tx;
+    const scope = {
+      projects: {
+        some: { AND: [{ id: projectId }, projectsInScope(access, permission)] },
+      },
+    };
+    await claimVersion(
+      {
+        updateMany: ({ where, data }) =>
+          db.deal.updateMany({ where: { AND: [where, scope] }, data }),
+        count: ({ where }) => db.deal.count({ where: { AND: [where, scope] } }),
+      },
+      id,
+    );
+  }
+  async forProject(
+    access: AccessContext,
+    id: string,
+    projectId: string,
+    permission: Permission,
+  ) {
+    const row = await this.txHost.tx.deal.findFirst({
+      where: {
+        id,
+        projects: {
+          some: {
+            AND: [{ id: projectId }, projectsInScope(access, permission)],
+          },
+        },
+      },
+    });
+    if (!row) throw new DomainError('NOT_FOUND');
+    return toDeal(row);
+  }
   async list(access: AccessContext, filter: DealFilter) {
     const where = dealListWhere(access, filter);
     const db = this.txHost.tx;

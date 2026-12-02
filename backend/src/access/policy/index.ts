@@ -6,3 +6,8 @@ export { P, type Permission, type Scope } from './permissions';
 export type { RoleAssignment } from './role-assignment';
 export { RequirePermission } from './require-permission.decorator';
 export { type ScopeCondition, scopeWhere } from './scope-where';
+export {
+  activeAssignmentPeriod,
+  ownProjectAssignment,
+  projectsInScope,
+} from './project-membership';

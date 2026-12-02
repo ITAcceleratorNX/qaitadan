@@ -1,3 +1,4 @@
+import { createProjectFixture } from './project-fixture';
 import {
   EmployeeCategory,
   PackageItemSource,
@@ -181,50 +182,13 @@ async function ensureSnapshotProject(
   });
   if (existing) return existing;
 
-  const client =
-    (await prisma.client.findFirst({
-      where: { name: 'Demo Client Qaitadan' },
-    })) ??
-    (await prisma.client.create({
-      data: {
-        name: 'Demo Client Qaitadan',
-        type: 'LEGAL_ENTITY',
-        createdById: refs.createdById,
-      },
-    }));
-
-  return prisma.project.create({
-    data: {
-      code: 'DEMO-SNAPSHOT',
+  return prisma.$transaction((tx) =>
+    createProjectFixture(tx, {
+      ...refs,
       name: 'Демо-проект (снимки цен)',
-      clientId: client.id,
-      createdById: refs.createdById,
-      projectServices: {
-        create: {
-          serviceId: refs.serviceId,
-          nameSnapshot: 'SMM-ведение',
-          unitPrice: '150000.00',
-          totalPrice: '150000.00',
-        },
-      },
-      projectPackages: {
-        create: {
-          packageId: refs.packageId,
-          nameSnapshot: 'Старт SMM',
-          price: '400000.00',
-          totalPrice: '400000.00',
-        },
-      },
-      assignments: {
-        create: {
-          employeeId: refs.employeeId,
-          roleLabel: 'SMM',
-          rateSnapshot: '250000.00',
-          rateUnitSnapshot: 'месяц',
-        },
-      },
-    },
-  });
+      code: 'DEMO-SNAPSHOT',
+    }),
+  );
 }
 
 export interface DemoSeedResult {

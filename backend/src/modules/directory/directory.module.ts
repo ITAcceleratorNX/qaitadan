@@ -1,3 +1,4 @@
+import { ProjectDirectory } from './application/project-directory';
 import { Module } from '@nestjs/common';
 import { ReferenceDataModule } from '../../platform/reference-data';
 import {
@@ -50,6 +51,7 @@ import { SIMPLE_REFERENCES } from './simple-references';
     RoleRateCardsController,
   ],
   providers: [
+    ProjectDirectory,
     DirectionsService,
     ComplexityLevelsService,
     ExchangeRatesService,
@@ -67,6 +69,7 @@ import { SIMPLE_REFERENCES } from './simple-references';
     RoleRateCardsService,
   ],
   exports: [
+    ProjectDirectory,
     EmployeesFacade,
     CatalogSelection,
     ExchangeRateSnapshots,

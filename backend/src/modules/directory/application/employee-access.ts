@@ -1,3 +1,5 @@
+import type { DatabaseClient } from '../../../platform/records';
+import { sharedProjectEmployees } from './employee-project-contacts';
 import {
   type AccessContext,
   type Permission,
@@ -10,7 +12,9 @@ interface EmployeeRef {
   readonly managerUserId: string | null;
 }
 
-type EmployeeFilter = { id: string } | { managerUserId: string };
+type EmployeeFilter = NonNullable<
+  NonNullable<Parameters<DatabaseClient['employee']['findMany']>[0]>['where']
+>;
 
 /**
  * Чьи данные открывают области прав на сотрудников:
@@ -28,6 +32,7 @@ export function employeesInScope(
     // Сотрудник может работать в нескольких направлениях, область — его команда
     direction: null,
     scopes: {
+      ASSIGNED: () => sharedProjectEmployees(access),
       SELF: ({ employeeId }) => (employeeId ? { id: employeeId } : null),
       TEAM: ({ userId }) => ({ managerUserId: userId }),
     },

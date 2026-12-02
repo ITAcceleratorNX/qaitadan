@@ -1,0 +1,124 @@
+import type { AccessContext, Permission } from '../../../access/policy';
+import type { Page, PageRequest } from '../../../platform/http/page';
+import type { DocumentDeal, ContractSnapshot } from '../../documents';
+import type {
+  PeriodDates,
+  ProjectStatus,
+  AssignmentEnd,
+} from '../domain/project-policy';
+import type {
+  ProjectFields,
+  ProjectFilter,
+  ProjectRecord,
+  PeriodRecord,
+  ScopeItemRecord,
+  AssignmentRecord,
+  NewAssignment,
+  ProlongationFields,
+} from './project.types';
+export abstract class ProjectRepository {
+  abstract list(
+    access: AccessContext,
+    filter: ProjectFilter,
+  ): Promise<Page<ProjectRecord>>;
+  abstract get(
+    access: AccessContext,
+    id: string,
+    permission: Permission,
+  ): Promise<ProjectRecord>;
+  abstract claim(
+    access: AccessContext,
+    id: string,
+    permission: Permission,
+    version?: number,
+  ): Promise<void>;
+  abstract create(
+    actorId: string,
+    deal: DocumentDeal,
+    contractId: string,
+    fields: ProjectFields,
+  ): Promise<{ id: string }>;
+  abstract update(
+    actorId: string,
+    id: string,
+    fields: ProjectFields & {
+      status?: ProjectStatus;
+      handedOverAt?: Date;
+      launchedAt?: Date;
+      closedAt?: Date;
+    },
+  ): Promise<void>;
+  abstract periods(
+    access: AccessContext,
+    projectId: string,
+    page: PageRequest,
+  ): Promise<Page<PeriodRecord>>;
+  abstract period(
+    access: AccessContext,
+    id: string,
+    permission: Permission,
+  ): Promise<PeriodRecord>;
+  abstract claimPeriod(id: string, version: number): Promise<void>;
+  abstract createPeriod(
+    actorId: string,
+    project: ProjectRecord,
+    dates: PeriodDates,
+    leadDays: number,
+    source: ContractSnapshot | PeriodRecord,
+    previousId?: string,
+  ): Promise<PeriodRecord>;
+  abstract updatePeriod(
+    actorId: string,
+    id: string,
+    dates: PeriodDates,
+    leadDays: number,
+  ): Promise<PeriodRecord>;
+  abstract decidePeriod(
+    actorId: string,
+    id: string,
+    decision: ProlongationFields,
+    at: Date,
+  ): Promise<PeriodRecord>;
+  abstract scopeItems(
+    access: AccessContext,
+    projectId: string,
+    page: PageRequest,
+    periodId?: string,
+  ): Promise<Page<ScopeItemRecord>>;
+  abstract assignment(
+    access: AccessContext,
+    id: string,
+    permission: Permission,
+  ): Promise<AssignmentRecord>;
+  abstract claimAssignment(id: string, version: number): Promise<void>;
+  abstract assignments(
+    access: AccessContext,
+    projectId: string | null,
+    dealId: string | null,
+    page: PageRequest,
+  ): Promise<Page<AssignmentRecord>>;
+  abstract createAssignment(
+    actorId: string,
+    fields: NewAssignment,
+  ): Promise<AssignmentRecord>;
+  abstract closeAssignment(
+    id: string,
+    endsOn: string,
+    reason: AssignmentEnd,
+    replacementId?: string,
+  ): Promise<AssignmentRecord>;
+  abstract preliminary(dealId: string): Promise<AssignmentRecord[]>;
+  abstract setReplacement(
+    id: string,
+    replacementId: string,
+  ): Promise<AssignmentRecord>;
+  abstract isOwner(
+    access: AccessContext,
+    projectId: string,
+    roleId: string,
+  ): Promise<boolean>;
+  abstract ownLeadAssignment(
+    access: AccessContext,
+    projectId: string,
+  ): Promise<boolean>;
+}

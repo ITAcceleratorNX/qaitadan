@@ -3,6 +3,7 @@ import {
   type AccessContext,
   type Permission,
   scopeWhere,
+  projectsInScope,
 } from '../../../access/policy';
 
 export function contractDealsInScope(
@@ -13,7 +14,12 @@ export function contractDealsInScope(
     direction: (ids) => ({
       OR: [{ directionId: { in: ids } }, { directionId: null }],
     }),
-    scopes: { RESPONSIBLE: ({ userId }) => ({ responsibleUserId: userId }) },
+    scopes: {
+      ASSIGNED: () => ({
+        projects: { some: projectsInScope(access, permission) },
+      }),
+      RESPONSIBLE: ({ userId }) => ({ responsibleUserId: userId }),
+    },
   });
 }
 export function contractsInScope(

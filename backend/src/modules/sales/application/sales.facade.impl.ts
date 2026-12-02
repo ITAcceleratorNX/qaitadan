@@ -22,6 +22,17 @@ export class SalesFacadeImpl extends SalesFacade {
   ) {
     super();
   }
+  async claimProjectDeal(
+    access: AccessContext,
+    id: string,
+    projectId: string,
+    permission: Permission,
+  ) {
+    this.assertTransaction();
+    await this.deals.claimProject(access, id, projectId, permission);
+    // Родитель уже проверен через область проекта; чтение не должно подменять её областью сделки.
+    return this.deals.forProject(access, id, projectId, permission);
+  }
   readDeal(access: AccessContext, id: string, permission: Permission) {
     return this.deals.get(access, id, permission);
   }

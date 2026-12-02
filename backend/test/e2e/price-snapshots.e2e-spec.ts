@@ -7,7 +7,7 @@ import { clientFor, loginAs } from '../support/http';
  * Критерий ТЗ: изменение справочных цен и ставок не меняет уже согласованные значения проекта.
  * Заменяет npm run verify:snapshots, который менял прайс в рабочей базе (DATA-2).
  */
-describe('Снимки цен и ставок в проекте (e2e)', () => {
+describe('Снимки условий и объёмов в проекте (e2e)', () => {
   let t: TestApp;
 
   beforeAll(async () => {
@@ -29,8 +29,7 @@ describe('Снимки цен и ставок в проекте (e2e)', () => {
       t.prisma.project.findUniqueOrThrow({
         where: { id: project.id },
         select: {
-          projectServices: true,
-          projectPackages: true,
+          scopeItems: true,
           assignments: true,
         },
       });
@@ -66,7 +65,7 @@ describe('Снимки цен и ставок в проекте (e2e)', () => {
       })
       .expect(200);
 
-    // Справочники действительно изменились, снимки — нет
+    // Справочники действительно изменились, снимки и назначения — нет
     const updated = await t.prisma.service.findUniqueOrThrow({
       where: { id: service.id },
     });

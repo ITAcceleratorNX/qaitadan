@@ -6,6 +6,22 @@
 
 /** CHECK и EXCLUDE ограничения, «таблица.имя». Каталог инвариантов — §5.4 плана. */
 export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
+  'projects.ck_projects_dates',
+  'projects.ck_projects_lifecycle',
+  'project_periods.ck_project_periods_valid_dates',
+  'project_periods.ck_project_periods_refusal_reason',
+  'project_periods.ck_project_periods_decision',
+  'project_periods.ck_project_periods_previous',
+  'project_periods.ex_project_periods_no_overlap',
+  'project_scope_items.ck_scope_items_source',
+  'project_scope_items.ck_scope_items_volume',
+  'project_scope_items.ck_scope_items_amounts',
+  'project_assignments.ck_assignments_single_binding',
+  'project_assignments.ck_assignments_period',
+  'project_assignments.ck_assignments_end',
+  'project_assignments.ex_assignments_no_overlap',
+  'project_assignments.ex_preliminary_assignments_no_overlap',
+  'project_scope_item_assignments.ck_scope_assignments_volume',
   'auth_sessions.ck_auth_sessions_expires_after_created',
   'auth_sessions.ck_auth_sessions_revocation',
   'auth_sessions.ck_auth_sessions_rotation',
@@ -93,6 +109,9 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */
 export const EXPECTED_TRIGGERS: readonly string[] = [
+  'projects.trg_projects_origin',
+  'project_periods.trg_periods_chain',
+  'project_assignments.trg_assignments_history',
   'contracts.trg_contracts_signed',
   'contract_versions.trg_contract_versions_locked',
   'contract_items.trg_contract_items_locked',
@@ -107,9 +126,6 @@ export const EXPECTED_TRIGGERS: readonly string[] = [
 export const KNOWN_UNINDEXED_FOREIGN_KEYS: readonly string[] = [
   'accruals.accruals_period_id_fkey',
   'payments.payments_period_id_fkey',
-  'project_packages.project_packages_package_id_fkey',
-  'project_services.project_services_service_id_fkey',
-  'projects.projects_created_by_id_fkey',
   'report_confirmations.report_confirmations_confirmed_by_id_fkey',
 ];
 

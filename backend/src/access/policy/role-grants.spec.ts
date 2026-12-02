@@ -27,6 +27,11 @@ const READ: readonly (readonly [Permission, ...Cell[]])[] = [
   [P.DEAL_FINANCE_READ, [A], [R], [], [], [], []],
   [P.CONTRACT_SCOPE_READ, [A], [R], [A], [S], [S], [S]],
   [P.CONTRACT_READ, [A], [R], [A], [], [], []],
+  [P.PROJECT_LINK_READ, [A], [], [A], [S], [S], [S]],
+  [P.PROJECT_SCOPE_READ, [A], [], [], [S], [S], [S]],
+  [P.PROJECT_SCOPE_ALL_READ, [A], [], [], [S], [S], []],
+  [P.PRELIMINARY_TEAM_READ, [A], [], [], [], [], []],
+  [P.PROLONGATION_READ, [A], [], [], [S], [S], []],
   [P.PROJECT_READ, [A], [], [], [S], [S], [S]],
   [P.PROJECT_FINANCE_READ, [A], [], [], [], [], []],
   [P.TEAM_READ, [A], [], [], [T], [S], [S]],
@@ -66,6 +71,16 @@ const OPS: readonly Role[] = ['OPERATIONS_DIRECTOR'];
 
 /** Таблица действий §6.2: у кого есть право и с какой областью. */
 const ACTIONS: readonly (readonly [Permission, readonly Role[], Scope])[] = [
+  [P.PROJECT_CREATE, OPS, A],
+  [P.PROJECT_WRITE, OPS, A],
+  [P.PROJECT_TEAM_WRITE, OPS, A],
+  [P.PROJECT_HANDOVER, OPS, A],
+  [P.PROJECT_SCOPE_ASSIGN, OPS, A],
+  [P.PRELIMINARY_TEAM_WRITE, OPS, A],
+  [P.PROJECT_PERIOD_WRITE, [...OPS, 'TEAM_LEAD', 'OPERATIONS_MARKETER'], R],
+  [P.PROJECT_TARGET_ASSIGN, ['TEAM_LEAD'], A],
+  [P.PROJECT_DISTRIBUTION_READ, ['TEAM_LEAD'], A],
+  [P.PROLONGATION_WRITE, ['TEAM_LEAD', 'OPERATIONS_MARKETER'], S],
   [P.CLIENT_WRITE, ['SALES_HEAD'], R],
   [P.DEAL_WRITE, ['SALES_HEAD'], R],
   [P.DEAL_REASSIGN, MANAGEMENT, A],

@@ -8,8 +8,6 @@
 erDiagram
   Service ||--o{ PackageItem : optional_link
   Package ||--o{ PackageItem : contains
-  Service ||--o{ ProjectService : snapshotted
-  Package ||--o{ ProjectPackage : snapshotted
 
   User ||--o{ UserRole : has
   UserRole ||--o{ UserRoleDirection : limited_to
@@ -180,8 +178,16 @@ erDiagram
   }
 
   ProjectAssignment {
-    decimal rateSnapshot
-    string rateUnitSnapshot
+    uuid projectId FK "null for preliminary"
+    uuid dealId FK "null for confirmed"
+    uuid projectRoleId FK
+    enum stage
+    date validFrom
+    date validTo "exclusive"
+    enum endReason
+    uuid sourceAssignmentId FK
+    uuid replacedByAssignmentId FK
+    int version
   }
 ```
 
@@ -226,18 +232,45 @@ erDiagram
   ContractVersion |o--o{ Document : typed_binding
 ```
 
-`contracts.project_id` удалён; связь проекта с договором добавит PR-5. Валюта, курс, скидка, период и позиции хранятся в версии договора независимо от КП и каталога. Составные FK сохраняют принадлежность версии договору, а исходного КП и родительского договора — сделке. Триггеры блокируют содержимое переданной на согласование версии и её позиций, а также правку/удаление подписанного заголовка. `contract_approvals` доступны `app_runtime` только для чтения и добавления. Нумерация разделена по направлению/виду/бизнес-году и защищена атомарным счётчиком и UNIQUE. `documents.entity_type/entity_id` заменены типизированными FK с CHECK наличия хотя бы одной связи; на каждом FK есть индекс. Непустые старые `contracts` или `documents` останавливают миграцию до DDL. Проверки: `contracts-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-schema.int-spec.ts`, `db-roles.int-spec.ts`.
+`contracts.project_id` удалён; проект ссылается на договор через `projects.contract_id` (PR-5). Валюта, курс, скидка, период и позиции хранятся в версии договора независимо от КП и каталога. Составные FK сохраняют принадлежность версии договору, а исходного КП и родительского договора — сделке. Триггеры блокируют содержимое переданной на согласование версии и её позиций, а также правку/удаление подписанного заголовка. `contract_approvals` доступны `app_runtime` только для чтения и добавления. Нумерация разделена по направлению/виду/бизнес-году и защищена атомарным счётчиком и UNIQUE. `documents.entity_type/entity_id` заменены типизированными FK с CHECK наличия хотя бы одной связи; на каждом FK есть индекс. Непустые старые `contracts` или `documents` останавливают миграцию до DDL. Проверки: `contracts-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-schema.int-spec.ts`, `db-roles.int-spec.ts`.
+
+## Проекты (PR-5)
+
+```mermaid
+erDiagram
+  Deal ||--o| Project : origin_same_direction_client
+  Contract ||--o{ Project : signed_same_deal
+  Direction ||--o{ Project : belongs_to
+  ProjectComplexityLevel |o--o{ Project : same_direction
+  User |o--o{ Project : responsible
+  Project ||--|{ ProjectPeriod : ordered_non_overlapping
+  ContractVersion ||--o{ ProjectPeriod : source_same_deal
+  ProjectPeriod |o--o| ProjectPeriod : next_same_project
+  ProjectPeriod ||--o{ ProjectScopeItem : immutable_snapshots
+  ContractItem |o--o{ ProjectScopeItem : same_source_version
+  Project ||--o{ ProjectAssignment : confirmed
+  Deal ||--o{ ProjectAssignment : preliminary
+  ProjectAssignment |o--o| ProjectAssignment : converted_from
+  ProjectAssignment |o--o| ProjectAssignment : replaced_by
+  ProjectScopeItem ||--o{ ProjectScopeItemAssignment : distributed
+  ProjectAssignment ||--o{ ProjectScopeItemAssignment : same_project
+  ProjectPeriod |o--o{ ReportingPeriod : optional_same_project
+```
+
+Миграция 9 удаляет прежние `project_services`/`project_packages` и поля назначения без переноса; непустая старая таблица останавливает её до DDL. Периоды включают обе даты, назначения используют `[valid_from, valid_to)`. История назначений сохраняет закрытие, замену и конвертацию предподбора; триггер запрещает переписывать её. Составные FK защищают направление/клиента сделки, источник периода и позиции, принадлежность распределения проекту. Решённый период и основание проекта неизменяемы. `app_runtime` не удаляет проекты/периоды/назначения и не меняет/удаляет снимки. Каскадное удаление отчётных и финансовых связей заменено на `RESTRICT`.
+
+Проверки: `projects-schema.int-spec.ts`, `project-migration-checks.ts`, `db-schema.int-spec.ts`, `db-roles.int-spec.ts`, сценарии `projects-*.e2e-spec.ts`. Области участия и наборы полей — [ADR-23](adr/0023-project-periods-and-membership.md).
 
 ## Модули
 
 | Модуль | Таблицы | Назначение |
 |--------|---------|------------|
 | Доступ | `users` | Учётки CRM + роли |
-| Клиенты/проекты | `clients`, `client_contacts`, `projects` | Клиент, отдельные контакты с согласием → проекты |
+| Клиенты | `clients`, `client_contacts` | Клиент и отдельные контакты с согласием |
 | Каталог | `services`, `packages`, `package_items` | Справочники; архив через `is_active` |
 | Продажи | `deals`, `deal_stage_history`, `proposals`, `proposal_items` | Воронка и неизменяемые версии КП |
-| Снимки проектов | `project_services`, `project_packages` | Прежний фундамент до PR-5 |
-| Команда | `employees`, `employee_directions`, `specializations`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; снимок ставки в назначении |
+| Проекты | `projects`, `project_periods`, `project_scope_items`, `project_scope_item_assignments` | Периоды, неизменяемые снимки и распределение объёма |
+| Команда | `employees`, `employee_directions`, `specializations`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; история предподбора, конвертации и замен |
 | Условия оплаты | `payment_terms`, `payment_term_tiers` | История условий по датам; тарифные интервалы — после финансового ТЗ |
 | Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards` | Загрузка по ролям и людям; ставки ролей для калькулятора |
 | Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
@@ -246,7 +279,7 @@ erDiagram
 ## Инварианты справочников
 
 1. **User ≠ Employee** — карточка не создаёт учётную запись. Связать с ней можно только штатного сотрудника, внешнего — нельзя.
-2. Изменение `services.unit_price`, `packages.price` или `payment_terms` не меняет уже сохранённые снимки в `project_services`, `project_packages`, `project_assignments.rate_snapshot`.
+2. Изменение `services.unit_price`, `packages.price` или `payment_terms` не меняет уже сохранённые снимки в `contract_items` и `project_scope_items`; история `payment_terms` сохраняется отдельно.
 3. Позиция пакета `MANUAL` не создаёт запись в `services`.
 4. Позиция `CATALOG` хранит локальные `name` / `work_scope` / `unit_price`, независимые от исходной услуги.
 5. Цена пакета (`packages.price`) ≠ ориентировочная сумма позиций (`estimatedItemsTotal`).
