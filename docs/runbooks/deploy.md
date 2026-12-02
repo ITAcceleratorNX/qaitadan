@@ -173,3 +173,9 @@ infra/test/stack.test.sh                           # права процессо
 infra/test/backup.test.sh                          # бэкап и восстановление
 infra/test/in-linux.sh infra/test/deploy.test.sh   # выкатка под нагрузкой (на Linux — без in-linux.sh)
 ```
+
+## Соединения прокси и backend
+
+Параметр `keepalive` в `infra/web/Caddyfile` равен 4 с — короче стандартного idle-таймаута Node (5 с). Иначе прокси может повторно использовать уже закрывающийся сокет и вернуть 502 на POST. [Документация Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#the-http-transport) описывает этот случай. После изменения любого из этих таймаутов запускайте `infra/test/proxy-keepalive.test.sh` (он также входит в `stack.test.sh`) и тест выкатки под нагрузкой. Проверка использует синтетический upstream в отдельной сети и не подключается к базе.
+
+Образы Node/Caddy закреплены по digest. Пока официальные базовые образы не пересобраны с исправлениями Alpine, Dockerfile выполняет `apk upgrade --no-cache` перед созданием runtime-слоёв. Проверяйте Trivy все четыре поставляемых образа после сборки; между окружениями продвигается уже собранный артефакт. Обновления ОС попадут при новой сборке слоя, а не в работающий контейнер.
