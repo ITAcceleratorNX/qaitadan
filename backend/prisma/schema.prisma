@@ -27,14 +27,20 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  responsibleProjects   Project[]           @relation("ProjectResponsible")
+  updatedProjects       Project[]           @relation("ProjectUpdatedBy")
+  projectAssignments    ProjectAssignment[] @relation("AssignmentAssignedBy")
+  decidedProjectPeriods ProjectPeriod[]     @relation("PeriodDecidedBy")
+  createdProjectPeriods ProjectPeriod[]     @relation("PeriodCreatedBy")
+  updatedProjectPeriods ProjectPeriod[]     @relation("PeriodUpdatedBy")
+  id                    String              @id @default(uuid()) @db.Uuid
   /// Хранится в нижнем регистре: CHECK ck_users_email_normalized + UNIQUE = уникальность без учёта регистра
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  fullName     String   @map("full_name")
-  isActive     Boolean  @default(true) @map("is_active")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  email                 String              @unique
+  passwordHash          String              @map("password_hash")
+  fullName              String              @map("full_name")
+  isActive              Boolean             @default(true) @map("is_active")
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   /// Не NULL — действует одноразовый пароль, до этого момента его нужно сменить
   temporaryPasswordExpiresAt DateTime? @map("temporary_password_expires_at") @db.Timestamptz(3)
@@ -155,13 +161,36 @@ model AuthThrottle {
 // ─── Clients / Projects ──────────────────────────────────────────────────────
 
 enum ProjectStatus {
-  DRAFT
-  IN_SALES
-  HANDED_OVER
-  IN_PROGRESS
+  LAUNCH
+  ACTIVE
   ON_HOLD
   COMPLETED
-  CANCELLED
+  TERMINATED
+}
+
+enum ProjectPeriodStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+}
+
+enum ProlongationResult {
+  PENDING
+  EXTENDED
+  NOT_EXTENDED
+  NOT_APPLICABLE
+}
+
+enum AssignmentStage {
+  PRELIMINARY
+  CONFIRMED
+}
+
+enum AssignmentEndReason {
+  COMPLETED
+  REPLACED
+  REMOVED
+  CONVERTED
 }
 
 enum ClientType {
@@ -260,28 +289,30 @@ enum DealStatus {
 
 /// CHECK направления, отказа и WON; согласованное КП принадлежит той же сделке.
 model Deal {
-  id                 String     @id @default(uuid()) @db.Uuid
-  number             Int        @unique(map: "uq_deals_number") @default(autoincrement())
-  title              String     @db.VarChar(200)
-  clientId           String     @map("client_id") @db.Uuid
-  contactId          String?    @map("contact_id") @db.Uuid
-  responsibleUserId  String     @map("responsible_user_id") @db.Uuid
-  directionId        String?    @map("direction_id") @db.Uuid
-  stage              DealStage  @default(NEW_LEAD)
-  status             DealStatus @default(OPEN)
+  projects           Project[]
+  assignments        ProjectAssignment[]
+  id                 String              @id @default(uuid()) @db.Uuid
+  number             Int                 @unique(map: "uq_deals_number") @default(autoincrement())
+  title              String              @db.VarChar(200)
+  clientId           String              @map("client_id") @db.Uuid
+  contactId          String?             @map("contact_id") @db.Uuid
+  responsibleUserId  String              @map("responsible_user_id") @db.Uuid
+  directionId        String?             @map("direction_id") @db.Uuid
+  stage              DealStage           @default(NEW_LEAD)
+  status             DealStatus          @default(OPEN)
   /// Предварительная сумма в KZT; согласование КП заменяет её итогом по снимку курса.
-  amount             Decimal?   @db.Decimal(14, 2)
-  expectedCloseOn    DateTime?  @map("expected_close_on") @db.Date
-  lostReasonId       String?    @map("lost_reason_id") @db.Uuid
-  lostComment        String?    @map("lost_comment") @db.VarChar(2000)
-  lostAt             DateTime?  @map("lost_at") @db.Timestamptz(3)
-  wonAt              DateTime?  @map("won_at") @db.Timestamptz(3)
-  approvedProposalId String?    @map("approved_proposal_id") @db.Uuid
-  version            Int        @default(1)
-  createdById        String?    @map("created_by_id") @db.Uuid
-  updatedById        String?    @map("updated_by_id") @db.Uuid
-  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  amount             Decimal?            @db.Decimal(14, 2)
+  expectedCloseOn    DateTime?           @map("expected_close_on") @db.Date
+  lostReasonId       String?             @map("lost_reason_id") @db.Uuid
+  lostComment        String?             @map("lost_comment") @db.VarChar(2000)
+  lostAt             DateTime?           @map("lost_at") @db.Timestamptz(3)
+  wonAt              DateTime?           @map("won_at") @db.Timestamptz(3)
+  approvedProposalId String?             @map("approved_proposal_id") @db.Uuid
+  version            Int                 @default(1)
+  createdById        String?             @map("created_by_id") @db.Uuid
+  updatedById        String?             @map("updated_by_id") @db.Uuid
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   client           Client             @relation(fields: [clientId], references: [id], onDelete: Restrict, map: "fk_deals_client_id")
   contact          ClientContact?     @relation(fields: [contactId, clientId], references: [id, clientId], onDelete: Restrict, map: "fk_deals_contact_client")
@@ -298,6 +329,7 @@ model Deal {
 
   @@unique([id, directionId], map: "uq_deals_id_direction_id")
   @@unique([id, clientId], map: "uq_deals_id_client_id")
+  @@unique([id, directionId, clientId], map: "uq_deals_project_context")
   @@index([clientId], map: "ix_deals_client_id")
   @@index([contactId, clientId], map: "ix_deals_contact_client")
   @@index([responsibleUserId, status], map: "ix_deals_responsible_status")
@@ -420,31 +452,55 @@ model ProposalItem {
   @@map("proposal_items")
 }
 
+/// Проект создаётся ровно один раз из подписанной сделки; направление закреплено составным FK.
 model Project {
-  id          String        @id @default(uuid()) @db.Uuid
-  clientId    String        @map("client_id") @db.Uuid
-  name        String
-  code        String?       @unique
-  status      ProjectStatus @default(DRAFT)
-  description String?
-  startDate   DateTime?     @map("start_date") @db.Date
-  endDate     DateTime?     @map("end_date") @db.Date
-  createdById String?       @map("created_by_id") @db.Uuid
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String                  @id @default(uuid()) @db.Uuid
+  clientId          String                  @map("client_id") @db.Uuid
+  dealId            String                  @unique(map: "uq_projects_deal_id") @map("deal_id") @db.Uuid
+  directionId       String                  @map("direction_id") @db.Uuid
+  contractId        String?                 @map("contract_id") @db.Uuid
+  responsibleUserId String?                 @map("responsible_user_id") @db.Uuid
+  complexityLevelId String?                 @map("complexity_level_id") @db.Uuid
+  name              String                  @db.VarChar(200)
+  code              String?                 @unique @db.VarChar(50)
+  description       String?                 @db.VarChar(2000)
+  status            ProjectStatus           @default(LAUNCH)
+  startDate         DateTime?               @map("start_date") @db.Date
+  endDate           DateTime?               @map("end_date") @db.Date
+  handedOverAt      DateTime?               @map("handed_over_at") @db.Timestamptz(3)
+  launchedAt        DateTime?               @map("launched_at") @db.Timestamptz(3)
+  closedAt          DateTime?               @map("closed_at") @db.Timestamptz(3)
+  version           Int                     @default(1)
+  createdById       String?                 @map("created_by_id") @db.Uuid
+  updatedById       String?                 @map("updated_by_id") @db.Uuid
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  client            Client                  @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  deal              Deal                    @relation(fields: [dealId, directionId, clientId], references: [id, directionId, clientId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_deal_direction")
+  contract          Contract?               @relation(fields: [contractId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_contract_deal")
+  direction         Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_projects_direction_id")
+  responsible       User?                   @relation("ProjectResponsible", fields: [responsibleUserId], references: [id], onDelete: Restrict, map: "fk_projects_responsible_id")
+  complexity        ProjectComplexityLevel? @relation(fields: [complexityLevelId, directionId], references: [id, directionId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_complexity_direction")
+  createdBy         User?                   @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy         User?                   @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_projects_updated_by_id")
+  periods           ProjectPeriod[]
+  scopeItems        ProjectScopeItem[]
+  assignments       ProjectAssignment[]
+  documents         Document[]
+  reportingPeriods  ReportingPeriod[]
+  accruals          Accrual[]
+  paymentSchedule   PaymentScheduleItem[]
+  invoices          Invoice[]
+  payments          Payment[]
 
-  client           Client                @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  createdBy        User?                 @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  projectServices  ProjectService[]
-  projectPackages  ProjectPackage[]
-  documents        Document[]
-  assignments      ProjectAssignment[]
-  reportingPeriods ReportingPeriod[]
-  accruals         Accrual[]
-  paymentSchedule  PaymentScheduleItem[]
-  invoices         Invoice[]
-  payments         Payment[]
-
+  @@unique([id, dealId], map: "uq_projects_id_deal_id")
+  @@index([dealId, directionId, clientId], map: "ix_projects_deal_direction")
+  @@index([contractId, dealId], map: "ix_projects_contract_deal")
+  @@index([directionId], map: "ix_projects_direction_id")
+  @@index([responsibleUserId], map: "ix_projects_responsible_id")
+  @@index([complexityLevelId, directionId], map: "ix_projects_complexity_direction")
+  @@index([createdById], map: "ix_projects_created_by_id")
+  @@index([updatedById], map: "ix_projects_updated_by_id")
   @@index([clientId])
   @@index([status])
   @@map("projects")
@@ -489,11 +545,11 @@ model Service {
   createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  direction           Direction?       @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_services_direction_id")
-  workUnit            WorkUnit?        @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_services_work_unit_id")
-  responsibleEmployee Employee?        @relation("ServiceResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
+  direction           Direction?         @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_services_direction_id")
+  workUnit            WorkUnit?          @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_services_work_unit_id")
+  responsibleEmployee Employee?          @relation("ServiceResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
   packageItems        PackageItem[]
-  projectServices     ProjectService[]
+  projectScopeItems   ProjectScopeItem[]
   proposalItems       ProposalItem[]
   contractItems       ContractItem[]
 
@@ -524,10 +580,10 @@ model Package {
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  direction           Direction?       @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_packages_direction_id")
-  responsibleEmployee Employee?        @relation("PackageResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
+  direction           Direction?         @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_packages_direction_id")
+  responsibleEmployee Employee?          @relation("PackageResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
   items               PackageItem[]
-  projectPackages     ProjectPackage[]
+  projectScopeItems   ProjectScopeItem[]
   proposalItems       ProposalItem[]
   contractItems       ContractItem[]
 
@@ -569,44 +625,42 @@ model PackageItem {
 
 // ─── Sales (project line items with frozen contractual prices) ───────────────
 
-model ProjectService {
-  id           String   @id @default(uuid()) @db.Uuid
-  projectId    String   @map("project_id") @db.Uuid
-  /// Optional link to catalog; null if catalog entry removed
-  serviceId    String?  @map("service_id") @db.Uuid
-  /// Snapshot of name at sale time
-  nameSnapshot String   @map("name_snapshot")
-  quantity     Decimal  @default(1) @db.Decimal(10, 2)
-  /// Contractual unit price frozen at sale — independent of Service.unitPrice
-  unitPrice    Decimal  @map("unit_price") @db.Decimal(14, 2)
-  totalPrice   Decimal  @map("total_price") @db.Decimal(14, 2)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+/// Собственные снимки условий периода; CHECK объёма/сумм, составные FK контекста.
+model ProjectScopeItem {
+  id                String                       @id @default(uuid()) @db.Uuid
+  projectId         String                       @map("project_id") @db.Uuid
+  projectPeriodId   String                       @map("project_period_id") @db.Uuid
+  contractVersionId String?                      @map("contract_version_id") @db.Uuid
+  contractItemId    String?                      @map("contract_item_id") @db.Uuid
+  serviceId         String?                      @map("service_id") @db.Uuid
+  packageId         String?                      @map("package_id") @db.Uuid
+  workUnitId        String?                      @map("work_unit_id") @db.Uuid
+  nameSnapshot      String                       @map("name_snapshot") @db.VarChar(200)
+  billingType       ServiceType                  @map("billing_type")
+  plannedVolume     Decimal?                     @map("planned_volume") @db.Decimal(12, 3)
+  quantity          Decimal                      @db.Decimal(12, 3)
+  unitPrice         Decimal                      @map("unit_price") @db.Decimal(14, 2)
+  totalPrice        Decimal                      @map("total_price") @db.Decimal(14, 2)
+  createdAt         DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project           Project                      @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_scope_items_project_id")
+  period            ProjectPeriod                @relation("PeriodScope", fields: [projectPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_scope_items_period_project")
+  sourcePeriod      ProjectPeriod?               @relation("PeriodSourceScope", fields: [projectPeriodId, projectId, contractVersionId], references: [id, projectId, contractVersionId], onDelete: Restrict, onUpdate: NoAction, map: "fk_scope_items_period_version")
+  contractItem      ContractItem?                @relation(fields: [contractItemId, contractVersionId], references: [id, contractVersionId], onDelete: Restrict, onUpdate: NoAction, map: "fk_scope_items_contract_item")
+  service           Service?                     @relation(fields: [serviceId], references: [id], onDelete: Restrict, map: "fk_scope_items_service_id")
+  package           Package?                     @relation(fields: [packageId], references: [id], onDelete: Restrict, map: "fk_scope_items_package_id")
+  workUnit          WorkUnit?                    @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_scope_items_work_unit_id")
+  assignments       ProjectScopeItemAssignment[]
 
-  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
-
-  @@index([projectId])
-  @@map("project_services")
-}
-
-model ProjectPackage {
-  id           String   @id @default(uuid()) @db.Uuid
-  projectId    String   @map("project_id") @db.Uuid
-  packageId    String?  @map("package_id") @db.Uuid
-  nameSnapshot String   @map("name_snapshot")
-  /// Contractual package price frozen at sale
-  price        Decimal  @db.Decimal(14, 2)
-  quantity     Decimal  @default(1) @db.Decimal(10, 2)
-  totalPrice   Decimal  @map("total_price") @db.Decimal(14, 2)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  package Package? @relation(fields: [packageId], references: [id], onDelete: SetNull)
-
-  @@index([projectId])
-  @@map("project_packages")
+  @@unique([id, projectPeriodId], map: "uq_scope_items_id_period_id")
+  @@unique([id, projectId], map: "uq_scope_items_id_project_id")
+  @@index([projectPeriodId, projectId, contractVersionId], map: "ix_scope_items_period_version")
+  @@index([contractItemId, contractVersionId], map: "ix_scope_items_contract_item")
+  @@index([projectId], map: "ix_scope_items_project_id")
+  @@index([serviceId], map: "ix_scope_items_service_id")
+  @@index([packageId], map: "ix_scope_items_package_id")
+  @@index([workUnitId], map: "ix_scope_items_work_unit_id")
+  @@map("project_scope_items")
 }
 
 // ─── Documents ───────────────────────────────────────────────────────────────
@@ -655,6 +709,7 @@ enum DocumentCounterKind {
 
 /// CHECK подписания/приложения; текущая версия и родитель закреплены составными FK.
 model Contract {
+  projects          Project[]
   id                String         @id @default(uuid()) @db.Uuid
   clientId          String         @map("client_id") @db.Uuid
   dealId            String         @map("deal_id") @db.Uuid
@@ -699,6 +754,7 @@ model Contract {
 
 /// Содержимое и позиции после передачи на согласование неизменяемы; срок — структурированные поля.
 model ContractVersion {
+  projectPeriods   ProjectPeriod[]
   id               String                @id @default(uuid()) @db.Uuid
   contractId       String                @map("contract_id") @db.Uuid
   dealId           String                @map("deal_id") @db.Uuid
@@ -734,6 +790,7 @@ model ContractVersion {
 
   @@unique([contractId, versionNo], map: "uq_contract_versions_version")
   @@unique([id, contractId], map: "uq_contract_versions_id_contract_id")
+  @@unique([id, dealId], map: "uq_contract_versions_id_deal_id")
   @@index([contractId, dealId], map: "ix_contract_versions_contract_deal")
   @@index([sourceProposalId, dealId], map: "ix_contract_versions_source_proposal")
   @@index([createdById], map: "ix_contract_versions_created_by_id")
@@ -743,6 +800,7 @@ model ContractVersion {
 
 /// Собственные снимки строк, независимые от КП и каталога. CHECK источника, объёма и суммы.
 model ContractItem {
+  projectScopeItems ProjectScopeItem[]
   id                String             @id @default(uuid()) @db.Uuid
   contractVersionId String             @map("contract_version_id") @db.Uuid
   lineNo            Int                @map("line_no")
@@ -852,6 +910,7 @@ enum TeamAssignmentMode {
 
 /// Направление агентства. Правила направления — данные, а не код: ветвлений по code быть не должно
 model Direction {
+  projects                Project[]
   id                      String             @id @default(uuid()) @db.Uuid
   /// Постоянный: через API не меняется
   code                    String             @unique(map: "uq_directions_code") @db.VarChar(50)
@@ -888,15 +947,16 @@ model Direction {
 
 /// Роль в проекте (таргетолог, SMM…), а не роль в системе. На коды опираются правила задач (§19.1 №31)
 model ProjectRole {
-  id               String   @id @default(uuid()) @db.Uuid
-  code             String   @unique(map: "uq_project_roles_code") @db.VarChar(50)
-  name             String   @unique(map: "uq_project_roles_name") @db.VarChar(100)
+  assignments      ProjectAssignment[]
+  id               String              @id @default(uuid()) @db.Uuid
+  code             String              @unique(map: "uq_project_roles_code") @db.VarChar(50)
+  name             String              @unique(map: "uq_project_roles_name") @db.VarChar(100)
   /// Специализация, которая нужна для этой роли. Задаёт миграция, через API не меняется
-  specializationId String?  @map("specialization_id") @db.Uuid
-  isActive         Boolean  @default(true) @map("is_active")
-  sortOrder        Int      @default(1000) @map("sort_order")
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  specializationId String?             @map("specialization_id") @db.Uuid
+  isActive         Boolean             @default(true) @map("is_active")
+  sortOrder        Int                 @default(1000) @map("sort_order")
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   specialization         Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_project_roles_specialization_id")
   prolongationDirections Direction[]
@@ -909,13 +969,14 @@ model ProjectRole {
 
 /// Единица работ: агентство считает объём в постах и Reels, а не в часах
 model WorkUnit {
-  id        String   @id @default(uuid()) @db.Uuid
-  code      String   @unique(map: "uq_work_units_code") @db.VarChar(50)
-  name      String   @unique(map: "uq_work_units_name") @db.VarChar(100)
-  isActive  Boolean  @default(true) @map("is_active")
-  sortOrder Int      @default(1000) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  projectScopeItems ProjectScopeItem[]
+  id                String             @id @default(uuid()) @db.Uuid
+  code              String             @unique(map: "uq_work_units_code") @db.VarChar(50)
+  name              String             @unique(map: "uq_work_units_name") @db.VarChar(100)
+  isActive          Boolean            @default(true) @map("is_active")
+  sortOrder         Int                @default(1000) @map("sort_order")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   services      Service[]
   packageItems  PackageItem[]
@@ -944,31 +1005,34 @@ model DealLossReason {
 }
 
 model ProlongationRefusalReason {
-  id        String   @id @default(uuid()) @db.Uuid
-  code      String   @unique(map: "uq_prolongation_refusal_reasons_code") @db.VarChar(50)
-  name      String   @unique(map: "uq_prolongation_refusal_reasons_name") @db.VarChar(100)
-  isActive  Boolean  @default(true) @map("is_active")
-  sortOrder Int      @default(1000) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  periods   ProjectPeriod[]
+  id        String          @id @default(uuid()) @db.Uuid
+  code      String          @unique(map: "uq_prolongation_refusal_reasons_code") @db.VarChar(50)
+  name      String          @unique(map: "uq_prolongation_refusal_reasons_name") @db.VarChar(100)
+  isActive  Boolean         @default(true) @map("is_active")
+  sortOrder Int             @default(1000) @map("sort_order")
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("prolongation_refusal_reasons")
 }
 
 /// Шкала сложности: пять уровней, своя у каждого направления. Создаётся вместе с направлением
 model ProjectComplexityLevel {
-  id          String   @id @default(uuid()) @db.Uuid
-  directionId String   @map("direction_id") @db.Uuid
+  projects    Project[]
+  id          String    @id @default(uuid()) @db.Uuid
+  directionId String    @map("direction_id") @db.Uuid
   level       Int
-  name        String   @db.VarChar(100)
-  criteria    String?  @db.VarChar(1000)
-  coefficient Decimal? @db.Decimal(7, 4)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  name        String    @db.VarChar(100)
+  criteria    String?   @db.VarChar(1000)
+  coefficient Decimal?  @db.Decimal(7, 4)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   direction Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_project_complexity_levels_direction_id")
 
   @@unique([directionId, level], map: "uq_complexity_direction_level")
+  @@unique([id, directionId], map: "uq_complexity_id_direction_id")
   @@map("project_complexity_levels")
 }
 
@@ -1214,28 +1278,44 @@ model RoleRateCard {
   @@map("role_rate_cards")
 }
 
+/// История назначений: срок [valid_from, valid_to), закрытие не удаляет запись. EXCLUDE пересечений.
 model ProjectAssignment {
-  id               String    @id @default(uuid()) @db.Uuid
-  projectId        String    @map("project_id") @db.Uuid
-  employeeId       String    @map("employee_id") @db.Uuid
-  roleLabel        String?   @map("role_label")
-  /// Snapshot of rate at assignment; independent of PaymentTerm
-  rateSnapshot     Decimal?  @map("rate_snapshot") @db.Decimal(14, 2)
-  rateUnitSnapshot String?   @map("rate_unit_snapshot")
-  assignedAt       DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(3)
-  endedAt          DateTime? @map("ended_at") @db.Timestamptz(3)
-  isActive         Boolean   @default(true) @map("is_active")
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                     String                       @id @default(uuid()) @db.Uuid
+  projectId              String?                      @map("project_id") @db.Uuid
+  dealId                 String?                      @map("deal_id") @db.Uuid
+  employeeId             String                       @map("employee_id") @db.Uuid
+  projectRoleId          String                       @map("project_role_id") @db.Uuid
+  stage                  AssignmentStage
+  validFrom              DateTime                     @map("valid_from") @db.Date
+  validTo                DateTime?                    @map("valid_to") @db.Date
+  endReason              AssignmentEndReason?         @map("end_reason")
+  replacedByAssignmentId String?                      @unique(map: "uq_assignments_replaced_by") @map("replaced_by_assignment_id") @db.Uuid
+  sourceAssignmentId     String?                      @unique(map: "uq_assignments_source") @map("source_assignment_id") @db.Uuid
+  assignedById           String?                      @map("assigned_by_id") @db.Uuid
+  version                Int                          @default(1)
+  createdAt              DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project                Project?                     @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_assignments_project_id")
+  deal                   Deal?                        @relation(fields: [dealId], references: [id], onDelete: Restrict, map: "fk_assignments_deal_id")
+  employee               Employee                     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  projectRole            ProjectRole                  @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_assignments_role_id")
+  assignedBy             User?                        @relation("AssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, map: "fk_assignments_assigned_by_id")
+  replacedBy             ProjectAssignment?           @relation("AssignmentReplacement", fields: [replacedByAssignmentId], references: [id], onDelete: Restrict, map: "fk_assignments_replacement_id")
+  replaces               ProjectAssignment?           @relation("AssignmentReplacement")
+  source                 ProjectAssignment?           @relation("AssignmentConversion", fields: [sourceAssignmentId, employeeId, projectRoleId], references: [id, employeeId, projectRoleId], onDelete: Restrict, onUpdate: NoAction, map: "fk_assignments_source_employee_role")
+  converted              ProjectAssignment[]          @relation("AssignmentConversion")
+  scopeItems             ProjectScopeItemAssignment[]
+  paymentTerms           PaymentTerm[]
 
-  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  employee     Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
-  paymentTerms PaymentTerm[]
-
-  @@unique([projectId, employeeId, roleLabel])
-  /// Нужен составному внешнему ключу payment_terms: условия и назначение — одного сотрудника
   @@unique([id, employeeId], map: "uq_project_assignments_id_employee_id")
+  @@unique([id, projectId], map: "uq_assignments_id_project_id")
+  @@unique([id, employeeId, projectRoleId], map: "uq_assignments_source_context")
+  @@index([projectId, employeeId, projectRoleId], map: "ix_assignments_project_employee_role")
+  @@index([dealId, employeeId, projectRoleId], map: "ix_assignments_deal_employee_role")
   @@index([employeeId])
+  @@index([projectRoleId], map: "ix_assignments_role_id")
+  @@index([sourceAssignmentId, employeeId, projectRoleId], map: "ix_assignments_source_context")
+  @@index([assignedById], map: "ix_assignments_assigned_by_id")
   @@map("project_assignments")
 }
 
@@ -1249,21 +1329,24 @@ enum PeriodStatus {
 }
 
 model ReportingPeriod {
-  id        String       @id @default(uuid()) @db.Uuid
-  projectId String       @map("project_id") @db.Uuid
-  year      Int
-  month     Int
-  status    PeriodStatus @default(OPEN)
-  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  projectPeriodId String?        @map("project_period_id") @db.Uuid
+  projectPeriod   ProjectPeriod? @relation(fields: [projectPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_reporting_periods_project_period")
+  id              String         @id @default(uuid()) @db.Uuid
+  projectId       String         @map("project_id") @db.Uuid
+  year            Int
+  month           Int
+  status          PeriodStatus   @default(OPEN)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Restrict)
   reports  Report[]
   accruals Accrual[]
   invoices Invoice[]
   payments Payment[]
 
   @@unique([projectId, year, month])
+  @@index([projectPeriodId, projectId], map: "ix_reporting_periods_project_period")
   @@map("reporting_periods")
 }
 
@@ -1276,7 +1359,7 @@ model Report {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  period        ReportingPeriod      @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  period        ReportingPeriod      @relation(fields: [periodId], references: [id], onDelete: Restrict)
   confirmations ReportConfirmation[]
 
   @@index([periodId])
@@ -1290,7 +1373,7 @@ model ReportConfirmation {
   confirmedAt   DateTime @default(now()) @map("confirmed_at") @db.Timestamptz(3)
   comment       String?
 
-  report      Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  report      Report @relation(fields: [reportId], references: [id], onDelete: Restrict)
   confirmedBy User   @relation(fields: [confirmedById], references: [id], onDelete: Restrict)
 
   @@unique([reportId, confirmedById])
@@ -1331,7 +1414,7 @@ model PaymentScheduleItem {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
 
   @@index([projectId])
   @@map("payment_schedule_items")
@@ -1424,4 +1507,66 @@ model AuditLog {
   @@index([entityType, id], map: "ix_audit_log_entity_type_id")
   @@index([actorUserId, occurredAt], map: "ix_audit_log_actor")
   @@map("audit_log")
+}
+
+/// Непересекающиеся периоды; следующий ссылается на предыдущий, копирует его условия.
+model ProjectPeriod {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  projectId          String                     @map("project_id") @db.Uuid
+  dealId             String                     @map("deal_id") @db.Uuid
+  seqNo              Int                        @map("seq_no")
+  startsOn           DateTime                   @map("starts_on") @db.Date
+  endsOn             DateTime                   @map("ends_on") @db.Date
+  prolongationDueOn  DateTime                   @map("prolongation_due_on") @db.Date
+  contractVersionId  String?                    @map("contract_version_id") @db.Uuid
+  status             ProjectPeriodStatus        @default(PLANNED)
+  prolongationResult ProlongationResult         @default(PENDING) @map("prolongation_result")
+  refusalReasonId    String?                    @map("refusal_reason_id") @db.Uuid
+  refusalComment     String?                    @map("refusal_comment") @db.VarChar(2000)
+  decidedById        String?                    @map("decided_by_id") @db.Uuid
+  decidedAt          DateTime?                  @map("decided_at") @db.Timestamptz(3)
+  previousPeriodId   String?                    @unique(map: "uq_periods_previous_id") @map("previous_period_id") @db.Uuid
+  version            Int                        @default(1)
+  createdById        String?                    @map("created_by_id") @db.Uuid
+  updatedById        String?                    @map("updated_by_id") @db.Uuid
+  createdAt          DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project            Project                    @relation(fields: [projectId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_periods_project_deal")
+  contractVersion    ContractVersion?           @relation(fields: [contractVersionId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_periods_contract_version_deal")
+  refusalReason      ProlongationRefusalReason? @relation(fields: [refusalReasonId], references: [id], onDelete: Restrict, map: "fk_periods_refusal_reason_id")
+  decidedBy          User?                      @relation("PeriodDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict, map: "fk_periods_decided_by_id")
+  createdBy          User?                      @relation("PeriodCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_periods_created_by_id")
+  updatedBy          User?                      @relation("PeriodUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict, map: "fk_periods_updated_by_id")
+  previous           ProjectPeriod?             @relation("PeriodChain", fields: [previousPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_periods_previous_project")
+  next               ProjectPeriod[]            @relation("PeriodChain")
+  scopeItems         ProjectScopeItem[]         @relation("PeriodScope")
+  sourceScopeItems   ProjectScopeItem[]         @relation("PeriodSourceScope")
+  reportingPeriods   ReportingPeriod[]
+
+  @@unique([projectId, seqNo], map: "uq_periods_project_seq")
+  @@unique([id, projectId], map: "uq_periods_id_project_id")
+  @@unique([id, projectId, contractVersionId], map: "uq_periods_id_project_version")
+  @@index([projectId, dealId], map: "ix_periods_project_deal")
+  @@index([contractVersionId, dealId], map: "ix_periods_contract_version_deal")
+  @@index([refusalReasonId], map: "ix_periods_refusal_reason_id")
+  @@index([decidedById], map: "ix_periods_decided_by_id")
+  @@index([createdById], map: "ix_periods_created_by_id")
+  @@index([updatedById], map: "ix_periods_updated_by_id")
+  @@index([previousPeriodId, projectId], map: "ix_periods_previous_project")
+  @@map("project_periods")
+}
+
+model ProjectScopeItemAssignment {
+  scopeItemId   String            @map("scope_item_id") @db.Uuid
+  assignmentId  String            @map("assignment_id") @db.Uuid
+  projectId     String            @map("project_id") @db.Uuid
+  plannedVolume Decimal?          @map("planned_volume") @db.Decimal(12, 3)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  scopeItem     ProjectScopeItem  @relation(fields: [scopeItemId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_scope_assignments_item_project")
+  assignment    ProjectAssignment @relation(fields: [assignmentId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_scope_assignments_assignment_project")
+
+  @@id([scopeItemId, assignmentId])
+  @@index([scopeItemId, projectId], map: "ix_scope_assignments_item_project")
+  @@index([assignmentId, projectId], map: "ix_scope_assignments_assignment_project")
+  @@map("project_scope_item_assignments")
 }

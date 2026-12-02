@@ -1,4 +1,9 @@
 import {
+  LEGACY_PROJECT_TABLES,
+  checkProjectMigrationGuard,
+  checkDocumentsPreservedByProjects,
+} from './project-migration-checks';
+import {
   checkDocumentMigrationGuard,
   checkSalesPreservedByDocuments,
 } from './document-migration-checks';
@@ -135,6 +140,16 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
     await reconnect();
     return before;
   }
+
+  it.each(LEGACY_PROJECT_TABLES)(
+    'предохранитель PR-5: %s не теряет записи',
+    async (table) => {
+      await checkProjectMigrationGuard(database.url, prisma, table);
+    },
+  );
+  it('PR-5 сохраняет данные продаж, договоров и снимков', async () => {
+    await checkDocumentsPreservedByProjects(database.url, prisma);
+  });
 
   it('сохраняют записи всех таблиц с рабочими экранами и переносят роли', async () => {
     const before = await migrateOldRecords();

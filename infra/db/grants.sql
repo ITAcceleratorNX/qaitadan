@@ -36,6 +36,10 @@ GRANT UPDATE ("changes") ON "audit_log" TO app_runtime;
 -- История этапов неизменяема: исправления — новым событием.
 REVOKE UPDATE, DELETE ON "deal_stage_history", "contract_approvals" FROM app_runtime;
 
+-- Условия периода и история назначений не удаляются приложением.
+REVOKE UPDATE, DELETE ON project_scope_items FROM app_runtime;
+REVOKE DELETE ON projects, project_periods, project_assignments FROM app_runtime;
+
 -- ─── Бэкап: чтение всего, иначе копия будет неполной ────────────────────────
 
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_backup;
