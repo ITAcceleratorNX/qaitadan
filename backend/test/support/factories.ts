@@ -218,3 +218,13 @@ export async function createProposal(
     include: { items: true },
   });
 }
+
+export function createClientContact(
+  db: Db,
+  clientId: string,
+  overrides: Partial<Prisma.ClientContactUncheckedCreateInput> = {},
+) {
+  return db.clientContact.create({
+    data: { clientId, fullName: `Test Contact ${next()}`, ...overrides },
+  });
+}

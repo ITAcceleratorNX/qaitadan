@@ -4,6 +4,38 @@
  * Совпадение с enum в БД проверяет references.int-spec.ts.
  */
 export const ENUM_LABELS = {
+  taskType: {
+    GENERAL: 'Общая задача',
+    PROLONGATION_REPORT: 'Отчёт для пролонгации',
+    PROLONGATION_CALL: 'Созвон по пролонгации',
+    STRATEGY_SESSION: 'Стратсессия',
+  },
+  taskStatus: {
+    ASSIGNED: 'Назначена',
+    IN_PROGRESS: 'В работе',
+    ON_REVIEW: 'На проверке',
+    REWORK: 'На доработке',
+    ACCEPTED: 'Принята',
+    CANCELLED: 'Отменена',
+  },
+  eventType: {
+    MEETING: 'Встреча',
+    CALL: 'Звонок',
+    STRATEGY_SESSION: 'Стратсессия',
+    REPORT_CALL: 'Созвон по отчёту',
+    OTHER: 'Другое',
+  },
+  eventStatus: {
+    PLANNED: 'Предложена дата',
+    CONFIRMED: 'Дата согласована',
+    COMPLETED: 'Завершено',
+    CANCELLED: 'Отменено',
+  },
+  channelProvider: {
+    TELEGRAM: 'Telegram',
+    WHATSAPP: 'WhatsApp',
+    OTHER: 'Другое',
+  },
   projectStatus: {
     LAUNCH: 'Запуск',
     ACTIVE: 'В работе',

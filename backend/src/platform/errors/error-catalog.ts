@@ -1,3 +1,4 @@
+import { WORK_ERRORS } from './work-errors';
 import { PROJECT_ERRORS } from './project-errors';
 import { DOCUMENT_ERRORS } from './document-errors';
 import { SALES_ERRORS } from './sales-errors';
@@ -18,6 +19,7 @@ export interface ErrorDefinition {
 
 export const ERRORS = {
   ...PROJECT_ERRORS,
+  ...WORK_ERRORS,
   INTERNAL_ERROR: {
     status: 500,
     message: 'Внутренняя ошибка сервера. Сообщите requestId в поддержку',

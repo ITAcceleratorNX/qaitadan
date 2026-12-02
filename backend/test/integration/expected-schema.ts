@@ -6,6 +6,28 @@
 
 /** CHECK и EXCLUDE ограничения, «таблица.имя». Каталог инвариантов — §5.4 плана. */
 export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
+  'tasks.ck_tasks_version',
+  'events.ck_events_version',
+  'communication_channels.ck_channels_version',
+  'tasks.ck_tasks_single_binding',
+  'tasks.ck_tasks_binding_chain',
+  'tasks.ck_tasks_volume',
+  'tasks.ck_tasks_cancel_reason',
+  'tasks.ck_tasks_delete_only_assigned',
+  'tasks.ck_tasks_accepted',
+  'tasks.ck_tasks_submitted',
+  'task_status_history.ck_task_history_transition',
+  'task_acceptances.ck_task_acceptances_volume',
+  'events.ck_events_single_binding',
+  'events.ck_events_dates',
+  'events.ck_events_approval',
+  'events.ck_events_cancel_reason',
+  'event_participants.ck_event_participants_single_person',
+  'event_participants.ck_event_participants_client',
+  'communication_channels.ck_channels_single_binding',
+  'communication_channels.ck_channels_address',
+  'communication_channels.ck_channels_url',
+
   'projects.ck_projects_dates',
   'projects.ck_projects_lifecycle',
   'project_periods.ck_project_periods_valid_dates',
@@ -109,6 +131,14 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */
 export const EXPECTED_TRIGGERS: readonly string[] = [
+  'tasks.trg_tasks_lifecycle',
+  'tasks.trg_tasks_acceptance_required',
+  'task_status_history.trg_task_history_immutable',
+  'task_acceptances.trg_task_acceptances_immutable',
+  'events.trg_events_lifecycle',
+  'event_participants.trg_event_participants_open',
+  'communication_channels.trg_channels_origin',
+
   'projects.trg_projects_origin',
   'project_periods.trg_periods_chain',
   'project_assignments.trg_assignments_history',

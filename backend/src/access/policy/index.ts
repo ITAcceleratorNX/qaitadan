@@ -11,3 +11,10 @@ export {
   ownProjectAssignment,
   projectsInScope,
 } from './project-membership';
+
+export {
+  tasksInScope,
+  eventsInScope,
+  workDealsInScope,
+  type WorkAnchor,
+} from './work-scope';

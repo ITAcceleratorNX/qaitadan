@@ -9,6 +9,11 @@ const DATA = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
 
 /** Таблицы, где у приложения меньше прав: новая таблица истории добавляется и сюда. */
 const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
+  task_status_history: ['SELECT', 'INSERT'],
+  task_acceptances: ['SELECT', 'INSERT'],
+  tasks: ['SELECT', 'INSERT', 'UPDATE'],
+  events: ['SELECT', 'INSERT', 'UPDATE'],
+  communication_channels: ['SELECT', 'INSERT', 'UPDATE'],
   project_scope_items: ['SELECT', 'INSERT'],
   projects: ['SELECT', 'INSERT', 'UPDATE'],
   project_periods: ['SELECT', 'INSERT', 'UPDATE'],

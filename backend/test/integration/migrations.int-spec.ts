@@ -1,3 +1,4 @@
+import { checkProjectsPreservedByWork } from './work-migration-checks';
 import {
   LEGACY_PROJECT_TABLES,
   checkProjectMigrationGuard,
@@ -147,6 +148,10 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
       await checkProjectMigrationGuard(database.url, prisma, table);
     },
   );
+  it('PR-6 сохраняет проекты, периоды, снимки и команды', async () => {
+    await checkProjectsPreservedByWork(database.url, prisma);
+  });
+
   it('PR-5 сохраняет данные продаж, договоров и снимков', async () => {
     await checkDocumentsPreservedByProjects(database.url, prisma);
   });

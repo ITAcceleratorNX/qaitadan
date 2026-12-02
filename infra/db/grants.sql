@@ -66,3 +66,7 @@ BEGIN
 END $$;
 
 COMMIT;
+
+-- Источник факта и история задач неизменяемы; карточки сохраняются для аудита.
+REVOKE UPDATE, DELETE ON task_status_history, task_acceptances FROM app_runtime;
+REVOKE DELETE ON tasks, events, communication_channels FROM app_runtime;
