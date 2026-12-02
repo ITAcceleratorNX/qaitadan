@@ -30,6 +30,21 @@ export const P = {
   /** Решение по версии договора. */
   CONTRACT_APPROVE: 'contract.approve',
   PROJECT_READ: 'project.read',
+  PROJECT_LINK_READ: 'project.link.read',
+  PROJECT_DISTRIBUTION_READ: 'project.distribution.read',
+  PROJECT_SCOPE_READ: 'project.scope.read',
+  PROJECT_SCOPE_ALL_READ: 'project.scope.all.read',
+  PROJECT_CREATE: 'project.create',
+  PROJECT_WRITE: 'project.write',
+  PROJECT_PERIOD_WRITE: 'project.period.write',
+  PROJECT_TEAM_WRITE: 'project.team.write',
+  PROJECT_HANDOVER: 'project.handover',
+  PROJECT_TARGET_ASSIGN: 'project.target.assign',
+  PROJECT_SCOPE_ASSIGN: 'project.scope.assign',
+  PRELIMINARY_TEAM_READ: 'preliminary_team.read',
+  PRELIMINARY_TEAM_WRITE: 'preliminary_team.write',
+  PROLONGATION_READ: 'prolongation.read',
+  PROLONGATION_WRITE: 'prolongation.write',
   /** Маржа проекта. */
   PROJECT_FINANCE_READ: 'project.finance.read',
   /** Задачи, привязанные к проектам. */

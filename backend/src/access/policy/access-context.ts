@@ -65,6 +65,8 @@ export class AccessContext {
     readonly sessionId: string | null = null,
     /** Действует одноразовый пароль: до его смены прав нет. */
     readonly mustChangePassword = false,
+    /** Бизнес-дата запроса: все проверки действующих назначений используют один день. */
+    readonly businessDate: string | null = null,
   ) {
     const permissions = new Map<Permission, Map<Scope, Directions>>();
     for (const assignment of mustChangePassword ? [] : assignments) {

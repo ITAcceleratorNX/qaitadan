@@ -35,6 +35,11 @@ const MANAGEMENT = [
     P.CONTRACT_SCOPE_READ,
     P.CONTRACT_READ,
     P.PROJECT_READ,
+    P.PROJECT_LINK_READ,
+    P.PROJECT_SCOPE_READ,
+    P.PROJECT_SCOPE_ALL_READ,
+    P.PRELIMINARY_TEAM_READ,
+    P.PROLONGATION_READ,
     P.PROJECT_FINANCE_READ,
     P.TASK_READ,
     P.TEAM_READ,
@@ -70,6 +75,7 @@ const FINANCE = [
     P.DEAL_AMOUNT_READ,
     P.CONTRACT_SCOPE_READ,
     P.CONTRACT_READ,
+    P.PROJECT_LINK_READ,
     P.ACCRUAL_READ,
     P.INVOICE_READ,
   ),
@@ -82,6 +88,16 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   [Role.CEO]: MANAGEMENT,
   [Role.OPERATIONS_DIRECTOR]: [
     ...MANAGEMENT,
+    ...grant(
+      'ALL',
+      P.PROJECT_CREATE,
+      P.PROJECT_WRITE,
+      P.PROJECT_TEAM_WRITE,
+      P.PROJECT_HANDOVER,
+      P.PROJECT_SCOPE_ASSIGN,
+      P.PRELIMINARY_TEAM_WRITE,
+    ),
+    ...grant('RESPONSIBLE', P.PROJECT_PERIOD_WRITE),
     ...grant(
       'ALL',
       P.CATALOG_WRITE,
@@ -119,6 +135,16 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   ],
   [Role.TEAM_LEAD]: [
     ...BUSINESS,
+    ...grant('ALL', P.PROJECT_DISTRIBUTION_READ, P.PROJECT_TARGET_ASSIGN),
+    ...grant('RESPONSIBLE', P.PROJECT_PERIOD_WRITE),
+    ...grant(
+      'ASSIGNED',
+      P.PROJECT_LINK_READ,
+      P.PROJECT_SCOPE_READ,
+      P.PROJECT_SCOPE_ALL_READ,
+      P.PROLONGATION_READ,
+      P.PROLONGATION_WRITE,
+    ),
     ...grant('ASSIGNED', P.CONTRACT_SCOPE_READ),
     ...grant(
       'ASSIGNED',
@@ -131,6 +157,15 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   ],
   [Role.OPERATIONS_MARKETER]: [
     ...BUSINESS,
+    ...grant('RESPONSIBLE', P.PROJECT_PERIOD_WRITE),
+    ...grant(
+      'ASSIGNED',
+      P.PROJECT_LINK_READ,
+      P.PROJECT_SCOPE_READ,
+      P.PROJECT_SCOPE_ALL_READ,
+      P.PROLONGATION_READ,
+      P.PROLONGATION_WRITE,
+    ),
     ...grant('ASSIGNED', P.CONTRACT_SCOPE_READ),
     ...grant(
       'ASSIGNED',
@@ -144,6 +179,7 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   ],
   [Role.PERFORMER]: [
     ...BUSINESS,
+    ...grant('ASSIGNED', P.PROJECT_LINK_READ, P.PROJECT_SCOPE_READ),
     ...grant('ASSIGNED', P.CONTRACT_SCOPE_READ),
     ...grant('ASSIGNED', P.CLIENT_MINIMAL_READ, P.PROJECT_READ, P.TEAM_READ),
     ...grant('SELF', P.ACCRUAL_READ),

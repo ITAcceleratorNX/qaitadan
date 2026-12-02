@@ -24,6 +24,14 @@ const EXPECTED: Readonly<Record<RoleLevel, readonly Role[]>> = {
  * сюда не попадёт, пока его не добавят осознанно; на свои данные (SELF) можно любое.
  */
 const SAFE_FOR_STANDARD: readonly Permission[] = [
+  P.PROJECT_LINK_READ,
+  P.PROJECT_DISTRIBUTION_READ,
+  P.PROJECT_SCOPE_READ,
+  P.PROJECT_SCOPE_ALL_READ,
+  P.PROJECT_TARGET_ASSIGN,
+  P.PROJECT_PERIOD_WRITE,
+  P.PROLONGATION_READ,
+  P.PROLONGATION_WRITE,
   P.REFERENCES_READ,
   P.CATALOG_READ,
   P.EMPLOYEES_READ,

@@ -21,6 +21,7 @@ export type Principal = Prisma.UserGetPayload<{
 export function toAccessContext(
   user: Principal,
   sessionId: string | null,
+  businessDate: string | null = null,
 ): AccessContext {
   return new AccessContext(
     user.id,
@@ -28,6 +29,7 @@ export function toAccessContext(
     user.employee?.isActive ? user.employee.id : null,
     sessionId,
     mustChangePassword(user),
+    businessDate,
   );
 }
 
