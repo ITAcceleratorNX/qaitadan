@@ -159,6 +159,25 @@ export const ENUM_LABELS = {
     PER_UNIT: 'За единицу работы',
     MANUAL: 'Считается вручную',
   },
+  accrualKind: {
+    SALARY: 'Оклад',
+    PROJECT_RATE: 'Ставка за проект',
+    PER_UNIT: 'За принятые единицы',
+    BONUS: 'Премия',
+    MANUAL: 'Ручное начисление',
+    REVERSAL: 'Сторно',
+  },
+  accrualStatus: {
+    DRAFT: 'Черновик',
+    APPROVED: 'Утверждено',
+    PAID: 'Выплачено',
+    CANCELLED: 'Отменено',
+  },
+  financialParameterStatus: {
+    DRAFT: 'Черновик',
+    ACTIVE: 'Действует',
+    ARCHIVED: 'Архив',
+  },
   auditAction: {
     CREATE: 'Создание',
     UPDATE: 'Изменение',
