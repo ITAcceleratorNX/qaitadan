@@ -219,7 +219,7 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 | GET | `/projects/:id/periods`, `/project-periods/:id` | `project.scope.read` | Периоды с доступными позициями. Даты включительны; статус определяется относительно бизнес-даты. Пролонгация и финансовые поля добавляются по отдельным правам |
 | PATCH | `/project-periods/:id` | `project.period.write` | Действующий ответственный: `{ version, startsOn, endsOn }`, версия периода. До решения по продлению; Backend пересчитывает срок пролонгации и рамки проекта, записывает аудит |
 | POST | `/project-periods/:id/prolongation` | `prolongation.write` | Назначенный владелец роли направления: `{ version, result, refusalReasonId?, comment?, startsOn?, endsOn?, contractVersionId? }`. `EXTENDED` создаёт следующий период; `NOT_EXTENDED` требует причину; `NOT_APPLICABLE` фиксирует отсутствие продления. Ответ `{ period, nextPeriod }` |
-| GET | `/projects/:id/scope-items` | `project.scope.read` | План и факт, фильтр `periodId`. Исполнитель видит только свои распределённые позиции и свой `plannedVolume`; цен нет. Факт `completedVolume: "0"` до появления приёмок в PR-6 |
+| GET | `/projects/:id/scope-items` | `project.scope.read` | План и факт, фильтр `periodId`. Исполнитель видит только свои распределённые позиции, свой `plannedVolume` и факт своих приёмок; цен нет. `completedVolume` — строка SUM принятых объёмов; полная область проекта получает общий факт |
 | PUT | `/projects/:id/scope-assignments` | `project.scope.assign` | Опер. директор: `{ version, scopeItemId, assignmentId, plannedVolume? }`, версия проекта. Позиция и назначение — этого проекта; объём проверяется по пересечению сроков |
 | PUT | `/projects/:id/target-scope-assignments` | `project.target.assign` | Тимлид распределяет объём только своему таргетологу в переданном проекте |
 | GET | `/projects/:id/assignments` | `team.read` | Страница состава и истории без ставок. Тимлид видит свою постоянную команду, маркетолог и исполнитель — состав назначенного проекта |
@@ -239,7 +239,7 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 
 Действующее назначение открывает клиентскую карточку, объёмы договора и контакты команды в пределах своей роли и направления. Снятие, истечение срока, архив/отвязка карточки и смена направлений действуют со следующего запроса, даже с прежним токеном. Исполнителю в договоре доступны только его объёмы, а маркетологу и тимлиду — объёмы проекта. Файлы со связью с проектом требуют также права на этот проект; одна видимая связь не открывает другую скрытую.
 
-`POST /deals/:id/return` теперь в одной транзакции снимает предподбор, закрывает неподписанные договоры и возвращает сделку с 1.8 на 1.7. Допущение §19.2 №16: даты правит действующий ответственный, статус — опер. директор. События, автоматические задачи, прошлые задачи снятого исполнителя и факт приёмки — PR-6. Подробности — [ADR-23](adr/0023-project-periods-and-membership.md).
+`POST /deals/:id/return` в одной транзакции снимает предподбор, закрывает неподписанные договоры и возвращает сделку с 1.8 на 1.7. Допущение §19.2 №16: даты правит действующий ответственный, статус — опер. директор. PR-6 добавляет события, чтение прошлых задач и факт приёмки; автоматическая постановка задач остаётся отдельным ТЗ. При продлении копируется план, факт нового периода равен нулю. В краткой карточке переданного тимлиду проекта `completedVolume` отсутствует. Подробности — [ADR-23](adr/0023-project-periods-and-membership.md), [ADR-24](adr/0024-work-acceptance-and-context.md).
 
 Основные ошибки: `PROJECT_ALREADY_EXISTS_FOR_DEAL`, `PROJECT_SIGNED_CONTRACT_REQUIRED`, `PROJECT_DIRECTION_MISMATCH`, `PROJECT_PERIOD_REQUIRED`, `PROJECT_PERIOD_INVALID`, `PROJECT_PERIOD_OVERLAP`, `PROJECT_PERIOD_DECIDED`, `PROJECT_CLOSED`, `PROJECT_STATUS_INVALID`, `PROJECT_RESPONSIBLE_INVALID`, `PROJECT_DISTRIBUTION_FORBIDDEN`, `ASSIGNMENT_EMPLOYEE_INVALID`, `ASSIGNMENT_PERIOD_INVALID`, `ASSIGNMENT_OVERLAP`, `ASSIGNMENT_CLOSED`, `PROJECT_SCOPE_INVALID`, `PROJECT_SCOPE_VOLUME_INVALID`, `PROLONGATION_REASON_REQUIRED`, `PROLONGATION_OWNER_REQUIRED`. Скрытая запись — 404, конфликт версии — 409.
 
@@ -255,3 +255,41 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 ## Каркас следующих этапов
 
 `/reporting/*`, `/finance/*` — stubs без бизнес-CRUD.
+
+## Задачи, календарь и каналы связи (PR-6)
+
+Все пути ниже имеют префикс `/api/v1`. Запись состояния требует текущую `version` (409 при конфликте), кроме создания. Ответы формируются явным presenter без полей родительской карточки. [ADR-24](adr/0024-work-acceptance-and-context.md) описывает транзакции и ограничения БД.
+
+| Метод | Путь | Право | Вход / поведение |
+|---|---|---|---|
+| GET | `/tasks`, `/tasks/:id` | `task.read` | Карточки и страницы видимых задач; фильтры `q`, `projectId`, `dealId`, `directionId`, `assigneeEmployeeId`, `status`, `page`, `limit` |
+| GET | `/tasks/:id/history` | `task.read` | `{ items, nextCursor }`, `after` — UUID строки, `limit` до 100; порядок по `seqNo` внутри задачи |
+| GET | `/tasks/:id/acceptance` | `task.read` | Неизменяемый снимок принятого объёма либо 404, если приёмки ещё нет |
+| POST | `/tasks` | `task.create` | `title`, `assigneeEmployeeId`, ровно одно из `dealId`/`projectId`; необязательные `description`, `type`, `projectPeriodId`, `scopeItemId`, `dueAt`, `plannedVolume`, `workUnitId` |
+| POST | `/tasks/:id/start`, `/tasks/:id/submit` | `task.execute` | `{ version }`; только действующий получатель; начало из ASSIGNED, сдача из IN_PROGRESS/REWORK |
+| POST | `/tasks/:id/rework` | `task.review` | `{ version, comment }`, обязательный непустой комментарий; только постановщик, из ON_REVIEW |
+| POST | `/tasks/:id/accept` | `task.review` | `{ version, acceptedVolume?, comment? }`; только постановщик, из ON_REVIEW; возвращает снимок приёмки |
+| POST | `/tasks/:id/cancel` | `task.cancel` | `{ version, reason }`; постановщик отменяет IN_PROGRESS/ON_REVIEW/REWORK с непустой причиной |
+| DELETE | `/tasks/:id` | `task.delete` | Тело `{ version }`; постановщик мягко удаляет только ASSIGNED, задача больше не читается через API |
+| POST | `/tasks/:id/reassign-assigner` | `task.reassign` | `{ version, assignerUserId }`; только опер. директор, прежний постановщик отключён/уволен; новый имеет право постановки |
+| GET | `/events`, `/events/:id` | `event.read` | Страница календаря; фильтры `q`, `projectId`, `directionId`, `status`, `from`, `to`, `page`, `limit` |
+| POST | `/events` | `strategy_session.write` | `projectId`, `title`, `startsAt`, необязательные `endsAt`, `locationOrUrl`, `participants`; создаёт STRATEGY_SESSION в PLANNED |
+| PATCH | `/events/:id` | `strategy_session.write` | `{ version, title?, startsAt?, endsAt?, locationOrUrl? }`; перенос времени/места сбрасывает согласование |
+| POST | `/events/:id/approve`, `/events/:id/complete` | `strategy_session.write` | `{ version }`; PLANNED → CONFIRMED → COMPLETED |
+| POST | `/events/:id/cancel` | `strategy_session.write` | `{ version, reason }`, непустая причина; только незавершённое событие |
+| POST | `/events/:id/participants` | `strategy_session.write` | `{ version, userId? / employeeId? / contactId? }`: ровно одна ссылка; ответ — обновлённое событие |
+| POST | `/events/:id/participants/:participantId/remove` | `strategy_session.write` | `{ version }`; только незавершённое событие |
+| GET | `/projects/:id/communication-channels` | `project.read` | Список ссылок чатов карточки, до трёх провайдеров |
+| PUT | `/projects/:id/communication-channels/:provider` | `project.write` | Сохранение канала опер. директором |
+| GET | `/deals/:id/communication-channels` | `deal.read` | Ссылки чатов доступной полной карточки сделки |
+| PUT | `/deals/:id/communication-channels/:provider` | `deal.write` | Сохранение канала по области редактирования сделки и её этапу |
+
+**Области задач.** CEO/опер. директор читают все; тимлид/маркетолог — назначенные проекты; остальные бизнес-роли — лично поставленные/полученные задачи. Администратор, МОП и юрист задач не читают. Личный контекст — только `{ type, id, title }`; он действует независимо от направлений роли и не открывает родителя. Снятие с проекта сохраняет чтение прошлых задач, но закрывает исполнение. Создание по сделке разрешено CEO/опер. директору; по проекту дополнительно действуют правила специализаций ТЗ №2 Т8 и текущее участие. РОП задачи не ставит. Руководство не принимает чужую задачу вместо постановщика. Передача постановки открытой задачи сохраняет автора и исторического получателя, включая уволенного после сдачи.
+
+**Объём и факт.** Объёмы — строки Decimal(14,3); моменты — строгий ISO 8601 с часовым поясом, в ответах UTC. `scopeItemId` требует период того же проекта, единица наследуется из снимка позиции (даже архивная). `plannedVolume` требует единицу работ. Метрическая приёмка требует положительный `acceptedVolume`; неметрическая хранит `"0"` и `workUnitId: null`. Повторная приёмка возвращает исходный результат независимо от старой версии/другого объёма. Факт суммируется по неизменяемым приёмкам; исполнитель получает только свой факт, полная область — общий. План не ограничивает факт. Продление не копирует приёмки. Типы задач: GENERAL (по умолчанию), PROLONGATION_REPORT/PROLONGATION_CALL (требуют период проекта), STRATEGY_SESSION (по настройке направления).
+
+**Календарь.** CEO/опер. директор читают всё; тимлид/маркетолог — назначенные проекты; исполнитель — события с собственным приглашением. РОП, финансист, бухгалтер и администратор календарь не читают даже при приглашении. По допущению №16 запись доступна CEO и назначенному маркетологу только для стратсессий, предусмотренных направлением. Согласует любой один из них. Приглашение не открывает карточку проекта. Контакт должен принадлежать клиенту события. Маркетолог приглашает участников проекта и руководство; CEO может пригласить иных действующих пользователей/сотрудников. В начальном массиве до 100 участников. Завершённые/отменённые события и участники неизменяемы. Фильтр времени выбирает пересечение с `[from,to)`, включая событие, начавшееся раньше `from`; пустой/обратный диапазон — 422.
+
+**Каналы.** Провайдер TELEGRAM/WHATSAPP/OTHER; PUT содержит `{ version, externalId?, url? }`, хотя бы один адрес обязателен, URL только HTTPS. `version: 0` создаёт запись, текущая положительная версия заменяет поля существующей. На привязку и провайдера одна строка. Доступ к личной задаче не открывает каналы. Интеграции с мессенджерами и автоматическая постановка задач здесь не запускаются.
+
+Основные ошибки: `WORK_BINDING_INVALID`, `WORK_SOURCE_CLOSED`, `TASK_ASSIGNMENT_FORBIDDEN`, `TASK_EXECUTION_FORBIDDEN`, `TASK_REVIEW_FORBIDDEN`, `TASK_TRANSITION_INVALID`, `TASK_DELETE_FORBIDDEN`, `TASK_CLOSED`, `TASK_REASON_REQUIRED`, `TASK_VOLUME_INVALID`, `TASK_SOURCE_INVALID`, `TASK_ASSIGNER_AVAILABLE`, `TASK_ACCEPTANCE_IMMUTABLE`, `EVENT_DATES_INVALID`, `STRATEGY_SESSION_NOT_REQUIRED`, `STRATEGY_SESSION_FORBIDDEN`, `EVENT_CLOSED`, `EVENT_APPROVAL_REQUIRED`, `EVENT_PARTICIPANT_INVALID`, `CHANNEL_ADDRESS_REQUIRED`. Скрытая запись — 404, конфликт версии — 409; неизменяемость защищена также БД.

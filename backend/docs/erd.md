@@ -261,6 +261,35 @@ erDiagram
 
 Проверки: `projects-schema.int-spec.ts`, `project-migration-checks.ts`, `db-schema.int-spec.ts`, `db-roles.int-spec.ts`, сценарии `projects-*.e2e-spec.ts`. Области участия и наборы полей — [ADR-23](adr/0023-project-periods-and-membership.md).
 
+## Работа и календарь (PR-6)
+
+```mermaid
+erDiagram
+  Deal |o--o{ Task : deal_context
+  Project |o--o{ Task : project_context
+  ProjectPeriod |o--o{ Task : period
+  ProjectScopeItem |o--o{ Task : scope
+  Employee ||--o{ Task : receives
+  User ||--o{ Task : assigns
+  Task ||--|{ TaskStatusHistory : transitions
+  Task ||--o| TaskAcceptance : accepted_once
+  Employee ||--o{ TaskAcceptance : performed
+  ProjectScopeItem |o--o{ TaskAcceptance : contributes_fact
+  Deal |o--o{ Event : deal_context
+  Project |o--o{ Event : project_context
+  Client ||--o{ Event : same_client
+  Event ||--o{ EventParticipant : invites
+  User |o--o{ EventParticipant : user
+  Employee |o--o{ EventParticipant : employee
+  ClientContact |o--o{ EventParticipant : client_contact
+  Deal |o--o{ CommunicationChannel : deal_chat
+  Project |o--o{ CommunicationChannel : project_chat
+```
+
+У задачи, события и канала ровно один родитель — сделка XOR проект. У задачи составные FK сохраняют цепочку позиции/периода/проекта, единица соответствует снимку позиции; автор и основание неизменяемы. История имеет уникальный `(task_id, seq_no)` и только добавляется. Состояние ACCEPTED требует ровно одну неизменяемую приёмку: снимок сотрудника, периода, позиции, единицы, постановщика и времени. Для задачи без единицы допустим только нулевой объём, для метрической — положительный. Факт — SQL SUM приёмок, в новом периоде он не копируется.
+
+Событие хранит `version`, PLANNED/CONFIRMED/COMPLETED/CANCELLED, согласовавшего и время, причину отмены. Смена даты/места снимает согласование; после завершения участники неизменяемы. Участник — пользователь XOR сотрудник XOR контакт клиента этого события (составные FK). Enum типов — фундамент, API записи пока только для стратсессий по допущению №16. Канал имеет версию, уникален по привязке/провайдеру и содержит идентификатор и/или HTTPS-ссылку. Все FK индексированы; UPDATE/DELETE приёмок и истории запрещены также ролью БД. Проверки: `work-schema.int-spec.ts`, `work-calendar-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-roles.int-spec.ts`; решения — [ADR-24](adr/0024-work-acceptance-and-context.md).
+
 ## Модули
 
 | Модуль | Таблицы | Назначение |
@@ -274,6 +303,7 @@ erDiagram
 | Условия оплаты | `payment_terms`, `payment_term_tiers` | История условий по датам; тарифные интервалы — после финансового ТЗ |
 | Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards` | Загрузка по ролям и людям; ставки ролей для калькулятора |
 | Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
+| Работа | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | Задачи, неизменяемый факт, календарь и ссылки чатов |
 | Отчётность / финансы | см. фундамент | Следующие этапы |
 
 ## Инварианты справочников
