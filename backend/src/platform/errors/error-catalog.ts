@@ -1,3 +1,4 @@
+import { FINANCE_ERRORS } from './finance-errors';
 import { WORK_ERRORS } from './work-errors';
 import { PROJECT_ERRORS } from './project-errors';
 import { DOCUMENT_ERRORS } from './document-errors';
@@ -18,6 +19,7 @@ export interface ErrorDefinition {
 }
 
 export const ERRORS = {
+  ...FINANCE_ERRORS,
   ...PROJECT_ERRORS,
   ...WORK_ERRORS,
   INTERNAL_ERROR: {

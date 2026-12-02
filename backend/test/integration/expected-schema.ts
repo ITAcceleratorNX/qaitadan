@@ -6,6 +6,35 @@
 
 /** CHECK и EXCLUDE ограничения, «таблица.имя». Каталог инвариантов — §5.4 плана. */
 export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
+  'financial_parameter_sets.ck_fin_params_active_nonzero',
+  'financial_parameter_sets.ck_fin_params_values',
+  'financial_parameter_sets.ck_fin_params_dates',
+  'financial_parameter_sets.ck_fin_params_approval',
+  'admin_expense_items.ck_admin_expenses_amount',
+  'economics_calculations.ck_economics_single_target',
+  'economics_calculations.ck_economics_values',
+  'economics_calculations.ck_economics_zero_check',
+  'economics_fot_lines.ck_economics_lines_values',
+  'accruals.ck_accruals_salary_not_project',
+  'accruals.ck_accruals_unit_acceptance',
+  'accruals.ck_accruals_project_rate',
+  'accruals.ck_accruals_month',
+  'accruals.ck_accruals_binding',
+  'accruals.ck_accruals_approval',
+  'accruals.ck_accruals_version',
+  'accruals.ck_accruals_key',
+  'accruals.ck_accruals_reversal',
+  'accruals.ck_accruals_currency',
+  'accruals.ck_accruals_fx_rate',
+  'accruals.ck_accruals_amount_kzt',
+  'expenses.ck_expenses_currency',
+  'expenses.ck_expenses_amount',
+  'expenses.ck_expenses_fx_rate',
+  'expenses.ck_expenses_amount_kzt',
+  'invoices.ck_invoices_currency',
+  'payments.ck_payments_currency',
+  'payment_schedule_items.ck_schedule_currency',
+
   'tasks.ck_tasks_version',
   'events.ck_events_version',
   'communication_channels.ck_channels_version',
@@ -131,6 +160,14 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */
 export const EXPECTED_TRIGGERS: readonly string[] = [
+  'economics_calculations.trg_economics_lines_required',
+  'economics_fot_lines.trg_economics_lines_count',
+  'financial_parameter_sets.trg_fin_params_locked',
+  'admin_expense_items.trg_admin_expenses_locked',
+  'economics_calculations.trg_economics_immutable',
+  'economics_fot_lines.trg_economics_lines_immutable',
+  'accruals.trg_accruals_locked',
+
   'tasks.trg_tasks_lifecycle',
   'tasks.trg_tasks_acceptance_required',
   'task_status_history.trg_task_history_immutable',
@@ -154,8 +191,6 @@ export const EXPECTED_TRIGGERS: readonly string[] = [
  * индексы добавляются в PR-2…PR-7 при эволюции этих таблиц. Добавили индекс — удалите строку.
  */
 export const KNOWN_UNINDEXED_FOREIGN_KEYS: readonly string[] = [
-  'accruals.accruals_period_id_fkey',
-  'payments.payments_period_id_fkey',
   'report_confirmations.report_confirmations_confirmed_by_id_fkey',
 ];
 
