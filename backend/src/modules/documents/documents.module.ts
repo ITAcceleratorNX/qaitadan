@@ -1,10 +1,12 @@
+import { ContractVolumes } from './infrastructure/contract-volumes';
+import { DocumentsFacade } from './application/documents.facade';
+import { DocumentsFacadeImpl } from './application/documents.facade.impl';
 import { Module } from '@nestjs/common';
 import { DirectoryModule } from '../directory';
 import { SalesModule } from '../sales';
 import { ContractsController } from './api/contracts.controller';
 import { ContractVersionsController } from './api/contract-versions.controller';
 import { DocumentsController } from './api/documents.controller';
-import { ReturnDealController } from './api/return-deal.controller';
 import { ApproveContractUseCase } from './application/approve-contract.use-case';
 import { ContractAudit } from './application/contract-audit';
 import { ContractLocks } from './application/contract-locks';
@@ -29,9 +31,10 @@ import { PrismaDocumentCounters } from './infrastructure/document-counter.reposi
     ContractsController,
     ContractVersionsController,
     DocumentsController,
-    ReturnDealController,
   ],
+  exports: [DocumentsFacade],
   providers: [
+    { provide: DocumentsFacade, useClass: DocumentsFacadeImpl },
     ContractLocks,
     ContractAudit,
     ContractQueries,
@@ -43,6 +46,7 @@ import { PrismaDocumentCounters } from './infrastructure/document-counter.reposi
     ReturnDealUseCase,
     DocumentNumbers,
     ContractReader,
+    ContractVolumes,
     { provide: ContractRepository, useClass: PrismaContractRepository },
     { provide: DocumentCounterRepository, useClass: PrismaDocumentCounters },
   ],

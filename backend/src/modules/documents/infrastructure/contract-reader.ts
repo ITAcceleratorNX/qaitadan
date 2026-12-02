@@ -1,8 +1,14 @@
+import { ContractVolumes } from './contract-volumes';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import type { Prisma } from '@prisma/client';
-import { type AccessContext, P, type Permission } from '../../../access/policy';
+import {
+  type AccessContext,
+  P,
+  type Permission,
+  projectsInScope,
+} from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import {
   type PageRequest,
@@ -23,37 +29,10 @@ import { contractDealsInScope, contractsInScope } from './contract-scope';
 export class ContractReader {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly volumes: ContractVolumes,
   ) {}
   async list(access: AccessContext, filter: ContractFilter) {
-    const q = searchFilter(filter.q);
-    const where: Prisma.ContractWhereInput = {
-      AND: [
-        contractsInScope(access, P.CONTRACT_SCOPE_READ),
-        { dealId: filter.dealId, status: filter.status, kind: filter.kind },
-        filter.clientId
-          ? {
-              AND: [
-                { clientId: filter.clientId },
-                contractsInScope(access, P.CONTRACT_READ),
-              ],
-            }
-          : {},
-        filter.directionId ? { deal: { directionId: filter.directionId } } : {},
-        q
-          ? {
-              OR: [
-                { number: q },
-                {
-                  AND: [
-                    { title: q },
-                    contractsInScope(access, P.CONTRACT_READ),
-                  ],
-                },
-              ],
-            }
-          : {},
-      ],
-    };
+    const where = contractListWhere(access, filter);
     const db = this.txHost.tx;
     const [rows, total] = await Promise.all([
       db.contract.findMany({
@@ -64,7 +43,23 @@ export class ContractReader {
       }),
       db.contract.count({ where }),
     ]);
-    return toPage(rows.map(toContract), total, filter);
+    const contracts = rows.map(toContract);
+    const snapshots = await this.volumes.project(
+      access,
+      contracts.flatMap((head) =>
+        head.currentVersion ? [{ head, snapshot: head.currentVersion }] : [],
+      ),
+    );
+    return toPage(
+      contracts.map((head) => ({
+        ...head,
+        currentVersion: head.currentVersion
+          ? (snapshots.get(head.currentVersion.id) ?? head.currentVersion)
+          : null,
+      })),
+      total,
+      filter,
+    );
   }
   async get(access: AccessContext, id: string, permission: Permission) {
     const row = await this.txHost.tx.contract.findFirst({
@@ -72,7 +67,16 @@ export class ContractReader {
       include: CONTRACT_INCLUDE,
     });
     if (!row) throw new DomainError('NOT_FOUND');
-    return toContract(row);
+    const head = toContract(row);
+    if (!head.currentVersion) return head;
+    const snapshots = await this.volumes.project(access, [
+      { head, snapshot: head.currentVersion },
+    ]);
+    return {
+      ...head,
+      currentVersion:
+        snapshots.get(head.currentVersion.id) ?? head.currentVersion,
+    };
   }
   async getVersion(access: AccessContext, id: string, permission: Permission) {
     const row = await this.txHost.tx.contractVersion.findFirst({
@@ -80,7 +84,11 @@ export class ContractReader {
       include: VERSION_INCLUDE,
     });
     if (!row) throw new DomainError('NOT_FOUND');
-    return toVersion(row);
+    const current = toVersion(row);
+    const snapshots = await this.volumes.project(access, [
+      { head: current.contract, snapshot: current },
+    ]);
+    return { ...current, ...snapshots.get(current.id) };
   }
   async versions(access: AccessContext, contractId: string, page: PageRequest) {
     await this.get(access, contractId, P.CONTRACT_SCOPE_READ);
@@ -94,7 +102,16 @@ export class ContractReader {
       }),
       db.contractVersion.count({ where: { contractId } }),
     ]);
-    return toPage(rows.map(toVersion), total, page);
+    const versions = rows.map(toVersion);
+    const snapshots = await this.volumes.project(
+      access,
+      versions.map((snapshot) => ({ snapshot, head: snapshot.contract })),
+    );
+    return toPage(
+      versions.map((v) => ({ ...v, ...snapshots.get(v.id) })),
+      total,
+      page,
+    );
   }
   async approvals(access: AccessContext, versionId: string, page: PageRequest) {
     await this.getVersion(access, versionId, P.CONTRACT_READ);
@@ -121,8 +138,12 @@ export class ContractReader {
       AND: [
         { OR: [...contexts] },
         { OR: [{ clientId: null }, { client: { deals: { some: scope } } }] },
-        // До PR-5 нет модели области проекта: такая дополнительная связь закрывает файл.
-        { projectId: null },
+        {
+          OR: [
+            { projectId: null },
+            { project: projectsInScope(access, P.PROJECT_READ) },
+          ],
+        },
         { OR: [{ dealId: null }, contexts[0]] },
         { OR: [{ contractId: null }, contexts[1]] },
         { OR: [{ contractVersionId: null }, contexts[2]] },
@@ -152,4 +173,36 @@ export class ContractReader {
     ]);
     return toPage(rows, total, page);
   }
+}
+
+function contractListWhere(
+  access: AccessContext,
+  filter: ContractFilter,
+): Prisma.ContractWhereInput {
+  const q = searchFilter(filter.q);
+  return {
+    AND: [
+      contractsInScope(access, P.CONTRACT_SCOPE_READ),
+      { dealId: filter.dealId, status: filter.status, kind: filter.kind },
+      filter.clientId
+        ? {
+            AND: [
+              { clientId: filter.clientId },
+              contractsInScope(access, P.CONTRACT_READ),
+            ],
+          }
+        : {},
+      filter.directionId ? { deal: { directionId: filter.directionId } } : {},
+      q
+        ? {
+            OR: [
+              { number: q },
+              {
+                AND: [{ title: q }, contractsInScope(access, P.CONTRACT_READ)],
+              },
+            ],
+          }
+        : {},
+    ],
+  };
 }

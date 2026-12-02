@@ -1,0 +1,188 @@
+import { Role } from '@prisma/client';
+import type { TestApp } from './app';
+import { salesActor } from './sales';
+import { createEmployee } from './factories';
+import { type ApiClient, dataOf } from './http';
+import {
+  type VersionView,
+  draftContract,
+  approveVersion,
+  signApproved,
+} from './contracts';
+export interface PeriodView {
+  id: string;
+  version: number;
+  startsOn: string;
+  endsOn: string;
+  prolongationResult?: string;
+  prolongationDueOn?: string;
+  items: ScopeView[];
+}
+export interface ScopeView {
+  id: string;
+  name: string;
+  plannedVolume: string | null;
+  unitPrice?: string;
+  totalPrice?: string;
+  completedVolume: string;
+}
+export interface ProjectView {
+  id: string;
+  version: number;
+  directionId: string;
+  dealId: string;
+  contractId: string;
+  name: string;
+  status: string;
+  latestPeriod: PeriodView;
+  responsibleUserId?: string | null;
+}
+export interface AssignmentView {
+  id: string;
+  version: number;
+  employeeId: string;
+  stage: string;
+  validFrom: string;
+  validTo: string | null;
+  endReason: string | null;
+  sourceAssignmentId: string | null;
+  replacedByAssignmentId: string | null;
+}
+export async function projectActor(
+  t: TestApp,
+  role: Role,
+  options: {
+    directionId?: string;
+    projectRoleCode?: string;
+    managerUserId?: string;
+    roles?: Role[];
+  } = {},
+) {
+  const directionId = options.directionId ?? t.directions.QAITADAN;
+  const actor = await salesActor(t, options.roles ?? [role], [directionId]);
+  const code =
+    options.projectRoleCode ??
+    (role === Role.TEAM_LEAD
+      ? 'TEAM_LEAD'
+      : role === Role.OPERATIONS_MARKETER
+        ? 'OPERATIONS_MARKETER'
+        : 'SMM');
+  const projectRole = await t.prisma.projectRole.findUniqueOrThrow({
+    where: { code },
+  });
+  const employee = await createEmployee(t.prisma, {
+    userId: actor.user.id,
+    email: 'project-member@test.local',
+    phone: '+77001234567',
+    managerUserId: options.managerUserId ?? null,
+    directions: { create: { directionId } },
+    ...(projectRole.specializationId
+      ? {
+          specializations: {
+            create: { specializationId: projectRole.specializationId },
+          },
+        }
+      : {}),
+  });
+  return { ...actor, employee, projectRole, directionId };
+}
+export async function projectContract(
+  t: TestApp,
+  ops: ApiClient,
+  options: { directionId?: string; ownerId?: string } = {},
+) {
+  const fixture = await draftContract(t, ops, {
+    directionId: options.directionId ?? t.directions.QAITADAN,
+    ...(options.ownerId ? { ownerId: options.ownerId } : {}),
+  });
+  const unit = await t.prisma.workUnit.findFirstOrThrow();
+  const version = dataOf<VersionView>(
+    await ops
+      .put(`/contract-versions/${fixture.version.id}`, {
+        version: fixture.version.version,
+        currency: 'KZT',
+        startsOn: '2026-12-01',
+        endsOn: '2026-12-31',
+        periodLength: 1,
+        periodUnit: 'MONTH',
+        items: [
+          {
+            source: 'MANUAL',
+            name: 'Объём проекта',
+            billingType: 'MONTHLY',
+            workUnitId: unit.id,
+            volume: '8',
+            quantity: '1',
+            unitPrice: '100.25',
+          },
+          {
+            source: 'MANUAL',
+            name: 'Другой объём',
+            billingType: 'MONTHLY',
+            workUnitId: unit.id,
+            volume: '4',
+            quantity: '1',
+            unitPrice: '50',
+          },
+        ],
+      })
+      .expect(200),
+  );
+  return { ...fixture, version };
+}
+export async function signedProject(
+  t: TestApp,
+  ops: ApiClient,
+  accountant: ApiClient,
+  options: { directionId?: string; responsibleUserId?: string } = {},
+) {
+  const fixture = await projectContract(t, ops, options);
+  await approveVersion(ops, fixture.version);
+  const contract = await signApproved(accountant, fixture.contract.id);
+  const project = dataOf<ProjectView>(
+    await ops
+      .post(
+        `/deals/${fixture.deal.id}/project`,
+        options.responsibleUserId
+          ? { responsibleUserId: options.responsibleUserId }
+          : {},
+      )
+      .expect(201),
+  );
+  return { ...fixture, contract, project };
+}
+export async function assignProject(
+  ops: ApiClient,
+  projectId: string,
+  actor: Awaited<ReturnType<typeof projectActor>>,
+) {
+  const project = dataOf<ProjectView>(
+    await ops.get(`/projects/${projectId}`).expect(200),
+  );
+  return dataOf<AssignmentView>(
+    await ops
+      .post(`/projects/${projectId}/assignments`, {
+        version: project.version,
+        employeeId: actor.employee.id,
+        projectRoleId: actor.projectRole.id,
+      })
+      .expect(201),
+  );
+}
+export async function allocate(
+  ops: ApiClient,
+  projectId: string,
+  scopeItemId: string,
+  assignmentId: string,
+  volume: string,
+) {
+  const project = dataOf<ProjectView>(
+    await ops.get(`/projects/${projectId}`).expect(200),
+  );
+  return ops.put(`/projects/${projectId}/scope-assignments`, {
+    version: project.version,
+    scopeItemId,
+    assignmentId,
+    plannedVolume: volume,
+  });
+}

@@ -17,23 +17,27 @@ import {
   ApiDataResponse,
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
-import { presentDeal, SalesDealResponse } from '../../sales';
-import { ReturnDealUseCase } from '../application/return-deal.use-case';
-import { ReturnDealDto } from './dto/contract.dto';
+import {
+  presentReturnedDeal as presentDeal,
+  ReturnedDealResponse as SalesDealResponse,
+  ReturnDealDto,
+} from '../../documents';
+import { ReturnProjectDealUseCase } from '../application/return-project-deal.use-case';
 
 @ApiTags('deals')
 @ApiBearerAuth()
 @ApiErrors()
 @Controller('deals')
 export class ReturnDealController {
-  constructor(private readonly useCase: ReturnDealUseCase) {}
+  constructor(private readonly useCase: ReturnProjectDealUseCase) {}
   @Post(':id/return')
   @HttpCode(200)
   @RequirePermission(P.DEAL_WRITE)
   @ApiDataResponse(SalesDealResponse)
   @ApiOperation({
     operationId: 'DealsController_returnToProposal',
-    summary: 'Вернуть на 1.7 с закрытием неподписанных договоров (§19.1 №26)',
+    summary:
+      'Вернуть на 1.7 с закрытием договоров и снятием предподбора (§19.1 №26)',
   })
   async returnToProposal(
     @CurrentAccess() access: AccessContext,

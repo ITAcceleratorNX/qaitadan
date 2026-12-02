@@ -1,3 +1,4 @@
+import { PROJECT_ACCESS } from '../support/project-access';
 import { DOCUMENT_ACCESS } from '../support/document-access';
 import { sendRoute as send } from '../support/send-route';
 import { Controller, Get } from '@nestjs/common';
@@ -58,7 +59,7 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /proposals/:id/send': 'deal.write',
   'POST /proposals/:id/approve': 'deal.write',
   'POST /proposals/:id/reject': 'deal.write',
-  'GET /projects': 'project.read',
+  ...PROJECT_ACCESS,
   'GET /references/directions': 'references.read',
   'GET /references/directions/:id': 'references.read',
   'GET /references/directions/:id/complexity-levels': 'references.read',
@@ -189,8 +190,14 @@ describe('Доступ к маршрутам (e2e, SEC-1)', () => {
       ['clients', 'projects', 'documents', 'invoices', 'accruals'],
     ],
     [Role.SALES_HEAD, ['clients', 'documents', 'accruals']],
-    [Role.FINANCIER, ['clients', 'documents', 'invoices', 'accruals']],
-    [Role.ACCOUNTANT, ['clients', 'documents', 'invoices', 'accruals']],
+    [
+      Role.FINANCIER,
+      ['clients', 'projects', 'documents', 'invoices', 'accruals'],
+    ],
+    [
+      Role.ACCOUNTANT,
+      ['clients', 'projects', 'documents', 'invoices', 'accruals'],
+    ],
     [Role.TEAM_LEAD, ['clients', 'projects']],
     [Role.OPERATIONS_MARKETER, ['clients', 'projects']],
     [Role.PERFORMER, ['clients', 'projects', 'accruals']],

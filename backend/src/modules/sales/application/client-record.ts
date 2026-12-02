@@ -1,4 +1,4 @@
-import { type AccessContext, P } from '../../../access/policy';
+import { type AccessContext, P, projectsInScope } from '../../../access/policy';
 import type { DatabaseClient } from '../../../platform/records';
 import {
   businessDateToUtc,
@@ -25,6 +25,11 @@ export function clientInclude(access: AccessContext) {
       },
       take: 1,
     },
+    projects: {
+      where: projectsInScope(access, P.CLIENT_READ),
+      select: { directionId: true },
+      take: 1,
+    },
     _count: { select: { deals: true } },
   } as const;
 }
@@ -35,6 +40,7 @@ export type ClientRecord = Awaited<
     readonly responsibleUserId: string;
     readonly directionId: string | null;
   }[];
+  readonly projects?: readonly { readonly directionId: string }[];
   readonly _count: { readonly deals: number };
 };
 
