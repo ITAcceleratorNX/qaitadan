@@ -1,0 +1,98 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { enumCodes } from '../../../directory';
+export class TaskContextResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() type!: string;
+  @ApiProperty() title!: string;
+}
+export class TaskAcceptanceResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() taskId!: string;
+  @ApiProperty() acceptedById!: string;
+  @ApiProperty() acceptedAt!: Date;
+  @ApiProperty() acceptedVolume!: string;
+  @ApiProperty({ type: String, nullable: true }) workUnitId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) scopeItemId!: string | null;
+  @ApiProperty() employeeId!: string;
+  @ApiProperty({ type: String, nullable: true }) projectPeriodId!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true }) comment!: string | null;
+}
+export class TaskResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ type: String, nullable: true }) description!: string | null;
+  @ApiProperty({ enum: enumCodes('taskType') }) type!: string;
+  @ApiProperty({ enum: enumCodes('taskStatus') }) status!: string;
+  @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) dealId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) projectPeriodId!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true }) scopeItemId!: string | null;
+  @ApiProperty() assignerUserId!: string;
+  @ApiProperty() assignerName!: string;
+  @ApiProperty() assigneeEmployeeId!: string;
+  @ApiProperty() assigneeName!: string;
+  @ApiProperty({ type: String, nullable: true }) plannedVolume!: string | null;
+  @ApiProperty({ type: String, nullable: true }) workUnitId!: string | null;
+  @ApiProperty({ type: Date, nullable: true }) dueAt!: Date | null;
+  @ApiProperty({ type: Date, nullable: true }) submittedAt!: Date | null;
+  @ApiProperty({ type: Date, nullable: true }) acceptedAt!: Date | null;
+  @ApiProperty({ type: Date, nullable: true }) cancelledAt!: Date | null;
+  @ApiProperty({ type: String, nullable: true }) cancelReason!: string | null;
+  @ApiProperty() version!: number;
+  @ApiProperty() createdAt!: Date;
+  @ApiProperty() updatedAt!: Date;
+  @ApiProperty() context!: TaskContextResponse;
+  @ApiProperty({ type: TaskAcceptanceResponse, nullable: true })
+  acceptance!: TaskAcceptanceResponse | null;
+}
+export class TaskHistoryResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() taskId!: string;
+  @ApiProperty() seqNo!: number;
+  @ApiProperty({ type: String, nullable: true }) fromStatus!: string | null;
+  @ApiProperty() toStatus!: string;
+  @ApiProperty() changedById!: string;
+  @ApiProperty() changedAt!: Date;
+  @ApiProperty({ type: String, nullable: true }) comment!: string | null;
+}
+export class DeletedTaskResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() deleted!: boolean;
+}
+export class EventParticipantResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ type: String, nullable: true }) userId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) employeeId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) contactId!: string | null;
+}
+export class EventResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ enum: enumCodes('eventType') }) type!: string;
+  @ApiProperty({ enum: enumCodes('eventStatus') }) status!: string;
+  @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) dealId!: string | null;
+  @ApiProperty() startsAt!: Date;
+  @ApiProperty({ type: Date, nullable: true }) endsAt!: Date | null;
+  @ApiProperty({ type: String, nullable: true }) locationOrUrl!: string | null;
+  @ApiProperty({ type: String, nullable: true }) approvedById!: string | null;
+  @ApiProperty({ type: Date, nullable: true }) approvedAt!: Date | null;
+  @ApiProperty({ type: String, nullable: true }) cancelReason!: string | null;
+  @ApiProperty() version!: number;
+  @ApiProperty() createdById!: string;
+  @ApiProperty() createdAt!: Date;
+  @ApiProperty() updatedAt!: Date;
+  @ApiProperty({ type: [EventParticipantResponse] })
+  participants!: EventParticipantResponse[];
+}
+export class ChannelResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) dealId!: string | null;
+  @ApiProperty({ enum: enumCodes('channelProvider') }) provider!: string;
+  @ApiProperty({ type: String, nullable: true }) externalId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) url!: string | null;
+  @ApiProperty() version!: number;
+}

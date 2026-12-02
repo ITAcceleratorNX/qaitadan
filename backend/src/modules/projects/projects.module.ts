@@ -1,3 +1,6 @@
+import { ScopeFacts } from './infrastructure/scope-facts.reader';
+import { SalesModule } from '../sales';
+import { ProjectWorkFacade } from './application/project-work.facade';
 import { Module } from '@nestjs/common';
 import { DirectoryModule } from '../directory';
 import { DocumentsModule } from '../documents';
@@ -28,7 +31,7 @@ import { AssignmentReader } from './infrastructure/assignment-reader';
 import { AssignmentWriter } from './infrastructure/assignment-writer';
 import { ScopeLinkWriter } from './infrastructure/scope-link-writer';
 @Module({
-  imports: [DirectoryModule, DocumentsModule],
+  imports: [DirectoryModule, DocumentsModule, SalesModule],
   controllers: [
     ProjectsController,
     ProjectPeriodsController,
@@ -37,7 +40,10 @@ import { ScopeLinkWriter } from './infrastructure/scope-link-writer';
     PreliminaryTeamController,
     ReturnDealController,
   ],
+  exports: [ProjectWorkFacade],
   providers: [
+    ScopeFacts,
+    ProjectWorkFacade,
     ProjectLocks,
     ProjectAudit,
     ProjectBootstrap,

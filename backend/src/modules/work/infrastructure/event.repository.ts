@@ -1,0 +1,159 @@
+import { eventQuery } from './event-query';
+import { mapWorkParent } from './work-parent';
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { Prisma } from '@prisma/client';
+import { type AccessContext, eventsInScope } from '../../../access/policy';
+import { DomainError } from '../../../platform/errors/domain-error';
+import { claimVersion } from '../../../platform/records';
+import { pageWindow, toPage } from '../../../platform/http/page';
+import type { ParticipantFields } from '../domain/event-policy';
+import { EventRepository } from '../application/event.repository';
+import type {
+  EventRecord,
+  EventFilter,
+  NewEvent,
+  EventMutation,
+} from '../application/event.types';
+import type { WorkParent } from '../application/work-parent';
+const INCLUDE = {
+  participants: { orderBy: { id: 'asc' } },
+  project: {
+    select: {
+      id: true,
+      dealId: true,
+      clientId: true,
+      directionId: true,
+      name: true,
+      status: true,
+      direction: { select: { requiresStrategySession: true } },
+    },
+  },
+  deal: {
+    select: {
+      id: true,
+      clientId: true,
+      directionId: true,
+      title: true,
+      status: true,
+    },
+  },
+} as const;
+function mapEvent(
+  row: Prisma.EventGetPayload<{ include: typeof INCLUDE }>,
+): EventRecord {
+  const parent = mapWorkParent(row.project, row.deal);
+  return { ...row, parent };
+}
+@Injectable()
+export class PrismaEventRepository extends EventRepository {
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+  ) {
+    super();
+  }
+  async get(access: AccessContext, id: string) {
+    const row = await this.txHost.tx.event.findFirst({
+      where: { AND: [{ id }, eventsInScope(access)] },
+      include: INCLUDE,
+    });
+    if (!row) throw new DomainError('NOT_FOUND');
+    return mapEvent(row);
+  }
+  async list(access: AccessContext, query: EventFilter) {
+    const where = eventQuery(access, query);
+    const [rows, total] = await Promise.all([
+      this.txHost.tx.event.findMany({
+        where,
+        include: INCLUDE,
+        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+        ...pageWindow(query),
+      }),
+      this.txHost.tx.event.count({ where }),
+    ]);
+    return toPage(rows.map(mapEvent), total, query);
+  }
+  async create(access: AccessContext, parent: WorkParent, fields: NewEvent) {
+    const row = await this.txHost.tx.event.create({
+      data: {
+        type: 'STRATEGY_SESSION',
+        title: fields.title,
+        startsAt: new Date(fields.startsAt),
+        endsAt: fields.endsAt ? new Date(fields.endsAt) : null,
+        locationOrUrl: fields.locationOrUrl,
+        projectId: parent.projectId,
+        clientId: parent.clientId,
+        createdById: access.userId,
+        updatedById: access.userId,
+      },
+      include: INCLUDE,
+    });
+    for (const person of fields.participants ?? [])
+      await this.add(row.id, parent.clientId, person);
+    return this.get(access, row.id);
+  }
+  async change(
+    access: AccessContext,
+    id: string,
+    version: number,
+    fields: EventMutation,
+  ) {
+    const db = this.txHost.tx;
+    const scope = eventsInScope(access);
+    await claimVersion(
+      {
+        updateMany: ({ where, data }) =>
+          db.event.updateMany({ where: { AND: [where, scope] }, data }),
+        count: ({ where }) =>
+          db.event.count({ where: { AND: [where, scope] } }),
+      },
+      id,
+      version,
+    );
+    const data = {
+      title: fields.title,
+      locationOrUrl: fields.locationOrUrl,
+      status: fields.status,
+      approvedById: fields.approvedById,
+      approvedAt: fields.approvedAt,
+      cancelReason: fields.cancelReason,
+      startsAt: fields.startsAt ? new Date(fields.startsAt) : undefined,
+      endsAt:
+        fields.endsAt === undefined
+          ? undefined
+          : fields.endsAt
+            ? new Date(fields.endsAt)
+            : null,
+      updatedById: access.userId,
+    };
+    return mapEvent(
+      await db.event.update({ where: { id }, data, include: INCLUDE }),
+    );
+  }
+  async add(id: string, clientId: string, fields: ParticipantFields) {
+    await this.txHost.tx.eventParticipant.create({
+      data: {
+        eventId: id,
+        userId: fields.userId,
+        employeeId: fields.employeeId,
+        contactId: fields.contactId,
+        clientId: fields.contactId ? clientId : null,
+      },
+    });
+  }
+  async remove(id: string, participantId: string) {
+    const result = await this.txHost.tx.eventParticipant.deleteMany({
+      where: { id: participantId, eventId: id },
+    });
+    if (!result.count) throw new DomainError('NOT_FOUND');
+  }
+  async contact(clientId: string, id: string) {
+    if (
+      !(await this.txHost.tx.clientContact.count({
+        where: { id, clientId, isActive: true, anonymizedAt: null },
+      }))
+    )
+      throw new DomainError('EVENT_PARTICIPANT_INVALID');
+  }
+}

@@ -10,3 +10,5 @@ export {
   ProjectDirectory,
   type ProjectRules,
 } from './application/project-directory';
+
+export { WorkDirectory, type WorkEmployee } from './application/work-directory';

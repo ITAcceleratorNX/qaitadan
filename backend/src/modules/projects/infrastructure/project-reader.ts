@@ -1,3 +1,5 @@
+import { ScopeFacts } from './scope-facts.reader';
+import { scopeItemInclude } from './scope-facts';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
@@ -7,7 +9,6 @@ import {
   P,
   type Permission,
   projectsInScope,
-  ownProjectAssignment,
 } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import {
@@ -34,6 +35,7 @@ import {
 export class ProjectReader {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly facts: ScopeFacts,
   ) {}
   async list(access: AccessContext, filter: ProjectFilter) {
     const q = searchFilter(filter.q);
@@ -60,7 +62,11 @@ export class ProjectReader {
       }),
       this.txHost.tx.project.count({ where }),
     ]);
-    return toPage(rows.map(toProject), total, filter);
+    return toPage(
+      await this.facts.projects(access, rows.map(toProject)),
+      total,
+      filter,
+    );
   }
   async get(access: AccessContext, id: string, permission: Permission) {
     const row = await this.txHost.tx.project.findFirst({
@@ -68,7 +74,7 @@ export class ProjectReader {
       include: projectInclude(access),
     });
     if (!row) throw new DomainError('NOT_FOUND');
-    return toProject(row);
+    return this.facts.project(access, toProject(row));
   }
   async period(access: AccessContext, id: string, permission: Permission) {
     const row = await this.txHost.tx.projectPeriod.findFirst({
@@ -76,19 +82,9 @@ export class ProjectReader {
       include: {
         ...PERIOD_INCLUDE,
         scopeItems: {
-          include: {
-            assignments: {
-              where:
-                permission === P.PROJECT_SCOPE_READ
-                  ? { assignment: ownProjectAssignment(access) }
-                  : undefined,
-              select: {
-                scopeItemId: true,
-                assignmentId: true,
-                plannedVolume: true,
-              },
-            },
-          },
+          include: scopeItemInclude(
+            permission === P.PROJECT_SCOPE_READ ? access : undefined,
+          ),
           where:
             permission === P.PROJECT_SCOPE_READ ? scopeItemsWhere(access) : {},
           orderBy: { id: 'asc' },
@@ -96,7 +92,7 @@ export class ProjectReader {
       },
     });
     if (!row) throw new DomainError('NOT_FOUND');
-    return toPeriod(row);
+    return this.facts.period(access, toPeriod(row));
   }
   async periods(access: AccessContext, projectId: string, page: PageRequest) {
     await this.get(access, projectId, P.PROJECT_SCOPE_READ);
@@ -107,16 +103,7 @@ export class ProjectReader {
         include: {
           ...PERIOD_INCLUDE,
           scopeItems: {
-            include: {
-              assignments: {
-                where: { assignment: ownProjectAssignment(access) },
-                select: {
-                  scopeItemId: true,
-                  assignmentId: true,
-                  plannedVolume: true,
-                },
-              },
-            },
+            include: scopeItemInclude(access),
             where: scopeItemsWhere(access),
             orderBy: { id: 'asc' },
           },
@@ -126,7 +113,11 @@ export class ProjectReader {
       }),
       this.txHost.tx.projectPeriod.count({ where }),
     ]);
-    return toPage(rows.map(toPeriod), total, page);
+    return toPage(
+      await this.facts.periods(access, rows.map(toPeriod)),
+      total,
+      page,
+    );
   }
   async scopeItems(
     access: AccessContext,
@@ -141,21 +132,16 @@ export class ProjectReader {
     const [rows, total] = await Promise.all([
       this.txHost.tx.projectScopeItem.findMany({
         where,
-        include: {
-          assignments: {
-            where: { assignment: ownProjectAssignment(access) },
-            select: {
-              scopeItemId: true,
-              assignmentId: true,
-              plannedVolume: true,
-            },
-          },
-        },
+        include: scopeItemInclude(access),
         orderBy: { id: 'asc' },
         ...pageWindow(page),
       }),
       this.txHost.tx.projectScopeItem.count({ where }),
     ]);
-    return toPage(rows.map(toScopeItem), total, page);
+    return toPage(
+      await this.facts.items(access, rows.map(toScopeItem)),
+      total,
+      page,
+    );
   }
 }

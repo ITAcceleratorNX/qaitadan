@@ -1,0 +1,1 @@
+# Контроллеры, request/response DTO, presenters. Вызывают use case, не репозиторий.

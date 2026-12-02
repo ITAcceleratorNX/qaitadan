@@ -1,3 +1,4 @@
+import { ScopeFacts } from './scope-facts.reader';
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Injectable } from '@nestjs/common';
@@ -27,6 +28,7 @@ export class ProjectWriter {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly calendar: BusinessCalendar,
+    private readonly facts: ScopeFacts,
   ) {}
   create(
     actorId: string,
@@ -101,11 +103,14 @@ export class ProjectWriter {
     if ('seqNo' in source)
       await this.copyAllocations(project.id, source, items, dates);
     await this.refreshFrame(project.id);
-    return toPeriod(
-      await db.projectPeriod.findUniqueOrThrow({
-        where: { id: period.id },
-        include: PERIOD_INCLUDE,
-      }),
+    return this.facts.period(
+      undefined,
+      toPeriod(
+        await db.projectPeriod.findUniqueOrThrow({
+          where: { id: period.id },
+          include: PERIOD_INCLUDE,
+        }),
+      ),
     );
   }
   async updatePeriod(
@@ -120,7 +125,7 @@ export class ProjectWriter {
       include: PERIOD_INCLUDE,
     });
     await this.refreshFrame(row.projectId);
-    return toPeriod(row);
+    return this.facts.period(undefined, toPeriod(row));
   }
   async decidePeriod(
     actorId: string,
@@ -128,22 +133,25 @@ export class ProjectWriter {
     decision: ProlongationFields,
     at: Date,
   ) {
-    return toPeriod(
-      await this.txHost.tx.projectPeriod.update({
-        where: { id },
-        data: {
-          prolongationResult: decision.result,
-          refusalReasonId:
-            decision.result === 'NOT_EXTENDED'
-              ? decision.refusalReasonId
-              : null,
-          refusalComment: decision.comment ?? null,
-          decidedById: actorId,
-          decidedAt: at,
-          updatedById: actorId,
-        },
-        include: PERIOD_INCLUDE,
-      }),
+    return this.facts.period(
+      undefined,
+      toPeriod(
+        await this.txHost.tx.projectPeriod.update({
+          where: { id },
+          data: {
+            prolongationResult: decision.result,
+            refusalReasonId:
+              decision.result === 'NOT_EXTENDED'
+                ? decision.refusalReasonId
+                : null,
+            refusalComment: decision.comment ?? null,
+            decidedById: actorId,
+            decidedAt: at,
+            updatedById: actorId,
+          },
+          include: PERIOD_INCLUDE,
+        }),
+      ),
     );
   }
   private scopeData(

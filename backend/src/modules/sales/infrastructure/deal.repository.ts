@@ -7,6 +7,8 @@ import {
   P,
   type Permission,
   projectsInScope,
+  workDealsInScope,
+  type WorkAnchor,
 } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { pageWindow, toPage } from '../../../platform/http/page';
@@ -35,6 +37,18 @@ export class PrismaDealRepository extends DealRepository {
     super();
   }
 
+  async claimWork(access: AccessContext, id: string, anchor: WorkAnchor) {
+    const db = this.txHost.tx;
+    const scope = workDealsInScope(access, anchor);
+    await claimVersion(
+      {
+        updateMany: ({ where, data }) =>
+          db.deal.updateMany({ where: { AND: [where, scope] }, data }),
+        count: ({ where }) => db.deal.count({ where: { AND: [where, scope] } }),
+      },
+      id,
+    );
+  }
   async claimProject(
     access: AccessContext,
     id: string,

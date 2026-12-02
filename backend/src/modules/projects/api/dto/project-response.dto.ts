@@ -7,7 +7,7 @@ export class ScopeItemResponse {
   @ApiProperty({ enum: enumCodes('serviceType') }) billingType!: string;
   @ApiProperty({ type: String, nullable: true }) workUnitId!: string | null;
   @ApiProperty({ type: String, nullable: true }) plannedVolume!: string | null;
-  @ApiProperty() completedVolume!: string;
+  @ApiPropertyOptional() completedVolume?: string;
   @ApiProperty() quantity!: string;
   @ApiPropertyOptional() unitPrice?: string;
   @ApiPropertyOptional() totalPrice?: string;

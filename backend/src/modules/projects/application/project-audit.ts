@@ -20,8 +20,8 @@ export class ProjectAudit {
     return this.audit.recordChange({
       entityType: 'ProjectPeriod',
       entityId: after.id,
-      before,
-      after,
+      before: before && periodState(before),
+      after: periodState(after),
     });
   }
   assignment(before: AssignmentRecord | null, after: AssignmentRecord) {
@@ -65,5 +65,27 @@ function assignmentState(row: AssignmentRecord) {
     replacedByAssignmentId: row.replacedByAssignmentId,
     sourceAssignmentId: row.sourceAssignmentId,
     assignedById: row.assignedById,
+  };
+}
+
+/** Факт выводится из приёмок и имеет собственный аудит, а ownVolume зависит от читателя. */
+function periodState(row: PeriodRecord) {
+  return {
+    ...row,
+    items: row.items.map((item) => ({
+      id: item.id,
+      projectId: item.projectId,
+      projectPeriodId: item.projectPeriodId,
+      contractItemId: item.contractItemId,
+      serviceId: item.serviceId,
+      packageId: item.packageId,
+      nameSnapshot: item.nameSnapshot,
+      billingType: item.billingType,
+      workUnitId: item.workUnitId,
+      plannedVolume: item.plannedVolume,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      totalPrice: item.totalPrice,
+    })),
   };
 }

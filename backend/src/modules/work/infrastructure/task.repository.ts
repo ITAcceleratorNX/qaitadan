@@ -1,0 +1,60 @@
+import { Injectable } from '@nestjs/common';
+import type { AccessContext } from '../../../access/policy';
+import { TaskRepository } from '../application/task.repository';
+import type {
+  NewTask,
+  TaskRecord,
+  TaskFilter,
+  TaskMutation,
+} from '../application/task.types';
+import type { TaskStatus } from '../domain/task-policy';
+import type { WorkParent } from '../application/work-parent';
+import { TaskReader } from './task-reader';
+import { TaskWriter } from './task-writer';
+@Injectable()
+export class PrismaTaskRepository extends TaskRepository {
+  constructor(
+    private readonly reader: TaskReader,
+    private readonly writer: TaskWriter,
+  ) {
+    super();
+  }
+  get(access: AccessContext, id: string) {
+    return this.reader.get(access, id);
+  }
+  list(access: AccessContext, query: TaskFilter) {
+    return this.reader.list(access, query);
+  }
+  history(id: string, limit: number, after?: string) {
+    return this.reader.history(id, limit, after);
+  }
+  create(access: AccessContext, parent: WorkParent, fields: NewTask) {
+    return this.writer.create(access, parent, fields);
+  }
+  change(
+    access: AccessContext,
+    id: string,
+    version: number,
+    fields: TaskMutation,
+  ) {
+    return this.writer.change(access, id, version, fields);
+  }
+  recordStatus(
+    task: TaskRecord,
+    from: TaskStatus | null,
+    user: string,
+    at: Date,
+    comment?: string | null,
+  ) {
+    return this.writer.recordStatus(task, from, user, at, comment);
+  }
+  accept(
+    task: TaskRecord,
+    actor: string,
+    volume: string,
+    at: Date,
+    comment?: string | null,
+  ) {
+    return this.writer.accept(task, actor, volume, at, comment);
+  }
+}

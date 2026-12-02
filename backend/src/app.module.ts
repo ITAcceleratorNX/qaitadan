@@ -1,3 +1,4 @@
+import { WorkModule } from './modules/work';
 import { Module } from '@nestjs/common';
 // platform — сквозная инфраструктура без бизнес-логики (§4.2)
 import { AppConfigModule } from './platform/config/config.module';
@@ -33,6 +34,7 @@ import { DocumentsModule } from './modules/documents';
     ReportingModule,
     FinanceModule,
     DocumentsModule,
+    WorkModule,
   ],
 })
 export class AppModule {}

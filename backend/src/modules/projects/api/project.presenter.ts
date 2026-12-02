@@ -72,7 +72,9 @@ export function presentScopeItem(
     billingType: item.billingType,
     workUnitId: item.workUnitId,
     plannedVolume: all ? item.plannedVolume : (item.ownVolume ?? null),
-    completedVolume: '0',
+    ...(p.assigned || access.allows(P.PROJECT_SCOPE_ALL_READ, p.directionId, {})
+      ? { completedVolume: item.completedVolume }
+      : {}),
     quantity: item.quantity,
     ...(access.allows(P.PROJECT_FINANCE_READ, p.directionId, {})
       ? {
