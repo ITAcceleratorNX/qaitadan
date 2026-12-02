@@ -28,7 +28,9 @@ COPY --from=build /app/frontend/dist /srv
 COPY infra/web/Caddyfile /etc/caddy/Caddyfile
 # Процесс не от root. Порты 80 и 443 открыть можно: Docker разрешает это в контейнере.
 # В /data — сертификаты: том получит владельца от этой папки
-RUN adduser -D -H -u 1000 web && chown -R web:web /data /config
+# Закреплённый базовый образ ещё не пересобран с исправлениями Alpine.
+RUN apk upgrade --no-cache \
+  && adduser -D -H -u 1000 web && chown -R web:web /data /config
 USER web
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s \
   CMD wget -qO /dev/null http://127.0.0.1:8081/

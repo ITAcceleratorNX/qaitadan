@@ -8,8 +8,9 @@
 #   build     сборка с исходниками: только для демо-данных локального стека.
 
 FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS base
-# openssl нужен движкам Prisma
-RUN apk add --no-cache openssl
+# Базовый digest ещё содержит уязвимые Alpine-пакеты: применяем исправления
+# до сборки всех целей. openssl нужен движкам Prisma.
+RUN apk upgrade --no-cache && apk add --no-cache openssl
 WORKDIR /app
 
 # ─── Сборка ─────────────────────────────────────────────────────────────────

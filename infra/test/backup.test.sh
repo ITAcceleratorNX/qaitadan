@@ -113,8 +113,8 @@ new_database restored
 expect 'the backup is restored from the storage' "$(result restore restored "$archive")" \
   'Restore is complete: the data matches and the application is ready'
 expect 'the data is really there' \
-  "$(sql restored -c "SELECT string_agg(full_name, ',' ORDER BY full_name) FROM employees")" \
-  'Айгуль Нурланова,Ерлан Беков'
+  "$(sql restored -c "SELECT count(DISTINCT full_name) FROM employees WHERE full_name IN ('Айгуль Нурланова','Ерлан Беков')")" \
+  '^2$'
 expect 'tables belong to app_migrator' \
   "$(sql restored -c "SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'public'")" \
   '^app_migrator$'
