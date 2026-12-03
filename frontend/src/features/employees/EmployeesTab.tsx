@@ -39,17 +39,15 @@ type OpenModal =
 
 /** Можно ли показать раздел «Оплата» этого сотрудника, решает область права. */
 function useCanSeePayment() {
-  const { user } = useAuth();
-  const scopes = (user?.grants ?? [])
-    .filter(({ permission }) => permission === 'compensation.read')
-    .map(({ scope }) => scope);
+  const { user, scopesOf } = useAuth();
+  const scopes = scopesOf('compensation.read');
   return (employee: EmployeeResponse) =>
     scopes.includes('ALL') ||
     (scopes.includes('SELF') && employee.id === user?.employeeId);
 }
 
 export default function EmployeesTab() {
-  const { can, user } = useAuth();
+  const { can, scopesOf, user } = useAuth();
   const { directionId, options } = useReferences();
   const confirm = useConfirm();
   const toast = useToast();
@@ -59,8 +57,8 @@ export default function EmployeesTab() {
   const canLinkAccount = can('compensation.write');
   const canErase = can('personal_data.erase');
   const showContacts = can('employees.contacts.read');
-  const isTeamLead =
-    user?.roles.some(({ role }) => role === 'TEAM_LEAD') ?? false;
+  // У кого есть постоянная команда (область TEAM), тот может отобрать только её
+  const hasTeam = scopesOf('team.read').includes('TEAM');
 
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<StatusFilter>('active');
@@ -180,7 +178,7 @@ export default function EmployeesTab() {
             ...options('employeeCategory'),
           ]}
         />
-        {isTeamLead && (
+        {hasTeam && (
           <label className="check-line">
             <input
               type="checkbox"

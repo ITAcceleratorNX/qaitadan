@@ -1,7 +1,7 @@
 import { API, HttpResponse, fail, http, ok, server } from '../../test/server';
 import { api, unwrap } from './client';
 import { ApiError, NetworkError } from './errors';
-import { onSessionLost, setAccessToken } from './session';
+import { onForbidden, onSessionLost, setAccessToken } from './session';
 
 const session = (accessToken: string) => ({
   accessToken,
@@ -71,5 +71,29 @@ describe('session', () => {
 
     await expect(me()).rejects.toBeInstanceOf(NetworkError);
     expect(lost).not.toHaveBeenCalled();
+  });
+
+  it('при 403 сообщает, что права могли измениться', async () => {
+    setAccessToken('token-1');
+    const forbidden = vi.fn();
+    onForbidden(forbidden);
+    server.use(
+      http.get(`${API}/catalog/services`, () =>
+        fail(403, 'FORBIDDEN', 'Недостаточно прав'),
+      ),
+      http.get(`${API}/auth/me`, () =>
+        fail(403, 'FORBIDDEN', 'Недостаточно прав'),
+      ),
+    );
+
+    await expect(
+      unwrap(api.GET('/api/v1/catalog/services')),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(forbidden).toHaveBeenCalledTimes(1);
+
+    // Ответ на сам запрос прав не сообщается: иначе перечитывание прав зациклится
+    await expect(me()).rejects.toBeInstanceOf(ApiError);
+    expect(forbidden).toHaveBeenCalledTimes(1);
+    onForbidden(() => undefined);
   });
 });
