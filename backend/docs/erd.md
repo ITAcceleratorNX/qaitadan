@@ -2,6 +2,8 @@
 
 Схема соответствует миграциям Prisma (`prisma/schema.prisma`). На диаграмме нет причин отказа и непродления (`deal_loss_reasons`, `prolongation_refusal_reasons`) и связей с `work_units`: единица работ есть у услуги, позиции пакета, условий оплаты и норматива.
 
+Диаграммы — логические, по модулям. Физическая схема — все внешние ключи, `CHECK`, `EXCLUDE`, UNIQUE-индексы и триггеры с определениями — генерируется из базы после миграций: [db-constraints.md](db-constraints.md). Термины — [glossary.md](glossary.md).
+
 ## Диаграмма (каталог и сотрудники)
 
 ```mermaid
@@ -317,11 +319,51 @@ erDiagram
 
 Расчёт — КП XOR период, KZT, неизменяемый снимок входов и итогов с `formula_version`. `line_count` и отложенные триггеры сохраняют полный состав строк и общий ФОТ. Параметры/административные строки после активации не меняются; на область одна активная версия. Факт отдельно: приёмки, начисления и расходы. Начисления сохраняют валютный снимок и основание условий, имеют уникальный ключ, месяц с первым числом и составные FK сотрудника/проекта/периода. После APPROVED допустима только отметка PAID; исправление — одно точное отрицательное сторно. Счета, оплаты и график имеют собственную валюту, унаследованные суммы получают KZT без пересчёта. Исходная `accruals` должна быть пустой, иначе миграция останавливается до DDL. Проверки — `finance-schema.int-spec.ts`, `finance-migration-checks.ts`, тесты ролей и API; [ADR-25](adr/0025-financial-foundation-and-excel.md).
 
+## Доступ, сессии и журнал (PR-0g, PR-1)
+
+```mermaid
+erDiagram
+  User ||--o{ UserRole : roles
+  UserRole ||--o{ UserRoleDirection : directions
+  Direction ||--o{ UserRoleDirection : scope
+  User ||--o{ AuthSession : sessions
+  User |o--o| Employee : linked_card
+  User |o--o{ AuditLog : actor
+
+  AuthSession {
+    uuid id PK
+    string tokenHash "текущий секрет"
+    string previousTokenHash "прошлый, 10 секунд"
+    timestamptz expiresAt
+    timestamptz revokedAt
+    enum revokedReason
+  }
+  AuthThrottle {
+    string key PK "адрес или учётная запись"
+    int attempts
+    timestamptz blockedUntil
+  }
+  AuditLog {
+    bigint id PK
+    uuid actorUserId "null у команд на сервере"
+    string requestId
+    enum action
+    string entityType
+    string entityId
+    json changes "без паролей и токенов"
+    string reason "основание"
+  }
+```
+
+Роли пользователя — строки `user_roles`, направления роли — `user_role_directions` (нужны РОП, тимлиду, опер. маркетологу и исполнителю). Одна строка `auth_sessions` — вся сессия (ADR-14), счётчики попыток входа `auth_throttles` общие для обоих экземпляров backend. `audit_log` только дополняется: у `app_runtime` нет `DELETE`, а `UPDATE` разрешён только колонке `changes` для обезличивания (§12.4). Внешнего ключа на `users` у журнала нет: он не зависит от жизненного цикла учётных записей.
+
 ## Модули
 
 | Модуль | Таблицы | Назначение |
 |--------|---------|------------|
-| Доступ | `users` | Учётки CRM + роли |
+| Доступ | `users`, `user_roles`, `user_role_directions`, `auth_sessions`, `auth_throttles` | Учётные записи, роли с направлениями, сессии и счётчики попыток входа |
+| Журнал | `audit_log` | Кто, когда и что изменил, основание; только дополняется |
+| Справочники | `directions`, `work_units`, `project_roles`, `project_complexity_levels`, `deal_loss_reasons`, `prolongation_refusal_reasons`, `exchange_rates` | Значения, которые меняет бизнес; обязательные приходят из миграций (ADR-10) |
 | Клиенты | `clients`, `client_contacts` | Клиент и отдельные контакты с согласием |
 | Каталог | `services`, `packages`, `package_items` | Справочники; архив через `is_active` |
 | Продажи | `deals`, `deal_stage_history`, `proposals`, `proposal_items` | Воронка и неизменяемые версии КП |
@@ -332,7 +374,7 @@ erDiagram
 | Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
 | Работа | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | Задачи, неизменяемый факт, календарь и ссылки чатов |
 | Финансы | `financial_parameter_sets`, `admin_expense_items`, `economics_calculations`, `economics_fot_lines`, `accruals`, `expenses`, `invoices`, `payments`, `payment_schedule_items` | Хранение плана/факта, валютные снимки и области чтения; процессы — отдельное ТЗ |
-| Отчётность | `reporting_periods`, `reports`, `report_confirmations` | Финальная проверка связей — PR-8 |
+| Отчётность | `reporting_periods`, `reports`, `report_confirmations` | Каркас: месяц отчёта связан с периодом сотрудничества (`reporting_periods.project_period_id`). Отчёты и их подтверждение — следующее ТЗ |
 
 ## Инварианты справочников
 
