@@ -1,140 +1,149 @@
-import { Suspense, useState } from 'react';
-import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { errorMessage } from '../shared/api/errors';
+import { Suspense, useCallback, useState } from 'react';
+import { Navigate, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
 import { DirectionSwitcher } from '../features/references/DirectionSwitcher';
 import { ReferencesProvider } from '../features/references/ReferencesContext';
 import { ErrorBoundary } from '../shared/ui/ErrorBoundary';
+import { Icon } from '../shared/ui/Icon';
+import { PageHeader } from '../shared/ui/PageHeader';
 import { Loading } from '../shared/ui/QueryState';
-import { useSections } from './sections';
+import { ProfileMenu } from './ProfileMenu';
+import {
+  resolvePage,
+  tabPath,
+  useAllows,
+  visibleSections,
+  type PageMatch,
+  type Section,
+} from './sections';
+import { Sidebar, useSidebarCollapsed } from './Sidebar';
+import {
+  ForbiddenPage,
+  NoAccessPage,
+  NotFoundPage,
+  PlaceholderPage,
+} from './StatusPages';
 
+/** Пояснение — на самой странице, в шапке только код */
+const TITLES = {
+  forbidden: 'Ошибка 403',
+  'not-found': 'Ошибка 404',
+} as const;
+
+/** Вкладки раздела. Одну вкладку показывать незачем: её название — в заголовке страницы. */
+function SectionTabs({ section }: { section: Section }) {
+  if (!section.tabs || section.tabs.length < 2) return null;
+  return (
+    <nav className="section-tabs" aria-label={`Вкладки: ${section.label}`}>
+      {section.tabs.map((tab) => (
+        <NavLink
+          key={tab.slug}
+          to={tabPath(section, tab)}
+          className={({ isActive }) =>
+            `section-tab${isActive ? ' active' : ''}`
+          }
+        >
+          {tab.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function Workspace({
+  match,
+}: {
+  match: Exclude<PageMatch, { kind: 'redirect' }>;
+}) {
+  if (match.kind === 'forbidden') return <ForbiddenPage />;
+  if (match.kind === 'not-found') return <NotFoundPage />;
+  const { section, tab } = match;
+  const Page = (tab ?? section).page;
+  return (
+    <>
+      <SectionTabs section={section} />
+      <PageHeader
+        title={tab?.label}
+        description={(tab ?? section).description}
+      />
+      {Page ? <Page /> : <PlaceholderPage />}
+    </>
+  );
+}
+
+/**
+ * Каркас CRM: меню слева, шапка с разделом и профилем, рабочая область.
+ * Что показать по адресу, решает resolvePage(): так меню и страница не расходятся.
+ */
 export function AppLayout() {
-  const { user, loading, logout, roleNames } = useAuth();
-  const nav = useSections();
+  const { user, loading } = useAuth();
+  const allows = useAllows();
+  const location = useLocation();
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [logoutError, setLogoutError] = useState('');
-  const { pathname } = useLocation();
+  const closeSidebar = useCallback(() => {
+    setSidebarOpen(false);
+  }, []);
 
   if (loading) return <Loading />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) {
+    // После входа вернёмся на ту же страницу: прямая ссылка не теряется
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
   if (user.mustChangePassword) {
     return <Navigate to="/change-password" replace />;
   }
 
-  async function onLogout(scope: 'current' | 'all') {
-    setLogoutError('');
-    try {
-      await logout(scope);
-    } catch (error) {
-      // Пока сервер не подтвердил выход, сессия действует: об этом нужно сказать
-      setLogoutError(`Выйти не удалось. ${errorMessage(error)}`);
-    }
-  }
+  const sections = visibleSections(allows);
+  const match = resolvePage(location.pathname, allows);
+  if (match.kind === 'redirect') return <Navigate to={match.to} replace />;
 
-  // Например, роль закрыта, пока не согласован её доступ
-  const hasAccess = nav.length > 0;
-  const active = nav.find(({ path }) => pathname.startsWith(path));
+  const hasAccess = sections.length > 0;
+  const title = !hasAccess
+    ? 'Доступа пока нет'
+    : match.kind === 'page'
+      ? match.section.label
+      : TITLES[match.kind];
 
   return (
-    <div className="app-shell">
-      {sidebarOpen && (
-        <button
-          className="sidebar-backdrop"
-          type="button"
-          aria-label="Закрыть меню"
-          onClick={() => {
-            setSidebarOpen(false);
-          }}
-        />
-      )}
-
-      <aside className={`sidebar ${sidebarOpen ? 'is-open' : ''}`}>
-        <div className="sidebar-brand">
-          <div className="sidebar-logo">Q</div>
-          <div>
-            <strong>Qaitadan</strong>
-            <small>CRM pipeline</small>
-          </div>
-        </div>
-
-        <nav className="sidebar-nav">
-          {nav.map((section) => (
-            <NavLink
-              key={section.path}
-              to={section.path}
-              className={({ isActive }) =>
-                `nav-item${isActive ? ' active' : ''}`
-              }
-              onClick={() => {
-                setSidebarOpen(false);
-              }}
-            >
-              <span className="nav-dot" />
-              {section.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="sidebar-footer">
-          <div className="sidebar-user">
-            <strong>{user.fullName}</strong>
-            {roleNames(user.roles.map(({ role }) => role))}
-          </div>
-          {logoutError && (
-            <div className="error-banner" role="alert">
-              {logoutError}
-            </div>
-          )}
-          <Link className="btn btn-sidebar" to="/change-password">
-            Сменить пароль
-          </Link>
-          <button
-            className="btn btn-sidebar"
-            type="button"
-            onClick={() => void onLogout('all')}
-          >
-            Выйти на всех устройствах
-          </button>
-          <button
-            className="btn btn-sidebar"
-            type="button"
-            onClick={() => void onLogout('current')}
-          >
-            Выйти
-          </button>
-        </div>
-      </aside>
+    <div className={`app-shell${collapsed ? ' is-collapsed' : ''}`}>
+      <Sidebar
+        sections={sections}
+        collapsed={collapsed}
+        onToggleCollapsed={toggleCollapsed}
+        open={sidebarOpen}
+        onClose={closeSidebar}
+      />
 
       <div className="shell-main">
         <ReferencesProvider>
           <header className="topbar">
-            <div>
-              <button
-                type="button"
-                className="btn btn-secondary mobile-nav-toggle"
-                onClick={() => {
-                  setSidebarOpen(true);
-                }}
-              >
-                Меню
-              </button>
-              <h1>{hasAccess ? active?.label : 'Доступа пока нет'}</h1>
-              <p>
-                {hasAccess
-                  ? active?.subtitle
-                  : 'У вашей роли ещё нет прав. Обратитесь к администратору.'}
-              </p>
+            <button
+              type="button"
+              className="btn btn-secondary btn-icon mobile-nav-toggle"
+              aria-label="Меню"
+              aria-expanded={sidebarOpen}
+              aria-controls="sidebar"
+              onClick={() => {
+                setSidebarOpen(true);
+              }}
+            >
+              <Icon name="menu" />
+            </button>
+            <h1>{title}</h1>
+            <div className="topbar-actions">
+              {match.kind === 'page' && match.section.byDirection && (
+                <DirectionSwitcher />
+              )}
+              <ProfileMenu />
             </div>
-            {active?.byDirection && <DirectionSwitcher />}
           </header>
           <main className="board-area">
-            {hasAccess && (
-              <ErrorBoundary resetKey={pathname}>
-                <Suspense fallback={<Loading />}>
-                  <Outlet />
-                </Suspense>
-              </ErrorBoundary>
-            )}
+            <ErrorBoundary resetKey={location.pathname}>
+              <Suspense fallback={<Loading />}>
+                {hasAccess ? <Workspace match={match} /> : <NoAccessPage />}
+              </Suspense>
+            </ErrorBoundary>
           </main>
         </ReferencesProvider>
       </div>

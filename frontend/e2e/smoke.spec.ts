@@ -16,9 +16,13 @@ async function signIn(page: Page) {
   await page.getByLabel('Пароль').fill(password);
   await page.getByRole('button', { name: 'Войти' }).click();
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Услуги' }),
+    page.getByRole('heading', { level: 1, name: 'Главная' }),
   ).toBeVisible();
 }
+
+/** Кнопки профиля — в панели, которая открывается из шапки. */
+const profile = (page: Page) =>
+  page.getByRole('button', { name: /^Профиль: / });
 
 /** Поиск по доске: с ним карточка не потеряется на следующих страницах. */
 async function search(page: Page, text: string) {
@@ -39,6 +43,16 @@ test('вход, услуга, обновление сессии и выход', 
 
   await signIn(page);
 
+  // Справочники открываются на первой вкладке
+  await page
+    .getByRole('navigation', { name: 'Разделы' })
+    .getByRole('link', { name: 'Справочники' })
+    .click();
+  await expect(page).toHaveURL(/\/references\/services$/);
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Услуги' }),
+  ).toBeVisible();
+
   // Цена уходит строкой и показывается без потери точности
   const name = `Smoke ${String(Date.now())}`;
   await page.getByRole('button', { name: 'Добавить услугу' }).click();
@@ -53,7 +67,10 @@ test('вход, услуга, обновление сессии и выход', 
 
   // После перезагрузки токена в памяти нет: сессия восстанавливается по cookie
   await page.reload();
-  await expect(page.getByText('Выйти на всех устройствах')).toBeVisible();
+  await expect(profile(page)).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Услуги' }),
+  ).toBeVisible();
 
   // Сервер отклонил токен: интерфейс обновляет сессию и повторяет запрос один раз
   let rejected = 0;
@@ -96,6 +113,7 @@ test('вход, услуга, обновление сессии и выход', 
   await expect(card).toBeHidden();
 
   // Выход отзывает cookie: после перезагрузки снова страница входа
+  await profile(page).click();
   await page.getByRole('button', { name: 'Выйти', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.reload();

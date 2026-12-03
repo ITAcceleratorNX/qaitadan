@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { errorMessage } from '../../shared/api/errors';
 import { Button } from '../../shared/ui/Button';
@@ -13,21 +13,35 @@ const schema = z.object({
 
 type LoginForm = z.infer<typeof schema>;
 
+/** Куда вернуться после входа: страница, с которой отправили на вход, иначе Главная. */
+function useReturnPath() {
+  const state: unknown = useLocation().state;
+  const from =
+    typeof state === 'object' && state !== null && 'from' in state
+      ? (state.from as { pathname?: unknown; search?: unknown } | null)
+      : null;
+  if (typeof from?.pathname !== 'string' || from.pathname === '/login') {
+    return '/';
+  }
+  return `${from.pathname}${typeof from.search === 'string' ? from.search : ''}`;
+}
+
 export function LoginPage() {
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
+  const target = useReturnPath();
   const form = useForm<LoginForm>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
   });
   const { errors, isSubmitting } = form.formState;
 
-  if (!loading && user) return <Navigate to="/directories" replace />;
+  if (!loading && user) return <Navigate to={target} replace />;
 
   const onSubmit = form.handleSubmit(async ({ email, password }) => {
     try {
       await login(email, password);
-      await navigate('/directories');
+      await navigate(target, { replace: true });
     } catch (error) {
       form.setError('root.server', { message: errorMessage(error) });
     }
