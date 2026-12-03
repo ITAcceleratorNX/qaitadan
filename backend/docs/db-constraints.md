@@ -1,0 +1,714 @@
+# Ограничения базы данных
+
+Создаётся из базы после всех миграций и вручную не редактируется: интеграционный тест схемы (`test/integration/db-schema.int-spec.ts`) сверяет файл с базой. Обновить: `UPDATE_DOCS=1 npm run test:e2e -w backend -- db-schema`.
+
+Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
+
+Таблиц с ограничениями: 58.
+
+| Вид | Сколько |
+|---|---|
+| CHECK | 141 |
+| EXCLUDE | 7 |
+| UNIQUE | 0 |
+| UNIQUE (индекс) | 54 |
+| FK | 184 |
+| Триггер | 22 |
+
+## accruals
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_accruals_amount_kzt` | CHECK | `CHECK (((amount_kzt = round((amount * COALESCE(fx_rate, (1)::numeric)), 2)) AND (amount <> 'NaN'::numeric)))` |
+| `ck_accruals_approval` | CHECK | `CHECK ((((approved_by_id IS NULL) = (approved_at IS NULL)) AND ((status <> ALL (ARRAY['APPROVED'::"AccrualStatus", 'PAID'::"AccrualStatus"])) OR (approved_at IS NOT NULL))))` |
+| `ck_accruals_binding` | CHECK | `CHECK ((((project_period_id IS NULL) AND (reporting_period_id IS NULL)) OR (project_id IS NOT NULL)))` |
+| `ck_accruals_currency` | CHECK | `CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))` |
+| `ck_accruals_fx_rate` | CHECK | `CHECK (((((currency)::text = 'KZT'::text) AND (fx_rate IS NULL) AND (fx_rate_date IS NULL)) OR (((currency)::text <> 'KZT'::text) AND (fx_rate IS NOT NULL) AND (fx_rate > (0)::numeric) AND (fx_rate <> 'NaN'::numeric) AND (fx_rate_date IS NOT NULL))))` |
+| `ck_accruals_key` | CHECK | `CHECK ((btrim((idempotency_key)::text) <> ''::text))` |
+| `ck_accruals_month` | CHECK | `CHECK ((EXTRACT(day FROM accrual_month) = (1)::numeric))` |
+| `ck_accruals_project_rate` | CHECK | `CHECK (((kind <> 'PROJECT_RATE'::"AccrualKind") OR (project_id IS NOT NULL)))` |
+| `ck_accruals_reversal` | CHECK | `CHECK ((((kind = 'REVERSAL'::"AccrualKind") AND (reverses_accrual_id IS NOT NULL) AND (amount < (0)::numeric) AND (comment IS NOT NULL) AND (btrim((comment)::text) <> ''::text)) OR ((kind <> 'REVERSAL'::"AccrualKind") AND (reverses_accrual_id IS NULL) AND (amount >= (0)::numeric))))` |
+| `ck_accruals_salary_not_project` | CHECK | `CHECK (((kind <> 'SALARY'::"AccrualKind") OR ((project_id IS NULL) AND (project_period_id IS NULL) AND (reporting_period_id IS NULL) AND (task_acceptance_id IS NULL))))` |
+| `ck_accruals_unit_acceptance` | CHECK | `CHECK (((kind <> 'PER_UNIT'::"AccrualKind") OR ((task_acceptance_id IS NOT NULL) AND (project_id IS NOT NULL))))` |
+| `ck_accruals_version` | CHECK | `CHECK ((version > 0))` |
+| `uq_accruals_accepted_unit` | UNIQUE (индекс) | `(task_acceptance_id) WHERE ((kind = 'PER_UNIT'::"AccrualKind") AND (status <> 'CANCELLED'::"AccrualStatus"))` |
+| `uq_accruals_idempotency_key` | UNIQUE (индекс) | `(idempotency_key)` |
+| `uq_accruals_reversal` | UNIQUE (индекс) | `(reverses_accrual_id)` |
+| `uq_accruals_salary_month` | UNIQUE (индекс) | `(employee_id, accrual_month) WHERE ((kind = 'SALARY'::"AccrualKind") AND (status <> 'CANCELLED'::"AccrualStatus"))` |
+| `accruals_approved_by_id_fkey` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `accruals_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `accruals_employee_id_fkey` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `accruals_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `accruals_reverses_accrual_id_fkey` | FK | `FOREIGN KEY (reverses_accrual_id) REFERENCES accruals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_accruals_acceptance_employee` | FK | `FOREIGN KEY (task_acceptance_id, employee_id) REFERENCES task_acceptances(id, employee_id) ON DELETE RESTRICT` |
+| `fk_accruals_period_project` | FK | `FOREIGN KEY (project_period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
+| `fk_accruals_reporting_project` | FK | `FOREIGN KEY (reporting_period_id, project_id) REFERENCES reporting_periods(id, project_id) ON DELETE RESTRICT` |
+| `fk_accruals_term_employee` | FK | `FOREIGN KEY (payment_term_id, employee_id) REFERENCES payment_terms(id, employee_id) ON DELETE RESTRICT` |
+| `trg_accruals_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_accrual()` |
+
+## admin_expense_items
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_admin_expenses_amount` | CHECK | `CHECK (((monthly_amount >= (0)::numeric) AND (monthly_amount <> 'NaN'::numeric)))` |
+| `admin_expense_items_employee_id_fkey` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `admin_expense_items_parameter_set_id_fkey` | FK | `FOREIGN KEY (parameter_set_id) REFERENCES financial_parameter_sets(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_admin_expenses_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_admin_expenses()` |
+
+## auth_sessions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_auth_sessions_expires_after_created` | CHECK | `CHECK ((expires_at > created_at))` |
+| `ck_auth_sessions_revocation` | CHECK | `CHECK (((revoked_at IS NULL) = (revoked_reason IS NULL)))` |
+| `ck_auth_sessions_rotation` | CHECK | `CHECK (((rotated_at IS NULL) = (previous_token_hash IS NULL)))` |
+| `fk_auth_sessions_user_id` | FK | `FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE` |
+
+## auth_throttles
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_auth_throttles_attempts` | CHECK | `CHECK ((attempts >= 0))` |
+
+## capacity_norms
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_capacity_norms_subject` | CHECK | `CHECK ((num_nonnulls(project_role_id, employee_id) >= 1))` |
+| `ck_capacity_norms_unit` | CHECK | `CHECK (((metric = 'UNITS_PER_MONTH'::"CapacityMetric") = (work_unit_id IS NOT NULL)))` |
+| `ck_capacity_norms_valid_period` | CHECK | `CHECK ((valid_from <= valid_to))` |
+| `ck_capacity_norms_value` | CHECK | `CHECK (((value > (0)::numeric) AND ((metric <> 'MAX_ACTIVE_PROJECTS'::"CapacityMetric") OR (value = trunc(value)))))` |
+| `ex_capacity_norms_no_overlap` | EXCLUDE | `EXCLUDE USING gist (COALESCE(project_role_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(employee_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(work_unit_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, metric WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&)` |
+| `fk_capacity_norms_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_capacity_norms_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_capacity_norms_employee_id` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_capacity_norms_project_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_capacity_norms_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## client_contacts
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_client_contacts_anonymized` | CHECK | `CHECK (((anonymized_at IS NULL) OR ((NOT is_active) AND (NOT is_primary) AND (phone IS NULL) AND (email IS NULL) AND ("position" IS NULL) AND (consent_document_ref IS NULL) AND ((full_name)::text = ('Обезличенный контакт '::text \|\| "left"((id)::text, 8))))))` |
+| `ck_client_contacts_consent` | CHECK | `CHECK ((((consent_given_on IS NULL) = (consent_basis IS NULL)) AND ((consent_document_ref IS NULL) OR (consent_given_on IS NOT NULL))))` |
+| `uq_client_contacts_primary` | UNIQUE (индекс) | `(client_id) WHERE (is_primary AND is_active)` |
+| `fk_client_contacts_anonymized_by_id` | FK | `FOREIGN KEY (anonymized_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_client_contacts_client_id` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_client_contacts_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_client_contacts_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+
+## clients
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_clients_bin_iin` | CHECK | `CHECK (((bin_iin IS NULL) OR ((bin_iin)::text ~ '^[0-9]{12}$'::text)))` |
+| `uq_clients_legal_bin_iin` | UNIQUE (индекс) | `(bin_iin) WHERE ((type = 'LEGAL_ENTITY'::"ClientType") AND (bin_iin IS NOT NULL))` |
+| `clients_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_clients_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+
+## communication_channels
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_channels_address` | CHECK | `CHECK (((COALESCE(btrim((external_id)::text), ''::text) <> ''::text) OR (COALESCE(btrim((url)::text), ''::text) <> ''::text)))` |
+| `ck_channels_single_binding` | CHECK | `CHECK ((num_nonnulls(deal_id, project_id) = 1))` |
+| `ck_channels_url` | CHECK | `CHECK (((url IS NULL) OR ((url)::text ~ '^https://[^[:space:]]+$'::text)))` |
+| `ck_channels_version` | CHECK | `CHECK ((version > 0))` |
+| `uq_channels_deal_provider` | UNIQUE (индекс) | `(deal_id, provider)` |
+| `uq_channels_project_provider` | UNIQUE (индекс) | `(project_id, provider)` |
+| `fk_channels_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_channels_deal` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_channels_project` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_channels_updated_by` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_channels_origin` | Триггер | `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION protect_channel_origin()` |
+
+## contract_approvals
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_contract_approvals_decision` | CHECK | `CHECK ((((decision = 'PENDING'::"ContractApprovalDecision") = (decided_at IS NULL)) AND ((decision <> 'REJECTED'::"ContractApprovalDecision") OR ((comment IS NOT NULL) AND (btrim((comment)::text) <> ''::text)))))` |
+| `ck_contract_approvals_role` | CHECK | `CHECK ((approver_role = ANY (ARRAY['CEO'::"Role", 'OPERATIONS_DIRECTOR'::"Role"])))` |
+| `fk_contract_approvals_approver_id` | FK | `FOREIGN KEY (approver_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_contract_approvals_version_id` | FK | `FOREIGN KEY (contract_version_id) REFERENCES contract_versions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## contract_items
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_contract_items_amounts` | CHECK | `CHECK (((line_no > 0) AND (quantity > (0)::numeric) AND (unit_price >= (0)::numeric) AND (total_price >= (0)::numeric)))` |
+| `ck_contract_items_parent` | CHECK | `CHECK (((parent_item_id IS NULL) OR (parent_item_id <> id)))` |
+| `ck_contract_items_source` | CHECK | `CHECK ((((source = 'SERVICE'::"ContractItemSource") AND (service_id IS NOT NULL) AND (package_id IS NULL)) OR ((source = 'PACKAGE'::"ContractItemSource") AND (package_id IS NOT NULL) AND (service_id IS NULL)) OR ((source = 'MANUAL'::"ContractItemSource") AND (service_id IS NULL) AND (package_id IS NULL))))` |
+| `ck_contract_items_volume` | CHECK | `CHECK (((volume IS NULL) OR ((work_unit_id IS NOT NULL) AND (volume > (0)::numeric))))` |
+| `uq_contract_items_line_no` | UNIQUE (индекс) | `(contract_version_id, line_no)` |
+| `fk_contract_items_contract_version_id` | FK | `FOREIGN KEY (contract_version_id) REFERENCES contract_versions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_contract_items_package_id` | FK | `FOREIGN KEY (package_id) REFERENCES packages(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_contract_items_parent` | FK | `FOREIGN KEY (parent_item_id, contract_version_id) REFERENCES contract_items(id, contract_version_id) ON DELETE RESTRICT` |
+| `fk_contract_items_service_id` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_contract_items_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_contract_items_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_locked_contract_item_change()` |
+
+## contract_versions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_contract_versions_amounts` | CHECK | `CHECK (((amount >= (0)::numeric) AND (discount_amount >= (0)::numeric)))` |
+| `ck_contract_versions_currency` | CHECK | `CHECK ((currency ~ '^[A-Z]{3}$'::text))` |
+| `ck_contract_versions_fx_rate` | CHECK | `CHECK ((((currency = 'KZT'::bpchar) AND (fx_rate IS NULL) AND (fx_rate_date IS NULL)) OR ((currency <> 'KZT'::bpchar) AND (fx_rate IS NOT NULL) AND (fx_rate > (0)::numeric) AND (fx_rate_date IS NOT NULL))))` |
+| `ck_contract_versions_lock_state` | CHECK | `CHECK ((((status = 'DRAFT'::"ContractVersionStatus") = (locked_at IS NULL)) AND ((status = ANY (ARRAY['APPROVED'::"ContractVersionStatus", 'SUPERSEDED'::"ContractVersionStatus"])) = (approved_at IS NOT NULL))))` |
+| `ck_contract_versions_period` | CHECK | `CHECK ((((period_length IS NULL) AND (period_unit IS NULL)) OR ((period_length IS NOT NULL) AND (period_length > 0) AND (period_unit IS NOT NULL))))` |
+| `ck_contract_versions_valid_period` | CHECK | `CHECK (((starts_on IS NULL) OR (ends_on IS NULL) OR (ends_on >= starts_on)))` |
+| `ck_contract_versions_version_no` | CHECK | `CHECK ((version_no > 0))` |
+| `uq_contract_versions_version` | UNIQUE (индекс) | `(contract_id, version_no)` |
+| `fk_contract_versions_contract_deal` | FK | `FOREIGN KEY (contract_id, deal_id) REFERENCES contracts(id, deal_id) ON DELETE RESTRICT` |
+| `fk_contract_versions_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_contract_versions_source_proposal` | FK | `FOREIGN KEY (source_proposal_id, deal_id) REFERENCES proposals(id, deal_id) ON DELETE RESTRICT` |
+| `fk_contract_versions_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `trg_contract_versions_locked` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_locked_contract_version_change()` |
+
+## contracts
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_contracts_appendix` | CHECK | `CHECK ((((kind = 'CONTRACT'::"ContractKind") AND (parent_contract_id IS NULL) AND (appendix_no IS NULL)) OR ((kind = 'APPENDIX'::"ContractKind") AND (parent_contract_id IS NOT NULL) AND (appendix_no IS NOT NULL) AND (appendix_no > 0) AND (parent_contract_id <> id))))` |
+| `ck_contracts_signed_fields` | CHECK | `CHECK ((((status = ANY (ARRAY['DRAFT'::"ContractStatus", 'ON_APPROVAL'::"ContractStatus"])) AND (num_nonnulls(signed_by_id, signed_on, signed_document_url) = 0)) OR ((status = ANY (ARRAY['SIGNED'::"ContractStatus", 'COMPLETED'::"ContractStatus"])) AND (num_nonnulls(signed_by_id, signed_on, signed_document_url) = 3) AND (current_version_id IS NOT NULL) AND (btrim((signed_document_url)::text) <> ''::text)) OR ((status = 'TERMINATED'::"ContractStatus") AND ((num_nonnulls(signed_by_id, signed_on, signed_document_url) = 0) OR ((num_nonnulls(signed_by_id, signed_on, signed_document_url) = 3) AND (current_version_id IS NOT NULL) AND (btrim((signed_document_url)::text) <> ''::text))))))` |
+| `uq_contracts_appendix_no` | UNIQUE (индекс) | `(parent_contract_id, appendix_no)` |
+| `uq_contracts_number` | UNIQUE (индекс) | `(number)` |
+| `contracts_client_id_fkey` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_contracts_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_contracts_current_version` | FK | `FOREIGN KEY (current_version_id, id) REFERENCES contract_versions(id, contract_id) ON DELETE RESTRICT` |
+| `fk_contracts_deal_client` | FK | `FOREIGN KEY (deal_id, client_id) REFERENCES deals(id, client_id) ON DELETE RESTRICT` |
+| `fk_contracts_parent_same_deal` | FK | `FOREIGN KEY (parent_contract_id, deal_id) REFERENCES contracts(id, deal_id) ON DELETE RESTRICT` |
+| `fk_contracts_signed_by_id` | FK | `FOREIGN KEY (signed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_contracts_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `trg_contracts_signed` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_signed_contract_change()` |
+
+## deal_loss_reasons
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_deal_loss_reasons_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
+| `uq_deal_loss_reasons_code` | UNIQUE (индекс) | `(code)` |
+| `uq_deal_loss_reasons_name` | UNIQUE (индекс) | `(name)` |
+
+## deal_stage_history
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `fk_deal_stage_history_changed_by_id` | FK | `FOREIGN KEY (changed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_deal_stage_history_deal_id` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## deals
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_deals_amount_non_negative` | CHECK | `CHECK ((amount >= (0)::numeric))` |
+| `ck_deals_direction_from_calculation` | CHECK | `CHECK (((stage = ANY (ARRAY['NEW_LEAD'::"DealStage", 'QUALIFICATION'::"DealStage", 'FIRST_CALL'::"DealStage"])) OR (direction_id IS NOT NULL)))` |
+| `ck_deals_loss_rules` | CHECK | `CHECK ((((status = 'LOST'::"DealStatus") AND (stage <> ALL (ARRAY['CONTRACT_APPROVAL'::"DealStage", 'CONTRACT_SIGNED'::"DealStage"])) AND (lost_reason_id IS NOT NULL) AND (lost_comment IS NOT NULL) AND (btrim((lost_comment)::text) <> ''::text) AND (lost_at IS NOT NULL)) OR ((status <> 'LOST'::"DealStatus") AND (lost_reason_id IS NULL) AND (lost_comment IS NULL) AND (lost_at IS NULL))))` |
+| `ck_deals_won_stage` | CHECK | `CHECK (((status = 'WON'::"DealStatus") = (stage = 'CONTRACT_SIGNED'::"DealStage")))` |
+| `uq_deals_id_direction_id` | UNIQUE (индекс) | `(id, direction_id)` |
+| `uq_deals_number` | UNIQUE (индекс) | `(number)` |
+| `fk_deals_approved_proposal` | FK | `FOREIGN KEY (approved_proposal_id, id) REFERENCES proposals(id, deal_id) ON DELETE RESTRICT` |
+| `fk_deals_client_id` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_deals_contact_client` | FK | `FOREIGN KEY (contact_id, client_id) REFERENCES client_contacts(id, client_id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_deals_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_deals_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_deals_lost_reason_id` | FK | `FOREIGN KEY (lost_reason_id) REFERENCES deal_loss_reasons(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_deals_responsible_user_id` | FK | `FOREIGN KEY (responsible_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_deals_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+
+## directions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_directions_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
+| `ck_directions_color` | CHECK | `CHECK (((color)::text ~ '^#[0-9A-F]{6}$'::text))` |
+| `ck_directions_contract_number_prefix` | CHECK | `CHECK (((contract_number_prefix)::text ~ '^[A-Z][A-Z0-9]{1,9}$'::text))` |
+| `ck_directions_prolongation_lead_days` | CHECK | `CHECK (((prolongation_lead_days >= 1) AND (prolongation_lead_days <= 60)))` |
+| `uq_directions_code` | UNIQUE (индекс) | `(code)` |
+| `uq_directions_contract_number_prefix` | UNIQUE (индекс) | `(contract_number_prefix)` |
+| `uq_directions_name` | UNIQUE (индекс) | `(name)` |
+| `fk_directions_prolongation_owner_project_role_id` | FK | `FOREIGN KEY (prolongation_owner_project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## document_counters
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_document_counters_value` | CHECK | `CHECK (((last_value > 0) AND ((year >= 1900) AND (year <= 9999))))` |
+| `fk_document_counters_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## documents
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_documents_binding` | CHECK | `CHECK ((num_nonnulls(client_id, project_id, contract_id, deal_id, contract_version_id) >= 1))` |
+| `ck_documents_size` | CHECK | `CHECK (((size_bytes IS NULL) OR (size_bytes >= 0)))` |
+| `documents_client_id_fkey` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `documents_contract_id_fkey` | FK | `FOREIGN KEY (contract_id) REFERENCES contracts(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `documents_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_documents_contract_version_id` | FK | `FOREIGN KEY (contract_version_id) REFERENCES contract_versions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_documents_deal_id` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## economics_calculations
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_economics_single_target` | CHECK | `CHECK ((num_nonnulls(proposal_id, project_period_id) = 1))` |
+| `ck_economics_values` | CHECK | `CHECK (((line_count >= 0) AND (check_amount >= (0)::numeric) AND ((tax_rate >= (0)::numeric) AND (tax_rate <= (1)::numeric)) AND (planned_projects_count > 0) AND (avg_agency_check > (0)::numeric) AND (planned_revenue > (0)::numeric) AND (admin_expenses_total >= (0)::numeric) AND (fot_total >= (0)::numeric) AND (tax_amount >= (0)::numeric) AND (admin_share >= (0)::numeric) AND (avg_agency_check <> 'NaN'::numeric) AND ((margin_pct IS NULL) OR (margin_pct <> 'NaN'::numeric)) AND (check_amount <> 'NaN'::numeric) AND (planned_revenue <> 'NaN'::numeric) AND (admin_expenses_total <> 'NaN'::numeric) AND (fot_total <> 'NaN'::numeric) AND (tax_amount <> 'NaN'::numeric) AND (admin_share <> 'NaN'::numeric) AND (margin <> 'NaN'::numeric) AND (btrim((formula_version)::text) <> ''::text)))` |
+| `ck_economics_zero_check` | CHECK | `CHECK ((((check_amount = (0)::numeric) AND (margin_pct IS NULL)) OR ((check_amount > (0)::numeric) AND (margin_pct IS NOT NULL))))` |
+| `uq_economics_proposal` | UNIQUE (индекс) | `(proposal_id)` |
+| `economics_calculations_calculated_by_id_fkey` | FK | `FOREIGN KEY (calculated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `economics_calculations_parameter_set_id_fkey` | FK | `FOREIGN KEY (parameter_set_id) REFERENCES financial_parameter_sets(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `economics_calculations_project_period_id_fkey` | FK | `FOREIGN KEY (project_period_id) REFERENCES project_periods(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `economics_calculations_proposal_id_fkey` | FK | `FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_economics_immutable` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_economics_snapshot()` |
+| `trg_economics_lines_required` | Триггер | `AFTER INSERT DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_economics_lines()` |
+
+## economics_fot_lines
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_economics_lines_values` | CHECK | `CHECK (((salary >= (0)::numeric) AND (planned_projects >= (0)::numeric) AND (rate_per_project >= (0)::numeric) AND (fixed_share >= (0)::numeric) AND (line_total >= (0)::numeric) AND (salary <> 'NaN'::numeric) AND (planned_projects <> 'NaN'::numeric) AND (rate_per_project <> 'NaN'::numeric) AND (fixed_share <> 'NaN'::numeric) AND (line_total <> 'NaN'::numeric)))` |
+| `economics_fot_lines_calculation_id_fkey` | FK | `FOREIGN KEY (calculation_id) REFERENCES economics_calculations(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `economics_fot_lines_employee_id_fkey` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `economics_fot_lines_project_role_id_fkey` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_economics_lines_count` | Триггер | `AFTER INSERT DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_economics_lines()` |
+| `trg_economics_lines_immutable` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_economics_snapshot()` |
+
+## employee_directions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `fk_employee_directions_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_employee_directions_employee_id` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE CASCADE` |
+
+## employee_specializations
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `employee_specializations_employee_id_fkey` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE CASCADE` |
+| `employee_specializations_specialization_id_fkey` | FK | `FOREIGN KEY (specialization_id) REFERENCES specializations(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## employees
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_employees_anonymized` | CHECK | `CHECK (((anonymized_at IS NULL) OR ((NOT is_active) AND (num_nonnulls(user_id, email, phone, notes, consent_document_ref) = 0))))` |
+| `ck_employees_consent` | CHECK | `CHECK ((((consent_given_on IS NULL) = (consent_basis IS NULL)) AND ((consent_document_ref IS NULL) OR (consent_basis IS NOT NULL))))` |
+| `ck_employees_external_no_account` | CHECK | `CHECK (((category = 'STAFF'::"EmployeeCategory") OR (user_id IS NULL)))` |
+| `ck_employees_organization_external` | CHECK | `CHECK (((category = 'FREELANCER'::"EmployeeCategory") OR (NOT is_organization)))` |
+| `uq_employees_user_id` | UNIQUE (индекс) | `(user_id)` |
+| `employees_manager_user_id_fkey` | FK | `FOREIGN KEY (manager_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_employees_anonymized_by_id` | FK | `FOREIGN KEY (anonymized_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_employees_user_id` | FK | `FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+
+## event_participants
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_event_participants_client` | CHECK | `CHECK (((contact_id IS NULL) = (client_id IS NULL)))` |
+| `ck_event_participants_single_person` | CHECK | `CHECK ((num_nonnulls(user_id, employee_id, contact_id) = 1))` |
+| `uq_event_participants_contact` | UNIQUE (индекс) | `(event_id, contact_id)` |
+| `uq_event_participants_employee` | UNIQUE (индекс) | `(event_id, employee_id)` |
+| `uq_event_participants_user` | UNIQUE (индекс) | `(event_id, user_id)` |
+| `fk_event_participants_contact_client` | FK | `FOREIGN KEY (contact_id, client_id) REFERENCES client_contacts(id, client_id) ON DELETE RESTRICT` |
+| `fk_event_participants_employee` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_event_participants_event` | FK | `FOREIGN KEY (event_id) REFERENCES events(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_event_participants_event_client` | FK | `FOREIGN KEY (event_id, client_id) REFERENCES events(id, client_id) ON DELETE RESTRICT` |
+| `fk_event_participants_user` | FK | `FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_event_participants_open` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_event_participants()` |
+
+## events
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_events_approval` | CHECK | `CHECK ((((approved_by_id IS NULL) = (approved_at IS NULL)) AND ((status <> ALL (ARRAY['CONFIRMED'::"EventStatus", 'COMPLETED'::"EventStatus"])) OR (approved_at IS NOT NULL))))` |
+| `ck_events_cancel_reason` | CHECK | `CHECK ((((status = 'CANCELLED'::"EventStatus") AND (cancel_reason IS NOT NULL) AND (btrim((cancel_reason)::text) <> ''::text)) OR ((status <> 'CANCELLED'::"EventStatus") AND (cancel_reason IS NULL))))` |
+| `ck_events_dates` | CHECK | `CHECK (((ends_at IS NULL) OR (ends_at >= starts_at)))` |
+| `ck_events_single_binding` | CHECK | `CHECK ((num_nonnulls(deal_id, project_id) = 1))` |
+| `ck_events_version` | CHECK | `CHECK ((version > 0))` |
+| `fk_events_approved_by` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_events_client` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_events_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_events_deal_client` | FK | `FOREIGN KEY (deal_id, client_id) REFERENCES deals(id, client_id) ON DELETE RESTRICT` |
+| `fk_events_project_client` | FK | `FOREIGN KEY (project_id, client_id) REFERENCES projects(id, client_id) ON DELETE RESTRICT` |
+| `fk_events_updated_by` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_events_lifecycle` | Триггер | `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_event()` |
+
+## exchange_rates
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_exchange_rates_currency` | CHECK | `CHECK ((((currency)::text ~ '^[A-Z]{3}$'::text) AND ((currency)::text <> 'KZT'::text)))` |
+| `ck_exchange_rates_rate_positive` | CHECK | `CHECK ((rate_to_kzt > (0)::numeric))` |
+| `uq_exchange_rates_currency_rate_date` | UNIQUE (индекс) | `(currency, rate_date)` |
+| `fk_exchange_rates_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+
+## expenses
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_expenses_amount` | CHECK | `CHECK ((amount >= (0)::numeric))` |
+| `ck_expenses_amount_kzt` | CHECK | `CHECK (((amount_kzt = round((amount * COALESCE(fx_rate, (1)::numeric)), 2)) AND (amount <> 'NaN'::numeric)))` |
+| `ck_expenses_currency` | CHECK | `CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))` |
+| `ck_expenses_fx_rate` | CHECK | `CHECK (((((currency)::text = 'KZT'::text) AND (fx_rate IS NULL) AND (fx_rate_date IS NULL)) OR (((currency)::text <> 'KZT'::text) AND (fx_rate IS NOT NULL) AND (fx_rate > (0)::numeric) AND (fx_rate <> 'NaN'::numeric) AND (fx_rate_date IS NOT NULL))))` |
+| `expenses_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `expenses_direction_id_fkey` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `expenses_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## financial_parameter_sets
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_fin_params_active_nonzero` | CHECK | `CHECK (((status <> 'ACTIVE'::"FinancialParameterStatus") OR ((planned_projects_count > 0) AND (avg_agency_check > (0)::numeric))))` |
+| `ck_fin_params_approval` | CHECK | `CHECK ((((approved_by_id IS NULL) = (approved_at IS NULL)) AND ((status = 'DRAFT'::"FinancialParameterStatus") OR (approved_at IS NOT NULL))))` |
+| `ck_fin_params_dates` | CHECK | `CHECK (((effective_to IS NULL) OR (effective_to >= effective_from)))` |
+| `ck_fin_params_values` | CHECK | `CHECK (((version_no > 0) AND (version > 0) AND (planned_projects_count >= 0) AND (avg_agency_check >= (0)::numeric) AND (avg_agency_check <> 'NaN'::numeric) AND ((tax_rate >= (0)::numeric) AND (tax_rate <= (1)::numeric))))` |
+| `uq_fin_params_active` | UNIQUE (индекс) | `(COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid)) WHERE (status = 'ACTIVE'::"FinancialParameterStatus")` |
+| `uq_fin_params_version` | UNIQUE (индекс) | `(COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid), version_no)` |
+| `financial_parameter_sets_approved_by_id_fkey` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `financial_parameter_sets_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `financial_parameter_sets_direction_id_fkey` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_fin_params_locked` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_financial_parameters()` |
+
+## invoices
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_invoices_currency` | CHECK | `CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))` |
+| `invoices_project_id_number_key` | UNIQUE (индекс) | `(project_id, number)` |
+| `invoices_period_id_fkey` | FK | `FOREIGN KEY (period_id) REFERENCES reporting_periods(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `invoices_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## package_items
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_package_items_quantity_non_negative` | CHECK | `CHECK ((quantity >= (0)::numeric))` |
+| `ck_package_items_source` | CHECK | `CHECK (((source = 'CATALOG'::"PackageItemSource") = (service_id IS NOT NULL)))` |
+| `ck_package_items_unit_price_non_negative` | CHECK | `CHECK ((unit_price >= (0)::numeric))` |
+| `ck_package_items_volume` | CHECK | `CHECK (((volume IS NULL) OR ((volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `fk_package_items_service_id` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_package_items_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `package_items_package_id_fkey` | FK | `FOREIGN KEY (package_id) REFERENCES packages(id) ON UPDATE CASCADE ON DELETE CASCADE` |
+
+## packages
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_packages_price_non_negative` | CHECK | `CHECK ((price >= (0)::numeric))` |
+| `ck_packages_valid_period` | CHECK | `CHECK ((valid_from <= valid_to))` |
+| `packages_code_key` | UNIQUE (индекс) | `(code)` |
+| `fk_packages_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `packages_responsible_employee_id_fkey` | FK | `FOREIGN KEY (responsible_employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+
+## payment_schedule_items
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_schedule_currency` | CHECK | `CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))` |
+| `payment_schedule_items_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## payment_term_tiers
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payment_term_tiers_rate_non_negative` | CHECK | `CHECK ((rate >= (0)::numeric))` |
+| `ck_payment_term_tiers_volume` | CHECK | `CHECK (((from_volume >= (0)::numeric) AND (from_volume < to_volume)))` |
+| `uq_payment_term_tiers_from_volume` | UNIQUE (индекс) | `(payment_term_id, from_volume)` |
+| `fk_payment_term_tiers_payment_term_id` | FK | `FOREIGN KEY (payment_term_id) REFERENCES payment_terms(id) ON UPDATE CASCADE ON DELETE CASCADE` |
+
+## payment_terms
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payment_terms_amounts_non_negative` | CHECK | `CHECK (((fixed_amount >= (0)::numeric) AND (per_project_amount >= (0)::numeric) AND (unit_rate >= (0)::numeric)))` |
+| `ck_payment_terms_currency` | CHECK | `CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))` |
+| `ck_payment_terms_scheme_fields` | CHECK | `CHECK ( CASE scheme WHEN 'FIXED'::"PaymentScheme" THEN ((fixed_amount IS NOT NULL) AND (num_nonnulls(per_project_amount, unit_rate, work_unit_id) = 0)) WHEN 'PER_PROJECT'::"PaymentScheme" THEN ((per_project_amount IS NOT NULL) AND (num_nonnulls(fixed_amount, unit_rate, work_unit_id) = 0)) WHEN 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme" THEN ((num_nulls(fixed_amount, per_project_amount) = 0) AND (num_nonnulls(unit_rate, work_unit_id) = 0)) WHEN 'PER_UNIT'::"PaymentScheme" THEN ((num_nulls(unit_rate, work_unit_id) = 0) AND (num_nonnulls(fixed_amount, per_project_amount) = 0)) WHEN 'MANUAL'::"PaymentScheme" THEN ((comment IS NOT NULL) AND (num_nonnulls(per_project_amount, unit_rate, work_unit_id) = 0)) ELSE false END)` |
+| `ck_payment_terms_valid_period` | CHECK | `CHECK ((valid_from <= valid_to))` |
+| `ex_payment_terms_base_no_overlap` | EXCLUDE | `EXCLUDE USING gist (employee_id WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&) WHERE ((assignment_id IS NULL))` |
+| `ex_payment_terms_individual_no_overlap` | EXCLUDE | `EXCLUDE USING gist (assignment_id WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&) WHERE ((assignment_id IS NOT NULL))` |
+| `fk_payment_terms_assignment_employee` | FK | `FOREIGN KEY (assignment_id, employee_id) REFERENCES project_assignments(id, employee_id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payment_terms_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_payment_terms_employee_id` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payment_terms_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## payments
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payments_currency` | CHECK | `CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))` |
+| `payments_invoice_id_fkey` | FK | `FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `payments_period_id_fkey` | FK | `FOREIGN KEY (period_id) REFERENCES reporting_periods(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `payments_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## project_assignments
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_assignments_end` | CHECK | `CHECK ((((end_reason IS NULL) OR (valid_to IS NOT NULL)) AND ((replaced_by_assignment_id IS NULL) OR ((end_reason = 'REPLACED'::"AssignmentEndReason") AND (replaced_by_assignment_id <> id))) AND ((source_assignment_id IS NULL) OR ((stage = 'CONFIRMED'::"AssignmentStage") AND (source_assignment_id <> id)))))` |
+| `ck_assignments_period` | CHECK | `CHECK (((valid_to IS NULL) OR (valid_to > valid_from) OR ((valid_to = valid_from) AND (end_reason IS NOT NULL))))` |
+| `ck_assignments_single_binding` | CHECK | `CHECK ((((stage = 'PRELIMINARY'::"AssignmentStage") AND (deal_id IS NOT NULL) AND (project_id IS NULL)) OR ((stage = 'CONFIRMED'::"AssignmentStage") AND (project_id IS NOT NULL) AND (deal_id IS NULL))))` |
+| `ex_assignments_no_overlap` | EXCLUDE | `EXCLUDE USING gist (project_id WITH =, employee_id WITH =, project_role_id WITH =, daterange(valid_from, valid_to, '[)'::text) WITH &&) WHERE ((project_id IS NOT NULL))` |
+| `ex_preliminary_assignments_no_overlap` | EXCLUDE | `EXCLUDE USING gist (deal_id WITH =, employee_id WITH =, project_role_id WITH =, daterange(valid_from, valid_to, '[)'::text) WITH &&) WHERE ((deal_id IS NOT NULL))` |
+| `uq_assignments_replaced_by` | UNIQUE (индекс) | `(replaced_by_assignment_id)` |
+| `uq_assignments_source` | UNIQUE (индекс) | `(source_assignment_id)` |
+| `fk_assignments_assigned_by_id` | FK | `FOREIGN KEY (assigned_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_assignments_deal_id` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_assignments_project_id` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_assignments_replacement_id` | FK | `FOREIGN KEY (replaced_by_assignment_id) REFERENCES project_assignments(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_assignments_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_assignments_source_employee_role` | FK | `FOREIGN KEY (source_assignment_id, employee_id, project_role_id) REFERENCES project_assignments(id, employee_id, project_role_id) ON DELETE RESTRICT` |
+| `project_assignments_employee_id_fkey` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_assignments_history` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_project_assignment_history()` |
+
+## project_complexity_levels
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_complexity_coefficient_positive` | CHECK | `CHECK ((coefficient > (0)::numeric))` |
+| `ck_complexity_level_range` | CHECK | `CHECK (((level >= 1) AND (level <= 5)))` |
+| `uq_complexity_direction_level` | UNIQUE (индекс) | `(direction_id, level)` |
+| `fk_project_complexity_levels_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## project_periods
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_project_periods_decision` | CHECK | `CHECK ((((prolongation_result = 'PENDING'::"ProlongationResult") AND (decided_at IS NULL) AND (decided_by_id IS NULL)) OR ((prolongation_result <> 'PENDING'::"ProlongationResult") AND (decided_at IS NOT NULL) AND (decided_by_id IS NOT NULL))))` |
+| `ck_project_periods_previous` | CHECK | `CHECK (((previous_period_id IS NULL) OR (previous_period_id <> id)))` |
+| `ck_project_periods_refusal_reason` | CHECK | `CHECK ((((prolongation_result = 'NOT_EXTENDED'::"ProlongationResult") AND (refusal_reason_id IS NOT NULL)) OR ((prolongation_result <> 'NOT_EXTENDED'::"ProlongationResult") AND (refusal_reason_id IS NULL))))` |
+| `ck_project_periods_valid_dates` | CHECK | `CHECK (((ends_on >= starts_on) AND (prolongation_due_on < ends_on) AND (seq_no > 0)))` |
+| `ex_project_periods_no_overlap` | EXCLUDE | `EXCLUDE USING gist (project_id WITH =, daterange(starts_on, ends_on, '[]'::text) WITH &&)` |
+| `uq_periods_previous_id` | UNIQUE (индекс) | `(previous_period_id)` |
+| `uq_periods_project_seq` | UNIQUE (индекс) | `(project_id, seq_no)` |
+| `fk_periods_contract_version_deal` | FK | `FOREIGN KEY (contract_version_id, deal_id) REFERENCES contract_versions(id, deal_id) ON DELETE RESTRICT` |
+| `fk_periods_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_periods_decided_by_id` | FK | `FOREIGN KEY (decided_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_periods_previous_project` | FK | `FOREIGN KEY (previous_period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
+| `fk_periods_project_deal` | FK | `FOREIGN KEY (project_id, deal_id) REFERENCES projects(id, deal_id) ON DELETE RESTRICT` |
+| `fk_periods_refusal_reason_id` | FK | `FOREIGN KEY (refusal_reason_id) REFERENCES prolongation_refusal_reasons(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_periods_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_periods_chain` | Триггер | `BEFORE INSERT OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_project_period_chain()` |
+
+## project_roles
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_project_roles_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
+| `uq_project_roles_code` | UNIQUE (индекс) | `(code)` |
+| `uq_project_roles_name` | UNIQUE (индекс) | `(name)` |
+| `fk_project_roles_specialization_id` | FK | `FOREIGN KEY (specialization_id) REFERENCES specializations(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## project_scope_item_assignments
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_scope_assignments_volume` | CHECK | `CHECK (((planned_volume IS NULL) OR (planned_volume > (0)::numeric)))` |
+| `fk_scope_assignments_assignment_project` | FK | `FOREIGN KEY (assignment_id, project_id) REFERENCES project_assignments(id, project_id) ON DELETE RESTRICT` |
+| `fk_scope_assignments_item_project` | FK | `FOREIGN KEY (scope_item_id, project_id) REFERENCES project_scope_items(id, project_id) ON DELETE RESTRICT` |
+
+## project_scope_items
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_scope_items_amounts` | CHECK | `CHECK (((quantity > (0)::numeric) AND (unit_price >= (0)::numeric) AND (total_price >= (0)::numeric)))` |
+| `ck_scope_items_source` | CHECK | `CHECK (((num_nonnulls(service_id, package_id) <= 1) AND ((contract_item_id IS NULL) OR (contract_version_id IS NOT NULL))))` |
+| `ck_scope_items_volume` | CHECK | `CHECK (((planned_volume IS NULL) OR ((planned_volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `fk_scope_items_contract_item` | FK | `FOREIGN KEY (contract_item_id, contract_version_id) REFERENCES contract_items(id, contract_version_id) ON DELETE RESTRICT` |
+| `fk_scope_items_package_id` | FK | `FOREIGN KEY (package_id) REFERENCES packages(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_scope_items_period_project` | FK | `FOREIGN KEY (project_period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
+| `fk_scope_items_period_version` | FK | `FOREIGN KEY (project_period_id, project_id, contract_version_id) REFERENCES project_periods(id, project_id, contract_version_id) ON DELETE RESTRICT` |
+| `fk_scope_items_project_id` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_scope_items_service_id` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_scope_items_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## projects
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_projects_dates` | CHECK | `CHECK ((((start_date IS NULL) AND (end_date IS NULL)) OR ((start_date IS NOT NULL) AND (end_date IS NOT NULL) AND (end_date >= start_date))))` |
+| `ck_projects_lifecycle` | CHECK | `CHECK ((((status <> ALL (ARRAY['COMPLETED'::"ProjectStatus", 'TERMINATED'::"ProjectStatus"])) OR (closed_at IS NOT NULL)) AND ((status <> 'ACTIVE'::"ProjectStatus") OR (launched_at IS NOT NULL))))` |
+| `projects_code_key` | UNIQUE (индекс) | `(code)` |
+| `uq_projects_deal_id` | UNIQUE (индекс) | `(deal_id)` |
+| `fk_projects_complexity_direction` | FK | `FOREIGN KEY (complexity_level_id, direction_id) REFERENCES project_complexity_levels(id, direction_id) ON DELETE RESTRICT` |
+| `fk_projects_contract_deal` | FK | `FOREIGN KEY (contract_id, deal_id) REFERENCES contracts(id, deal_id) ON DELETE RESTRICT` |
+| `fk_projects_deal_direction` | FK | `FOREIGN KEY (deal_id, direction_id, client_id) REFERENCES deals(id, direction_id, client_id) ON DELETE RESTRICT` |
+| `fk_projects_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_projects_responsible_id` | FK | `FOREIGN KEY (responsible_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_projects_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `projects_client_id_fkey` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `projects_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `trg_projects_origin` | Триггер | `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION protect_project_origin()` |
+
+## prolongation_refusal_reasons
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_prolongation_refusal_reasons_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
+| `uq_prolongation_refusal_reasons_code` | UNIQUE (индекс) | `(code)` |
+| `uq_prolongation_refusal_reasons_name` | UNIQUE (индекс) | `(name)` |
+
+## proposal_items
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_proposal_items_amounts` | CHECK | `CHECK (((line_no > 0) AND (quantity > (0)::numeric) AND (unit_price >= (0)::numeric) AND (total_price >= (0)::numeric)))` |
+| `ck_proposal_items_parent` | CHECK | `CHECK (((parent_item_id IS NULL) OR (parent_item_id <> id)))` |
+| `ck_proposal_items_source` | CHECK | `CHECK ((((source = 'SERVICE'::"ProposalItemSource") AND (service_id IS NOT NULL) AND (package_id IS NULL)) OR ((source = 'PACKAGE'::"ProposalItemSource") AND (package_id IS NOT NULL) AND (service_id IS NULL)) OR ((source = 'MANUAL'::"ProposalItemSource") AND (service_id IS NULL) AND (package_id IS NULL))))` |
+| `ck_proposal_items_volume` | CHECK | `CHECK (((volume IS NULL) OR ((work_unit_id IS NOT NULL) AND (volume > (0)::numeric))))` |
+| `uq_proposal_items_line_no` | UNIQUE (индекс) | `(proposal_id, line_no)` |
+| `fk_proposal_items_package_id` | FK | `FOREIGN KEY (package_id) REFERENCES packages(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_proposal_items_parent` | FK | `FOREIGN KEY (parent_item_id, proposal_id) REFERENCES proposal_items(id, proposal_id) ON DELETE RESTRICT` |
+| `fk_proposal_items_proposal_id` | FK | `FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_proposal_items_service_id` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_proposal_items_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_proposal_items_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_locked_proposal_item_change()` |
+
+## proposals
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_proposals_amounts_non_negative` | CHECK | `CHECK (((total_amount >= (0)::numeric) AND (discount_amount >= (0)::numeric)))` |
+| `ck_proposals_currency` | CHECK | `CHECK ((currency ~ '^[A-Z]{3}$'::text))` |
+| `ck_proposals_fx_rate` | CHECK | `CHECK ((((currency = 'KZT'::bpchar) AND (fx_rate IS NULL) AND (fx_rate_date IS NULL)) OR ((currency <> 'KZT'::bpchar) AND (fx_rate IS NOT NULL) AND (fx_rate > (0)::numeric) AND (fx_rate_date IS NOT NULL))))` |
+| `ck_proposals_lock_state` | CHECK | `CHECK ((((status = 'DRAFT'::"ProposalStatus") = (locked_at IS NULL)) AND ((status = ANY (ARRAY['APPROVED'::"ProposalStatus", 'SUPERSEDED'::"ProposalStatus"])) = ((approved_at IS NOT NULL) AND (approved_by_id IS NOT NULL)))))` |
+| `ck_proposals_version_no` | CHECK | `CHECK ((version_no > 0))` |
+| `uq_proposals_version` | UNIQUE (индекс) | `(deal_id, version_no)` |
+| `fk_proposals_approved_by_id` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_proposals_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_proposals_deal_id` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_proposals_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `trg_proposals_locked` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_locked_proposal_change()` |
+
+## report_confirmations
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `report_confirmations_report_id_confirmed_by_id_key` | UNIQUE (индекс) | `(report_id, confirmed_by_id)` |
+| `report_confirmations_confirmed_by_id_fkey` | FK | `FOREIGN KEY (confirmed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `report_confirmations_report_id_fkey` | FK | `FOREIGN KEY (report_id) REFERENCES reports(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## reporting_periods
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `reporting_periods_project_id_year_month_key` | UNIQUE (индекс) | `(project_id, year, month)` |
+| `fk_reporting_periods_project_period` | FK | `FOREIGN KEY (project_period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
+| `reporting_periods_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## reports
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `reports_period_id_fkey` | FK | `FOREIGN KEY (period_id) REFERENCES reporting_periods(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## role_rate_cards
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_role_rate_cards_amounts_non_negative` | CHECK | `CHECK (((base_salary >= (0)::numeric) AND (rate_per_project >= (0)::numeric)))` |
+| `ck_role_rate_cards_planned_projects` | CHECK | `CHECK ((planned_projects_per_person > (0)::numeric))` |
+| `ck_role_rate_cards_valid_period` | CHECK | `CHECK ((valid_from <= valid_to))` |
+| `ex_role_rate_cards_no_overlap` | EXCLUDE | `EXCLUDE USING gist (project_role_id WITH =, COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&)` |
+| `fk_role_rate_cards_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_role_rate_cards_project_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## services
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_services_base_volume` | CHECK | `CHECK (((base_volume IS NULL) OR ((base_volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `ck_services_unit_price_non_negative` | CHECK | `CHECK ((unit_price >= (0)::numeric))` |
+| `ck_services_valid_period` | CHECK | `CHECK ((valid_from <= valid_to))` |
+| `services_code_key` | UNIQUE (индекс) | `(code)` |
+| `fk_services_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_services_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `services_responsible_employee_id_fkey` | FK | `FOREIGN KEY (responsible_employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+
+## specializations
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_specializations_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
+| `ck_specializations_system_active` | CHECK | `CHECK (((code IS NULL) OR is_active))` |
+| `specializations_name_key` | UNIQUE (индекс) | `(name)` |
+| `uq_specializations_code` | UNIQUE (индекс) | `(code)` |
+
+## task_acceptances
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_task_acceptances_volume` | CHECK | `CHECK ((((accepted_volume = (0)::numeric) AND (work_unit_id IS NULL)) OR ((accepted_volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `uq_task_acceptances_task` | UNIQUE (индекс) | `(task_id)` |
+| `uq_task_acceptances_task_employee` | UNIQUE (индекс) | `(task_id, employee_id)` |
+| `fk_task_acceptances_actor` | FK | `FOREIGN KEY (accepted_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_acceptances_employee` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_acceptances_period` | FK | `FOREIGN KEY (project_period_id) REFERENCES project_periods(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_acceptances_scope` | FK | `FOREIGN KEY (scope_item_id) REFERENCES project_scope_items(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_acceptances_task_employee` | FK | `FOREIGN KEY (task_id, employee_id) REFERENCES tasks(id, assignee_employee_id) ON DELETE RESTRICT` |
+| `fk_task_acceptances_unit` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_task_acceptances_immutable` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_acceptance()` |
+
+## task_status_history
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_task_history_transition` | CHECK | `CHECK (((from_status IS NULL) OR (from_status <> to_status)))` |
+| `uq_task_history_sequence` | UNIQUE (индекс) | `(task_id, seq_no)` |
+| `fk_task_history_actor` | FK | `FOREIGN KEY (changed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_history_task` | FK | `FOREIGN KEY (task_id) REFERENCES tasks(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_task_history_immutable` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_history()` |
+
+## tasks
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_tasks_accepted` | CHECK | `CHECK (((status = 'ACCEPTED'::"TaskStatus") = (accepted_at IS NOT NULL)))` |
+| `ck_tasks_binding_chain` | CHECK | `CHECK ((((scope_item_id IS NULL) OR (project_period_id IS NOT NULL)) AND ((project_period_id IS NULL) OR (project_id IS NOT NULL))))` |
+| `ck_tasks_cancel_reason` | CHECK | `CHECK ((((status = 'CANCELLED'::"TaskStatus") AND (cancelled_at IS NOT NULL) AND (cancel_reason IS NOT NULL) AND (btrim((cancel_reason)::text) <> ''::text)) OR ((status <> 'CANCELLED'::"TaskStatus") AND (cancelled_at IS NULL) AND (cancel_reason IS NULL))))` |
+| `ck_tasks_delete_only_assigned` | CHECK | `CHECK ((((deleted_at IS NULL) = (deleted_by_id IS NULL)) AND ((deleted_at IS NULL) OR (status = 'ASSIGNED'::"TaskStatus"))))` |
+| `ck_tasks_single_binding` | CHECK | `CHECK ((num_nonnulls(deal_id, project_id) = 1))` |
+| `ck_tasks_submitted` | CHECK | `CHECK (((status <> ALL (ARRAY['ON_REVIEW'::"TaskStatus", 'REWORK'::"TaskStatus", 'ACCEPTED'::"TaskStatus"])) OR (submitted_at IS NOT NULL)))` |
+| `ck_tasks_version` | CHECK | `CHECK ((version > 0))` |
+| `ck_tasks_volume` | CHECK | `CHECK (((planned_volume IS NULL) OR ((planned_volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `fk_tasks_assignee` | FK | `FOREIGN KEY (assignee_employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_tasks_assigner` | FK | `FOREIGN KEY (assigner_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_tasks_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_tasks_deal` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_tasks_deleted_by` | FK | `FOREIGN KEY (deleted_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_tasks_period_project` | FK | `FOREIGN KEY (project_period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
+| `fk_tasks_project` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_tasks_scope_item_period` | FK | `FOREIGN KEY (scope_item_id, project_period_id) REFERENCES project_scope_items(id, project_period_id) ON DELETE RESTRICT` |
+| `fk_tasks_updated_by` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_tasks_work_unit` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_tasks_acceptance_required` | Триггер | `AFTER INSERT OR UPDATE DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_work_acceptance_exists()` |
+| `trg_tasks_lifecycle` | Триггер | `BEFORE INSERT OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_task()` |
+
+## user_role_directions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `fk_user_role_directions_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_user_role_directions_user_role` | FK | `FOREIGN KEY (user_id, role) REFERENCES user_roles(user_id, role) ON UPDATE CASCADE ON DELETE CASCADE` |
+
+## user_roles
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `fk_user_roles_granted_by_id` | FK | `FOREIGN KEY (granted_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_user_roles_user_id` | FK | `FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE` |
+
+## users
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_users_email_normalized` | CHECK | `CHECK ((email = lower(btrim(email))))` |
+| `users_email_key` | UNIQUE (индекс) | `(email)` |
+
+## work_units
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_work_units_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
+| `uq_work_units_code` | UNIQUE (индекс) | `(code)` |
+| `uq_work_units_name` | UNIQUE (индекс) | `(name)` |

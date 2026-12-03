@@ -187,6 +187,20 @@ export const EXPECTED_TRIGGERS: readonly string[] = [
 ];
 
 /**
+ * Частичные и функциональные UNIQUE-индексы, «таблица.имя». Prisma 6 их не описывает, поэтому
+ * проверка дрейфа не заметит их удаления (ADR-5). Ими задаются правила «одна запись при
+ * условии», которые нельзя выразить указателем с составным FK.
+ */
+export const EXPECTED_PARTIAL_UNIQUE_INDEXES: readonly string[] = [
+  'accruals.uq_accruals_accepted_unit',
+  'accruals.uq_accruals_salary_month',
+  'client_contacts.uq_client_contacts_primary',
+  'clients.uq_clients_legal_bin_iin',
+  'financial_parameter_sets.uq_fin_params_active',
+  'financial_parameter_sets.uq_fin_params_version',
+];
+
+/**
  * DATA-7: внешние ключи, у которых пока нет индекса. Список может только уменьшаться:
  * индексы добавляются в PR-2…PR-7 при эволюции этих таблиц. Добавили индекс — удалите строку.
  */

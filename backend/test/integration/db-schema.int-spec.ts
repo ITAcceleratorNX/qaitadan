@@ -1,7 +1,11 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { type TestDatabase, createTestDatabase } from '../support/database';
+import { renderDbCatalog } from '../support/db-catalog';
 import {
   EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS,
+  EXPECTED_PARTIAL_UNIQUE_INDEXES,
   EXPECTED_TRIGGERS,
   KNOWN_UNINDEXED_FOREIGN_KEYS,
   REQUIRED_EXTENSIONS,
@@ -43,6 +47,18 @@ describe('Схема БД после миграций: то, чего не ви�
       WHERE NOT tgisinternal`);
 
     expect(actual).toEqual(sorted(EXPECTED_TRIGGERS));
+  });
+
+  it('содержит ровно ожидаемые частичные и функциональные UNIQUE-индексы (ADR-5)', async () => {
+    const actual = await names(prisma.$queryRaw<{ name: string }[]>`
+      SELECT i.indrelid::regclass::text || '.' || c.relname AS name
+      FROM pg_index i
+      JOIN pg_class c ON c.oid = i.indexrelid
+      WHERE i.indisunique
+        AND c.relnamespace = 'public'::regnamespace
+        AND (i.indpred IS NOT NULL OR i.indexprs IS NOT NULL)`);
+
+    expect(actual).toEqual(sorted(EXPECTED_PARTIAL_UNIQUE_INDEXES));
   });
 
   it('хранит моменты времени только в timestamptz (ADR-19)', async () => {
@@ -89,6 +105,14 @@ describe('Схема БД после миграций: то, чего не ви�
     );
 
     expect(installed).toEqual(expect.arrayContaining([...REQUIRED_EXTENSIONS]));
+  });
+
+  it('docs/db-constraints.md совпадает со схемой (обновить: UPDATE_DOCS=1 npm run test:e2e -w backend -- db-schema)', async () => {
+    const file = resolve(__dirname, '../../docs/db-constraints.md');
+    const current = await renderDbCatalog(prisma);
+    if (process.env.UPDATE_DOCS === '1') writeFileSync(file, current);
+
+    expect(readFileSync(file, 'utf8')).toBe(current);
   });
 
   it('работает с кириллицей без учёта регистра (база создана с UTF-8 локалью)', async () => {
