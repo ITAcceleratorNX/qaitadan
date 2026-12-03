@@ -379,6 +379,9 @@ form > .check-line {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   overflow: auto;
+  /* Скрытые подписи (.visually-hidden) позиционированы абсолютно. Без этого они выходят
+     из прокрутки панели и расширяют всю страницу, когда таблица шире окна */
+  position: relative;
 }
 
 .list-panel:focus-visible {
