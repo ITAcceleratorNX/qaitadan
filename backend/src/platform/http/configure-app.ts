@@ -9,6 +9,8 @@ import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import type { AppConfig } from '../config/app-config';
 import { AllExceptionsFilter } from '../errors/all-exceptions.filter';
+import { ErrorReporter } from '../monitoring/error-reporter';
+import { HttpMetrics } from '../monitoring/http-metrics';
 import { API_PREFIX, CURRENT_API_VERSION } from './api-versioning';
 import { TransformInterceptor } from './transform.interceptor';
 
@@ -34,6 +36,8 @@ export function configureApp(
   app: NestExpressApplication,
   config: AppConfig,
 ): void {
+  // Первым: время ответа включает всю обработку запроса
+  app.use(app.get(HttpMetrics).middleware);
   // За reverse proxy реальный IP клиента берётся из X-Forwarded-For (§12.6)
   app.set('trust proxy', config.env.TRUST_PROXY);
   app.useBodyParser('json', { limit: config.env.BODY_LIMIT });
@@ -61,6 +65,6 @@ export function configureApp(
       transform: true,
     }),
   );
-  app.useGlobalFilters(new AllExceptionsFilter());
+  app.useGlobalFilters(new AllExceptionsFilter(app.get(ErrorReporter)));
   app.useGlobalInterceptors(new TransformInterceptor());
 }

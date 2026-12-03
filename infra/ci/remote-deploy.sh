@@ -44,7 +44,7 @@ dir="$root/releases/$release"
 cp "$release_env" "$work/release.env"
 # Значения проверены выше, поэтому подставляются здесь, а не на сервере
 # shellcheck disable=SC2029
-tar -C "$infra" -cf - compose.yml compose.sh deploy.sh smoke.sh db systemd \
+tar -C "$infra" -cf - compose.yml compose.sh deploy.sh smoke.sh db monitoring systemd \
   -C "$work" release.env \
   | remote "mkdir -p '$dir' && tar -C '$dir' -xf -"
 

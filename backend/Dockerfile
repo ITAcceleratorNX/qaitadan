@@ -71,8 +71,12 @@ COPY --from=runtime-deps /app/node_modules /app/node_modules
 COPY --from=runtime-deps /app/backend/node_modules node_modules
 COPY --from=build /app/backend/dist dist
 COPY backend/package.json .
+# Версия сборки (SHA коммита) в отчётах об ошибках, её задаёт infra/ci/images.sh
+ARG RELEASE=local
+ENV APP_RELEASE=$RELEASE
 USER node
-EXPOSE 3000
+# 3000 — API, 9464 — метрики для Prometheus (только внутренняя сеть)
+EXPOSE 3000 9464
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
   CMD wget -qO /dev/null http://127.0.0.1:3000/api/v1/health/live
 CMD ["node", "dist/main.js"]

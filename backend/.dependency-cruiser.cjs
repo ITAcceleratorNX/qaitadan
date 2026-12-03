@@ -46,7 +46,7 @@ module.exports = {
         path: [
           '^src/modules/[^/]+/(api|application|infrastructure)/',
           '^src/access/',
-          '^src/platform/(audit|config|context|database|errors|health|http|logging|records|security)/',
+          '^src/platform/(audit|config|context|database|errors|health|http|logging|monitoring|records|security)/',
           'node_modules/(@nestjs|@prisma|express|class-validator|class-transformer)/',
         ],
         // DomainError и каталог кодов — чистый TypeScript, домен их использует

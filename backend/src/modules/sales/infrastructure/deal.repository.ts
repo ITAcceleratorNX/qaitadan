@@ -204,12 +204,13 @@ export class PrismaDealRepository extends DealRepository {
     });
     if (!found) throw new DomainError('DEAL_RESPONSIBLE_INVALID');
   }
-  async assertLossReason(id: string) {
-    await assertSelectable(
-      this.txHost.tx.dealLossReason,
-      'DEAL_LOSS_REASON_REQUIRED',
-      [id],
-    );
+  async lossReasonCode(id: string) {
+    const reason = await this.txHost.tx.dealLossReason.findFirst({
+      where: { id, isActive: true },
+      select: { code: true },
+    });
+    if (!reason) throw new DomainError('DEAL_LOSS_REASON_REQUIRED');
+    return reason.code;
   }
   async hasApprovedFinal({ id, approvedProposalId }: DealRecord) {
     return (

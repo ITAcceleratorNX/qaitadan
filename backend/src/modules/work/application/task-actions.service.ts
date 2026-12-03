@@ -13,6 +13,7 @@ import {
 import { TaskLocks } from './task-locks';
 import { TaskRepository } from './task.repository';
 import { TaskAudit } from './task-audit';
+import { WorkMetrics } from './work-metrics';
 import type { AcceptTask, TaskRecord, TaskMutation } from './task.types';
 @Injectable()
 export class TaskActionsService {
@@ -22,6 +23,7 @@ export class TaskActionsService {
     private readonly directory: WorkDirectory,
     private readonly audit: TaskAudit,
     private readonly clock: Clock,
+    private readonly metrics: WorkMetrics,
   ) {}
   execute(
     access: AccessContext,
@@ -65,31 +67,39 @@ export class TaskActionsService {
       );
     });
   }
-  accept(access: AccessContext, id: string, cmd: AcceptTask) {
-    return this.locks.run(access, id, async (before) => {
-      this.reviewer(access, before);
-      if (before.acceptance) return before.acceptance;
-      this.version(before, cmd.version);
-      assertTaskTransition(before.status, 'ACCEPTED');
-      const volume = acceptedVolume(before.workUnitId, cmd.acceptedVolume);
-      const at = this.clock.now();
-      const after = await this.change(
-        access,
-        before,
-        cmd.version,
-        { status: 'ACCEPTED', acceptedAt: at },
-        cmd.comment,
-      );
-      const acceptance = await this.tasks.accept(
-        after,
-        access.userId,
-        volume,
-        at,
-        cmd.comment,
-      );
-      await this.audit.acceptance(acceptance);
-      return acceptance;
-    });
+  async accept(access: AccessContext, id: string, cmd: AcceptTask) {
+    const { acceptance, created } = await this.locks.run(
+      access,
+      id,
+      async (before) => {
+        this.reviewer(access, before);
+        // Повтор запроса возвращает прежнюю приёмку и не считается
+        if (before.acceptance)
+          return { acceptance: before.acceptance, created: false };
+        this.version(before, cmd.version);
+        assertTaskTransition(before.status, 'ACCEPTED');
+        const volume = acceptedVolume(before.workUnitId, cmd.acceptedVolume);
+        const at = this.clock.now();
+        const after = await this.change(
+          access,
+          before,
+          cmd.version,
+          { status: 'ACCEPTED', acceptedAt: at },
+          cmd.comment,
+        );
+        const acceptance = await this.tasks.accept(
+          after,
+          access.userId,
+          volume,
+          at,
+          cmd.comment,
+        );
+        await this.audit.acceptance(acceptance);
+        return { acceptance, created: true };
+      },
+    );
+    if (created) this.metrics.taskAccepted();
+    return acceptance;
   }
   cancel(access: AccessContext, id: string, version: number, reason: string) {
     return this.locks.run(access, id, async (before) => {

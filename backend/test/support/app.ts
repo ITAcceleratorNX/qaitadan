@@ -46,6 +46,9 @@ export async function createTestApp(
     DATABASE_URL: database.urlFor('app_runtime'),
     JWT_SECRET: TEST_JWT_SECRET,
     LOG_LEVEL: 'silent',
+    // Любой свободный порт: тесты идут в нескольких процессах сразу
+    METRICS_PORT: '0',
+    SENTRY_DSN: '',
     ...options.env,
   });
 

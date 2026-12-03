@@ -11,6 +11,7 @@ import { EventRepository } from './application/event.repository';
 import { ChannelRepository } from './application/channel.repository';
 import { CreateTaskUseCase } from './application/create-task.use-case';
 import { TaskActionsService } from './application/task-actions.service';
+import { WorkMetrics } from './application/work-metrics';
 import { TransferTaskUseCase } from './application/transfer-task.use-case';
 import { TaskLocks } from './application/task-locks';
 import { TaskAudit } from './application/task-audit';
@@ -34,6 +35,7 @@ import { TaskWriter } from './infrastructure/task-writer';
   providers: [
     CreateTaskUseCase,
     TaskActionsService,
+    WorkMetrics,
     TransferTaskUseCase,
     TaskLocks,
     TaskAudit,

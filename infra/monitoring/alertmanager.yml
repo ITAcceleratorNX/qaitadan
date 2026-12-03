@@ -1,0 +1,23 @@
+# Куда отправлять алерты (§13.4 плана). Запускается через alertmanager.sh: он подставляет
+# __TELEGRAM_CHAT_ID__ и __TELEGRAM_API_URL__, а токен бота кладёт в файл.
+route:
+  receiver: telegram
+  group_by: [alertname]
+  # Алерты, сработавшие почти одновременно, придут одним сообщением
+  group_wait: 30s
+  group_interval: 5m
+  # Пока проблема не решена, напоминание — раз в 4 часа
+  repeat_interval: 4h
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - api_url: __TELEGRAM_API_URL__
+        bot_token_file: /tmp/telegram/token
+        chat_id: __TELEGRAM_CHAT_ID__
+        # Обычный текст: в HTML символ «<» из текста алерта сломал бы отправку
+        parse_mode: ''
+        send_resolved: true
+        message: '{{ template "qaitadan.telegram" . }}'
+
+templates: [/etc/monitoring/telegram.tmpl]

@@ -12,6 +12,7 @@ import { ClientsService } from './application/clients.service';
 import { ContactsService } from './application/contacts.service';
 import { DealRepository } from './application/deal.repository';
 import { DealsService } from './application/deals.service';
+import { SalesMetrics } from './application/sales-metrics';
 import { ProposalRepository } from './application/proposal.repository';
 import { ProposalsService } from './application/proposals.service';
 import { PrismaClientAccess } from './infrastructure/client-access';
@@ -32,6 +33,7 @@ import { PrismaProposalRepository } from './infrastructure/proposal.repository';
     ClientsService,
     ContactsService,
     DealsService,
+    SalesMetrics,
     ProposalsService,
     { provide: ClientAccess, useClass: PrismaClientAccess },
     { provide: DealRepository, useClass: PrismaDealRepository },

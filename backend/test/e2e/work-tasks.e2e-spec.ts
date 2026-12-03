@@ -4,6 +4,7 @@ import { type TestApp, createTestApp } from '../support/app';
 import { type ApiClient, dataOf, errorOf } from '../support/http';
 import { salesActor } from '../support/sales';
 import { createDeal } from '../support/factories';
+import { metricDelta, scrapeMetrics } from '../support/metrics';
 import {
   workFixture,
   workTask,
@@ -27,6 +28,7 @@ describe('Задачи: работа, история и принятые еди�
     await t.close();
   });
   it('проходит доработку и приёмку, хранит факт точно и возвращает ту же приёмку при повторе', async () => {
+    const metricsBefore = await scrapeMetrics(t);
     const f = await workFixture(t, ops, accountant);
     const task = await workTask(f);
     const submitted = await submitTask(f.worker.api, task);
@@ -60,6 +62,14 @@ describe('Задачи: работа, история и принятые еди�
         .expect(200),
     );
     expect(repeated).toEqual(accepted);
+    // Проект создан через API; повторная приёмка не считается
+    const metricsAfter = await scrapeMetrics(t);
+    expect(
+      metricDelta(metricsBefore, metricsAfter, 'projects_created_total'),
+    ).toBe(1);
+    expect(
+      metricDelta(metricsBefore, metricsAfter, 'task_acceptances_total'),
+    ).toBe(1);
     expect(accepted.acceptedVolume).toBe('1.005');
     expect(
       await t.prisma.taskAcceptance.count({ where: { taskId: task.id } }),

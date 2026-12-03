@@ -6,6 +6,7 @@ import { DocumentsFacade } from '../../documents';
 import { assertProjectSource } from '../domain/project-policy';
 import { ProjectBootstrap } from './project-bootstrap';
 import { AssignmentConversion } from './assignment-conversion';
+import { ProjectMetrics } from './project-metrics';
 import { ProjectRepository } from './project.repository';
 import type { CreateProject } from './project.types';
 @Injectable()
@@ -16,9 +17,10 @@ export class CreateProjectUseCase {
     private readonly bootstrap: ProjectBootstrap,
     private readonly conversion: AssignmentConversion,
     private readonly projects: ProjectRepository,
+    private readonly metrics: ProjectMetrics,
   ) {}
-  execute(access: AccessContext, dealId: string, fields: CreateProject) {
-    return this.txHost.withTransaction(async () => {
+  async execute(access: AccessContext, dealId: string, fields: CreateProject) {
+    const created = await this.txHost.withTransaction(async () => {
       const deal = await this.docs.claimDeal(access, dealId, P.PROJECT_CREATE);
       const contract = await this.docs.signedContract(
         access,
@@ -35,5 +37,7 @@ export class CreateProjectUseCase {
       await this.conversion.convert(access, project);
       return this.projects.get(access, project.id, P.PROJECT_CREATE);
     });
+    this.metrics.projectCreated();
+    return created;
   }
 }

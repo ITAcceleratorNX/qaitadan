@@ -56,6 +56,8 @@ services:
 
   backend-a: &backend
     build: { <<: *build, target: runtime }
+    environment:
+      SENTRY_ENVIRONMENT: local
     depends_on:
       seed: { condition: service_completed_successfully }
 
@@ -63,10 +65,18 @@ services:
 
   web:
     build: { context: .., dockerfile: frontend/Dockerfile }
+    environment:
+      SENTRY_ENVIRONMENT: local
     ports: !override ['127.0.0.1:8080:8080']
     depends_on:
       backend-a: { condition: service_healthy }
       backend-b: { condition: service_healthy }
+
+  # Порт 9090 на машине разработчика часто занят: Prometheus доступен через compose exec
+  prometheus:
+    ports: !reset []
+    environment:
+      APP_ENVIRONMENT: local
 
 volumes:
   postgres_data:

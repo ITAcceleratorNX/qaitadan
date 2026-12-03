@@ -1,0 +1,8 @@
+{{/* Текст сообщения в Telegram. Что делать по каждому алерту — docs/runbooks/incident.md */}}
+{{ define "qaitadan.telegram" -}}
+{{ if eq .Status "firing" }}🔴 Проблема{{ else }}✅ Решено{{ end }} [{{ or .CommonLabels.environment "?" }}]: {{ .CommonLabels.alertname }}
+{{ range .Alerts -}}
+• {{ .Annotations.summary }}
+{{ end -}}
+{{ if eq .Status "firing" }}Порядок действий: docs/runbooks/incident.md{{ end }}
+{{- end }}

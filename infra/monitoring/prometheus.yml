@@ -1,0 +1,51 @@
+# Сбор метрик и проверка алертов (§13.2, §13.4 плана). Запускается через prometheus.sh:
+# он подставляет __SITE_URL__ и __ENVIRONMENT__.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  # Метка у каждого алерта: из какого окружения он пришёл
+  external_labels:
+    environment: __ENVIRONMENT__
+
+rule_files: [/etc/monitoring/alerts.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ['alertmanager:9093'] }]
+
+scrape_configs:
+  # GET /metrics на внутреннем порту приложения
+  - job_name: backend
+    static_configs:
+      - targets: ['backend-a:9464', 'backend-b:9464']
+
+  # Результаты бэкапа: его контейнер работает минуты и сам отправляет их в Pushgateway
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets: ['pushgateway:9091']
+
+  # Готовность каждого экземпляра: та же проверка, по которой Caddy выводит его из ротации
+  - job_name: ready
+    metrics_path: /probe
+    params: { module: [http_2xx] }
+    static_configs:
+      - targets: ['http://backend-a:3000/api/v1/health/ready']
+        labels: { service: backend-a }
+      - targets: ['http://backend-b:3000/api/v1/health/ready']
+        labels: { service: backend-b }
+    relabel_configs: &probe
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # Сайт через Caddy по публичному адресу: DNS, сертификат, прокси и хотя бы один экземпляр
+  - job_name: site
+    metrics_path: /probe
+    params: { module: [http_2xx] }
+    static_configs:
+      - targets: ['__SITE_URL__/api/v1/health/ready']
+    relabel_configs: *probe

@@ -17,6 +17,7 @@ import { ProjectAudit } from './application/project-audit';
 import { ProjectBootstrap } from './application/project-bootstrap';
 import { AssignmentConversion } from './application/assignment-conversion';
 import { CreateProjectUseCase } from './application/create-project.use-case';
+import { ProjectMetrics } from './application/project-metrics';
 import { ReturnProjectDealUseCase } from './application/return-project-deal.use-case';
 import { ProjectQueries } from './application/project-queries';
 import { ProjectsService } from './application/projects.service';
@@ -49,6 +50,7 @@ import { ScopeLinkWriter } from './infrastructure/scope-link-writer';
     ProjectBootstrap,
     AssignmentConversion,
     CreateProjectUseCase,
+    ProjectMetrics,
     ReturnProjectDealUseCase,
     ProjectQueries,
     ProjectsService,

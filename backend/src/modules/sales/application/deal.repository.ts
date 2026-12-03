@@ -61,7 +61,8 @@ export abstract class DealRepository {
     userId: string,
     directionId: string | null,
   ): Promise<void>;
-  abstract assertLossReason(id: string): Promise<void>;
+  /** Код действующей причины проигрыша; архивную выбрать нельзя. */
+  abstract lossReasonCode(id: string): Promise<string>;
   abstract hasApprovedFinal(deal: DealRecord): Promise<boolean>;
   abstract recordStage(
     before: DealRecord | null,
