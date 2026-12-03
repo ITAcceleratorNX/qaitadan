@@ -5,7 +5,11 @@
 set -euo pipefail
 
 infra="$(cd "$(dirname "$0")/.." && pwd)"
-root="$infra/local/env/deploy-test"
+project="${COMPOSE_PROJECT_NAME:-qaitadan-local}"
+if [[ ! "$project" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then echo 'Invalid COMPOSE_PROJECT_NAME' >&2; exit 1; fi
+export COMPOSE_PROJECT_NAME="$project"
+load_name="$project-load"
+root="$infra/local/env/deploy-test-$project"
 url="${STACK_URL:-http://localhost:8080}"
 failed=0
 
@@ -29,6 +33,7 @@ release() {
   local dir="$root/releases/$1"
   mkdir -p "$dir"
   cp "$infra"/{compose.yml,compose.sh,deploy.sh,smoke.sh} "$dir/"
+  cp -R "$infra/monitoring" "$dir/"
   cat > "$dir/release.env" <<ENV
 BACKEND_IMAGE=qaitadan-backend:$2
 MIGRATOR_IMAGE=qaitadan-migrator:$3
@@ -54,18 +59,37 @@ missing() {
 
 link() { basename "$(readlink -f "$root/$1")"; }
 
+monitoring=(prometheus alertmanager blackbox pushgateway)
+
+# Состояние контейнеров мониторинга, без повторов
+monitoring_health() {
+  local service
+  for service in "${monitoring[@]}"; do
+    docker inspect "$project-$service-1" --format '{{.State.Health.Status}}' 2>&1
+  done | sort -u | xargs
+}
+
+# Мониторинг этого теста: контейнеры и тома, по именам
+remove_monitoring() {
+  local service
+  for service in "${monitoring[@]}"; do
+    docker rm --force "$project-$service-1" > /dev/null 2>&1 || true
+    docker volume rm "${project}_${service}_data" > /dev/null 2>&1 || true
+  done
+}
+
 # Версии обоих экземпляров backend, которые сейчас работают
 running() {
-  docker inspect qaitadan-local-backend-a-1 qaitadan-local-backend-b-1 \
+  docker inspect "$project-backend-a-1" "$project-backend-b-1" \
     --format '{{index .Config.Labels "release"}}' | sort -u | xargs
 }
 
 started_at() {
-  docker inspect qaitadan-local-backend-a-1 --format '{{.State.StartedAt}}'
+  docker inspect "$project-backend-a-1" --format '{{.State.StartedAt}}'
 }
 
 start_load() {
-  docker run --detach --name qaitadan-load --network qaitadan-local_internal \
+  docker run --detach --name "$load_name" --network "${project}_internal" \
     --env TARGET=http://web:8080 --volume "$infra/test/load.js:/load.js:ro" \
     qaitadan-backend:local node /load.js > /dev/null
   sleep 2
@@ -74,16 +98,17 @@ start_load() {
 # Потерянные запросы; общее число запросов — на экран
 stop_load() {
   local result
-  docker stop qaitadan-load > /dev/null
-  result="$(docker logs qaitadan-load 2>&1 | tail -1)"
-  docker rm qaitadan-load > /dev/null
+  docker stop "$load_name" > /dev/null
+  result="$(docker logs "$load_name" 2>&1 | tail -1)"
+  docker rm "$load_name" > /dev/null
   echo "      load: $result" >&2
   sed 's/.*"lost"://; s/}$//' <<< "$result"
 }
 
 # ─── Подготовка ─────────────────────────────────────────────────────────────
 
-docker rm --force qaitadan-load > /dev/null 2>&1 || true
+docker rm --force "$load_name" > /dev/null 2>&1 || true
+remove_monitoring
 rm -rf "$root"
 mkdir -p "$root/shared/env" "$root/releases" "$root/bin"
 
@@ -99,13 +124,22 @@ SH
 chmod +x "$root/bin/docker"
 export PATH="$root/bin:$PATH"
 cp "$infra"/local/env/{app,migrator,backup}.env "$root/shared/env/"
+# Алерты отправлять некуда: этот адрес не отвечает
+cat > "$root/shared/env/alertmanager.env" <<'ENV'
+TELEGRAM_BOT_TOKEN=1:deploy-test
+TELEGRAM_CHAT_ID=1
+TELEGRAM_API_URL=http://127.0.0.1:9
+ENV
+# Порт 9090 на машине разработчика часто занят
 cat > "$root/shared/compose.override.yml" <<'YML'
 services:
   web:
     ports: !override ['127.0.0.1:8080:8080']
+  prometheus:
+    ports: !reset []
 YML
 cat > "$root/shared/site.env" <<ENV
-COMPOSE_PROJECT_NAME=qaitadan-local
+COMPOSE_PROJECT_NAME=$project
 SITE_ADDRESS=:8080
 SMOKE_URL=$url
 # Чтобы потерянные запросы не смешались с отказами по лимиту; сам лимит проверяется ниже
@@ -131,6 +165,7 @@ release r5-web v1 local v2
 
 expect 'the first release is deployed' "$(deploy r1)" 0
 expect 'both instances run it' "$(running)" v1
+expect 'monitoring is started with it' "$(monitoring_health)" healthy
 
 expect 'the oldest release is removed' \
   "$(find "$root/releases" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | xargs)" \
@@ -169,6 +204,7 @@ rolled_back=0
 "$root/current/deploy.sh" rollback > "$root/rollback.log" 2>&1 || rolled_back=$?
 expect 'a manual rollback works' "$rolled_back" 0
 expect 'the previous version is running' "$(running) $(link current) $(link previous)" 'v1 r1 r2'
+expect 'monitoring runs after the rollback' "$(monitoring_health)" healthy
 
 # web — один контейнер, поэтому при его обновлении перерыв неизбежен
 start_load
@@ -190,6 +226,7 @@ if [ "$failed" -ne 0 ]; then
 fi
 
 # Возвращаем обычный стек и убираем за собой
+remove_monitoring
 "$infra/local/compose.sh" up --detach --wait > /dev/null 2>&1
 docker rmi --force qaitadan-backend:{v0,v1,v2,broken} qaitadan-migrator:broken qaitadan-web:v2 \
   > /dev/null 2>&1 || true

@@ -43,6 +43,11 @@
 			fail_duration 5s
 			lb_try_duration 10s
 			lb_try_interval 250ms
+			# Node закрывает idle-соединения через 5 с. Прокси должен забыть их раньше,
+			# иначе повторное использование сокета может потерять POST с 502.
+			transport http {
+				keepalive 4s
+			}
 		}
 	}
 
@@ -50,9 +55,9 @@
 		root /srv
 		encode zstd gzip
 
-		# Заголовки API выставляет backend. Стили и шрифты Google уйдут вместе с PR-F
+		# Заголовки API выставляет backend. Шрифты собраны в бандл (@fontsource): внешних источников нет
 		header {
-			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 			Strict-Transport-Security "max-age=31536000"
 			X-Content-Type-Options nosniff
 			X-Frame-Options DENY

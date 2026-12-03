@@ -1,7 +1,7 @@
 import { Role } from '@prisma/client';
 
 /** Уровни от обычного к самому строгому. Кто управляет каждым — account-management.ts. */
-const LEVELS = ['STANDARD', 'MANAGEMENT', 'SERVER'] as const;
+export const LEVELS = ['STANDARD', 'MANAGEMENT', 'SERVER'] as const;
 
 export type AccountLevel = (typeof LEVELS)[number];
 

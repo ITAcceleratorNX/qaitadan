@@ -1,3 +1,4 @@
+import { WorkModule } from './modules/work';
 import { Module } from '@nestjs/common';
 // platform — сквозная инфраструктура без бизнес-логики (§4.2)
 import { AppConfigModule } from './platform/config/config.module';
@@ -7,6 +8,7 @@ import { TimeModule } from './platform/time/time.module';
 import { AuditModule } from './platform/audit/audit.module';
 import { PrismaModule } from './platform/database/prisma.module';
 import { HealthModule } from './platform/health/health.module';
+import { MonitoringModule } from './platform/monitoring/monitoring.module';
 // access — аутентификация, пользователи, политика доступа
 import { AccessModule } from './access/access.module';
 // modules — бизнес-модули, подключаются только через публичный API (index.ts)
@@ -26,6 +28,7 @@ import { DocumentsModule } from './modules/documents';
     AuditModule,
     PrismaModule,
     HealthModule,
+    MonitoringModule,
     AccessModule,
     SalesModule,
     ProjectsModule,
@@ -33,6 +36,7 @@ import { DocumentsModule } from './modules/documents';
     ReportingModule,
     FinanceModule,
     DocumentsModule,
+    WorkModule,
   ],
 })
 export class AppModule {}

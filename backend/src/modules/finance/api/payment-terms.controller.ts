@@ -10,6 +10,11 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../../platform/http/api-data-response.decorator';
+import { PaymentTermResponse } from './dto/finance-response.dto';
+import {
   type AccessContext,
   CurrentAccess,
   P,
@@ -21,6 +26,7 @@ import { CreatePaymentTermDto, PaymentTermDto } from './dto/payment-term.dto';
 
 @ApiTags('employees')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('employees/:employeeId/payment-terms')
 export class PaymentTermsController {
   constructor(private readonly paymentTerms: PaymentTermsService) {}
@@ -32,6 +38,7 @@ export class PaymentTermsController {
     description:
       'Вся история, новые условия сверху. CEO и опер. директор видят условия всех, РОП — только свои: чужие отвечают 404.',
   })
+  @ApiDataResponse(PaymentTermResponse, 'page')
   findAll(
     @CurrentAccess() access: AccessContext,
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
@@ -47,6 +54,7 @@ export class PaymentTermsController {
     description:
       'Прежние условия закончатся накануне и останутся в истории. Новые действуют до начала следующих. Если условия с этой даты уже есть — 409 PAYMENT_TERMS_EXIST.',
   })
+  @ApiDataResponse(PaymentTermResponse, 'one', 201)
   create(
     @CurrentAccess() access: AccessContext,
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
@@ -62,6 +70,7 @@ export class PaymentTermsController {
     description:
       'Заменяет схему и суммы целиком, даты не меняются. Прежние значения остаются в журнале.',
   })
+  @ApiDataResponse(PaymentTermResponse)
   correct(
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
     @Param('id', ParseUUIDPipe) id: string,

@@ -23,17 +23,20 @@ import {
   ClientListQueryDto,
 } from './dto/client.dto';
 import { ClientResponse } from './dto/sales-response.dto';
-import { SalesErrors, SalesResponse } from './sales-response.decorator';
+import {
+  ApiErrors,
+  ApiDataResponse,
+} from '../../../platform/http/api-data-response.decorator';
 
 @ApiTags('clients')
 @ApiBearerAuth()
-@SalesErrors()
+@ApiErrors()
 @Controller('clients')
 export class ClientsController {
   constructor(private readonly clients: ClientsService) {}
   @Get()
   @RequirePermission(P.CLIENT_MINIMAL_READ)
-  @SalesResponse(ClientResponse, 'page')
+  @ApiDataResponse(ClientResponse, 'page')
   @ApiOperation({
     summary: 'Клиенты с учётом области и набора полей',
     description:
@@ -51,7 +54,7 @@ export class ClientsController {
   }
   @Get(':id')
   @RequirePermission(P.CLIENT_MINIMAL_READ)
-  @SalesResponse(ClientResponse)
+  @ApiDataResponse(ClientResponse)
   @ApiOperation({ summary: 'Карточка клиента' })
   async get(
     @CurrentAccess() access: AccessContext,
@@ -61,7 +64,7 @@ export class ClientsController {
   }
   @Post()
   @RequirePermission(P.CLIENT_WRITE)
-  @SalesResponse(ClientResponse, 'one', 201)
+  @ApiDataResponse(ClientResponse, 'one', 201)
   @ApiOperation({ summary: 'Создать клиента' })
   async create(
     @CurrentAccess() access: AccessContext,
@@ -71,7 +74,7 @@ export class ClientsController {
   }
   @Patch(':id')
   @RequirePermission(P.CLIENT_WRITE)
-  @SalesResponse(ClientResponse)
+  @ApiDataResponse(ClientResponse)
   @ApiOperation({
     summary: 'Изменить клиента; isActive — архив или восстановление',
   })

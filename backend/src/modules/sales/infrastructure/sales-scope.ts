@@ -4,6 +4,7 @@ import {
   P,
   type Permission,
   scopeWhere,
+  projectsInScope,
 } from '../../../access/policy';
 
 export function dealsInScope(
@@ -31,7 +32,11 @@ export function clientsInScope(
     ? { createdById: access.userId, deals: { none: {} } }
     : { id: { in: [] } };
   return {
-    OR: [{ deals: { some: dealsInScope(access, permission) } }, ownDraft],
+    OR: [
+      { deals: { some: dealsInScope(access, permission) } },
+      { projects: { some: projectsInScope(access, permission) } },
+      ownDraft,
+    ],
   };
 }
 export async function assertClientLink(

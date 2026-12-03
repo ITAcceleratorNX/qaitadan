@@ -1,0 +1,53 @@
+import { Module } from '@nestjs/common';
+import { DirectoryModule } from '../directory';
+import { ProjectsModule } from '../projects';
+import { SalesModule } from '../sales';
+import { TasksController } from './api/tasks.controller';
+import { TaskQueriesController } from './api/task-queries.controller';
+import { EventsController } from './api/events.controller';
+import { ChannelsController } from './api/channels.controller';
+import { TaskRepository } from './application/task.repository';
+import { EventRepository } from './application/event.repository';
+import { ChannelRepository } from './application/channel.repository';
+import { CreateTaskUseCase } from './application/create-task.use-case';
+import { TaskActionsService } from './application/task-actions.service';
+import { WorkMetrics } from './application/work-metrics';
+import { TransferTaskUseCase } from './application/transfer-task.use-case';
+import { TaskLocks } from './application/task-locks';
+import { TaskAudit } from './application/task-audit';
+import { WorkParents } from './application/work-parent';
+import { EventsService } from './application/events.service';
+import { EventParticipants } from './application/event-participants';
+import { ChannelsService } from './application/channels.service';
+import { PrismaTaskRepository } from './infrastructure/task.repository';
+import { PrismaEventRepository } from './infrastructure/event.repository';
+import { PrismaChannelRepository } from './infrastructure/channel.repository';
+import { TaskReader } from './infrastructure/task-reader';
+import { TaskWriter } from './infrastructure/task-writer';
+@Module({
+  imports: [DirectoryModule, ProjectsModule, SalesModule],
+  controllers: [
+    TasksController,
+    TaskQueriesController,
+    EventsController,
+    ChannelsController,
+  ],
+  providers: [
+    CreateTaskUseCase,
+    TaskActionsService,
+    WorkMetrics,
+    TransferTaskUseCase,
+    TaskLocks,
+    TaskAudit,
+    WorkParents,
+    EventsService,
+    EventParticipants,
+    ChannelsService,
+    TaskReader,
+    TaskWriter,
+    { provide: TaskRepository, useClass: PrismaTaskRepository },
+    { provide: EventRepository, useClass: PrismaEventRepository },
+    { provide: ChannelRepository, useClass: PrismaChannelRepository },
+  ],
+})
+export class WorkModule {}

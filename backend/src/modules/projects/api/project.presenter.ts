@@ -1,0 +1,149 @@
+import { type AccessContext, P } from '../../../access/policy';
+import { periodStatus } from '../domain/project-policy';
+import type {
+  ProjectRecord,
+  PeriodRecord,
+  ScopeItemRecord,
+  AssignmentRecord,
+} from '../application/project.types';
+export function fullProject(access: AccessContext, p: ProjectRecord) {
+  return access.allows(P.PROJECT_READ, p.directionId, { ASSIGNED: p.assigned });
+}
+function distribution(access: AccessContext, p: ProjectRecord) {
+  return (
+    !!p.handedOverAt &&
+    p.rules.teamAssignmentMode === 'TEAM_LEADS' &&
+    access.allows(P.PROJECT_DISTRIBUTION_READ, p.directionId, {})
+  );
+}
+export function presentProject(access: AccessContext, p: ProjectRecord) {
+  const full = fullProject(access, p);
+  const details = full || distribution(access, p);
+  return {
+    id: p.id,
+    ...(details
+      ? {
+          name: p.name,
+          client: { id: p.clientId, name: p.clientName },
+          directionId: p.directionId,
+          status: p.status,
+          startDate: p.startDate,
+          endDate: p.endDate,
+          version: p.version,
+          latestPeriod: p.latestPeriod
+            ? presentPeriod(access, p.latestPeriod, p)
+            : null,
+        }
+      : {}),
+    ...(full
+      ? {
+          dealId: p.dealId,
+          contractId: p.contractId,
+          description: p.description,
+          code: p.code,
+          responsibleUserId: p.responsibleUserId,
+          complexityLevelId: p.complexityLevelId,
+          handedOverAt: p.handedOverAt,
+          launchedAt: p.launchedAt,
+          closedAt: p.closedAt,
+          createdAt: p.createdAt,
+          updatedAt: p.updatedAt,
+        }
+      : {}),
+    ...(!details &&
+    access.allows(P.PROJECT_LINK_READ, p.directionId, { ASSIGNED: p.assigned })
+      ? { contractId: p.contractId }
+      : {}),
+  };
+}
+export function presentScopeItem(
+  access: AccessContext,
+  item: ScopeItemRecord,
+  p: ProjectRecord,
+) {
+  const all =
+    access.allows(P.PROJECT_SCOPE_ALL_READ, p.directionId, {
+      ASSIGNED: p.assigned,
+    }) || distribution(access, p);
+  return {
+    id: item.id,
+    projectPeriodId: item.projectPeriodId,
+    name: item.nameSnapshot,
+    billingType: item.billingType,
+    workUnitId: item.workUnitId,
+    plannedVolume: all ? item.plannedVolume : (item.ownVolume ?? null),
+    ...(p.assigned || access.allows(P.PROJECT_SCOPE_ALL_READ, p.directionId, {})
+      ? { completedVolume: item.completedVolume }
+      : {}),
+    quantity: item.quantity,
+    ...(access.allows(P.PROJECT_FINANCE_READ, p.directionId, {})
+      ? {
+          unitPrice: item.unitPrice,
+          totalPrice: item.totalPrice,
+          serviceId: item.serviceId,
+          packageId: item.packageId,
+          contractItemId: item.contractItemId,
+        }
+      : {}),
+  };
+}
+export function presentPeriod(
+  access: AccessContext,
+  row: PeriodRecord,
+  p: ProjectRecord,
+) {
+  const prolongation = access.allows(P.PROLONGATION_READ, p.directionId, {
+    ASSIGNED: p.assigned,
+  });
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    seqNo: row.seqNo,
+    startsOn: row.startsOn,
+    endsOn: row.endsOn,
+    status: access.businessDate
+      ? periodStatus(row, access.businessDate)
+      : row.status,
+    version: row.version,
+    items: row.items.map((i) => presentScopeItem(access, i, p)),
+    ...(prolongation
+      ? {
+          prolongationDueOn: row.prolongationDueOn,
+          prolongationResult: row.prolongationResult,
+          refusalReasonId: row.refusalReasonId,
+          refusalComment: row.refusalComment,
+          decidedById: row.decidedById,
+          decidedAt: row.decidedAt,
+          previousPeriodId: row.previousPeriodId,
+        }
+      : {}),
+    ...(access.allows(P.PROJECT_FINANCE_READ, p.directionId, {})
+      ? {
+          currency: row.currency,
+          fxRate: row.fxRate,
+          fxRateDate: row.fxRateDate,
+          contractVersionId: row.contractVersionId,
+        }
+      : {}),
+  };
+}
+export function presentAssignment(row: AssignmentRecord) {
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    dealId: row.dealId,
+    employeeId: row.employeeId,
+    employeeName: row.employeeName,
+    projectRoleId: row.projectRoleId,
+    roleCode: row.roleCode,
+    roleName: row.roleName,
+    stage: row.stage,
+    validFrom: row.validFrom,
+    validTo: row.validTo,
+    endReason: row.endReason,
+    replacedByAssignmentId: row.replacedByAssignmentId,
+    sourceAssignmentId: row.sourceAssignmentId,
+    assignedById: row.assignedById,
+    version: row.version,
+  };
+}

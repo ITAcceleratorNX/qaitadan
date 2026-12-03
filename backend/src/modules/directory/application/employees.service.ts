@@ -1,3 +1,4 @@
+import { projectContactIds } from './employee-project-contacts';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
@@ -81,15 +82,22 @@ export class EmployeesService {
       }),
       employee.count({ where }),
     ]);
+    const shared = await projectContactIds(
+      this.txHost.tx,
+      access,
+      items.map((i) => i.id),
+    );
     return toPage(
-      items.map((item) => toEmployeeView(access, item)),
+      items.map((item) => toEmployeeView(access, item, shared.has(item.id))),
       total,
       filter,
     );
   }
 
   async findOne(access: AccessContext, id: string) {
-    return toEmployeeView(access, await loadEmployee(this.txHost.tx, id));
+    const row = await loadEmployee(this.txHost.tx, id);
+    const shared = await projectContactIds(this.txHost.tx, access, [id]);
+    return toEmployeeView(access, row, shared.has(id));
   }
 
   create(access: AccessContext, fields: EmployeeFields) {

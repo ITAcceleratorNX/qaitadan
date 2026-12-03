@@ -1,3 +1,4 @@
+import { createProjectFixture } from '../../prisma/project-fixture';
 import { hashSync } from 'bcrypt';
 import {
   EmployeeCategory,
@@ -148,40 +149,19 @@ export async function createPackage(
  */
 export async function createSnapshotProject(db: Db) {
   const n = next();
-  const service = await createService(db);
-  const pkg = await createPackage(db);
-  const employee = await createEmployee(db);
+  const [service, pkg, employee, user] = await Promise.all([
+    createService(db),
+    createPackage(db),
+    createEmployee(db),
+    createUser(db),
+  ]);
   const paymentTerm = await createPaymentTerm(db, employee.id);
-  const client = await db.client.create({ data: { name: `Test Client ${n}` } });
-  const project = await db.project.create({
-    data: {
-      name: `Test Project ${n}`,
-      clientId: client.id,
-      projectServices: {
-        create: {
-          serviceId: service.id,
-          nameSnapshot: service.name,
-          unitPrice: service.unitPrice,
-          totalPrice: service.unitPrice,
-        },
-      },
-      projectPackages: {
-        create: {
-          packageId: pkg.id,
-          nameSnapshot: pkg.name,
-          price: pkg.price,
-          totalPrice: pkg.price,
-        },
-      },
-      assignments: {
-        create: {
-          employeeId: employee.id,
-          roleLabel: 'SMM',
-          rateSnapshot: paymentTerm.fixedAmount,
-          rateUnitSnapshot: 'месяц',
-        },
-      },
-    },
+  const project = await createProjectFixture(db, {
+    name: `Test Project ${n}`,
+    createdById: user.id,
+    serviceId: service.id,
+    packageId: pkg.id,
+    employeeId: employee.id,
   });
   return { project, service, pkg, employee, paymentTerm };
 }
@@ -236,5 +216,15 @@ export async function createProposal(
       },
     },
     include: { items: true },
+  });
+}
+
+export function createClientContact(
+  db: Db,
+  clientId: string,
+  overrides: Partial<Prisma.ClientContactUncheckedCreateInput> = {},
+) {
+  return db.clientContact.create({
+    data: { clientId, fullName: `Test Contact ${next()}`, ...overrides },
   });
 }

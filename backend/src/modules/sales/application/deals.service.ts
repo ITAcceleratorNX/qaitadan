@@ -10,10 +10,10 @@ import {
   assertCanLose,
   assertDirection,
   assertSalesEditable,
-  returnDeal,
   type DealStage,
 } from '../domain/deal-policy';
 import { DealRepository, type DealChange } from './deal.repository';
+import { SalesMetrics } from './sales-metrics';
 import type { DealFields, DealRecord } from './sales.types';
 
 @Injectable()
@@ -23,9 +23,10 @@ export class DealsService {
     private readonly deals: DealRepository,
     private readonly audit: AuditWriter,
     private readonly clock: Clock,
+    private readonly metrics: SalesMetrics,
   ) {}
-  create(access: AccessContext, fields: DealFields) {
-    return this.txHost.withTransaction(async () => {
+  async create(access: AccessContext, fields: DealFields) {
+    const deal = await this.txHost.withTransaction(async () => {
       await this.deals.assertResponsible(
         access.userId,
         fields.directionId ?? null,
@@ -41,6 +42,8 @@ export class DealsService {
       await this.record(null, created);
       return created;
     });
+    this.metrics.dealCreated();
+    return deal;
   }
   update(
     access: AccessContext,
@@ -82,20 +85,21 @@ export class DealsService {
       comment,
     );
   }
-  lose(
+  async lose(
     access: AccessContext,
     id: string,
     version: number,
     reasonId: string,
     comment: string,
   ) {
-    return this.change(
+    let reason = '';
+    const deal = await this.change(
       access,
       id,
       version,
       async (before) => {
         assertCanLose(before, reasonId, comment);
-        await this.deals.assertLossReason(reasonId);
+        reason = await this.deals.lossReasonCode(reasonId);
         return {
           status: 'LOST',
           lostReasonId: reasonId,
@@ -105,20 +109,8 @@ export class DealsService {
       },
       comment,
     );
-  }
-  returnToProposal(
-    access: AccessContext,
-    id: string,
-    version: number,
-    comment: string,
-  ) {
-    return this.change(
-      access,
-      id,
-      version,
-      (before) => Promise.resolve({ stage: returnDeal(before, comment) }),
-      comment,
-    );
+    this.metrics.dealLost(reason);
+    return deal;
   }
   reassign(
     access: AccessContext,

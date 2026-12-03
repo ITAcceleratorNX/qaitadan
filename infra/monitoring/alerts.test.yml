@@ -1,0 +1,169 @@
+# Проверка правил алертов: promtool test rules alerts.test.yml (infra/test/monitoring.test.sh)
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: доля ошибок сервера
+    interval: 1m
+    input_series:
+      - series: 'http_request_duration_seconds_count{job="backend",route="/api/v1/deals",method="GET",status="200"}'
+        values: '0+98x15'
+      - series: 'http_request_duration_seconds_count{job="backend",route="/api/v1/deals",method="GET",status="500"}'
+        values: '0+2x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ServerErrors
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: 'Ошибки сервера (5xx): 2% запросов за 5 минут'
+
+  - name: одна ошибка при малом числе запросов — не алерт
+    interval: 1m
+    input_series:
+      - series: 'http_request_duration_seconds_count{job="backend",route="/api/v1/deals",method="GET",status="200"}'
+        values: '0+1x15'
+      - series: 'http_request_duration_seconds_count{job="backend",route="/api/v1/deals",method="GET",status="500"}'
+        values: '0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ServerErrors
+        exp_alerts: []
+
+  - name: медленные ответы дольше 10 минут
+    interval: 1m
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{job="backend",le="1"}'
+        values: '0+90x30'
+      - series: 'http_request_duration_seconds_bucket{job="backend",le="2.5"}'
+        values: '0+100x30'
+      - series: 'http_request_duration_seconds_bucket{job="backend",le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SlowResponses
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: SlowResponses
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: 'Медленные ответы: 95% запросов быстрее 1.75s, а должны — быстрее 1 с'
+
+  - name: экземпляр не готов больше 2 минут
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="ready",service="backend-b",instance="http://backend-b:3000/api/v1/health/ready"}'
+        values: '1 1 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: BackendNotReady
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: BackendNotReady
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: ready
+              service: backend-b
+              instance: http://backend-b:3000/api/v1/health/ready
+            exp_annotations:
+              summary: 'backend-b не готов принимать запросы больше 2 минут'
+
+  - name: соединения с базой
+    interval: 1m
+    input_series:
+      - series: 'db_connections_open{job="backend",instance="backend-a:9464"}'
+        values: '85x10'
+      - series: 'db_connections_max{job="backend",instance="backend-a:9464"}'
+        values: '100x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: DatabaseConnections
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: 'Занято 85% соединений с базой'
+
+  - name: бэкап завершился ошибкой
+    interval: 1m
+    input_series:
+      - series: 'qaitadan_backup_last_success_timestamp_seconds{job="backup"}'
+        values: '1000x5'
+      - series: 'qaitadan_backup_last_failure_timestamp_seconds{job="backup"}'
+        values: '500 500 2000 2000 2000 2000'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: BackupFailed
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: BackupFailed
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: 'Последний бэкап базы завершился ошибкой'
+
+  - name: первый бэкап не удался
+    interval: 1m
+    input_series:
+      - series: 'qaitadan_backup_last_failure_timestamp_seconds{job="backup"}'
+        values: '60x3'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: BackupFailed
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: 'Последний бэкап базы завершился ошибкой'
+
+  - name: бэкапа не было больше суток
+    interval: 1h
+    input_series:
+      - series: 'qaitadan_backup_last_success_timestamp_seconds{job="backup"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: BackupMissing
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: BackupMissing
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: 'Успешного бэкапа базы не было больше 26 часов'
+
+  - name: ни одного бэкапа
+    interval: 1h
+    input_series:
+      - series: 'up{job="backend",instance="backend-a:9464"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: BackupNeverSucceeded
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: BackupNeverSucceeded
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: 'С запуска мониторинга не было ни одного успешного бэкапа'
+
+  - name: сертификат истекает
+    interval: 1m
+    input_series:
+      # Через 10 дней от начала теста
+      - series: 'probe_ssl_earliest_cert_expiry{job="site",instance="https://crm.example.kz/api/v1/health/ready"}'
+        values: '864000x180'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: CertificateExpiresSoon
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: CertificateExpiresSoon
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: site
+              instance: https://crm.example.kz/api/v1/health/ready
+            exp_annotations:
+              summary: 'Сертификат сайта истекает через 9d 22h 0m 0s'

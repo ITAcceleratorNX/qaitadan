@@ -1,0 +1,134 @@
+import { Injectable } from '@nestjs/common';
+import { type AccessContext, P } from '../../../access/policy';
+import { DomainError } from '../../../platform/errors/domain-error';
+import { Clock } from '../../../platform/time/clock';
+import { addDays } from '../../../platform/time/business-date';
+import { ProlongationSource } from './prolongation-source';
+import {
+  assertOpenProject,
+  assertPeriodDates,
+  assertProlongation,
+  periodDates,
+  type PeriodDates,
+} from '../domain/project-policy';
+import { ProjectLocks } from './project-locks';
+import { ProjectRepository } from './project.repository';
+import { ProjectAudit } from './project-audit';
+import type { ProlongationFields, PeriodRecord } from './project.types';
+@Injectable()
+export class ProjectPeriodsService {
+  constructor(
+    private readonly locks: ProjectLocks,
+    private readonly projects: ProjectRepository,
+    private readonly sources: ProlongationSource,
+    private readonly audit: ProjectAudit,
+    private readonly clock: Clock,
+  ) {}
+  update(
+    access: AccessContext,
+    id: string,
+    version: number,
+    dates: PeriodDates,
+  ) {
+    return this.locks.withPeriod(
+      access,
+      id,
+      P.PROJECT_PERIOD_WRITE,
+      version,
+      async (before, project) => {
+        assertOpenProject(project.status);
+        assertPeriodDates(dates);
+        assertPending(before);
+        const after = await this.projects.updatePeriod(
+          access.userId,
+          id,
+          dates,
+          project.rules.prolongationLeadDays,
+        );
+        await this.audit.period(before, after);
+        await this.audit.head(
+          project,
+          await this.projects.get(access, project.id, P.PROJECT_PERIOD_WRITE),
+        );
+        return { period: after, project };
+      },
+    );
+  }
+  prolong(
+    access: AccessContext,
+    id: string,
+    version: number,
+    fields: ProlongationFields,
+  ) {
+    return this.locks.withPeriod(
+      access,
+      id,
+      P.PROLONGATION_WRITE,
+      version,
+      async (before, project) => {
+        assertOpenProject(project.status);
+        assertPending(before);
+        if (
+          !(await this.projects.isOwner(
+            access,
+            project.id,
+            project.rules.prolongationOwnerRoleId,
+          ))
+        )
+          throw new DomainError('PROLONGATION_OWNER_REQUIRED');
+        assertProlongation(fields.result, fields.refusalReasonId);
+        await this.sources.validate(fields);
+        const next =
+          fields.result === 'EXTENDED'
+            ? await this.extend(access, before, project, fields)
+            : null;
+        const after = await this.projects.decidePeriod(
+          access.userId,
+          id,
+          fields,
+          this.clock.now(),
+        );
+        await this.audit.period(before, after);
+        if (next) await this.audit.period(null, next);
+        await this.audit.head(
+          project,
+          await this.projects.get(access, project.id, P.PROLONGATION_WRITE),
+        );
+        return { period: after, nextPeriod: next, project };
+      },
+    );
+  }
+  private async extend(
+    access: AccessContext,
+    before: PeriodRecord,
+    project: Parameters<ProjectRepository['createPeriod']>[1],
+    fields: ProlongationFields,
+  ) {
+    const source = fields.contractVersionId
+      ? await this.sources.version(
+          access,
+          fields.contractVersionId,
+          project.dealId,
+        )
+      : before;
+    const start = fields.startsOn ?? addDays(before.endsOn, 1);
+    const dates = fields.endsOn
+      ? { startsOn: start, endsOn: fields.endsOn }
+      : periodDates(start, source);
+    assertPeriodDates(dates);
+    if (dates.startsOn <= before.endsOn)
+      throw new DomainError('PROJECT_PERIOD_OVERLAP');
+    return this.projects.createPeriod(
+      access.userId,
+      project,
+      dates,
+      project.rules.prolongationLeadDays,
+      source,
+      before.id,
+    );
+  }
+}
+function assertPending(period: PeriodRecord) {
+  if (period.prolongationResult !== 'PENDING')
+    throw new DomainError('PROJECT_PERIOD_DECIDED');
+}

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { LoggerModule } from 'nestjs-pino';
 import { AppConfig } from '../config/app-config';
+import { isHealthCheck } from '../health/health-path';
 import { REQUEST_ID_HEADER, ensureRequestId } from '../http/request-id';
 
 /** Поля, которые никогда не попадают в логи (§11.10): токены, cookie, пароли. */
@@ -18,8 +19,6 @@ const REDACTED_PATHS = [
   '*.newPassword',
   '*.token',
 ];
-
-const HEALTH_PATH = /^\/api\/v\d+\/health(\/|$)/;
 
 /**
  * Кто выполнил запрос — для строки лога. request.user заполняет access/ (AccessContext),
@@ -77,7 +76,7 @@ export function requestPath(url: unknown): string | undefined {
           redact: { paths: REDACTED_PATHS, censor: '[REDACTED]' },
           // Проверки балансировщика каждые несколько секунд не засоряют лог
           autoLogging: {
-            ignore: (req: IncomingMessage) => HEALTH_PATH.test(req.url ?? ''),
+            ignore: (req: IncomingMessage) => isHealthCheck(req.url),
           },
           transport:
             config.env.NODE_ENV === 'development'

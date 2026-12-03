@@ -6,3 +6,6 @@ package-lock.json
 *.md
 # Применённые миграции не меняются (§14.3 плана)
 backend/prisma/migrations
+# Сгенерированы: формат задают генераторы, CI сверяет файлы с кодом (§15.4)
+backend/openapi.json
+frontend/src/shared/api/schema.d.ts

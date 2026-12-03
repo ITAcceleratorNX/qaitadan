@@ -18,15 +18,26 @@ import {
 import { CreateUserDto } from './dto/create-user.dto';
 import { UserRolesDto } from './dto/user-roles.dto';
 import { UsersService } from './users.service';
+import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../platform/http/api-data-response.decorator';
+import {
+  AssigneeListResponse,
+  ManagedUserResponse,
+  UserWithPasswordResponse,
+} from './dto/user.response';
 
 @ApiTags('users')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Post()
   @RequirePermission(P.USERS_MANAGE)
+  @ApiDataResponse(UserWithPasswordResponse, 'one', 201)
   @ApiOperation({
     summary: 'Create user with one or more roles',
     description:
@@ -38,6 +49,7 @@ export class UsersController {
 
   @Get()
   @RequirePermission(P.USERS_MANAGE)
+  @ApiDataResponse(ManagedUserResponse, 'list')
   @ApiOperation({ summary: 'List users' })
   findAll() {
     return this.usersService.findAll();
@@ -45,6 +57,7 @@ export class UsersController {
 
   @Get('assignees')
   @RequirePermission(P.EMPLOYEES_WRITE)
+  @ApiDataResponse(AssigneeListResponse)
   @ApiOperation({
     summary: 'Active users for responsible/manager assignment',
   })
@@ -54,6 +67,7 @@ export class UsersController {
 
   @Get(':id')
   @RequirePermission(P.USERS_MANAGE)
+  @ApiDataResponse(ManagedUserResponse)
   @ApiOperation({ summary: 'Get user by id' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.findById(id);
@@ -61,6 +75,7 @@ export class UsersController {
 
   @Put(':id/roles')
   @RequirePermission(P.USERS_MANAGE)
+  @ApiDataResponse(UserWithPasswordResponse)
   @ApiOperation({
     summary: 'Replace all roles of a user (not your own)',
     description:
@@ -77,6 +92,7 @@ export class UsersController {
   @Post(':id/reset-password')
   @RequirePermission(P.USERS_MANAGE)
   @HttpCode(200)
+  @ApiDataResponse(UserWithPasswordResponse)
   @ApiOperation({
     summary: 'Reset password and end all sessions of a user (not your own)',
     description:
@@ -92,6 +108,7 @@ export class UsersController {
   @Post(':id/deactivate')
   @RequirePermission(P.USERS_MANAGE)
   @HttpCode(200)
+  @ApiDataResponse(ManagedUserResponse)
   @ApiOperation({ summary: 'Block a user and end all their sessions' })
   deactivate(
     @CurrentAccess() access: AccessContext,
@@ -103,6 +120,7 @@ export class UsersController {
   @Post(':id/activate')
   @RequirePermission(P.USERS_MANAGE)
   @HttpCode(200)
+  @ApiDataResponse(ManagedUserResponse)
   @ApiOperation({ summary: 'Unblock a user' })
   activate(
     @CurrentAccess() access: AccessContext,

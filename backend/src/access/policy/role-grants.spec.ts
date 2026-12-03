@@ -25,15 +25,24 @@ const READ: readonly (readonly [Permission, ...Cell[]])[] = [
   [P.DEAL_READ, [A], [R], [], [], [], []],
   [P.DEAL_AMOUNT_READ, [A], [R], [A], [], [], []],
   [P.DEAL_FINANCE_READ, [A], [R], [], [], [], []],
+  [P.CONTRACT_SCOPE_READ, [A], [R], [A], [S], [S], [S]],
   [P.CONTRACT_READ, [A], [R], [A], [], [], []],
+  [P.PROJECT_LINK_READ, [A], [], [A], [S], [S], [S]],
+  [P.PROJECT_SCOPE_READ, [A], [], [], [S], [S], [S]],
+  [P.PROJECT_SCOPE_ALL_READ, [A], [], [], [S], [S], []],
+  [P.PRELIMINARY_TEAM_READ, [A], [], [], [], [], []],
+  [P.PROLONGATION_READ, [A], [], [], [S], [S], []],
   [P.PROJECT_READ, [A], [], [], [S], [S], [S]],
   [P.PROJECT_FINANCE_READ, [A], [], [], [], [], []],
   [P.TEAM_READ, [A], [], [], [T], [S], [S]],
   [P.WORKLOAD_READ, [A], [], [], [T], [], []],
   [P.DEAL_TASK_READ, [A], [U], [U], [U], [U], [U]],
   [P.TASK_READ, [A], [U], [U], [S, U], [S, U], [U]],
+  [P.EVENT_READ, [A], [], [], [S], [S], [U]],
   [P.COMPENSATION_READ, [A], [ME], [], [], [], []],
   [P.ACCRUAL_READ, [A], [ME], [A], [], [], [ME]],
+  [P.ACCRUAL_BASIS_READ, [A], [ME], [A], [], [], []],
+  [P.FINANCE_PARAMETERS_READ, [A], [], [], [], [], []],
   [P.INVOICE_READ, [A], [], [A], [], [], []],
   [P.EMPLOYEES_CONTACTS_READ, [A], [], [], [T], [S], []],
   [P.EMPLOYEES_NOTES_READ, [A], [], [], [], [], []],
@@ -64,10 +73,63 @@ const MANAGEMENT: readonly Role[] = ['CEO', 'OPERATIONS_DIRECTOR'];
 const OPS: readonly Role[] = ['OPERATIONS_DIRECTOR'];
 
 /** Таблица действий §6.2: у кого есть право и с какой областью. */
-const ACTIONS: readonly (readonly [Permission, readonly Role[], Scope])[] = [
+const BUSINESS_ROLES: readonly Role[] = [
+  'CEO',
+  'OPERATIONS_DIRECTOR',
+  'SALES_HEAD',
+  'FINANCIER',
+  'ACCOUNTANT',
+  'TEAM_LEAD',
+  'OPERATIONS_MARKETER',
+  'PERFORMER',
+];
+const ACTIONS: readonly (readonly [
+  Permission,
+  readonly Role[],
+  Scope | Readonly<Partial<Record<Role, Scope>>>,
+])[] = [
+  [
+    P.TASK_CREATE,
+    [
+      'CEO',
+      'OPERATIONS_DIRECTOR',
+      'TEAM_LEAD',
+      'OPERATIONS_MARKETER',
+      'PERFORMER',
+    ],
+    {
+      CEO: A,
+      OPERATIONS_DIRECTOR: A,
+      TEAM_LEAD: S,
+      OPERATIONS_MARKETER: S,
+      PERFORMER: S,
+    },
+  ],
+  [
+    P.STRATEGY_SESSION_WRITE,
+    ['CEO', 'OPERATIONS_MARKETER'],
+    { CEO: A, OPERATIONS_MARKETER: S },
+  ],
+  [P.TASK_EXECUTE, BUSINESS_ROLES, U],
+  [P.TASK_REVIEW, BUSINESS_ROLES, U],
+  [P.TASK_CANCEL, BUSINESS_ROLES, U],
+  [P.TASK_DELETE, BUSINESS_ROLES, U],
+  [P.TASK_REASSIGN, OPS, A],
+  [P.PROJECT_CREATE, OPS, A],
+  [P.PROJECT_WRITE, OPS, A],
+  [P.PROJECT_TEAM_WRITE, OPS, A],
+  [P.PROJECT_HANDOVER, OPS, A],
+  [P.PROJECT_SCOPE_ASSIGN, OPS, A],
+  [P.PRELIMINARY_TEAM_WRITE, OPS, A],
+  [P.PROJECT_PERIOD_WRITE, [...OPS, 'TEAM_LEAD', 'OPERATIONS_MARKETER'], R],
+  [P.PROJECT_TARGET_ASSIGN, ['TEAM_LEAD'], A],
+  [P.PROJECT_DISTRIBUTION_READ, ['TEAM_LEAD'], A],
+  [P.PROLONGATION_WRITE, ['TEAM_LEAD', 'OPERATIONS_MARKETER'], S],
   [P.CLIENT_WRITE, ['SALES_HEAD'], R],
   [P.DEAL_WRITE, ['SALES_HEAD'], R],
   [P.DEAL_REASSIGN, MANAGEMENT, A],
+  [P.CONTRACT_WRITE, MANAGEMENT, A],
+  [P.CONTRACT_NUMBER_WRITE, ['ACCOUNTANT'], A],
   [P.CONTRACT_APPROVE, MANAGEMENT, A],
   [P.CONTRACT_SIGN, ['ACCOUNTANT'], A],
   [P.CATALOG_WRITE, OPS, A],
@@ -120,7 +182,9 @@ describe('Матрица ролей (§6.2 плана, ТЗ №2)', () => {
     ]);
     const expected = ALL_ROLES.map((role) => [
       role,
-      roles.includes(role) ? [scope] : [],
+      roles.includes(role)
+        ? [typeof scope === 'string' ? scope : scope[role]]
+        : [],
     ]);
 
     expect(actual).toEqual(expected);

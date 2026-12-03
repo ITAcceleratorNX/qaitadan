@@ -85,12 +85,11 @@ function toConsent(employee: EmployeeRecord) {
 export function toEmployeeView(
   access: AccessContext,
   employee: EmployeeRecord,
+  projectContacts = false,
 ) {
-  const showContacts = isEmployeeInScope(
-    access,
-    P.EMPLOYEES_CONTACTS_READ,
-    employee,
-  );
+  const showContacts =
+    projectContacts ||
+    isEmployeeInScope(access, P.EMPLOYEES_CONTACTS_READ, employee);
   const showNotes = isEmployeeInScope(access, P.EMPLOYEES_NOTES_READ, employee);
   return {
     id: employee.id,

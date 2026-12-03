@@ -4,6 +4,89 @@
  * Совпадение с enum в БД проверяет references.int-spec.ts.
  */
 export const ENUM_LABELS = {
+  taskType: {
+    GENERAL: 'Общая задача',
+    PROLONGATION_REPORT: 'Отчёт для пролонгации',
+    PROLONGATION_CALL: 'Созвон по пролонгации',
+    STRATEGY_SESSION: 'Стратсессия',
+  },
+  taskStatus: {
+    ASSIGNED: 'Назначена',
+    IN_PROGRESS: 'В работе',
+    ON_REVIEW: 'На проверке',
+    REWORK: 'На доработке',
+    ACCEPTED: 'Принята',
+    CANCELLED: 'Отменена',
+  },
+  eventType: {
+    MEETING: 'Встреча',
+    CALL: 'Звонок',
+    STRATEGY_SESSION: 'Стратсессия',
+    REPORT_CALL: 'Созвон по отчёту',
+    OTHER: 'Другое',
+  },
+  eventStatus: {
+    PLANNED: 'Предложена дата',
+    CONFIRMED: 'Дата согласована',
+    COMPLETED: 'Завершено',
+    CANCELLED: 'Отменено',
+  },
+  channelProvider: {
+    TELEGRAM: 'Telegram',
+    WHATSAPP: 'WhatsApp',
+    OTHER: 'Другое',
+  },
+  projectStatus: {
+    LAUNCH: 'Запуск',
+    ACTIVE: 'В работе',
+    ON_HOLD: 'На паузе',
+    COMPLETED: 'Завершён',
+    TERMINATED: 'Прекращён',
+  },
+  projectPeriodStatus: {
+    PLANNED: 'Запланирован',
+    ACTIVE: 'В работе',
+    COMPLETED: 'Завершён',
+  },
+  prolongationResult: {
+    PENDING: 'Ожидается',
+    EXTENDED: 'Продлён',
+    NOT_EXTENDED: 'Не продлён',
+    NOT_APPLICABLE: 'Не требуется',
+  },
+  assignmentStage: { PRELIMINARY: 'Предподбор', CONFIRMED: 'Назначен' },
+  assignmentEndReason: {
+    COMPLETED: 'Завершено',
+    REPLACED: 'Замена',
+    REMOVED: 'Снят',
+    CONVERTED: 'Перенесён в проект',
+  },
+  contractKind: { CONTRACT: 'Договор', APPENDIX: 'Приложение' },
+  contractStatus: {
+    DRAFT: 'Черновик',
+    ON_APPROVAL: 'На согласовании',
+    SIGNED: 'Подписан',
+    COMPLETED: 'Завершён',
+    TERMINATED: 'Закрыт',
+  },
+  contractVersionStatus: {
+    DRAFT: 'Черновик',
+    ON_APPROVAL: 'На согласовании',
+    APPROVED: 'Согласована',
+    REJECTED: 'Отклонена',
+    SUPERSEDED: 'Заменена',
+  },
+  contractItemSource: {
+    SERVICE: 'Услуга',
+    PACKAGE: 'Пакет',
+    MANUAL: 'Вручную',
+  },
+  contractApprovalDecision: {
+    PENDING: 'Ожидается',
+    APPROVED: 'Согласовано',
+    REJECTED: 'Отклонено',
+  },
+  periodUnit: { MONTH: 'Месяц', DAY: 'День' },
   clientType: {
     LEGAL_ENTITY: 'Юридическое лицо',
     SOLE_PROPRIETOR: 'ИП',
@@ -75,6 +158,25 @@ export const ENUM_LABELS = {
     FIXED_PLUS_PER_PROJECT: 'Оклад и доплата за проект',
     PER_UNIT: 'За единицу работы',
     MANUAL: 'Считается вручную',
+  },
+  accrualKind: {
+    SALARY: 'Оклад',
+    PROJECT_RATE: 'Ставка за проект',
+    PER_UNIT: 'За принятые единицы',
+    BONUS: 'Премия',
+    MANUAL: 'Ручное начисление',
+    REVERSAL: 'Сторно',
+  },
+  accrualStatus: {
+    DRAFT: 'Черновик',
+    APPROVED: 'Утверждено',
+    PAID: 'Выплачено',
+    CANCELLED: 'Отменено',
+  },
+  financialParameterStatus: {
+    DRAFT: 'Черновик',
+    ACTIVE: 'Действует',
+    ARCHIVED: 'Архив',
   },
   auditAction: {
     CREATE: 'Создание',

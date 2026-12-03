@@ -15,4 +15,5 @@ docker run --rm --network host \
   --volume /var/run/docker.sock:/var/run/docker.sock \
   --volume "$repo:$repo" --workdir "$repo" \
   --env STACK_URL=http://host.docker.internal:8080 \
+  --env COMPOSE_PROJECT_NAME \
   qaitadan-test-runner bash "$@"

@@ -1,0 +1,100 @@
+import { PrismaClient } from '@prisma/client';
+import { createTestDatabase, type TestDatabase } from '../support/database';
+import { schemaWorkFixture } from '../support/work-schema';
+import { accrualData } from '../support/finance';
+describe('Начисление за единицу: тариф и приёмка', () => {
+  let database: TestDatabase;
+  let db: PrismaClient;
+  beforeAll(async () => {
+    database = await createTestDatabase();
+    db = new PrismaClient({ datasourceUrl: database.url });
+  });
+  afterAll(async () => {
+    await db.$disconnect();
+    await database.drop();
+  });
+  async function fixture() {
+    const f = await schemaWorkFixture(db);
+    const task = await db.task.create({
+      data: {
+        title: 'Метрическая работа',
+        projectId: f.project.id,
+        projectPeriodId: f.period.id,
+        workUnitId: f.unit.id,
+        assigneeEmployeeId: f.employee.id,
+        assignerUserId: f.author,
+        createdById: f.author,
+        updatedById: f.author,
+      },
+    });
+    await db.task.update({
+      where: { id: task.id },
+      data: { status: 'IN_PROGRESS' },
+    });
+    await db.task.update({
+      where: { id: task.id },
+      data: { status: 'ON_REVIEW', submittedAt: new Date() },
+    });
+    const at = new Date();
+    const acceptance = await db.$transaction(async (tx) => {
+      await tx.task.update({
+        where: { id: task.id },
+        data: { status: 'ACCEPTED', acceptedAt: at },
+      });
+      return tx.taskAcceptance.create({
+        data: {
+          taskId: task.id,
+          employeeId: f.employee.id,
+          acceptedById: f.author,
+          acceptedAt: at,
+          acceptedVolume: '1.005',
+          workUnitId: f.unit.id,
+          projectPeriodId: f.period.id,
+        },
+      });
+    });
+    const otherUnit = await db.workUnit.findFirstOrThrow({
+      where: { id: { not: f.unit.id } },
+    });
+    const term = await db.paymentTerm.update({
+      where: { id: f.paymentTerm.id },
+      data: {
+        scheme: 'PER_UNIT',
+        fixedAmount: null,
+        unitRate: '100.01',
+        workUnitId: otherUnit.id,
+      },
+    });
+    const data = accrualData(f.employee.id, f.author, {
+      kind: 'PER_UNIT',
+      projectId: f.project.id,
+      projectPeriodId: f.period.id,
+      paymentTermId: term.id,
+      taskAcceptanceId: acceptance.id,
+    });
+    return { ...f, term, data };
+  }
+  it('не применяет тариф другой единицы к принятому объёму', async () => {
+    const f = await fixture();
+    await expect(db.accrual.create({ data: f.data })).rejects.toThrow();
+  });
+  it('сохраняет согласованную единицу и не удваивает приёмку другим ключом при гонке', async () => {
+    const f = await fixture();
+    await db.paymentTerm.update({
+      where: { id: f.term.id },
+      data: { workUnitId: f.unit.id },
+    });
+    const results = await Promise.allSettled([
+      db.accrual.create({ data: f.data }),
+      db.accrual.create({
+        data: { ...f.data, idempotencyKey: f.data.idempotencyKey + '-other' },
+      }),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(
+      await db.accrual.count({
+        where: { taskAcceptanceId: f.data.taskAcceptanceId, kind: 'PER_UNIT' },
+      }),
+    ).toBe(1);
+  });
+});

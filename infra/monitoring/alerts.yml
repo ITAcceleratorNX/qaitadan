@@ -1,0 +1,92 @@
+# Алерты (§13.4 плана): уходят в Telegram через Alertmanager. Что делать по каждому —
+# docs/runbooks/incident.md. Проверка правил: promtool test rules alerts.test.yml
+# (infra/test/monitoring.test.sh).
+#
+# Диск базы проверяет хостинг управляемого PostgreSQL: его алерт настраивается там.
+groups:
+  - name: application
+    rules:
+      # Заметная доля ошибок и не меньше трёх: при малом числе запросов алерт не срабатывает
+      # от одной. Каждая ошибка с requestId и стеком — в журнале backend
+      - alert: ServerErrors
+        expr: >-
+          (
+            sum(rate(http_request_duration_seconds_count{job="backend",status=~"5.."}[5m]))
+            / sum(rate(http_request_duration_seconds_count{job="backend"}[5m]))
+          ) > 0.01
+          and sum(increase(http_request_duration_seconds_count{job="backend",status=~"5.."}[5m])) >= 3
+        labels: { severity: critical }
+        annotations:
+          summary: 'Ошибки сервера (5xx): {{ $value | humanizePercentage }} запросов за 5 минут'
+
+      - alert: SlowResponses
+        expr: >-
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="backend"}[5m]))
+          ) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Медленные ответы: 95% запросов быстрее {{ $value | humanizeDuration }}, а должны — быстрее 1 с'
+
+      - alert: BackendNotReady
+        expr: probe_success{job="ready"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: '{{ $labels.service }} не готов принимать запросы больше 2 минут'
+
+      - alert: SiteUnavailable
+        expr: probe_success{job="site"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Сайт не отвечает по адресу {{ $labels.instance }} больше 2 минут'
+
+      - alert: DatabaseConnections
+        expr: max(db_connections_open / db_connections_max) > 0.8
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Занято {{ $value | humanizePercentage }} соединений с базой'
+
+      - alert: MonitoringTargetDown
+        expr: up == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Prometheus не получает метрики {{ $labels.job }} ({{ $labels.instance }})'
+
+  - name: backup
+    rules:
+      - alert: BackupFailed
+        expr: >-
+          max(qaitadan_backup_last_failure_timestamp_seconds)
+          > max(qaitadan_backup_last_success_timestamp_seconds or vector(0))
+        labels: { severity: critical }
+        annotations:
+          summary: 'Последний бэкап базы завершился ошибкой'
+
+      # Таймер запускает бэкап раз в сутки: два часа — запас на его продолжительность
+      - alert: BackupMissing
+        expr: time() - max(qaitadan_backup_last_success_timestamp_seconds) > 26 * 3600
+        labels: { severity: critical }
+        annotations:
+          summary: 'Успешного бэкапа базы не было больше 26 часов'
+
+      - alert: BackupNeverSucceeded
+        expr: absent(qaitadan_backup_last_success_timestamp_seconds)
+        for: 26h
+        labels: { severity: critical }
+        annotations:
+          summary: 'С запуска мониторинга не было ни одного успешного бэкапа'
+
+  - name: certificates
+    rules:
+      # Caddy продлевает сертификат за 30 дней: если осталось меньше 14, продление не удаётся
+      - alert: CertificateExpiresSoon
+        expr: probe_ssl_earliest_cert_expiry{job="site"} - time() < 14 * 86400
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: 'Сертификат сайта истекает через {{ $value | humanizeDuration }}'

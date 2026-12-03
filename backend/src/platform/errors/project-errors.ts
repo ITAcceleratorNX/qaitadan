@@ -1,0 +1,85 @@
+/** Ошибки проектов; публичный каталог — error-catalog.ts. */
+export const PROJECT_ERRORS = {
+  PROJECT_SIGNED_CONTRACT_REQUIRED: {
+    status: 422,
+    message:
+      'Создайте проект из выигранной сделки с подписанным основным договором',
+  },
+  PROJECT_ALREADY_EXISTS_FOR_DEAL: {
+    status: 409,
+    message: 'По этой сделке проект уже создан',
+  },
+  PROJECT_DIRECTION_MISMATCH: {
+    status: 422,
+    message:
+      'Проект и его документы должны относиться к одной сделке и направлению',
+  },
+  PROJECT_PERIOD_INVALID: {
+    status: 422,
+    message: 'Дата окончания периода не может быть раньше начала',
+  },
+  PROJECT_PERIOD_REQUIRED: {
+    status: 422,
+    message: 'Укажите даты периода или длительность в версии договора',
+  },
+  PROJECT_PERIOD_OVERLAP: {
+    status: 409,
+    message: 'Период пересекается с другим периодом проекта',
+  },
+  PROJECT_PERIOD_DECIDED: {
+    status: 422,
+    message: 'По этому периоду уже записано решение о продлении',
+  },
+  PROJECT_CLOSED: {
+    status: 422,
+    message: 'Проект завершён: изменения недоступны',
+  },
+  PROJECT_STATUS_INVALID: {
+    status: 422,
+    message: 'Такой переход статуса проекта недоступен',
+  },
+  PROJECT_RESPONSIBLE_INVALID: {
+    status: 422,
+    message:
+      'Выберите действующего ответственного с нужной ролью в направлении проекта',
+  },
+  PROJECT_DISTRIBUTION_FORBIDDEN: {
+    status: 403,
+    message:
+      'Тимлид назначает только таргетолога своей команды в переданный проект',
+  },
+  ASSIGNMENT_EMPLOYEE_INVALID: {
+    status: 422,
+    message:
+      'Выберите действующего сотрудника нужного направления и специализации',
+  },
+  ASSIGNMENT_PERIOD_INVALID: {
+    status: 422,
+    message: 'Проверьте срок назначения',
+  },
+  ASSIGNMENT_OVERLAP: {
+    status: 409,
+    message: 'У сотрудника уже есть назначение на эту роль в указанный срок',
+  },
+  ASSIGNMENT_CLOSED: {
+    status: 422,
+    message: 'Назначение уже закрыто. Его история не изменяется',
+  },
+  PROJECT_SCOPE_INVALID: {
+    status: 422,
+    message: 'Позиция и назначение должны принадлежать этому проекту',
+  },
+  PROJECT_SCOPE_VOLUME_INVALID: {
+    status: 422,
+    message: 'Проверьте распределённый объём и единицу работ',
+  },
+  PROLONGATION_REASON_REQUIRED: {
+    status: 422,
+    message: 'Выберите причину непродления проекта',
+  },
+  PROLONGATION_OWNER_REQUIRED: {
+    status: 403,
+    message:
+      'Итог пролонгации записывает назначенный ответственный направления',
+  },
+} as const satisfies Record<string, { status: number; message: string }>;

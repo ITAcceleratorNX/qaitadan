@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { BusinessCalendar } from '../../../platform/time/business-calendar';
 import { AppConfig } from '../../../platform/config/app-config';
 import { RequestContext } from '../../../platform/context/request-context';
 import { PrismaService } from '../../../platform/database/prisma.service';
@@ -22,6 +23,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly prisma: PrismaService,
     private readonly sessions: SessionService,
     private readonly context: RequestContext,
+    private readonly calendar: BusinessCalendar,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -54,6 +56,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // Автор изменений для журнала audit_log
     this.context.setActor(session.userId);
 
-    return toAccessContext(session.user, session.id);
+    return toAccessContext(session.user, session.id, this.calendar.today());
   }
 }

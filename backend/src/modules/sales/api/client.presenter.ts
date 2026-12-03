@@ -7,6 +7,12 @@ function allowsClient(
   permission: Permission,
 ): boolean {
   if (access.scopesFor(permission).has('ALL')) return true;
+  if (
+    row.projects?.some((p) =>
+      access.allows(permission, p.directionId, { ASSIGNED: true }),
+    )
+  )
+    return true;
   if (row._count.deals === 0)
     return access.allows(permission, null, {
       RESPONSIBLE: row.createdById === access.userId,

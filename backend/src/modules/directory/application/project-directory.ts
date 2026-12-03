@@ -1,0 +1,108 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { DomainError } from '../../../platform/errors/domain-error';
+import { assertSelectable } from '../../../platform/records';
+
+export interface ProjectRules {
+  readonly teamAssignmentMode: 'OPERATIONS_DIRECTOR' | 'TEAM_LEADS';
+  readonly prolongationLeadDays: number;
+  readonly prolongationOwnerRoleId: string;
+  readonly ownerRoleCode: string;
+}
+@Injectable()
+export class ProjectDirectory {
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+  ) {}
+  async rules(directionId: string): Promise<ProjectRules> {
+    const row = await this.txHost.tx.direction.findUniqueOrThrow({
+      where: { id: directionId },
+      include: { prolongationOwnerRole: true },
+    });
+    return {
+      teamAssignmentMode: row.teamAssignmentMode,
+      prolongationLeadDays: row.prolongationLeadDays,
+      prolongationOwnerRoleId: row.prolongationOwnerRoleId,
+      ownerRoleCode: row.prolongationOwnerRole.code,
+    };
+  }
+  async assignment(
+    employeeId: string,
+    projectRoleId: string,
+    directionId: string,
+  ) {
+    const db = this.txHost.tx;
+    await assertSelectable(db.employee, 'ASSIGNMENT_EMPLOYEE_INVALID', [
+      employeeId,
+    ]);
+    await assertSelectable(db.projectRole, 'ASSIGNMENT_EMPLOYEE_INVALID', [
+      projectRoleId,
+    ]);
+    const [employee, role] = await Promise.all([
+      db.employee.findUniqueOrThrow({
+        where: { id: employeeId },
+        include: { directions: true, specializations: true },
+      }),
+      db.projectRole.findUniqueOrThrow({ where: { id: projectRoleId } }),
+    ]);
+    if (
+      employee.anonymizedAt ||
+      !employee.directions.some((d) => d.directionId === directionId) ||
+      (role.specializationId &&
+        !employee.specializations.some(
+          (s) => s.specializationId === role.specializationId,
+        ))
+    )
+      throw new DomainError('ASSIGNMENT_EMPLOYEE_INVALID');
+    if (role.code === 'TEAM_LEAD' || role.code === 'OPERATIONS_MARKETER')
+      await this.responsible(employee.userId, directionId, role.code);
+    return {
+      id: employee.id,
+      managerUserId: employee.managerUserId,
+      userId: employee.userId,
+      roleCode: role.code,
+    };
+  }
+  async responsible(
+    userId: string | null,
+    directionId: string,
+    roleCode: string,
+  ) {
+    if (
+      !userId ||
+      (roleCode !== 'TEAM_LEAD' && roleCode !== 'OPERATIONS_MARKETER')
+    )
+      throw new DomainError('PROJECT_RESPONSIBLE_INVALID');
+    const valid = await this.txHost.tx.user.count({
+      where: {
+        id: userId,
+        isActive: true,
+        employee: {
+          isActive: true,
+          anonymizedAt: null,
+          directions: { some: { directionId } },
+        },
+        roles: {
+          some: { role: roleCode, directions: { some: { directionId } } },
+        },
+      },
+    });
+    if (!valid) throw new DomainError('PROJECT_RESPONSIBLE_INVALID');
+  }
+  async roleId(code: string) {
+    const row = await this.txHost.tx.projectRole.findUnique({
+      where: { code },
+      select: { id: true },
+    });
+    if (!row) throw new DomainError('ASSIGNMENT_EMPLOYEE_INVALID');
+    return row.id;
+  }
+  async refusal(id: string) {
+    await assertSelectable(
+      this.txHost.tx.prolongationRefusalReason,
+      'PROLONGATION_REASON_REQUIRED',
+      [id],
+    );
+  }
+}

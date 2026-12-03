@@ -68,4 +68,5 @@ if [ "$failed" -ne 0 ]; then
   echo 'Stack test: FAILED'
   exit 1
 fi
+"$infra/test/proxy-keepalive.test.sh"
 echo 'Stack test: OK'

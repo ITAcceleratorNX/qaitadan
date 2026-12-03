@@ -1,0 +1,122 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import {
+  type AccessContext,
+  type Permission,
+  type WorkAnchor,
+  projectsInScope,
+  ownProjectAssignment,
+} from '../../../access/policy';
+import { DomainError } from '../../../platform/errors/domain-error';
+import { claimVersion } from '../../../platform/records';
+import { SalesFacade } from '../../sales';
+export interface WorkProject {
+  readonly id: string;
+  readonly projectId: string;
+  readonly dealId: string;
+  readonly clientId: string;
+  readonly directionId: string;
+  readonly name: string;
+  readonly status: string;
+  readonly actorMember: boolean;
+  readonly actorProjectRoles: readonly string[];
+  readonly requiresStrategySession: boolean;
+}
+/** Только контекст работы без цен. Порядок блокировок: сделка → проект → дочерняя запись. */
+@Injectable()
+export class ProjectWorkFacade {
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly sales: SalesFacade,
+  ) {}
+  read(access: AccessContext, id: string, permission: Permission) {
+    return this.context(access, id, permission);
+  }
+  async claim(
+    access: AccessContext,
+    ref: Pick<WorkProject, 'id' | 'dealId'>,
+    permission: Permission,
+  ) {
+    await this.sales.claimProjectDeal(access, ref.dealId, ref.id, permission);
+    await claimVersion(this.txHost.tx.project, ref.id);
+    return this.context(access, ref.id, permission);
+  }
+  async claimChild(
+    access: AccessContext,
+    id: string,
+    dealId: string,
+    anchor: WorkAnchor,
+  ) {
+    await this.sales.claimWorkDeal(access, dealId, anchor);
+    await claimVersion(this.txHost.tx.project, id);
+    return this.context(access, id);
+  }
+  async scope(
+    projectId: string,
+    periodId?: string | null,
+    scopeId?: string | null,
+  ) {
+    const db = this.txHost.tx;
+    if (
+      periodId &&
+      !(await db.projectPeriod.count({ where: { id: periodId, projectId } }))
+    )
+      throw new DomainError('TASK_SOURCE_INVALID');
+    if (!scopeId) return null;
+    const item = await db.projectScopeItem.findFirst({
+      where: { id: scopeId, projectId, projectPeriodId: periodId ?? '' },
+      select: { workUnitId: true },
+    });
+    if (!item) throw new DomainError('TASK_SOURCE_INVALID');
+    return item;
+  }
+  private async context(
+    access: AccessContext,
+    id: string,
+    permission?: Permission,
+  ): Promise<WorkProject> {
+    const row = await this.txHost.tx.project.findFirst({
+      where: {
+        AND: [{ id }, permission ? projectsInScope(access, permission) : {}],
+      },
+      select: {
+        id: true,
+        dealId: true,
+        clientId: true,
+        directionId: true,
+        name: true,
+        status: true,
+        direction: { select: { requiresStrategySession: true } },
+        assignments: {
+          where: ownProjectAssignment(access),
+          select: {
+            projectRole: { select: { code: true, specializationId: true } },
+            employee: {
+              select: {
+                specializations: { select: { specializationId: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!row) throw new DomainError('NOT_FOUND');
+    const { assignments, direction, ...project } = row;
+    return {
+      ...project,
+      projectId: row.id,
+      actorMember: assignments.length > 0,
+      actorProjectRoles: assignments
+        .filter(
+          (a) =>
+            !a.projectRole.specializationId ||
+            a.employee.specializations.some(
+              (s) => s.specializationId === a.projectRole.specializationId,
+            ),
+        )
+        .map((a) => a.projectRole.code),
+      requiresStrategySession: direction.requiresStrategySession,
+    };
+  }
+}

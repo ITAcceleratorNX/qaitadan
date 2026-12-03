@@ -1,5 +1,8 @@
+import { WORK_ACCESS } from '../support/work-access';
+import { PROJECT_ACCESS } from '../support/project-access';
+import { DOCUMENT_ACCESS } from '../support/document-access';
 import { sendRoute as send } from '../support/send-route';
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, HttpCode } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import request from 'supertest';
 import { RequirePermission } from '../../src/access/policy';
@@ -13,6 +16,7 @@ import { type Route, describeRule, listRoutes } from '../support/routes';
  * пока строка не обновлена, — так изменение доступа всегда видно на ревью.
  */
 const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
+  ...DOCUMENT_ACCESS,
   'GET /health/live': 'public',
   'GET /health/ready': 'public',
   'POST /auth/login': 'public',
@@ -56,7 +60,8 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /proposals/:id/send': 'deal.write',
   'POST /proposals/:id/approve': 'deal.write',
   'POST /proposals/:id/reject': 'deal.write',
-  'GET /projects': 'project.read',
+  ...PROJECT_ACCESS,
+  ...WORK_ACCESS,
   'GET /references/directions': 'references.read',
   'GET /references/directions/:id': 'references.read',
   'GET /references/directions/:id/complexity-levels': 'references.read',
@@ -130,6 +135,8 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'GET /finance/payments': 'invoice.read',
   'GET /finance/schedule': 'invoice.read',
   'GET /finance/accruals': 'accrual.read',
+  'GET /finance/accruals/:id': 'accrual.read',
+  'GET /finance/parameter-sets': 'finance.parameters.read',
   'GET /documents': 'contract.read',
 };
 
@@ -187,8 +194,14 @@ describe('Доступ к маршрутам (e2e, SEC-1)', () => {
       ['clients', 'projects', 'documents', 'invoices', 'accruals'],
     ],
     [Role.SALES_HEAD, ['clients', 'documents', 'accruals']],
-    [Role.FINANCIER, ['clients', 'documents', 'invoices', 'accruals']],
-    [Role.ACCOUNTANT, ['clients', 'documents', 'invoices', 'accruals']],
+    [
+      Role.FINANCIER,
+      ['clients', 'projects', 'documents', 'invoices', 'accruals'],
+    ],
+    [
+      Role.ACCOUNTANT,
+      ['clients', 'projects', 'documents', 'invoices', 'accruals'],
+    ],
     [Role.TEAM_LEAD, ['clients', 'projects']],
     [Role.OPERATIONS_MARKETER, ['clients', 'projects']],
     [Role.PERFORMER, ['clients', 'projects', 'accruals']],
@@ -265,9 +278,8 @@ describe('Маршрут, для которого забыли правило (e
 
     @Get('open')
     @Public()
-    open() {
-      return { ok: true };
-    }
+    @HttpCode(204)
+    open() {}
   }
 
   let t: TestApp;
@@ -297,7 +309,7 @@ describe('Маршрут, для которого забыли правило (e
   });
 
   it('публичный сосед в том же контроллере его не открывает', async () => {
-    await request(t.server).get(`${API}/probe/open`).expect(200);
+    await request(t.server).get(`${API}/probe/open`).expect(204);
   });
 
   it('два правила на одном маршруте — ошибка при загрузке кода', () => {

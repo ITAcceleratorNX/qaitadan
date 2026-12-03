@@ -8,8 +8,6 @@
 erDiagram
   Service ||--o{ PackageItem : optional_link
   Package ||--o{ PackageItem : contains
-  Service ||--o{ ProjectService : snapshotted
-  Package ||--o{ ProjectPackage : snapshotted
 
   User ||--o{ UserRole : has
   UserRole ||--o{ UserRoleDirection : limited_to
@@ -180,8 +178,16 @@ erDiagram
   }
 
   ProjectAssignment {
-    decimal rateSnapshot
-    string rateUnitSnapshot
+    uuid projectId FK "null for preliminary"
+    uuid dealId FK "null for confirmed"
+    uuid projectRoleId FK
+    enum stage
+    date validFrom
+    date validTo "exclusive"
+    enum endReason
+    uuid sourceAssignmentId FK
+    uuid replacedByAssignmentId FK
+    int version
   }
 ```
 
@@ -206,24 +212,132 @@ erDiagram
 
 `clients.inn` переименован в `bin_iin`; непустой `clients.contacts` останавливает миграцию до DDL. Вместо JSON-контактов — `client_contacts` с согласием и обезличиванием. `deal_stage_history` доступна приложению только для чтения и добавления. Согласованное КП и контакт закреплены составными FK. Снимки КП и его позиций защищены триггерами. Полный список ограничений, предохранитель и индексы проверяют `sales-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-schema.int-spec.ts`.
 
+## Документы (PR-4)
+
+```mermaid
+erDiagram
+  Deal ||--o{ Contract : same_client
+  Contract |o--o{ Contract : appendix_same_deal
+  Contract ||--|{ ContractVersion : versions_same_deal
+  Contract |o--o| ContractVersion : current_same_contract
+  Proposal |o--o{ ContractVersion : source_same_deal
+  ContractVersion ||--o{ ContractItem : snapshots
+  ContractItem |o--o{ ContractItem : parent_same_version
+  ContractVersion ||--o{ ContractApproval : decisions
+  User ||--o{ ContractApproval : approver
+  User |o--o{ Contract : signed_by
+  Direction ||--o{ DocumentCounter : kind_year
+  Deal |o--o{ Document : typed_binding
+  Contract |o--o{ Document : typed_binding
+  ContractVersion |o--o{ Document : typed_binding
+```
+
+`contracts.project_id` удалён; проект ссылается на договор через `projects.contract_id` (PR-5). Валюта, курс, скидка, период и позиции хранятся в версии договора независимо от КП и каталога. Составные FK сохраняют принадлежность версии договору, а исходного КП и родительского договора — сделке. Триггеры блокируют содержимое переданной на согласование версии и её позиций, а также правку/удаление подписанного заголовка. `contract_approvals` доступны `app_runtime` только для чтения и добавления. Нумерация разделена по направлению/виду/бизнес-году и защищена атомарным счётчиком и UNIQUE. `documents.entity_type/entity_id` заменены типизированными FK с CHECK наличия хотя бы одной связи; на каждом FK есть индекс. Непустые старые `contracts` или `documents` останавливают миграцию до DDL. Проверки: `contracts-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-schema.int-spec.ts`, `db-roles.int-spec.ts`.
+
+## Проекты (PR-5)
+
+```mermaid
+erDiagram
+  Deal ||--o| Project : origin_same_direction_client
+  Contract ||--o{ Project : signed_same_deal
+  Direction ||--o{ Project : belongs_to
+  ProjectComplexityLevel |o--o{ Project : same_direction
+  User |o--o{ Project : responsible
+  Project ||--|{ ProjectPeriod : ordered_non_overlapping
+  ContractVersion ||--o{ ProjectPeriod : source_same_deal
+  ProjectPeriod |o--o| ProjectPeriod : next_same_project
+  ProjectPeriod ||--o{ ProjectScopeItem : immutable_snapshots
+  ContractItem |o--o{ ProjectScopeItem : same_source_version
+  Project ||--o{ ProjectAssignment : confirmed
+  Deal ||--o{ ProjectAssignment : preliminary
+  ProjectAssignment |o--o| ProjectAssignment : converted_from
+  ProjectAssignment |o--o| ProjectAssignment : replaced_by
+  ProjectScopeItem ||--o{ ProjectScopeItemAssignment : distributed
+  ProjectAssignment ||--o{ ProjectScopeItemAssignment : same_project
+  ProjectPeriod |o--o{ ReportingPeriod : optional_same_project
+```
+
+Миграция 9 удаляет прежние `project_services`/`project_packages` и поля назначения без переноса; непустая старая таблица останавливает её до DDL. Периоды включают обе даты, назначения используют `[valid_from, valid_to)`. История назначений сохраняет закрытие, замену и конвертацию предподбора; триггер запрещает переписывать её. Составные FK защищают направление/клиента сделки, источник периода и позиции, принадлежность распределения проекту. Решённый период и основание проекта неизменяемы. `app_runtime` не удаляет проекты/периоды/назначения и не меняет/удаляет снимки. Каскадное удаление отчётных и финансовых связей заменено на `RESTRICT`.
+
+Проверки: `projects-schema.int-spec.ts`, `project-migration-checks.ts`, `db-schema.int-spec.ts`, `db-roles.int-spec.ts`, сценарии `projects-*.e2e-spec.ts`. Области участия и наборы полей — [ADR-23](adr/0023-project-periods-and-membership.md).
+
+## Работа и календарь (PR-6)
+
+```mermaid
+erDiagram
+  Deal |o--o{ Task : deal_context
+  Project |o--o{ Task : project_context
+  ProjectPeriod |o--o{ Task : period
+  ProjectScopeItem |o--o{ Task : scope
+  Employee ||--o{ Task : receives
+  User ||--o{ Task : assigns
+  Task ||--|{ TaskStatusHistory : transitions
+  Task ||--o| TaskAcceptance : accepted_once
+  Employee ||--o{ TaskAcceptance : performed
+  ProjectScopeItem |o--o{ TaskAcceptance : contributes_fact
+  Deal |o--o{ Event : deal_context
+  Project |o--o{ Event : project_context
+  Client ||--o{ Event : same_client
+  Event ||--o{ EventParticipant : invites
+  User |o--o{ EventParticipant : user
+  Employee |o--o{ EventParticipant : employee
+  ClientContact |o--o{ EventParticipant : client_contact
+  Deal |o--o{ CommunicationChannel : deal_chat
+  Project |o--o{ CommunicationChannel : project_chat
+```
+
+У задачи, события и канала ровно один родитель — сделка XOR проект. У задачи составные FK сохраняют цепочку позиции/периода/проекта, единица соответствует снимку позиции; автор и основание неизменяемы. История имеет уникальный `(task_id, seq_no)` и только добавляется. Состояние ACCEPTED требует ровно одну неизменяемую приёмку: снимок сотрудника, периода, позиции, единицы, постановщика и времени. Для задачи без единицы допустим только нулевой объём, для метрической — положительный. Факт — SQL SUM приёмок, в новом периоде он не копируется.
+
+Событие хранит `version`, PLANNED/CONFIRMED/COMPLETED/CANCELLED, согласовавшего и время, причину отмены. Смена даты/места снимает согласование; после завершения участники неизменяемы. Участник — пользователь XOR сотрудник XOR контакт клиента этого события (составные FK). Enum типов — фундамент, API записи пока только для стратсессий по допущению №16. Канал имеет версию, уникален по привязке/провайдеру и содержит идентификатор и/или HTTPS-ссылку. Все FK индексированы; UPDATE/DELETE приёмок и истории запрещены также ролью БД. Проверки: `work-schema.int-spec.ts`, `work-calendar-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-roles.int-spec.ts`; решения — [ADR-24](adr/0024-work-acceptance-and-context.md).
+
+## Финансовый фундамент (PR-7)
+
+```mermaid
+erDiagram
+  Direction |o--o{ FinancialParameterSet : optional_scope
+  FinancialParameterSet ||--o{ AdminExpenseItem : contains
+  Employee |o--o{ AdminExpenseItem : optional_employee
+  FinancialParameterSet ||--o{ EconomicsCalculation : input_source
+  Proposal |o--o| EconomicsCalculation : proposal_snapshot
+  ProjectPeriod |o--o{ EconomicsCalculation : period_snapshot
+  EconomicsCalculation ||--o{ EconomicsFotLine : role_inputs
+  ProjectRole ||--o{ EconomicsFotLine : role
+  Employee |o--o{ EconomicsFotLine : optional_employee
+  Employee ||--o{ Accrual : earns
+  Project |o--o{ Accrual : optional_project
+  ReportingPeriod |o--o{ Accrual : reporting_period
+  ProjectPeriod |o--o{ Accrual : work_period
+  PaymentTerm |o--o{ Accrual : copied_basis
+  TaskAcceptance |o--o{ Accrual : accepted_units
+  Accrual |o--o| Accrual : full_reversal
+  Project |o--o{ Expense : project_expense
+  Direction |o--o{ Expense : direction_expense
+  User ||--o{ Expense : entered
+```
+
+Расчёт — КП XOR период, KZT, неизменяемый снимок входов и итогов с `formula_version`. `line_count` и отложенные триггеры сохраняют полный состав строк и общий ФОТ. Параметры/административные строки после активации не меняются; на область одна активная версия. Факт отдельно: приёмки, начисления и расходы. Начисления сохраняют валютный снимок и основание условий, имеют уникальный ключ, месяц с первым числом и составные FK сотрудника/проекта/периода. После APPROVED допустима только отметка PAID; исправление — одно точное отрицательное сторно. Счета, оплаты и график имеют собственную валюту, унаследованные суммы получают KZT без пересчёта. Исходная `accruals` должна быть пустой, иначе миграция останавливается до DDL. Проверки — `finance-schema.int-spec.ts`, `finance-migration-checks.ts`, тесты ролей и API; [ADR-25](adr/0025-financial-foundation-and-excel.md).
+
 ## Модули
 
 | Модуль | Таблицы | Назначение |
 |--------|---------|------------|
 | Доступ | `users` | Учётки CRM + роли |
-| Клиенты/проекты | `clients`, `client_contacts`, `projects` | Клиент, отдельные контакты с согласием → проекты |
+| Клиенты | `clients`, `client_contacts` | Клиент и отдельные контакты с согласием |
 | Каталог | `services`, `packages`, `package_items` | Справочники; архив через `is_active` |
 | Продажи | `deals`, `deal_stage_history`, `proposals`, `proposal_items` | Воронка и неизменяемые версии КП |
-| Снимки проектов | `project_services`, `project_packages` | Прежний фундамент до PR-5 |
-| Команда | `employees`, `employee_directions`, `specializations`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; снимок ставки в назначении |
+| Проекты | `projects`, `project_periods`, `project_scope_items`, `project_scope_item_assignments` | Периоды, неизменяемые снимки и распределение объёма |
+| Команда | `employees`, `employee_directions`, `specializations`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; история предподбора, конвертации и замен |
 | Условия оплаты | `payment_terms`, `payment_term_tiers` | История условий по датам; тарифные интервалы — после финансового ТЗ |
 | Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards` | Загрузка по ролям и людям; ставки ролей для калькулятора |
-| Документы / отчётность / финансы | см. фундамент | Без изменений в этом этапе |
+| Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
+| Работа | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | Задачи, неизменяемый факт, календарь и ссылки чатов |
+| Финансы | `financial_parameter_sets`, `admin_expense_items`, `economics_calculations`, `economics_fot_lines`, `accruals`, `expenses`, `invoices`, `payments`, `payment_schedule_items` | Хранение плана/факта, валютные снимки и области чтения; процессы — отдельное ТЗ |
+| Отчётность | `reporting_periods`, `reports`, `report_confirmations` | Финальная проверка связей — PR-8 |
 
 ## Инварианты справочников
 
 1. **User ≠ Employee** — карточка не создаёт учётную запись. Связать с ней можно только штатного сотрудника, внешнего — нельзя.
-2. Изменение `services.unit_price`, `packages.price` или `payment_terms` не меняет уже сохранённые снимки в `project_services`, `project_packages`, `project_assignments.rate_snapshot`.
+2. Изменение `services.unit_price`, `packages.price` или `payment_terms` не меняет уже сохранённые снимки в `contract_items` и `project_scope_items`; история `payment_terms` сохраняется отдельно.
 3. Позиция пакета `MANUAL` не создаёт запись в `services`.
 4. Позиция `CATALOG` хранит локальные `name` / `work_scope` / `unit_price`, независимые от исходной услуги.
 5. Цена пакета (`packages.price`) ≠ ориентировочная сумма позиций (`estimatedItemsTotal`).

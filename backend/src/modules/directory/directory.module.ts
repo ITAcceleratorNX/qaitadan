@@ -1,3 +1,5 @@
+import { WorkDirectory } from './application/work-directory';
+import { ProjectDirectory } from './application/project-directory';
 import { Module } from '@nestjs/common';
 import { ReferenceDataModule } from '../../platform/reference-data';
 import {
@@ -27,6 +29,7 @@ import { RoleRateCardsService } from './application/role-rate-cards.service';
 import { ServicesService } from './application/services.service';
 import { SpecializationsService } from './application/specializations.service';
 import { ExchangeRateSnapshots } from './application/exchange-rate-snapshots';
+import { DocumentNumberPrefixes } from './application/document-number-prefixes';
 import { CatalogSelection } from './application/catalog-selection';
 import { SIMPLE_REFERENCES } from './simple-references';
 
@@ -49,6 +52,8 @@ import { SIMPLE_REFERENCES } from './simple-references';
     RoleRateCardsController,
   ],
   providers: [
+    WorkDirectory,
+    ProjectDirectory,
     DirectionsService,
     ComplexityLevelsService,
     ExchangeRatesService,
@@ -60,10 +65,18 @@ import { SIMPLE_REFERENCES } from './simple-references';
     EmployeesFacade,
     SpecializationsService,
     ExchangeRateSnapshots,
+    DocumentNumberPrefixes,
     CatalogSelection,
     CapacityNormsService,
     RoleRateCardsService,
   ],
-  exports: [EmployeesFacade, CatalogSelection, ExchangeRateSnapshots],
+  exports: [
+    WorkDirectory,
+    ProjectDirectory,
+    EmployeesFacade,
+    CatalogSelection,
+    ExchangeRateSnapshots,
+    DocumentNumberPrefixes,
+  ],
 })
 export class DirectoryModule {}

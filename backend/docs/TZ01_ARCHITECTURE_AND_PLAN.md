@@ -43,11 +43,11 @@
 5. **История через версионирование.** КП, версии договора, периоды проекта, условия оплаты, назначения — это строки с версией/сроком действия, которые не перезаписываются. Плюс единый `audit_log` и типизированные истории статусов.
 6. **Справочное ≠ индивидуальное ≠ согласованное.** Цены и ставки на трёх уровнях: справочник → снимок в КП/договоре → позиция объёма периода. Изменение справочника не трогает снимки (проверяется e2e-тестом `price-snapshots`, PR-0f).
 7. **Доступ: deny-by-default.** Глобальные guards, разрешения объявлены в коде, у каждого разрешения своя **область видимости** (`ALL / RESPONSIBLE / TEAM / ASSIGNED / PARTICIPANT / SELF`), а у роли — направления. Фильтрация на уровне запроса к БД + скрытие финансовых полей. Совмещение ролей = объединение пар «разрешение + область», а не «максимальная роль».
-8. **Деньги только в `numeric` и `Prisma.Decimal`**, без `Number()`. Формулы из Excel зафиксированы как golden-тест (контрольный пример B24:B29).
+8. **Деньги только в `numeric` и `MoneyDecimal`**, без `Number()`. Формулы из Excel зафиксированы как golden-тест (контрольный пример B24:B29).
 9. **Миграции без переходных периодов до запуска.** Реальных данных нет, поэтому схема сразу приводится к целевому виду, а старые колонки и таблицы удаляются в том же PR. Записи таблиц с рабочими экранами сохраняются; миграция не удаляет непустое без переноса. После запуска действуют expand → migrate → contract, бэкап и репетиция на копии (§8).
 10. **Архитектура, которая масштабируется.** Модульный монолит со слоями `api → application → domain ← infrastructure`, межмодульное общение только через фасады, правила зависимостей проверяет CI. SOLID и DRY применяются там, где снижают стоимость изменений, а не ради абстракций (§4.4). API без состояния: горизонтальное масштабирование добавлением реплик, фоновые задачи — отдельным процессом (§4.5).
 11. **Безопасность по умолчанию.** Короткий access-токен + refresh в `httpOnly`-cookie с ротацией и отзывом, ограничение попыток входа, отдельные роли БД для миграций и для приложения, секреты вне репозитория, сканирование зависимостей. Ориентир — OWASP ASVS L2 и OWASP API Top 10 (§12).
-12. **Эксплуатация.** Структурные логи с `requestId`, метрики, Sentry, `live/ready` health-checks, SLO, бэкапы с PITR и ежемесячной проверкой восстановления, runbook-и (§13).
+12. **Эксплуатация.** Структурные логи с `requestId`, метрики, алерты в Telegram, `live/ready` health-checks, SLO, бэкапы с PITR и ежемесячной проверкой восстановления, runbook-и (§13).
 13. **Поставка.** Один Docker-образ на все окружения (dev → staging → prod), миграции отдельным шагом перед выкаткой, CI с quality gates: lint, типы, unit, интеграционные тесты на реальном PostgreSQL, проверка дрейфа схемы, линтер миграций, сканеры уязвимостей (§14).
 14. **Под агентство.** Язык агентства в коде и API, единицы работ вместо часов, справочники и нормативы бизнес меняет сам без программиста, Excel и Telegram как привычные каналы, рабочие места по ролям. Удобство проверяем на реальных сотрудниках, а не предполагаем (§16).
 15. **Объём работы:** Трек A ≈ 25,75 чел.-дня (10 PR, с учётом решений ПМ от 29.11.2026 и ТЗ №2), Трек B ≈ 19,5 чел.-дня (10 PR, из них 4 дня — PR-F), итого 45,25 чел.-дня + 20% буфер ≈ **54 чел.-дня**. Командой «2 backend + 1 frontend» это ≈ **6 рабочих недель** и один запуск: staging с демо-данными — в конце недели 3, production — на неделе 6 (срок согласовать с ПМ, §19.2 №11). Критический путь: инженерный фундамент → доступ → справочники → продажи → документы → проекты → финансы → репетиция запуска (§17).
@@ -183,7 +183,7 @@
 |---|---|---|---|---|
 | OPS-1 | P0 | Нет Dockerfile приложения, окружений и описанного деплоя; `docker-compose.yml` поднимает только PostgreSQL | Образ собирается один раз и проходит dev → staging → prod (§14) | PR-0h (код готов, staging ещё не создан) |
 | OPS-2 | P0 | Нет бэкапов и проверенного восстановления | PITR, RPO ≤ 15 мин, RTO ≤ 4 ч, ежемесячная проверка восстановления (§13.6) | PR-0h (код готов; PITR и проверка на staging — вместе со staging) |
-| OPS-3 | P1 | Логи: стандартный текстовый `Logger` без `requestId` и пользователя, ошибки никуда не отправляются | JSON-логи (pino) с `requestId`, `userId`, маскированием секретов; Sentry (§13.1) | PR-0c, PR-0i |
+| OPS-3 | P1 | Логи: стандартный текстовый `Logger` без `requestId` и пользователя, ошибки никуда не отправляются | JSON-логи (pino) с `requestId`, `userId`, маскированием секретов; ошибки ищутся в них по `requestId`, который видит пользователь (§13.3) | PR-0c, PR-0i, PR-F |
 | OPS-4 | P1 | `/health` отвечает 200, даже когда БД недоступна (`backend/src/health/health.controller.ts:22`): балансировщик не выведет сломанный экземпляр | `/health/live` (процесс жив) и `/health/ready` (БД доступна, миграции применены, иначе 503) | PR-0c |
 | OPS-5 | P1 | Нет корректного завершения (`enableShutdownHooks`): при деплое запросы обрываются | Graceful shutdown: перестать принимать запросы, дождаться текущих, закрыть пул БД | PR-0c |
 | OPS-6 | P1 | Нет метрик и алертов: о падении узнаем от пользователей | Prometheus-метрики, алерты по 5xx, задержке, соединениям БД, бэкапам (§13.2–§13.4) | PR-0i |
@@ -245,12 +245,16 @@
 | ADR-13 | **Транзакции через CLS** (`@nestjs-cls/transactional` + адаптер Prisma): границу транзакции задаёт use case декоратором `@Transactional()` | Репозитории не тащат параметр `tx`, транзакция не теряется при вызове соседнего репозитория (DRY, DIP) | Явная передача `tx` по цепочке — шумно и легко забыть; транзакции в контроллерах — нарушение слоёв |
 | ADR-14 | **Аутентификация:** access JWT 15 мин в памяти клиента + refresh-токен в `httpOnly` cookie с ротацией. **Одна строка `auth_sessions` — вся сессия**, а не один токен; токен — «id сессии.секрет». Счётчики попыток входа — в PostgreSQL | Сессию можно отозвать сразу: она проверяется на каждый запрос. XSS не крадёт долгоживущий токен. Отзыв и обновление меняют одну строку, поэтому параллельное обновление не создаст новый живой токен; любой старый секрет живой сессии, кроме прошлого в первые 10 секунд, — признак кражи | JWT на 8 ч в `localStorage` — небезопасно; сессии в Redis — лишняя инфраструктура. **Строка на каждый токен (`family_id`)** — таблица растёт при каждом обновлении, а токен, выданный одновременно с отзывом, может остаться живым. **`@nestjs/throttler`** — по умолчанию счётчики в памяти: у каждой реплики свои и сбрасываются при перезапуске |
 | ADR-15 | **Конфигурация — zod-схема**, приложение не стартует при ошибке; доступ только через типизированный `AppConfig` | Ошибка конфигурации видна при старте, а не в 3 часа ночи; один источник правды | `process.env` по коду (как сейчас); Joi — без вывода типов |
-| ADR-16 | **Логи — pino (JSON)** с `requestId`, `userId`, маскированием секретов; ошибки — Sentry; метрики — Prometheus | Логи можно искать и агрегировать; связь запроса, лога и ошибки по `requestId` | Текстовый Nest `Logger` — не агрегируется; полный OpenTelemetry сразу — дорого, вводим по необходимости |
+| ADR-16 | **Логи — pino (JSON)** с `requestId`, `userId`, маскированием секретов; ошибки — в тех же логах по `requestId` (Sentry не используем, №33); метрики — Prometheus | Логи можно искать и агрегировать; связь запроса, лога и ошибки по `requestId` | Текстовый Nest `Logger` — не агрегируется; полный OpenTelemetry сразу — дорого, вводим по необходимости |
 | ADR-17 | **Фоновые задачи — pg-boss (очередь в PostgreSQL) + transactional outbox**, отдельный процесс `worker`. Вводится с первым асинхронным сценарием (напоминания о пролонгации — следующее ТЗ) | Не нужна новая инфраструктура (Redis); задача ставится в той же транзакции, что и бизнес-изменение | BullMQ + Redis — ещё один сервис в эксплуатации; `setTimeout`/cron внутри API — теряется при рестарте и дублируется при нескольких репликах |
 | ADR-18 | **Поставка:** Docker-образ собирается один раз и проходит dev → staging → prod; миграции — отдельный шаг перед выкаткой; хостинг — VM или managed-контейнеры + managed PostgreSQL с PITR | Повторяемость, откат = предыдущий образ; без лишней сложности для внутренней CRM | Kubernetes — избыточно на этом масштабе; сборка на сервере (`git pull && npm run build`) — неповторяемо |
 | ADR-19 | **Моменты времени — `timestamptz(3)`**, бизнес-даты — `date`, бизнес-часовой пояс — `Asia/Almaty` в конфигурации | PostgreSQL рекомендует `timestamptz`; данных пока мало, поэтому конвертация дешёвая | `timestamp` без пояса (как сейчас) — корректно, пока все клиенты пишут в UTC, и ломается, как только кто-то пишет иначе |
 | ADR-20 | **Prisma 6 на время ТЗ №1**, переход на Prisma 7 (новый генератор `prisma-client`, `prisma.config.ts`, driver adapters) — отдельной задачей после запуска | Не смешиваем две рискованные миграции в одном релизе | Обновить сразу — риск сорвать сроки ТЗ |
 | ADR-21 | [Снимки КП и наборы полей продаж](adr/0021-sales-snapshots-and-access.md): фиксация содержимого, порядок блокировок, видимость клиента через одну сделку | Сохраняем основание договора и права при совмещении ролей, не загружаем всю историю клиента для списка | Пересчёт по текущему каталогу, проверки после пагинации, разные связи для направления и ответственного |
+| ADR-22 | [Снимки договоров и атомарные переходы](adr/0022-contract-snapshots-and-orchestration.md): нумерация, согласование, подписание и возврат сделки через публичный SalesFacade | Условия и курс не меняются задним числом, документы и сделка сохраняются одной транзакцией без циклических зависимостей | Пересчёт по каталогу, изменение согласованной версии, раздельные транзакции подписи и сделки |
+| ADR-23 | [Периоды, история команды и участие в проекте](adr/0023-project-periods-and-membership.md): снимки из подписанного договора, блокировка родителей, даты участия и распределение объёма | Атомарное создание и продление, немедленный отзыв доступа, история замен и единая область для связанных данных | Постоянная команда вместо назначений, перезапись истории, пересчёт из каталога |
+| ADR-24 | [Задачи, приёмка и контекст](adr/0024-work-acceptance-and-context.md): неизменяемая идемпотентная приёмка, SQL-факт, минимальный контекст и согласование стратсессии | Личная задача не открывает родителя; история и факт сохраняются; перенос даты требует согласования | Изменяемый факт, двойная приёмка, раскрытие родителя, приёмка чужим постановщиком |
+| ADR-25 | [Финансовый фундамент и Excel](adr/0025-financial-foundation-and-excel.md): неизменяемые снимки, основание начисления, валюты и реестр стратегий | План отдельно от факта; контроль Excel на синтетическом ФОТ; личные суммы и основание — разные области | Изменяемые расчёты, повторный проектный оклад, импорт персональных строк Excel, полная карточка условий финансисту |
 
 ---
 
@@ -753,7 +757,7 @@ Enum `Role` дополняется значениями (существующи�
 | Таблица | Статус | Ключевые поля | Ограничения / заметки |
 |---|---|---|---|
 | `contracts` | EVOLVE | + `deal_id` (NOT NULL), `kind` (CONTRACT / APPENDIX), `parent_contract_id?`, `appendix_no?`, `signed_by_id?` (бухгалтер), `signed_on?`, `signed_document_url?` (скан), `current_version_id?`, `created_by_id`; `status` пересоздаётся: DRAFT / ON_APPROVAL / SIGNED / COMPLETED / TERMINATED | `UNIQUE(id, deal_id)`; приложение — к договору той же сделки (составной FK). **Номер** (решение ПМ): система предлагает `<префикс направления>-<год>-<NNNN>` из `document_counters`, бухгалтер может исправить; приложения — `<номер договора>/<N>`. **Подписание** (решение ПМ): статус + дата + ссылка на скан; ЭЦП в CRM — отдельное ТЗ. При возврате сделки с 1.8 на 1.7 неподписанный договор → TERMINATED (№26). `project_id` — DROP (связь теперь `projects.contract_id`) |
-| `contract_versions` | NEW | `contract_id`, `version_no`, `status` (DRAFT / ON_APPROVAL / APPROVED / REJECTED / SUPERSEDED), `source_proposal_id?`, `currency`, `fx_rate?`, `fx_rate_date?`, `amount`, `starts_on?`, `ends_on?`, `period_length?`, `period_unit?` (MONTH / DAY), `external_url?`, `locked_at?`, `approved_at?`, `created_by_id` | `UNIQUE(contract_id, version_no)`, `UNIQUE(id, contract_id)`. Согласованная версия = `contracts.current_version_id`. Срок периода сотрудничества хранится полями (`period_length`, `period_unit`), а не только в тексте договора (решение ПМ): из них предзаполняются периоды проекта |
+| `contract_versions` | NEW | `contract_id`, `deal_id`, `version_no`, `status` (DRAFT / ON_APPROVAL / APPROVED / REJECTED / SUPERSEDED), `source_proposal_id?`, `currency`, `fx_rate?`, `fx_rate_date?`, `amount`, `discount_amount`, `starts_on?`, `ends_on?`, `period_length?`, `period_unit?` (MONTH / DAY), `external_url?`, `locked_at?`, `approved_at?`, `created_by_id` | `UNIQUE(contract_id, version_no)`, `UNIQUE(id, contract_id)`. Версия относится к договору своей сделки, исходное КП — к той же сделке (составные FK). Скидка сохранена отдельно для сверки итога с позициями. Согласованная версия = `contracts.current_version_id`. Срок периода сотрудничества хранится полями (`period_length`, `period_unit`), а не только в тексте договора (решение ПМ): из них предзаполняются периоды проекта |
 | `contract_items` | NEW | как `proposal_items`, но на `contract_version_id` | Зафиксированные услуги и объёмы (ТЗ §5) |
 | `contract_approvals` | NEW | `contract_version_id`, `approver_user_id`, `approver_role`, `decision` (PENDING / APPROVED / REJECTED), `comment?`, `decided_at?` | Минимальная основа согласования; решение по версии ставит CEO или опер. директор (`contract.approve`, №30); маршрут согласования — отдельное ТЗ |
 | `document_counters` | NEW | `direction_id`, `kind` (CONTRACT), `year`, `last_value` | PK `(direction_id, kind, year)`; следующий номер берётся `UPDATE … RETURNING` в той же транзакции, что и создание договора — без дублей при параллельном создании |
@@ -763,15 +767,17 @@ Enum `Role` дополняется значениями (существующи�
 
 | Таблица | Статус | Ключевые поля | Ограничения / заметки |
 |---|---|---|---|
-| `projects` | EVOLVE | + `deal_id` (UNIQUE, NOT NULL), `direction_id` (NOT NULL), `contract_id?`, `responsible_user_id?`, `complexity_level_id?`, `handed_over_at?` (передан тимлидам на распределение, №31), `launched_at?`, `closed_at?`, `updated_by_id`; `status` пересоздаётся: LAUNCH / ACTIVE / ON_HOLD / COMPLETED / TERMINATED | Составные FK: `(deal_id, direction_id) → deals(id, direction_id)`, `(contract_id, deal_id) → contracts(id, deal_id)`. `start_date/end_date` — общая рамка проекта (минимум/максимум по периодам) |
-| `project_periods` | NEW | `project_id`, `seq_no`, `starts_on`, `ends_on`, `prolongation_due_on`, `contract_version_id?`, `status` (PLANNED / ACTIVE / COMPLETED), `prolongation_result` (PENDING / EXTENDED / NOT_EXTENDED / NOT_APPLICABLE), `refusal_reason_id?`, `refusal_comment?`, `decided_by_id?`, `decided_at?`, `previous_period_id?` (UNIQUE) | `UNIQUE(project_id, seq_no)`, `UNIQUE(id, project_id)`, `CHECK ends_on ≥ starts_on`, `EXCLUDE` пересечений, причина при непродлении. `prolongation_due_on = ends_on − directions.prolongation_lead_days` (ставит Backend) |
-| `project_scope_items` (бывш. `project_services`) | EVOLVE (rename) | + `project_period_id` (NOT NULL), `contract_item_id?`, `package_id?`, `work_unit_id?`, `planned_volume?`; `name_snapshot`, `quantity`, `unit_price`, `total_price` остаются | Составной FK `(project_period_id, project_id) → project_periods(id, project_id)`; `UNIQUE(id, project_period_id)`. FK на `services` → `RESTRICT` |
+| `projects` | EVOLVE | + `deal_id` (UNIQUE, NOT NULL), `direction_id` (NOT NULL), `contract_id?`, `responsible_user_id?`, `complexity_level_id?`, `handed_over_at?` (передан тимлидам на распределение, №31), `launched_at?`, `closed_at?`, `updated_by_id`; `status` пересоздаётся: LAUNCH / ACTIVE / ON_HOLD / COMPLETED / TERMINATED | Составные FK: `(deal_id, direction_id, client_id) → deals(id, direction_id, client_id)`, `(contract_id, deal_id) → contracts(id, deal_id)`. `start_date/end_date` — общая рамка проекта (минимум/максимум по периодам) |
+| `project_periods` | NEW | `project_id`, `deal_id`, `seq_no`, `starts_on`, `ends_on`, `prolongation_due_on`, `contract_version_id?`, `status` (PLANNED / ACTIVE / COMPLETED), `prolongation_result` (PENDING / EXTENDED / NOT_EXTENDED / NOT_APPLICABLE), `refusal_reason_id?`, `refusal_comment?`, `decided_by_id?`, `decided_at?`, `previous_period_id?` (UNIQUE), `version`, авторы создания/правки | `UNIQUE(project_id, seq_no)`, `UNIQUE(id, project_id)`, `CHECK ends_on ≥ starts_on`, `EXCLUDE` пересечений, причина при непродлении. `prolongation_due_on = ends_on − directions.prolongation_lead_days` (ставит Backend) |
+| `project_scope_items` (вместо `project_services`) | REPLACE (без переноса) | + `project_period_id` (NOT NULL), `contract_version_id?`, `contract_item_id?`, `package_id?`, `work_unit_id?`, `planned_volume?`; `name_snapshot`, `quantity`, `unit_price`, `total_price` остаются | Составной FK `(project_period_id, project_id) → project_periods(id, project_id)`; `UNIQUE(id, project_period_id)`. FK на `services` → `RESTRICT` |
 | `project_packages` | DROP | — | Пакеты хранятся в `project_scope_items` (с `package_id`) |
 | `project_assignments` | EVOLVE | + `deal_id?` (предподбор), `stage` (PRELIMINARY / CONFIRMED), `project_role_id`, `valid_from` (date), `valid_to?`, `end_reason?` (COMPLETED / REPLACED / REMOVED / CONVERTED), `replaced_by_assignment_id?`, `source_assignment_id?`, `assigned_by_id?`; `project_id` становится nullable | `CHECK num_nonnulls(project_id, deal_id) = 1`; **удаляем** `UNIQUE(project_id, employee_id, role_label)`; вместо него `EXCLUDE` пересечений по `(project_id, employee_id, project_role_id, daterange)`. `role_label`, `rate_snapshot`, `rate_unit_snapshot`, `is_active`, `assigned_at`, `ended_at` — DROP |
-| `project_scope_item_assignments` | NEW | `scope_item_id`, `assignment_id`, `planned_volume?` | Связь объёма с исполнителями (ТЗ §5) |
+| `project_scope_item_assignments` | NEW | `scope_item_id`, `assignment_id`, `project_id`, `planned_volume?` | Составные FK: позиция и подтверждённое назначение одного проекта; объём ограничен максимумом одновременно действующих назначений (ТЗ §5) |
 | `reporting_periods` | EVOLVE | + `project_period_id?` | Помесячная отчётность из прошлого ТЗ сохраняется как есть |
 
 **Замена исполнителя** = закрыть назначение (`valid_to`, `end_reason = REPLACED`, `replaced_by_assignment_id`) + создать новое. Строки не удаляются и не перезаписываются — критерий ТЗ §10 «замена не уничтожает прежнее назначение» выполняется по построению.
+
+**Срок назначения:** `[valid_from, valid_to)`, дата окончания исключается. Снятие и замена сразу закрывают доступ; пустой интервал допустим только при закрытии истории в день начала ([ADR-23](adr/0023-project-periods-and-membership.md)).
 
 **Предподбор → окончательное назначение:** при создании проекта PRELIMINARY-назначения сделки закрываются с `end_reason = CONVERTED`, а CONFIRMED-назначения проекта ссылаются на них через `source_assignment_id`. Для Qaitadan корректировка после стратсессии — то же закрыть + создать.
 
@@ -779,14 +785,14 @@ Enum `Role` дополняется значениями (существующи�
 
 | Таблица | Статус | Ключевые поля | Ограничения / заметки |
 |---|---|---|---|
-| `tasks` | NEW | `title`, `description?`, `type` (GENERAL / PROLONGATION_REPORT / PROLONGATION_CALL / STRATEGY_SESSION), `status`, `deal_id?`, `project_id?`, `project_period_id?`, `scope_item_id?`, `assigner_user_id` (текущий постановщик, задачу можно передать, №31), `created_by_id` (кто создал), `assignee_employee_id`, `due_at?`, `planned_volume?`, `work_unit_id?`, `submitted_at?`, `accepted_at?`, `cancel_reason?`, `cancelled_at?`, `deleted_at?`, `deleted_by_id?` | `CHECK num_nonnulls(deal_id, project_id) = 1`; цепочка `scope_item ⇒ period ⇒ project`; составные FK на период и позицию того же проекта; `CHECK planned_volume ⇒ work_unit_id`. Исполнитель — `employee` (внешний исполнитель может не иметь аккаунта) |
-| `task_status_history` | NEW | `task_id`, `from_status?`, `to_status`, `changed_by_id`, `changed_at`, `comment?` | |
-| `task_acceptances` | NEW | `task_id` (UNIQUE), `accepted_by_id`, `accepted_at`, `accepted_volume`, `work_unit_id`, `scope_item_id?`, `employee_id`, `project_period_id?`, `comment?` | **Принятая единица — источник факта** (ТЗ §6). Одна приёмка на задачу; объём по позиции = `SUM(accepted_volume)` |
-| `events` | NEW | `type` (MEETING / CALL / STRATEGY_SESSION / REPORT_CALL / OTHER), `status`, `deal_id?`, `project_id?`, `title`, `starts_at`, `ends_at?`, `location_or_url?`, `created_by_id` | `CHECK num_nonnulls(deal_id, project_id) = 1`, `CHECK ends_at ≥ starts_at` |
-| `event_participants` | NEW | `event_id`, `user_id?`, `employee_id?`, `contact_id?` | `CHECK num_nonnulls(...) = 1` |
-| `communication_channels` | NEW | `deal_id?`, `project_id?`, `provider` (TELEGRAM / WHATSAPP / OTHER), `external_id?`, `url?` | Механизм чата уточняется (ТЗ §5) — только идентификатор/ссылка |
+| `tasks` | NEW | `title`, `description?`, `type` (GENERAL / PROLONGATION_REPORT / PROLONGATION_CALL / STRATEGY_SESSION), `status`, `deal_id?`, `project_id?`, `project_period_id?`, `scope_item_id?`, `assigner_user_id` (текущий постановщик, задачу можно передать, №31), `created_by_id` (кто создал), `assignee_employee_id`, `due_at?`, `planned_volume?`, `work_unit_id?`, `submitted_at?`, `accepted_at?`, `cancel_reason?`, `cancelled_at?`, `deleted_at?`, `deleted_by_id?`, `version` | `CHECK num_nonnulls(deal_id, project_id) = 1`; цепочка `scope_item ⇒ period ⇒ project`; составные FK на период и позицию того же проекта; `CHECK planned_volume ⇒ work_unit_id`. Исполнитель — `employee` (внешний исполнитель может не иметь аккаунта) |
+| `task_status_history` | NEW | `task_id`, `seq_no`, `from_status?`, `to_status`, `changed_by_id`, `changed_at`, `comment?` | UNIQUE(task_id, seq_no); только добавление, курсор UUID |
+| `task_acceptances` | NEW | `task_id` (UNIQUE), `accepted_by_id`, `accepted_at`, `accepted_volume`, `work_unit_id?`, `scope_item_id?`, `employee_id`, `project_period_id?`, `comment?` | **Принятая единица — источник факта** (ТЗ §6). Одна неизменяемая приёмка на задачу; объём по позиции = `SUM(accepted_volume)`. Без единицы — объём 0, иначе > 0. Снимок получателя/постановщика и привязки сверяет триггер |
+| `events` | NEW | `type` (MEETING / CALL / STRATEGY_SESSION / REPORT_CALL / OTHER), `status`, `deal_id?`, `project_id?`, `title`, `starts_at`, `ends_at?`, `location_or_url?`, `client_id`, `created_by_id`, `approved_by_id?`, `approved_at?`, `cancel_reason?`, `version` | XOR привязки; составной FK клиента; ends_at ≥ starts_at; перенос даты/места снимает согласование, завершённое неизменяемо |
+| `event_participants` | NEW | `event_id`, `user_id?`, `employee_id?`, `contact_id?`, `client_id?` | Ровно одна личность; контакт того же клиента; UNIQUE по каждой личности внутри события |
+| `communication_channels` | NEW | `deal_id?`, `project_id?`, `provider` (TELEGRAM / WHATSAPP / OTHER), `external_id?`, `url?`, `version`, авторы и время | XOR привязки; UNIQUE по привязке/провайдеру; идентификатор и/или HTTPS-ссылка, без интеграции с мессенджером |
 
-Статусы задачи (enum, ТЗ §4.2): `ASSIGNED` → `IN_PROGRESS` → `ON_REVIEW` → `REWORK` → `ACCEPTED`, плюс `CANCELLED` (решение ПМ). **Удаление** — для ошибочно созданной задачи, пока работа не началась (`ASSIGNED`): мягкое удаление (`deleted_at`, `deleted_by_id`), задача пропадает из всех списков, но остаётся в аудите. **Отмена** — для уже начатой задачи (`IN_PROGRESS`, `ON_REVIEW`, `REWORK`) с обязательной причиной; задача остаётся видна вместе с историей. Принятую задачу не отменяют: исправление — сторно начисления (ADR-9).
+Статусы задачи (enum, ТЗ §4.2): `ASSIGNED` → `IN_PROGRESS` → `ON_REVIEW` → `ACCEPTED`, либо `ON_REVIEW` → `REWORK` → `ON_REVIEW`, плюс `CANCELLED` (решение ПМ). **Удаление** — для ошибочно созданной задачи, пока работа не началась (`ASSIGNED`): мягкое удаление (`deleted_at`, `deleted_by_id`), задача пропадает из всех списков, но остаётся в аудите. **Отмена** — для уже начатой задачи (`IN_PROGRESS`, `ON_REVIEW`, `REWORK`) с обязательной причиной; задача остаётся видна вместе с историей. Принятую задачу не отменяют: исправление — сторно начисления (ADR-9).
 
 #### Финансы и загрузка
 
@@ -796,11 +802,11 @@ Enum `Role` дополняется значениями (существующи�
 | `admin_expense_items` | NEW | `parameter_set_id`, `name`, `category`, `employee_id?`, `monthly_amount` | Оклады административного персонала и прочие административные позиции |
 | `payment_terms` | NEW | `employee_id`, `assignment_id?` (NULL = базовые условия, иначе индивидуальные для назначения), `scheme` (FIXED / PER_PROJECT / FIXED_PLUS_PER_PROJECT / PER_UNIT / MANUAL), `fixed_amount?`, `per_project_amount?`, `unit_rate?`, `work_unit_id?`, `currency`, `valid_from`, `valid_to?`, `comment?` | `CHECK` обязательных полей по схеме; два `EXCLUDE` (базовые — по сотруднику, индивидуальные — по назначению) против пересечения сроков |
 | `payment_term_tiers` | NEW | `payment_term_id`, `from_volume`, `to_volume?`, `rate` | Тарифные интервалы; правила их применения — финансовое ТЗ |
-| `economics_calculations` | NEW | `proposal_id?` (UNIQUE), `project_period_id?`, `parameter_set_id`, снимок входов: `check_amount`, `tax_rate`, `planned_projects_count`, `avg_agency_check`, `planned_revenue`, `admin_expenses_total`; итоги: `fot_total`, `tax_amount`, `admin_share`, `margin`, `margin_pct?`; `formula_version`, `calculated_at`, `calculated_by_id` | `CHECK num_nonnulls(proposal_id, project_period_id) = 1`. **Только план**; факт — в `accruals`, `task_acceptances`, `expenses` |
+| `economics_calculations` | NEW | `proposal_id?` (UNIQUE), `project_period_id?`, `parameter_set_id`, снимок входов: `check_amount`, `tax_rate`, `planned_projects_count`, `avg_agency_check`, `planned_revenue`, `admin_expenses_total`, `line_count`; итоги: `fot_total`, `tax_amount`, `admin_share`, `margin`, `margin_pct?`; `formula_version`, `calculated_at`, `calculated_by_id` | `CHECK num_nonnulls(proposal_id, project_period_id) = 1`. **Только план**; факт — в `accruals`, `task_acceptances`, `expenses` |
 | `economics_fot_lines` | NEW | `calculation_id`, `project_role_id`, `employee_id?`, `participates`, `salary`, `planned_projects`, `rate_per_project`, `fixed_share`, `line_total` | Плановые позиции ФОТ по ролям |
-| `accruals` | EVOLVE | + `kind` (SALARY / PROJECT_RATE / PER_UNIT / BONUS / MANUAL / REVERSAL), `status` (DRAFT / APPROVED / PAID / CANCELLED), `accrual_month` (date), `project_period_id?`, `payment_term_id?`, `task_acceptance_id?`, `reverses_accrual_id?`, `idempotency_key` (UNIQUE), `currency`, `fx_rate?`, `amount_kzt`, `created_by_id`, `approved_by_id?`; `period_id` → `reporting_period_id` (nullable), `project_id` → nullable | `CHECK kind='SALARY' ⇒ project_id IS NULL AND task_acceptance_id IS NULL` (оклад не начисляется повторно как проектная выплата, ТЗ §7.1); `CHECK kind='PER_UNIT' ⇒ task_acceptance_id IS NOT NULL`; `CHECK extract(day from accrual_month) = 1`; составной FK `(project_period_id, project_id)` |
+| `accruals` | EVOLVE | + `kind` (SALARY / PROJECT_RATE / PER_UNIT / BONUS / MANUAL / REVERSAL), `status` (DRAFT / APPROVED / PAID / CANCELLED), `accrual_month` (date), `project_period_id?`, `payment_term_id?`, `payment_term_snapshot?`, `task_acceptance_id?`, `reverses_accrual_id?`, `idempotency_key` (UNIQUE), `currency`, `fx_rate?`, `fx_rate_date?`, `amount_kzt`, `created_by_id`, `approved_by_id?`, `approved_at?`, `version`; `period_id` → `reporting_period_id` (nullable), `project_id` → nullable | `CHECK kind='SALARY' ⇒ project_id IS NULL AND task_acceptance_id IS NULL` (оклад не начисляется повторно как проектная выплата, ТЗ §7.1); `CHECK kind='PER_UNIT' ⇒ task_acceptance_id IS NOT NULL`; `CHECK extract(day from accrual_month) = 1`; составной FK `(project_period_id, project_id)` |
 | `expenses` | NEW | `direction_id?`, `project_id?`, `category`, `amount`, `currency`, `fx_rate?`, `amount_kzt`, `incurred_on`, `description?`, `created_by_id` | Факт расходов, логика позже |
-| `invoices`, `payments`, `payment_schedule_items` | EVOLVE | + `currency` (DEFAULT `KZT`) у `invoices` и `payments` | Дебиторка, логика вне ТЗ |
+| `invoices`, `payments`, `payment_schedule_items` | EVOLVE | + `currency` (DEFAULT `KZT`) у счетов, оплат и графика; согласованность суммы с её валютой в API | Дебиторка, логика вне ТЗ |
 
 **Ключ идемпотентности** задаётся детерминированно из основания начисления: `acceptance:{acceptanceId}:{kind}`, `salary:{employeeId}:{YYYY-MM}`. Повторная обработка той же приёмки упирается в `UNIQUE` и возвращает уже созданное начисление — объём и сумма не удваиваются (ТЗ §6).
 
@@ -814,7 +820,7 @@ Enum `Role` дополняется значениями (существующи�
 
 | # | Инвариант (ссылка на ТЗ) | Механизм БД | Имя ограничения |
 |---|---|---|---|
-| 1 | Проект не может иметь направление, отличное от исходной сделки (§6.1, §10) | Составной FK `projects(deal_id, direction_id) → deals(id, direction_id)`, `ON UPDATE NO ACTION`: сменить направление сделки при существующем проекте тоже нельзя | `fk_projects_deal_direction` |
+| 1 | Проект не может иметь направление, отличное от исходной сделки (§6.1, §10) | Составной FK `projects(deal_id, direction_id, client_id) → deals(id, direction_id, client_id)`, `ON UPDATE NO ACTION`: сменить направление сделки при существующем проекте тоже нельзя | `fk_projects_deal_direction` |
 | 2 | Один исходный проект на сделку, повторное создание блокируется (§6, §10) | `UNIQUE(projects.deal_id)` | `uq_projects_deal_id` |
 | 3 | Направление обязательно с этапа «Расчёт проекта» (§4) | `CHECK (stage IN ('NEW_LEAD','QUALIFICATION','FIRST_CALL') OR direction_id IS NOT NULL)` | `ck_deals_direction_from_calculation` |
 | 4 | Отказ возможен только на этапах 1.1–1.7 (ТЗ №2, №26), причина и комментарий обязательны | `CHECK (status <> 'LOST' OR (stage NOT IN ('CONTRACT_APPROVAL', 'CONTRACT_SIGNED') AND lost_reason_id IS NOT NULL AND btrim(lost_comment) <> ''))` | `ck_deals_loss_rules` |
@@ -829,7 +835,7 @@ Enum `Role` дополняется значениями (существующи�
 | 13 | Задача — ровно одна основная привязка (§6, §10) | `CHECK (num_nonnulls(deal_id, project_id) = 1)` | `ck_tasks_single_binding` |
 | 14 | Период и позиция задачи — того же проекта, без неоднозначности (§6, §10) | Составные FK `tasks(project_period_id, project_id) → project_periods(id, project_id)`, `tasks(scope_item_id, project_period_id) → project_scope_items(id, project_period_id)` + `CHECK` цепочки | `fk_tasks_period_project`, `fk_tasks_scope_item_period`, `ck_tasks_binding_chain` |
 | 15 | Назначение — либо проект, либо предподбор по сделке | `CHECK (num_nonnulls(project_id, deal_id) = 1)` | `ck_assignments_single_binding` |
-| 16 | Нет пересекающихся одинаковых назначений | `EXCLUDE USING gist (project_id WITH =, employee_id WITH =, project_role_id WITH =, daterange(valid_from, valid_to, '[]') WITH &&) WHERE (project_id IS NOT NULL)` | `ex_assignments_no_overlap` |
+| 16 | Нет пересекающихся одинаковых назначений ни в проекте, ни в предподборе | 2× `EXCLUDE` по привязке, сотруднику, роли и `daterange(valid_from, valid_to, '[)')`; конец исключается ([ADR-23](adr/0023-project-periods-and-membership.md)) | `ex_assignments_no_overlap`, `ex_preliminary_assignments_no_overlap` |
 | 17 | Одна приёмка на задачу (§6) | `UNIQUE(task_acceptances.task_id)` | `uq_task_acceptances_task` |
 | 18 | Начисление не удваивается при повторной обработке (§6) | `UNIQUE(accruals.idempotency_key)` | `uq_accruals_idempotency_key` |
 | 19 | Оклад не начисляется повторно как проектная выплата (§7.1) | `CHECK (kind <> 'SALARY' OR (project_id IS NULL AND task_acceptance_id IS NULL))` | `ck_accruals_salary_not_project` |
@@ -841,8 +847,8 @@ Enum `Role` дополняется значениями (существующи�
 | 25 | Денежные суммы ≥ 0, ставки в [0; 1] | `CHECK` | `ck_*_non_negative`, `ck_*_rate_range` |
 | 26 | Один профиль сотрудника на пользователя | `UNIQUE(employees.user_id)` | `uq_employees_user_id` |
 | 27 | Отменённая задача имеет причину; удалить можно только неначатую задачу (решение ПМ) | `CHECK (status <> 'CANCELLED' OR btrim(cancel_reason) <> '')`, `CHECK (deleted_at IS NULL OR status = 'ASSIGNED')` | `ck_tasks_cancel_reason`, `ck_tasks_delete_only_assigned` |
-| 28 | Подписанный договор имеет дату, подписанта и скан (решение ПМ) | `CHECK (status <> 'SIGNED' OR (signed_on IS NOT NULL AND signed_by_id IS NOT NULL AND signed_document_url IS NOT NULL))` | `ck_contracts_signed_fields` |
-| 29 | Номер договора уникален; у приложения есть номер внутри договора | `UNIQUE(number)`, `UNIQUE(parent_contract_id, appendix_no)`, `CHECK ((kind = 'APPENDIX') = (parent_contract_id IS NOT NULL AND appendix_no IS NOT NULL))` | `uq_contracts_number`, `uq_contracts_appendix_no`, `ck_contracts_appendix` |
+| 28 | Подписанный/завершённый договор имеет дату, подписанта, скан и актуальную версию; поля подписи заданы вместе | `CHECK` комплектности подписи, отсутствия подписи у черновика/согласования | `ck_contracts_signed_fields` |
+| 29 | Номер договора уникален; у приложения есть номер внутри договора | `UNIQUE(number)`, `UNIQUE(parent_contract_id, appendix_no)`, `CHECK` полной пары родителя/положительного номера только у приложения, без ссылки на себя | `uq_contracts_number`, `uq_contracts_appendix_no`, `ck_contracts_appendix` |
 | 30 | Валюта — код ISO 4217; для валюты ≠ KZT зафиксирован курс | `CHECK (currency ~ '^[A-Z]{3}$')`, `CHECK (currency = 'KZT' OR (fx_rate > 0 AND fx_rate_date IS NOT NULL))` | `ck_*_currency`, `ck_*_fx_rate` |
 | 31 | Шкала сложности — 5 уровней на направление | `CHECK (level BETWEEN 1 AND 5)`, `UNIQUE(direction_id, level)` | `ck_complexity_level_range`, `uq_complexity_direction_level` |
 | 32 | Email пользователя уникален без учёта регистра | `CHECK (email = lower(btrim(email)))` + `UNIQUE(email)` | `ck_users_email_normalized` |
@@ -858,6 +864,26 @@ Enum `Role` дополняется значениями (существующи�
 | 41 | Основной действующий контакт у клиента один | Частичный UNIQUE | `uq_client_contacts_primary` |
 | 42 | У контакта согласие парное; обезличенный — в архиве без личных полей | CHECK | `ck_client_contacts_consent`, `ck_client_contacts_anonymized` |
 | 43 | БИН юрлица уникален, БИН/ИИН — 12 цифр с контрольной суммой | Частичный UNIQUE + CHECK формата; контрольная сумма — домен | `uq_clients_legal_bin_iin`, `ck_clients_bin_iin` |
+| 44 | Версия договора и исходное КП относятся к одной сделке | Составные FK | `fk_contract_versions_contract_deal`, `fk_contract_versions_source_proposal` |
+| 45 | Переданная на согласование версия и её позиции неизменяемы; подписанный заголовок нельзя переписать или удалить | Триггеры с блокировкой родителя позиции | `trg_contract_versions_locked`, `trg_contract_items_locked`, `trg_contracts_signed` |
+| 46 | Срок периода — полная положительная пара; скидка и суммы неотрицательны, номер версии/строки > 0 | CHECK | `ck_contract_versions_period`, `ck_contract_versions_amounts`, `ck_contract_versions_version_no`, `ck_contract_items_amounts` |
+| 47 | Отклонение содержит причину, решает только руководство; решения только добавляются | CHECK + запрет UPDATE/DELETE для `app_runtime` | `ck_contract_approvals_decision`, `ck_contract_approvals_role` |
+| 48 | У файла есть типизированная связь и неотрицательный размер; счётчик положителен | CHECK | `ck_documents_binding`, `ck_documents_size`, `ck_document_counters_value` |
+| 49 | Период, версия договора и проект — одной сделки; сложность — своего направления | Составные FK | `fk_periods_project_deal`, `fk_periods_contract_version_deal`, `fk_projects_complexity_direction` |
+| 50 | Снимок позиции — своего периода и исходной версии; распределение — своего проекта | Составные FK | `fk_scope_items_period_project`, `fk_scope_items_period_version`, `fk_scope_items_contract_item`, `fk_scope_assignments_item_project`, `fk_scope_assignments_assignment_project` |
+| 51 | Назначение соответствует стадии и привязке; источник конвертации сохраняет сотрудника и роль; история не переписывается | CHECK, составной FK, триггер + запрет DELETE для `app_runtime` | `ck_assignments_single_binding`, `fk_assignments_source_employee_role`, `trg_assignments_history` |
+| 52 | Основание проекта и цепочка периодов неизменяемы; решение продления фиксируется один раз | Триггеры, CHECK решения + запрет UPDATE/DELETE снимков для `app_runtime` | `trg_projects_origin`, `trg_periods_chain`, `ck_project_periods_decision` |
+| 53 | Основание задачи неизменно; цепочка позиции/периода/проекта и единица совпадают | Составные FK, CHECK и триггер | `ck_tasks_single_binding`, `ck_tasks_binding_chain`, `trg_tasks_lifecycle` (ошибка `ck_tasks_scope_unit`) |
+| 54 | ACCEPTED требует одну неизменяемую приёмку с точным снимком задачи | UNIQUE, отложенный constraint trigger и триггер снимка; запрет UPDATE/DELETE для app_runtime | `uq_task_acceptances_task`, `trg_tasks_acceptance_required`, `trg_task_acceptances_immutable`, `ck_task_acceptances_volume` |
+| 55 | История добавляется один раз с последовательностью внутри задачи | UNIQUE(task_id, seq_no), триггер, запрет UPDATE/DELETE | `uq_task_history_sequence`, `trg_task_history_immutable` |
+| 56 | Клиент события и контакта совпадают; ровно одна личность; закрытые участники неизменяемы | Составные FK, CHECK и триггер | `ck_events_single_binding`, `ck_event_participants_single_person`, `ck_event_participants_client`, `trg_event_participants_open` |
+| 57 | Перенос даты/места снимает согласование; закрытое событие неизменяемо | CHECK и триггер | `ck_events_dates`, `ck_events_approval`, `trg_events_lifecycle` |
+| 58 | У канала один родитель, один провайдер на привязку и непустой адрес; URL только HTTPS | Частичные UNIQUE, CHECK, неизменяемое основание | `ck_channels_single_binding`, `ck_channels_address`, `ck_channels_url`, `trg_channels_origin` |
+| 59 | Активные параметры и административный состав неизменяемы; на область одна активная версия | Частичные/функциональные UNIQUE, CHECK, блокировка родителя и триггеры | `uq_fin_params_active`, `uq_fin_params_version`, `trg_fin_params_locked`, `trg_admin_expenses_locked` |
+| 60 | Состав ФОТ совпадает с количеством строк и общим итогом снимка; позже дописать строку нельзя | Отложенные constraint triggers + запрет UPDATE/DELETE | `trg_economics_lines_required`, `trg_economics_lines_count`, `trg_economics_immutable`, `trg_economics_lines_immutable` |
+| 61 | Основания начисления принадлежат сотруднику и проекту; снимок условий не берётся из изменённого справочника | Составные FK, триггер снимка | `fk_accruals_period_project`, `fk_accruals_reporting_project`, `fk_accruals_term_employee`, `fk_accruals_acceptance_employee`, `trg_accruals_locked` |
+| 62 | После утверждения меняется только отметка PAID; сторно одно и строго противоположно оригиналу | Триггер, CHECK, UNIQUE | `trg_accruals_locked`, `ck_accruals_reversal`, `uq_accruals_reversal` |
+| 63 | Один оклад месяца и одна выплата за метрическую приёмку даже при другом ключе; KZT-сумма согласована с курсом | Частичные UNIQUE, CHECK и триггер | `uq_accruals_salary_month`, `uq_accruals_accepted_unit`, `ck_accruals_amount_kzt`, `ck_expenses_amount_kzt` |
 
 **Работа с ограничениями, которые Prisma не моделирует** (CHECK, EXCLUDE, триггеры):
 - Пишутся raw SQL в файле миграции (`prisma migrate dev --create-only` → ручная правка → ревью).
@@ -893,7 +919,7 @@ stateDiagram-v2
   CONTRACT_APPROVAL --> FINAL_PROPOSAL : возврат с причиной
 ```
 
-**Клиент отказался на 1.8 (№26).** Сделку возвращают на 1.7 с причиной. В той же транзакции неподписанный договор закрывается, предподбор команды снимается, а в историю этапов добавляется запись. После этого оформляют обычный отказ. Сразу отказаться на 1.8 нельзя, это запрещает и БД (№4 в §5.4). Если клиент передумал и сделка продолжается, она снова проходит согласование с новым договором. Возврат и его история реализованы в PR-3; закрытие неподписанного договора добавляет PR-4, снятие предподбора — PR-5.
+**Клиент отказался на 1.8 (№26).** Сделку возвращают на 1.7 с причиной. В той же транзакции неподписанный договор закрывается, предподбор команды снимается, а в историю этапов добавляется запись. После этого оформляют обычный отказ. Сразу отказаться на 1.8 нельзя, это запрещает и БД (№4 в §5.4). Если клиент передумал и сделка продолжается, она снова проходит согласование с новым договором. Возврат и его история реализованы в PR-3; закрытие всех неподписанных договоров реализовано в PR-4 в той же транзакции; снятие предподбора реализовано в PR-5 внутри той же транзакции Projects → Documents → Sales.
 
 **Задача** (ТЗ §4.2):
 
@@ -906,7 +932,6 @@ stateDiagram-v2
   REWORK --> ON_REVIEW
   ON_REVIEW --> ACCEPTED : принимает постановщик, создаётся task_acceptance
   ACCEPTED --> [*]
-  ASSIGNED --> CANCELLED
   IN_PROGRESS --> CANCELLED : с причиной
   ON_REVIEW --> CANCELLED : с причиной
   REWORK --> CANCELLED : с причиной
@@ -1109,15 +1134,15 @@ margin              = check − fot − tax − admin_share
 margin_pct          = check > 0 ? margin / check : null
 ```
 
-Расчётный сервис по ТЗ не требуется. Предлагаю реализовать только **чистую функцию** `economicsFormula()` на `Prisma.Decimal` (~40 строк) с golden-тестом. Это доказывает, что модель хранит все нужные входы, а следующему ТЗ остаётся только подключить функцию.
+Расчётный сервис по ТЗ не требуется. В PR-7 реализована **чистая функция** `economicsFormula()` на `MoneyDecimal` с golden-тестом; домен не зависит от Prisma. Это доказывает, что модель хранит все нужные входы, а следующему ТЗ остаётся только подключить функцию.
 
-**Golden-тест по контрольному примеру Excel (B24:B29)**, значения ФОТ синтетические (без реальных зарплат):
+**Golden-тест по контрольному примеру Excel (B24:B29)**, значения ФОТ синтетические (без реальных зарплат); файл получен и сверён 02.12.2026, [ADR-25](adr/0025-financial-foundation-and-excel.md):
 
 | Вход | Значение |
 |---|---|
 | Чек проекта | 1 800 000 ₸ |
 | Налог | 3% |
-| Плановая выручка | 8 проектов × 1 600 000 = 12 800 000 ₸ |
+| Плановая выручка | 5 проектов × 2 560 000 = 12 800 000 ₸ (Excel B2:B4; прежний пример 8 × 1 600 000 даёт тот же итог) |
 | Административные расходы | 4 400 000 ₸ |
 | ФОТ (синтетические роли) | A: 600 000 / 4 + 100 000 = 250 000; B: 450 000 / 3 + 52 500 = 202 500; C: 700 000 / 2 + 0 = 350 000 → **802 500** |
 
@@ -1155,7 +1180,7 @@ margin_pct          = check > 0 ? margin / check : null
 | 6 | `tz01_06_compensation_norms` | `payment_terms`, `payment_term_tiers`, `capacity_norms`, `role_rate_cards` | `employees.base_rate`, `rate_unit` | Ставки → базовые `payment_terms` в KZT (`месяц` → FIXED, `проект` → PER_PROJECT, иначе MANUAL с исходной единицей в комментарии; `valid_from` — дата создания сотрудника в Asia/Almaty). Ставка 0 — значение по умолчанию, то есть «не указана»: условия по ней не создаются |
 | 7 | `tz01_07_sales` | `clients` (тип, `inn` → `bin_iin`, реквизиты), `client_contacts`, `deals`, `deal_stage_history`, `proposals`, `proposal_items` + CHECK | `clients.contacts` | — |
 | 8 | `tz01_08_documents` | Пересоздание `ContractStatus`, расширение `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, FK в `documents`, триггеры неизменяемости | `contracts.project_id`, `documents.entity_type`, `entity_id` | — |
-| 9 | `tz01_09_projects` | Пересоздание `ProjectStatus`, расширение `projects`, `project_periods`, `project_services` → `project_scope_items`, новые поля `project_assignments`, `project_scope_item_assignments`, `reporting_periods.project_period_id`, составные FK, EXCLUDE | `project_packages`; старые колонки `project_assignments` (§5.3) | — |
+| 9 | `tz01_09_projects` | Пересоздание `ProjectStatus`, расширение `projects`, `project_periods`, замена пустой `project_services` на `project_scope_items`, новые поля `project_assignments`, `project_scope_item_assignments`, `reporting_periods.project_period_id`, составные FK, EXCLUDE | `project_packages`; старые колонки `project_assignments` (§5.3) | — |
 | 10 | `tz01_10_work` | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | — | — |
 | 11 | `tz01_11_finance` | `financial_parameter_sets`, `admin_expense_items`, `economics_calculations`, `economics_fot_lines`, `expenses`, новые поля `accruals` (`period_id` → `reporting_period_id`) | — | — |
 | 12 | `tz01_12_auth_sessions` | `auth_sessions`, `auth_throttles`, `users.last_login_at`, `users.temporary_password_expires_at`, события безопасности и `ip` в `audit_log` (§12.2) | — | Строки остаются на месте |
@@ -1358,7 +1383,6 @@ export const envSchema = z
     BUSINESS_TIMEZONE: z.literal('Asia/Almaty').default('Asia/Almaty'),
     SWAGGER_ENABLED: bool.default('false'),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
-    SENTRY_DSN: z.string().url().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.JWT_SECRET.startsWith('change-me'))
@@ -1420,7 +1444,7 @@ class UpdateServiceDto { @IsMoney() unitPrice!: string }  // "150000" или "15
 - **Почему `decimal.js`, а не `Prisma.Decimal`:** это тот же движок (Prisma использует `decimal.js` внутри), но домен не зависит от Prisma (правило `domain-is-pure`, §4.2). В Prisma значение передаётся строкой (`money.toString()`) без потерь.
 - **Валюта** (решение ПМ): сумма в коде всегда идёт в паре с валютой — value object `Money { amount: Decimal; currency: CurrencyCode }`. Сложить суммы в разных валютах нельзя: `Money.add` бросает `CURRENCY_MISMATCH`. В API валюта — поле документа (`"currency": "USD"`), суммы остаются строками; для валюты ≠ KZT ответ содержит `fxRate` и сумму в тенге. Отчёты, маржа и план/факт — в KZT по курсу документа.
 - Промежуточные расчёты в полной точности, округление `ROUND_HALF_UP` только в итоге (правила округления единиц — финансовое ТЗ).
-- ESLint-правило `no-restricted-syntax` запрещает `Number(` и `parseFloat(` в `modules/finance/**` и `modules/sales/**`.
+- ESLint-правило `no-restricted-syntax` запрещает `Number(` и `parseFloat(` в `modules/finance/**`, `modules/sales/**` и `modules/documents/**`.
 
 ### 11.6. Даты и часовой пояс
 
@@ -1480,7 +1504,7 @@ GET /api/v1/deals?page=1&limit=20&sort=-createdAt&status=OPEN&directionId=<uuid>
 ### 11.10. Логирование
 
 - `nestjs-pino`: одна JSON-строка на событие, поля `time`, `level`, `requestId`, `userId`, `module`, `msg`; HTTP-доступ логируется автоматически (метод, маршрут-шаблон, статус, длительность).
-- `requestId` берётся из заголовка `X-Request-Id` или генерируется, возвращается в ответе и в теле ошибки. По нему находим запрос в логах и в Sentry.
+- `requestId` берётся из заголовка `X-Request-Id` или генерируется, возвращается в ответе и в теле ошибки. По нему находим запрос в логах.
 - Маскирование (`redact`): `authorization`, `cookie`, `set-cookie`, `*.password*`, `*.refreshToken`, `*.token`. Тела запросов по умолчанию не логируются: в них зарплаты и контакты клиентов. **Параметры адреса (`?q=…`) тоже:** в поиске бывают фамилии и email, а до PR-0h они попадали в лог. Поэтому и журнал запросов Caddy выключен.
 - Уровни: `error` — нужно действие человека; `warn` — неожиданно, но обработано; `info` — бизнес-события (сделка выиграна, проект создан, приёмка); `debug` — только локально.
 
@@ -1492,7 +1516,7 @@ GET /api/v1/deals?page=1&limit=20&sort=-createdAt&status=OPEN&directionId=<uuid>
 | Контрактные | Реализации портов (Prisma-репозиторий и фейк) | Jest, общий набор | Один набор тестов на все реализации (L из SOLID) |
 | Интеграционные | Репозитории, каждое ограничение БД (§5.4), миграции, перенос данных | Jest + `@testcontainers/postgresql` | Реальный PostgreSQL той же версии, что в prod. Prisma не мокаем |
 | E2E | HTTP-контракт, доступ по ролям, тест покрытия маршрутов | supertest | 401/403/404 для каждой роли из §6.2 |
-| Smoke после деплоя | Фронтенд, `/health/ready`, закрытый без входа API, кеш и заголовки защиты | `infra/smoke.sh` | Запускается на staging и prod в конце каждой выкатки; если не прошёл — откат. Вход не проверяется: для него на сервере пришлось бы хранить пароль, сценарий входа покроет Playwright (PR-F) |
+| Smoke после деплоя | Фронтенд, `/health/ready`, закрытый без входа API, кеш и заголовки защиты | `infra/smoke.sh` | Запускается на staging и prod в конце каждой выкатки; если не прошёл — откат. Вход здесь не проверяется: для него на сервере пришлось бы хранить пароль. Сценарий входа в браузере проверяет Playwright в CI на локальном стеке (`infra/test/ui.test.sh`) |
 
 Правила:
 - Тест описывает поведение: `it('запрещает отказ после подписания договора')`.
@@ -1598,7 +1622,7 @@ sequenceDiagram
   - `app_runtime` — приложение: `SELECT/INSERT/UPDATE/DELETE` на таблицы, без DDL. Историю миграций только читает. `audit_log` только пополняется, а `UPDATE` разрешён лишь для колонки `changes`: его требует обезличивание. Финансовые таблицы, которые нельзя менять, добавят в `grants.sql` вместе с их миграциями. Есть ограничения времени: запрос 30 с, ожидание блокировки 10 с, бездействие в транзакции 60 с.
   - `app_backup` — чтение всех таблиц для бэкапа.
   - `app_readonly` — для аналитики и поддержки, без сессий, попыток входа и хешей паролей. Видит зарплаты и личные данные в обход прав CRM, поэтому вход выключен, пока его не разрешит CEO или опер. директор.
-- **Минимум данных в логах и Sentry:** тела запросов не логируются, Sentry с очисткой персональных данных.
+- **Минимум данных в логах:** тела запросов и параметры адреса не логируются. Отчёты об ошибках в сторонние сервисы не отправляются (№33).
 - **Персональные данные — решения ПМ от 29.11.2026:**
   - **Где храним:** облако с дата-центром в РК + managed PostgreSQL с PITR (закон РК «О персональных данных и их защите» требует хранить базы с персональными данными граждан РК в Казахстане).
   - **Согласие:** само согласие — в договоре с клиентом, трудовом договоре или договоре с фрилансером. CRM хранит отметку: дата, основание, ссылка на документ (`consent_*` у `client_contacts` и `employees`).
@@ -1616,7 +1640,7 @@ sequenceDiagram
 
 ### 12.6. HTTP-защита
 
-- `helmet` с настройками для API. Для фронтенда CSP без inline-скриптов, HSTS и остальные заголовки отдаёт Caddy (`infra/web/Caddyfile`). Google Fonts в CSP разрешены временно: шрифты переедут к нам в PR-F.
+- `helmet` с настройками для API. Для фронтенда CSP без inline-скриптов, HSTS и остальные заголовки отдаёт Caddy (`infra/web/Caddyfile`). Шрифты собраны в бандл (`@fontsource`), поэтому CSP не разрешает внешних источников.
 - Контейнеры работают не от root, с файловой системой только для чтения, без capabilities и с `no-new-privileges`. Это проверяет `infra/test/stack.test.sh`.
 - CORS: только источники из `CORS_ORIGINS`. При одном домене для фронта и API CORS вообще не нужен.
 - Лимит тела запроса 1 МБ (для загрузки файлов — отдельный механизм в следующем ТЗ).
@@ -1633,19 +1657,21 @@ sequenceDiagram
 
 ### 13.2. Метрики
 
-`GET /metrics` (только из внутренней сети) в формате Prometheus (`prom-client`):
+`GET /metrics` в формате Prometheus (`prom-client`, `platform/monitoring`) — на отдельном порту `METRICS_PORT` (9464). Caddy его не проксирует, снаружи он недоступен: метрики собирает Prometheus во внутренней сети (PR-0i).
 
 | Метрика | Зачем |
 |---|---|
-| `http_request_duration_seconds{route,method,status}` (histogram) | Задержка p50/p95/p99, доля 5xx по эндпоинтам |
+| `http_request_duration_seconds{route,method,status}` (histogram) | Задержка p50/p95/p99, доля 5xx по эндпоинтам. `route` — шаблон маршрута (`/api/v1/deals/:id`): без id и параметров адреса, в которых бывают фамилии. Неизвестный адрес — `unmatched`, обрыв клиентом — статус `499`. Проверки здоровья не считаются |
 | Метрики процесса Node (CPU, память, event loop lag) | Утечки, блокировки event loop |
-| Пул соединений Prisma (активные, ожидающие) | Нехватка соединений к БД |
-| Бизнес-счётчики: `deals_created_total`, `deals_lost_total{reason}`, `projects_created_total`, `task_acceptances_total`, `accrual_idempotent_hits_total` | Видно, что система реально используется; аномалии (резкий рост повторных начислений) |
+| `db_connections_open`, `db_connections_max` | Нехватка соединений к БД. Считаются по `pg_stat_activity` на сервере БД: учитываются оба экземпляра, миграции и бэкап. Пул Prisma 6 своих метрик без preview-флага не отдаёт |
+| Бизнес-счётчики: `deals_created_total`, `deals_lost_total{reason}` (код причины), `projects_created_total`, `task_acceptances_total` | Видно, что система реально используется. Счётчик растёт после фиксации транзакции, повторная приёмка не считается. Каждый модуль описывает свои счётчики классом `<Module>Metrics` в `application` |
+
+`accrual_idempotent_hits_total` (повторные начисления) появится вместе с записью начислений: в ТЗ №1 начисления только читаются.
 
 ### 13.3. Ошибки и трассировка
 
-- Sentry (`@sentry/nestjs` на бэкенде, `@sentry/react` на фронте): ошибки с `requestId`, версией релиза и окружением; source maps загружаются в CI; персональные данные очищаются.
-- OpenTelemetry-трассировка (HTTP, Prisma) — когда появятся worker и интеграции. Сейчас хватает `requestId` в логах и Sentry.
+- **Отчётов в сторонние сервисы нет (№33).** Ошибка 5xx пишется в JSON-журнал со стеком, маршрутом, id пользователя и `requestId`; пользователь видит `requestId` в сообщении об ошибке (PR-F) и передаёт его команде. О росте ошибок сообщает алерт `ServerErrors` (§13.4). Sentry был подключён в PR-0i и убран в PR-F по решению тимлида.
+- OpenTelemetry-трассировка (HTTP, Prisma) — когда появятся worker и интеграции. Сейчас хватает `requestId` в логах.
 
 ### 13.4. Health checks, SLO и алерты
 
@@ -1658,12 +1684,16 @@ sequenceDiagram
 
 **SLO (предлагаемые, утверждаем с ПМ):** доступность 99,5% в рабочее время (пн–сб, 08:00–21:00 Asia/Almaty); p95 чтения < 300 мс, записи < 800 мс; доля 5xx < 0,5%.
 
-**Алерты** (в Telegram-канал команды): доля 5xx > 1% за 5 минут; p95 > 1 с за 10 минут; `ready` не отвечает > 2 минут; соединения к БД > 80% лимита; диск БД > 80%; бэкап не выполнился; сертификат истекает через < 14 дней.
+**Алерты** (в Telegram-канал команды, PR-0i): доля 5xx > 1% за 5 минут (и не меньше трёх ошибок); p95 > 1 с за 10 минут; `ready` экземпляра или сайта не отвечает > 2 минут; соединения к БД > 80% лимита; Prometheus не получает метрики; бэкап завершился ошибкой или успешного не было > 26 часов; сертификат истекает через < 14 дней.
+
+- **Как устроено.** Prometheus, Alertmanager, blackbox exporter (проверки `ready` и сайта, срок сертификата) и Pushgateway (результат бэкапа) — профиль `monitoring` в `infra/compose.yml`. Их запускает `deploy.sh` после приложения, хранение метрик — 15 дней. Правила — `infra/monitoring/alerts.yml`, у каждого есть тест в `alerts.test.yml` (`promtool test rules`).
+- **Проверка.** `infra/test/monitoring.test.sh`: тесты правил и настроек, сбор метрик со стека, доставка тестового алерта в поддельный Telegram. Новый алерт — правило и его тест.
+- **Чего нет на сервере.** Если сервер недоступен целиком, его алерты не придут. Поэтому сайт проверяет и внешний сервис (UptimeRobot или аналог), а диск и CPU управляемой БД — алерты хостинга. Оба настраиваются вручную (`deploy.md`).
 
 ### 13.5. Runbook-и (`docs/runbooks/`)
 
 Короткие пошаговые инструкции, по которым действует дежурный, даже если он не автор кода:
-`deploy.md` (выкатка, проверка и откат — PR-0h), `restore-db.md` (восстановление из бэкапа и PITR — PR-0h) и журнал проверок `restore-journal.md`. В PR-0i добавятся `rotate-secrets.md` (JWT-секрет, пароль БД), `incident.md` (порядок действий и шаблон разбора инцидента), `user-access.md` (заблокировать пользователя, отозвать сессии).
+`deploy.md` (выкатка, проверка, откат и настройка мониторинга — PR-0h, PR-0i), `restore-db.md` (восстановление из бэкапа и PITR — PR-0h) и журнал проверок `restore-journal.md`. PR-0i добавил `rotate-secrets.md` (JWT-секрет, пароли БД, бот Telegram, ключи бэкапа и выкатки, выход всех пользователей), `incident.md` (порядок действий, что значит каждый алерт, шаблон разбора), `user-access.md` (отключить пользователя, сбросить пароль, уход сотрудника).
 
 ### 13.6. Бэкапы и восстановление
 
@@ -1701,10 +1731,11 @@ Staging повторяет prod: та же версия PostgreSQL, тот же 
 | `migrator` | Prisma CLI с движком миграций, миграции, `grants.sql` | Перед обновлением приложения; доступ в интернет для загрузки движка не нужен |
 | `backup` | Образ приложения, `age`, `curl`, `pg_dump` версии 16 | Каждую ночь и при проверке восстановления |
 | `web` | Статика фронтенда и Caddy с плагином ограничения запросов | Reverse proxy, сам получает сертификат TLS |
+| Мониторинг (PR-0i) | Готовые образы Prometheus, Alertmanager, blackbox exporter, Pushgateway, закреплены по digest. Настройки — `infra/monitoring/` из релиза | Профиль `monitoring`, обновляется после приложения |
 
 Правила:
 - Процесс работает не от root и не может изменить свои файлы: в backend-образах они принадлежат root. npm в этих образах нет. `tini` передаёт сигналы для graceful shutdown.
-- Образ публикуется под SHA коммита, а выкатывается по digest, и его проверяет Trivy (§12.5). В контекст сборки попадает только перечисленное в `.dockerignore`: ни `.git`, ни `.env` в него не входят.
+- Образ публикуется под SHA коммита, а выкатывается по digest, и его проверяет Trivy (§12.5).
 - `index.html` отдаётся с `no-cache`, файлы с хешем — с `immutable`. Если файла в `/assets` нет, ответ — 404, а не `index.html`.
 
 ### 14.3. CI (GitHub Actions)
@@ -1750,7 +1781,7 @@ flowchart LR
 - **Подтверждение production — ручной запуск workflow на теге `vX.Y.Z`.** Он работает на любом тарифе GitHub, а обязательных ревьюеров в приватном репозитории может не быть. Если тариф их поддерживает, их тоже включаем.
 - **Пока staging не создан,** `main` только проверяется: сборку и выкатку включает переменная репозитория `STAGING_ENABLED=true`. Из какой ветки выкатывать staging до запуска — §19.2 №18.
 - **Миграции — отдельный шаг** (цель `migrator`, роль `app_migrator`) **до** выкатки приложения. После запуска миграции пишутся по expand/contract (§8.3): старая версия приложения работает с новой схемой, поэтому выкатка без простоя и откат приложения безопасны. До запуска это не гарантируется: staging обновляется целиком.
-- **Выкатка (`infra/deploy.sh`, PR-0h):** блокировка от одновременных запусков, бэкап (если включён), миграции, обновление `backend-a`, `backend-b` и `web` по очереди, smoke-проверка. Если новая версия не работает, скрипт сам возвращает предыдущую. При обновлении backend запросы не теряются, `web` перезапускается примерно за 0,1 с (проверяет под нагрузкой `infra/test/deploy.test.sh`).
+- **Выкатка (`infra/deploy.sh`, PR-0h):** блокировка от одновременных запусков, бэкап (если включён), миграции, обновление `backend-a`, `backend-b` и `web` по очереди, smoke-проверка. Если новая версия не работает, скрипт сам возвращает предыдущую. Последним обновляется мониторинг (PR-0i): его сбой не откатывает приложение, но завершает выкатку ошибкой, чтобы о нём узнали сразу. При обновлении backend запросы не теряются, `web` перезапускается примерно за 0,1 с (проверяет под нагрузкой `infra/test/deploy.test.sh`).
 - **Доступ к серверу:** CI входит по SSH с закреплённым ключом сервера. Доступ к реестру образов выдаётся только на время выкатки и на сервере не остаётся, поэтому образы пяти последних релизов хранятся на нём. Удаляются только образы старых релизов, по именам. **`docker image prune` в скриптах запрещён:** он удаляет всё незапущенное — образы для отката и бэкапа, а на компьютере разработчика и образы чужих проектов (так и случилось при разработке PR-0h).
 - **Откат:** приложение — передеплой предыдущего образа (`current/deploy.sh rollback`). Схема — только исправлением вперёд новой миграцией; восстановление из бэкапа — крайний случай по runbook.
 - Рискованные функции выкатываются за флагом (таблица `feature_flags` или переменная окружения), чтобы включить их сначала одной команде (§16.4).
@@ -1765,7 +1796,7 @@ flowchart LR
   RP --> A2["backend-b"]
   A1 & A2 --> PG[("Managed PostgreSQL<br/>PITR, шифрование")]
   W["worker (с ADR-17)"] --> PG
-  A1 & A2 & W -.-> OBS["Логи, метрики, Sentry"]
+  A1 & A2 & W -.-> OBS["Логи, метрики, алерты"]
 ```
 
 Рекомендация для внутренней CRM: VM или managed-контейнеры у облачного провайдера с дата-центром в РК (требование закона — §12.4) + managed PostgreSQL той же мажорной версии, что в CI. Docker Compose на VM для приложения допустим, если БД managed. Kubernetes на этом масштабе даёт сложность без выгоды. Конфигурация инфраструктуры хранится в репозитории (`infra/`), а не в головах. Как подготовить сервер, базу и GitHub, описано в [`deploy.md`](../../docs/runbooks/deploy.md). База создаётся с UTF-8 локалью (`en_US.UTF-8` или `ru_RU.UTF-8`): с локалью `C` PostgreSQL не меняет регистр кириллицы, и поиск без учёта регистра по русским названиям перестаёт работать (проверяется тестом и предупреждением при старте).
@@ -1823,7 +1854,7 @@ qaitadan/
 | Формы | ~20 `useState` на форму | react-hook-form + zod |
 | Авторизация | JWT в `localStorage` | Сделано в PR-0g: access-токен в памяти, refresh-cookie; 401 → обновление → один повтор; вкладки обновляют сессию по очереди (Web Locks) |
 | Права | Запасной список ролей в коде | права из `/auth/me` — сделано раньше, в PR-1 и PR-1b (`grants[]`) |
-| Ошибки | Падение на не-JSON ответе | Единый HTTP-клиент, ErrorBoundary, Sentry, тексты по коду ошибки |
+| Ошибки | Падение на не-JSON ответе | Единый HTTP-клиент, ErrorBoundary, тексты по коду ошибки, `requestId` в сообщении (Sentry не используем, №33) |
 | Структура | Страницы по 450–650 строк | `app/` (роутер, провайдеры), `shared/api`, `shared/ui`, `shared/lib` (деньги, даты), `features/<фича>/` (запросы, формы, компоненты) |
 | Мелочи | `confirm()`, Google Fonts, `tsbuildinfo` в git | Свой диалог подтверждения, шрифты через `@fontsource`, ленивые маршруты, деньги строками |
 
@@ -1912,7 +1943,7 @@ CRM пишется для конкретного бизнеса: агентст�
 | **PR-0f** Безопасность данных | Обязательные справочные значения — в миграциях, демо-данные — в seed только для dev (защита по `NODE_ENV`); CLI `create-admin` (теперь `create-user`); `verify:snapshots` → интеграционный тест; `db:snapshot` / `db:verify`; `AuditWriter` | 1,5 | SEC-9, SEC-13, SEC-14 (частично), DATA-2 | Seed не запускается в prod; ни один скрипт не меняет данные вне тестовой БД |
 | **PR-0g** Аутентификация и сессии | Миграция 12 (`auth_sessions`, поля безопасности `users`); login / refresh / logout / logout-all; ротация и обнаружение повторного использования; ограничение попыток; сравнение с фиктивным хешем; политика и смена пароля; события безопасности в аудит. Старый вход и пути `/api` без версии удаляются сразу, `client.ts` переходит на `/api/v1` (§9.2). **Пароли учётных записей с доступом к деньгам по §12.2.** Одноразовые пароли, сброс и отключение пользователей. Новый вход на фронтенде (перенесён из PR-F) | 2,5 | SEC-4, SEC-5, SEC-6, SEC-15б | E2E: старый пароль и сессия не работают после выдачи роли с доступом к деньгам, администратор не может сбросить пароль такой учётной записи, перебор блокируется, отозванная сессия не обновляется, повтор refresh отзывает семейство, пути `/api/...` без версии (кроме `/api/docs`) отвечают 404 |
 | **PR-0h** Поставка | Dockerfile (runtime + migrator), образ фронта, `docker-compose` всего стека локально, `infra/` для prod, деплой на staging из `main`, роли БД `app_migrator` / `app_runtime`, бэкапы + первая проверка восстановления | 2,5 | OPS-1, OPS-2, SEC-10, SEC-14 | `main` сам выкатывается на staging; восстановление из бэкапа проверено и записано в журнал |
-| **PR-0i** Наблюдаемость | `/metrics` и бизнес-счётчики, Sentry (бэкенд и фронт), алерты в Telegram, runbook-и §13.5 | 1 | OPS-3, OPS-6 | Тестовая ошибка видна в Sentry с `requestId`; тестовый алерт пришёл в канал |
+| **PR-0i** Наблюдаемость | `/metrics` и бизнес-счётчики, алерты в Telegram, runbook-и §13.5 (Sentry убран решением №33) | 1 | OPS-3, OPS-6 | Ошибка находится в журнале по `requestId`; тестовый алерт пришёл в канал |
 | **PR-F** Frontend baseline | §15.4: линтер, тесты, сгенерированный клиент, TanStack Query, формы, ErrorBoundary (права уже сделаны в PR-1, новый вход — в PR-0g) | 4 | FE-1…FE-4 | Фронт использует сгенерированный клиент; Playwright smoke проверяет вход, обновление сессии и выход |
 | | **Итого Трек B** | **19,5** (PR-0a…0i — 15,5, PR-F — 4) | | |
 
@@ -1928,7 +1959,7 @@ CRM пишется для конкретного бизнеса: агентст�
 | **PR-4** Документы | Миграция 8; договоры: автономер по направлению (`document_counters`) с ручной правкой, приложения `№/N`; версии с валютой и сроком периода; позиции; согласование CEO или опер. директором (№30); подписание бухгалтером (дата + ссылка на скан); закрытие неподписанного договора при возврате сделки с 1.8 на 1.7 (№26); объёмы из договора отдельным набором полей (Т3) | 2,75 | Тесты №8, №10, №28, №29, неизменяемость версии; параллельное создание договоров не даёт дублей номера |
 | **PR-5** Проекты | Миграция 9 без переноса данных, с предохранителем (§8.2); периоды (предзаполнение из срока договора, ручная правка с аудитом); объёмы; эволюция назначений; `RESTRICT` вместо каскадного удаления; `POST /deals/:id/project`; область видимости проектов. **ТЗ №2:** проект создаёт только опер. директор, он же назначает команду и передаёт проект тимлидам (№31, Т7), объём и факт (Т4), контакты команды проекта (№29), пролонгация (Т6) | 3,25 | Тесты №1, №2, №9, №11, №15, №16; предохранитель проверен тестом миграций; DATA-3 закрыт |
 | **PR-6** Работа | Миграция 10; задачи, история, приёмка (идемпотентно); удаление неначатой задачи и отмена начатой с причиной; события; каналы (ссылка на чат). **ТЗ №2:** правила постановки задач (Т8, №31), участник задачи (Т5), передача задачи новому постановщику, права на события (Т6) | 3 | Тесты №13, №14, №17, №27 |
-| **PR-7** Финансы | Миграция 11; финпараметры; расчёт экономики (только хранение, в KZT); начисления с валютой, курсом, `amount_kzt` и идемпотентностью; реестр стратегий схем оплаты (§4.4); расходы; валюта в `invoices`/`payments`; `economicsFormula` + golden-тест (по ТЗ §7.1, сверка с Excel после получения файла); область видимости начислений. **ТЗ №2:** основание начислений отдельным набором полей (Т3), доступ к начислениям и счетам (№29) | 2,75 | Тесты №18–21, №30, golden-тест, e2e «исполнитель не видит чужие начисления», `CURRENCY_MISMATCH` |
+| **PR-7** Финансы | Миграция 11; финпараметры; расчёт экономики (только хранение, в KZT); начисления с валютой, курсом, `amount_kzt` и идемпотентностью; реестр стратегий схем оплаты (§4.4); расходы; валюта в `invoices`/`payments`; `economicsFormula` + golden-тест (по ТЗ §7.1, Excel получен и сверён 02.12.2026, ADR-25); область видимости начислений. **ТЗ №2:** основание начислений отдельным набором полей (Т3), доступ к начислениям и счетам (№29) | 2,75 | Тесты №18–21, №30, golden-тест, e2e «исполнитель не видит чужие начисления», `CURRENCY_MISMATCH` |
 | **PR-8** Репетиция запуска и документация | Репетиция первого запуска на staging с пустой базой (§8.3); `docs/erd.md`, `docs/migrations.md`, `docs/db-constraints.md`, `docs/api.md`, `docs/glossary.md`, ADR в `docs/adr/`, обновление `ACCEPTANCE.md`, `TZ01_REPORT.md` с результатами; проход чек-листа Приложения A | 1 | Отчёт о репетиции запуска, все критерии ТЗ §10 закрыты, Приложение A отмечено |
 | | **Итого Трек A** | **25,75** (16 + 4 дня по решениям ПМ: валюты, персональные данные, нумерация, задачи, отказ на 1.8, гибкие направления; + 5,75 дня на ТЗ №2). Отказ на 1.8 теперь заменён возвратом на 1.7 (№26). Без переноса старых данных — минус 1 день (PR-5, PR-8), правки экранов сразу — плюс 1 день (PR-1, PR-2) | |
 
@@ -2000,8 +2031,14 @@ flowchart LR
 | PR-2a Направления и справочники | ✅ | ТЗ №2: №28 (команда тимлида и ответственный за сделку — PR-2 и PR-3), Т8 (коды ролей в проекте) | 300 unit + 397 интеграционных/e2e тестов на PostgreSQL 16; тесты поймали 10 намеренных поломок; третье направление создаётся через API без изменения кода; в браузере проверены создание пользователя, выбор направлений и архивное направление. **Найдено:** коды ошибок для `UNIQUE` не сработали бы ни в одном разделе, исправлено (§9.3) |
 | PR-2 Каталог и команда | ✅ | SEC-15в. Для справочников закрыты ARCH-2, ARCH-3, ARCH-7, ARCH-8, ARCH-10, DATA-1, DATA-4, DATA-5; частично DATA-7 (ещё 2 индекса). ТЗ №2: №28 (команда тимлида, переключатель), №29, Т8 (коды специализаций), Т9 (раздел) | 324 unit + 549 интеграционных/e2e тестов на PostgreSQL 16; тесты поймали 16 намеренных поломок; перенос ставок проверен на старой схеме с данными; в браузере проверены основные сценарии изменённых экранов под опер. директором, администратором, тимлидом и РОП, конфликт версий и вид на телефоне. Предупреждений dependency-cruiser больше нет (было 12). Предупреждений ESLint 3 вместо 6, все о длине функций в демо-данных |
 | PR-0h Поставка | ✅ | Влит #18. SEC-10; код для SEC-14, OPS-1 и OPS-2. **Критерий готовности пока не выполнен:** staging не создан, поэтому `main` не выкатывается, а восстановление проверено только на локальном стеке ([журнал](../../docs/runbooks/restore-journal.md)) | 324 unit + 572 интеграционных/e2e теста на PostgreSQL 16, приложение в них работает под `app_runtime`. Весь стек проверен локально: smoke, права процессов и ролей, бэкап с восстановлением, выкатка и откат под нагрузкой. Публикация в закрытый реестр и выкатка по SSH отрепетированы. Trivy ничего не нашёл; тесты поймали 23 намеренные поломки. **Найдено и исправлено:** параметры поиска (фамилии, email) попадали в логи; при обновлении терялись POST-запросы; в восстановленной базе не сохранились бы записи с внешним ключом; очистка образов сломала бы откат |
-| PR-3 Продажи | 🔍 | Локально: DATA-5 для клиентов/контактов/сделок/КП, DATA-9 для БИН; ТЗ №2 Т1, Т3 (клиенты и сделки), Т10, В18–19, У2–3. Допущения §19.2 №10 и №12; назначенные проекты — PR-5 | 373 unit + 638 интеграционных/e2e тестов на PostgreSQL 16 под `app_runtime`; домен продаж покрыт на 100%. Проверены CHECK, составные FK, триггеры снимков, гонки версий и согласований, мгновенный отзыв после передачи, очистка персональных данных без потери сумм и истории, предохранитель миграции. `npm run check`, сборка, squawk, drift без различий. Локальный стек: smoke, права, бэкап с данными продаж и восстановлением, выкатка/откат под нагрузкой. Исправлена гонка BuildKit при сборке общего образа двух backend-сервисов; обычный `infra/local/up.sh` проверен без обходных переменных. Push/PR/merge — тимлид |
-| PR-0i, PR-4…PR-8, PR-F | ⏳ | | |
+| PR-3 Продажи | ✅ | Влит #20. DATA-5 для клиентов/контактов/сделок/КП, DATA-9 для БИН; ТЗ №2 Т1, Т3 (клиенты и сделки), Т10, В18–19, У2–3. Допущения §19.2 №10 и №12; назначенные проекты — PR-5 | 373 unit + 638 интеграционных/e2e тестов на PostgreSQL 16 под `app_runtime`; домен продаж покрыт на 100%. Проверены CHECK, составные FK, триггеры снимков, гонки версий и согласований, мгновенный отзыв после передачи, очистка персональных данных без потери сумм и истории, предохранитель миграции. `npm run check`, сборка, squawk, drift без различий. Локальный стек: smoke, права, бэкап с данными продаж и восстановлением, выкатка/откат под нагрузкой. Исправлена гонка BuildKit при сборке общего образа двух backend-сервисов; обычный `infra/local/up.sh` проверен без обходных переменных. Push/PR/merge — тимлид |
+| PR-4 Документы | ✅ | Влит #21. Миграция 8, DATA-9 для номеров; ТЗ №2 В12, В18 (закрытие документов), Т1, Т3, Т10. Допущение §19.2 №13; назначенные проекты и предподбор — PR-5 | 413 unit + 706 интеграционных/e2e тестов на PostgreSQL 16 под `app_runtime`; домен документов покрыт на 100%. CHECK, составные FK, триггеры неизменяемости, права БД, ручная и конкурентная нумерация, согласование/подписание, гонка подписи и возврата, полный откат при ошибке, области ролей и скрытые поля. Предохранители непустых старых таблиц и сохранение продаж при миграции. `npm run check`, сборка, squawk и drift без различий. Локальный стек: smoke, права, бэкап/восстановление с подписанным договором и приложением ([журнал](../../docs/runbooks/restore-journal.md)), выкатка/откат backend без потерь под нагрузкой; при перезапуске web тест зафиксировал 89 мс перерыва. При ревью исправлен доступ к файлу через чужого клиента/проект, регрессионный тест сначала воспроизвёл утечку метаданных. Push/PR/merge — тимлид |
+| PR-5 Проекты | ✅ | Влит #22. Миграция 9, DATA-3; ТЗ №2 В14, В5, Т1, Т3, Т4 (план; источник факта — PR-6), Т6, Т7, Т10. Допущение §19.2 №16. Проект из подписанной сделки, периоды, снимки, история команды и предподбора, распределение объёма и пролонгация | 447 unit + 755 интеграционных/e2e тестов на PostgreSQL 16 под `app_runtime`; домен проектов покрыт на 100%. Предохранитель старых данных, CHECK/EXCLUDE, составные FK, неизменяемость и RESTRICT; гонки создания/версий/продления, атомарный откат, все роли, направления, совмещение ролей, граница дня Asia/Almaty и отзыв участия со старым токеном. `npm run check`, сборка, squawk, drift без различий, повторный seed. Изолированный локальный `qaitadan-pr5`: smoke, права, сценарий API собранного образа, бэкап и восстановление ([журнал](../../docs/runbooks/restore-journal.md)). При проверке поставки исправлены хрупкая проверка списка seed-сотрудников и неверное соотношение idle-таймаутов Caddy/Node: новый изолированный тест падает на старой конфигурации и проходит на исправленной. Первый прогон выкатки потерял один POST 502; его причина не доказана, полный повторный тест выкатки/отката прошёл, backend без потерь; при замене единственного web зафиксировано 88 мс перерыва. Trivy обнаружил исправляемые HIGH в Alpine; Dockerfile применяет обновления ОС до сборки целей; повторный Trivy всех четырёх образов прошёл, исправляемых HIGH/CRITICAL и секретов нет. Требование staging PR-0h остаётся открытым. Push/PR/merge — тимлид |
+| PR-6 Работа | ✅ | Влит #23. Миграция 10; ТЗ №2 Т4–6, Т8, У4. Задачи, история, идемпотентная приёмка, SQL-факт и минимальный личный контекст; передача постановки, стратсессии и каналы. Допущение §19.2 №16, [ADR-24](adr/0024-work-acceptance-and-context.md) | 505 unit + 812 интеграционных/e2e тестов на PostgreSQL 16 под `app_runtime`; домен Work покрыт на 100%. CHECK, FK, триггеры, права БД, сохранение данных миграцией; все роли, направления, совмещение ролей, снятие и передача со старым токеном; гонки приёмки/отмены, CAS и атомарный откат аудита. `npm run check`, сборка, squawk, drift без различий, shellcheck. Изолированный `qaitadan-pr6`: smoke, права, сценарий API собранного образа с доработкой/приёмкой/фактом/переносом стратсессии, бэкап и восстановление 55 таблиц (включая служебную; снимок числа строк и numeric-сумм 54 прикладных таблиц) ([журнал](../../docs/runbooks/restore-journal.md)). Выкатка/откат под нагрузкой: backend без потерь, при перезапуске единственного web — 78 мс перерыва. Trivy всех четырёх образов прошёл. Тесты поставки используют COMPOSE_PROJECT_NAME, чужие стеки и образы не удаляются. Staging PR-0h остаётся открытым. UI новых разделов и автопостановка задач вне этого PR. Push/PR/merge — тимлид |
+| PR-7 Финансы | ✅ | Влит #24. Миграция 11, ТЗ №2 Т1/Т3/Т10, №29; финансовые параметры, снимки расчётов, начисления/сторно, расходы, валюты и области чтения. Формулы сверены с полученным Excel, [ADR-25](adr/0025-financial-foundation-and-excel.md). Запись финансовых процессов через API остаётся отдельному ТЗ | 535 unit + 845 интеграционных/e2e тестов на PostgreSQL 16 под `app_runtime`; домен финансов покрыт на 100%. Предохранитель непустых начислений до DDL, сохранение Work и денежных сумм, CHECK/FK/триггеры/права БД, снимок условий, уникальные основания и конкурентная выплата за приёмку. Регрессия единицы ставки воспроизведена до исправления и прошла после. Все роли, ALL/SELF, независимость личной области от направлений, отдельное основание, фильтры и total, отзыв со старым токеном. `npm run check`, сборка, squawk и drift без различий. Изолированный `qaitadan-pr7`: smoke, роли, сценарий собранного образа с синтетическим расчётом/начислением/сторно/валютным расходом и проверкой API; бэкап и восстановление 60 таблиц ([журнал](../../docs/runbooks/restore-journal.md)). Выкатка/откат backend под нагрузкой без потерь; перезапуск единственного web — 117 мс. Trivy четырёх образов прошёл. Персональные строки Excel не импортированы. Staging остаётся открытым. Push/PR/merge — тимлид |
+| PR-0i Наблюдаемость | ✅ | Влит #25. OPS-3, OPS-6. Метрики и бизнес-счётчики, Sentry на бэкенде и фронте (убран в PR-F решением №33), стек мониторинга с алертами в Telegram, сообщение о результате бэкапа, runbook-и §13.5. `accrual_idempotent_hits_total` — вместе с записью начислений (§13.2). **Критерий готовности выполнен на поддельных Sentry и Telegram**; настоящие — после ответов на №6 и §19.2 | 547 unit + 852 интеграционных/e2e тестов на PostgreSQL 16 под `app_runtime`. На поддельном сервере приёма Sentry: ошибка 5xx приходит с `requestId` из ответа, маршрутом, версией и окружением; тел, cookie, заголовков, параметров адреса и текста после первой строки нет; о пользователе — только id; 4xx не отправляются. Метка маршрута — шаблон, без id и фамилий из поиска; счётчики растут только после фиксации, повторная приёмка не считается. Тесты всех 10 правил алертов (`promtool`). Изолированный `qaitadan-pr0i`: smoke, права, бэкап и восстановление с отчётом в Pushgateway (и при ошибке), выкатка и откат под нагрузкой вместе с мониторингом, `monitoring.test.sh` 33/33 — собираются все 6 целей, тестовый алерт дошёл до поддельного Telegram, процессы мониторинга не root и не меняют свои файлы, токена бота нет в окружении, source maps не публикуются. `npm run check`, сборка, `npm audit` (high и critical нет), Trivy четырёх образов прошёл. Push/PR/merge — тимлид |
+| PR-F Frontend baseline | 🔍 | FE-1, FE-2, FE-3, FE-4; ARCH-9 (ответы описаны, клиент генерируется); OPS-3 (`requestId` в сообщении об ошибке). Решение №33: Sentry убран | Все 180 операций API описаны в OpenAPI с телами ошибок по статусам; e2e сверяет каждый ответ 2xx с документом (850 интеграционных/e2e тестов, нарушений нет), а `openapi.json` — с кодом. Фронтенд разложен на `app/`, `features/`, `shared/`, клиент генерируется (`api:check` в `typecheck`), данные — TanStack Query, формы — react-hook-form + zod, деньги — строками, свой диалог подтверждения, ErrorBoundary, ленивые разделы с проверкой права, шрифты в бандле. ESLint strict-type-checked + react-hooks + jsx-a11y без ошибок; 28 тестов Vitest + MSW (деньги, ошибки, 401 → одно обновление → повтор, вход, форма услуги, диалог, ErrorBoundary); 536 unit backend. Playwright smoke (`infra/test/ui.test.sh`, закреплённый образ) на изолированном `qaitadan-prf`: вход, создание услуги с ценой строкой, восстановление сессии после перезагрузки, отказ 401 → обновление → повтор, архив через диалог, выход и отзыв cookie, ни одной ошибки в консоли. Smoke-проверка нашла и закрыла блокировку шрифтов CSP (Vite встраивал их как `data:`). `stack.test.sh`, smoke, Trivy четырёх образов, `npm run check` и сборка прошли. Push/PR/merge — тимлид |
+| PR-8 | ⏳ | | |
 
 ---
 
@@ -2018,7 +2055,7 @@ flowchart LR
 | Один запуск вместо трёх релизов, теперь ещё и с ТЗ №2: ошибки в разных частях системы проявятся одновременно | Средняя / среднее | Staging с демо-данными с недели 3, репетиция запуска в PR-8, неделя буфера, начало работы с одной команды (§16.4) |
 | Разрастание объёма в сторону бизнес-логики | Высокая / среднее | Жёсткие границы §1 и §17.3, приоритеты MUST/SHOULD |
 | Трек B воспринимается бизнесом как «задержка ТЗ» | Средняя / среднее | С недели 3 ПМ видит систему на staging; находки P0 из §2.3 показываем ПМ с доказательствами: без них запускать систему нельзя |
-| API меняется без переходного периода, и фронтенд может отстать от backend | Средняя / среднее | Экраны правятся в том же PR (§9.2), CI проверяет типы и сборку; в PR-F — сгенерированные типы и Playwright smoke. До PR-F затронутые экраны проверяем вручную |
+| API меняется без переходного периода, и фронтенд может отстать от backend | Средняя / среднее | Экраны правятся в том же PR (§9.2), CI проверяет типы и сборку; с PR-F — сгенерированные типы, сверка каждого ответа с OpenAPI в e2e и Playwright smoke |
 | Включение `strict` и строгого ESLint даёт сотни ошибок в существующем коде | Высокая / низкое | Исправляем в PR-0a; что не успели — временные подавления (ESLint bulk suppressions), количество которых может только уменьшаться (проверка в CI) |
 | Ошибка в политике доступа приведёт к утечке финансовых данных | Низкая / высокое | Deny-by-default, тест покрытия маршрутов, e2e-набор по ролям, скрытие полей в presenter |
 | `ALTER TYPE ADD VALUE` и новое значение в одной транзакции | Высокая (если не учесть) / низкое | Отдельная миграция №1 |
@@ -2029,7 +2066,7 @@ flowchart LR
 | Знания о системе у одного человека | Средняя / высокое | ADR, runbook-и, обязательное ревью, CODEOWNERS с заместителем |
 | Сотрудники агентства продолжат работать в Excel и чатах | Средняя / высокое | Интервью и прототип до разработки UI, пилот на одной команде, метрики использования (§16.4) |
 | Решения ПМ добавили ≈4 дня в Трек A, а ТЗ №2 — ещё 5,75 | Произошло / среднее | Справочники разделены (PR-2a/PR-2), чтобы не задерживать продажи. Из-за ТЗ №2 запуск перенесён на неделю 6 (№32, согласовать с ПМ), буфер по-прежнему 1 неделя. Новые изменения объёма — только переносом в следующее ТЗ или сдвигом даты, с записью в §19 |
-| Excel «Юнит-экономика» не получен к PR-7 (неделя 4) | Средняя / среднее | Golden-тест по числам ТЗ §7.1; после получения файла — отдельная задача на сверку, расхождение → правка формулы и теста |
+| Excel «Юнит-экономика» | Закрыт 02.12.2026 | Формулы и контроль сверены в PR-7; в файле 5 × 2 560 000 вместо 8 × 1 600 000, итог тот же. В тестах синтетический ФОТ, ADR-25 |
 | ПМ не подтвердит отмену своих решений №2, №3 и №5 | Средняя / среднее | Подтвердить как можно скорее, до PR-3 (§19.2 №10). Роли и права менять дёшево: они в коде и проверяются тестами. Правило отказа (PR-3) и порядок согласования договора (PR-4) после их реализации менять дороже |
 | Никто, кроме CEO и Опер. директора, не видит всю воронку, а МОП без доступа: часть сделок останется в Excel и чатах | Высокая / высокое | До PR-3 решить с ПМ, кто ведёт сделки МОП (§19.2 №10). До решения по №15 сотруднику можно выдать роль РОП: она открывает только свои сделки, но показывает их себестоимость и маржу |
 | Срочно отключить CEO или администратора может только человек с доступом к серверу | Низкая / высокое | Инструкция в runbook (PR-0i) и не меньше двух человек с доступом к серверу. Пока пользователь может войти, он и сам может завершить все свои сеансы и сменить пароль |
@@ -2056,7 +2093,7 @@ flowchart LR
 | 8 | Статус задачи «Отменена» | Нужны оба действия: удаление ошибочной неначатой задачи (мягкое, остаётся в аудите) и отмена начатой с обязательной причиной | §5.3, §5.4 №27, §5.5, PR-6 |
 | 9 | Валюта | Основная KZT, но система мультивалютная: валюта у документа, курс на дату, отчёты и маржа в KZT | §5.1, §11.5, PR-2a, PR-3, PR-4, PR-7 |
 | 10 | Нумерация договоров | Автоматически `<префикс направления>-<год>-<NNNN>` с ручной правкой; приложения `<номер договора>/<N>` | §5.3, §5.4 №29, PR-4 |
-| 11 | Excel «Юнит-экономика» и схемы процессов | Точного срока нет; работа начнётся после отправки. Golden-тест строим по ТЗ §7.1, сверяем с файлом после получения | §17.1 (PR-7), §18 |
+| 11 | Excel «Юнит-экономика» и схемы процессов | Excel получен 02.12.2026, формулы и контрольные итоги сверены в PR-7; персональные строки не переносятся. Схемы процессов ещё не получены | §17.1 (PR-7), §18 |
 | 12 | Формат чата | Ссылка на чат (платформа + URL или ID) в карточке сделки и проекта | §5.3 |
 | 13 | Трек B | Включён целиком | §17 |
 | 14 | Хостинг и локализация персональных данных | Облако с дата-центром в РК + managed PostgreSQL с PITR | §12.4, §14.5 |
@@ -2078,17 +2115,18 @@ flowchart LR
 | 30 | Кто меняет сделки и договоры | CEO и Опер. директор меняют в сделке только ответственного, остальное ведёт РОП. Договор адаптирует и согласует CEO или Опер. директор, а бухгалтер ведёт шаблон и отмечает подписание. Юрист работает вне CRM. **Вместе с №26 заменяет №2 и №3** | §5.3, §6.2, PR-3, PR-4 |
 | 31 | Проекты и задачи | Проект создаёт и передаёт тимлидам Опер. директор. Тимлид видит свои проекты и краткий список переданных без сумм, задачи ставит только участникам своих проектов. РОП задачи не ставит. По сделкам их ставят CEO и Опер. директор. Если постановщик уволен или отключён, Опер. директор передаёт задачу тому, кто имеет право её ставить. После снятия с проекта исполнитель видит свои прошлые задачи, но не меняет их | §5.3, §6.2, §9.1, PR-5, PR-6 |
 | 32 | Когда делать ТЗ №2 | Целиком к первому запуску. Запуск переносится с недели 5 на неделю 6, оценка — ≈ 54 чел.-дня с буфером вместо 47. **Уточняет №24** | §17 |
+| 33 | Отчёты об ошибках (§19.2 №20) | Решение тимлида 03.12.2026: Sentry и аналоги не используем. Ошибки ищутся в JSON-журнале по `requestId`, который пользователь видит в сообщении об ошибке; о росте ошибок сообщает алерт в Telegram. Данные в сторонние сервисы не уходят | §13.3, PR-F |
 
 ### 19.2. Что осталось открытым
 
 | # | Вопрос | Кто | Срок | Допущение, пока нет ответа |
 |---|---|---|---|---|
 | 1 | Письменное заключение юриста: хостинг в РК, допустимость бессрочного хранения с обезличиванием по запросу, формулировки согласия в договорах | ПМ → юрист | До запуска (неделя 5) | Работаем по решениям §19.1; срок хранения включается настройкой, если юрист его задаст |
-| 2 | Передать Excel «Юнит-экономика…» и схемы «Бизнес-процессы для внутренней CRM» | ПМ | Как можно раньше, желательно до недели 4 | Golden-тест по числам ТЗ §7.1 |
+| 2 | Передать схемы «Бизнес-процессы для внутренней CRM»; Excel получен 02.12.2026 | ПМ | Как можно раньше, желательно до недели 4 | Excel сверён в PR-7; для процессов используем текст ТЗ №2 |
 | 3 | Какие направления видит пользователь в переключателе | — | — | **Закрыт решением №28:** направления его ролей |
 | 4 | Экраны новых справочников на фронтенде (≈3 дня, вне оценки) | ПМ | До недели 4 | Не делаем; справочники заполняются через API и миграции |
 | 5 | Ожидаемое число пользователей через год | ПМ | — | До 100 активных (не обсуждали) |
-| 6 | Канал для алертов | Тимлид | Неделя 3 | Закрытый Telegram-канал команды разработки (не обсуждали) |
+| 6 | Канал для алертов | Тимлид | Неделя 3 | Закрытая группа Telegram команды разработки. **PR-0i:** доставка сделана и проверена на поддельном Telegram; для запуска нужны бот и id группы, отдельно для staging и production ([deploy.md](../../docs/runbooks/deploy.md), §5) |
 | 7 | Обновить текст ТЗ §4.1: отказ на 1.8 не разрешаем, но добавляем возврат с 1.8 на 1.7 | ПМ, тимлид | Следующая редакция ТЗ | Действует решение №26 |
 | 8 | Согласовать с ПМ №24: а) ТЗ §9–§10 требуют сохранить данные и совместимость — достаточно ли теста миграций (§8.2), если рабочей базы и внешних клиентов API нет; б) один запуск вместо Релиза 1 на неделе 3 (новый срок — №11) | Тимлид → ПМ | До мержа PR-1 (там удаляется `users.role`) | Работаем по №24 |
 | 9 | Согласовать с ПМ, кто выдаёт роли. Вопрос о №25 заменён решением №27, теперь он входит в №10 | — | — | **Объединён с №10** |
@@ -2098,10 +2136,11 @@ flowchart LR
 | 13 | Можно ли подписать договор без согласования CEO или Опер. директора? Кто исправляет номер договора? | ПМ | До PR-4 | Без согласования нельзя. Номер до подписания исправляет бухгалтер |
 | 14 | Кто вводит курсы валют: финансист теперь только просматривает данные (№29) | ПМ | До PR-2a | Опер. директор, как и другие справочники |
 | 15 | Какой доступ нужен МОП, юристу и внешним исполнителям (открытый вопрос самого ТЗ №2) | ПМ | Когда понадобится доступ | Доступа нет |
-| 16 | Кто отменяет и удаляет задачи, правит даты периода и статус проекта, создаёт события и меняет нормативы загрузки? В ТЗ №2 этих действий нет, а неописанные права не выдаются | ПМ | Нормативы — до PR-2, проекты — до PR-5, задачи и события — до PR-6 | Задачу отменяет или удаляет её текущий постановщик. Даты периода правит ответственный за проект (№7). Статус проекта и нормативы меняет Опер. директор. Создавать события, кроме стратсессии, пока не может никто. **PR-2 сделан по этому допущению:** нормативы меняет Опер. директор |
+| 16 | Кто отменяет и удаляет задачи, правит даты периода и статус проекта, создаёт события и меняет нормативы загрузки? В ТЗ №2 этих действий нет, а неописанные права не выдаются | ПМ | Нормативы — до PR-2, проекты — до PR-5, задачи и события — до PR-6 | Задачу отменяет или удаляет её текущий постановщик. Даты периода правит ответственный за проект (№7). Статус проекта и нормативы меняет Опер. директор. Создавать события, кроме стратсессии, пока не может никто. **PR-2 сделан по этому допущению:** нормативы меняет Опер. директор. **PR-5:** даты периода меняет действующий ответственный участник, статус — Опер. директор. **PR-6:** удаление/отмена только текущим постановщиком; запись событий только для стратсессии CEO/назначенным маркетологом, одного согласования даты достаточно; прочие события закрыты ([ADR-24](adr/0024-work-acceptance-and-context.md)) |
 | 17 | Нужно ли при обезличивании сотрудника стирать имя и email его учётной записи? По ним видно, кто что делал в системе, поэтому нужно решить, что важнее: стереть данные или сохранить автора действий | ПМ → юрист | До запуска, вместе с №1 | Учётная запись не меняется, стирается только её связь с карточкой |
 | 18 | Из какой ветки до запуска выкатывать staging? По плану — из `main`, но работа вливается в `feat/tz01-implementation`. Можно влить её в `main` или временно выкатывать staging из неё | Тимлид | Когда будет готов сервер staging | Выкатка настроена из `main` и выключена |
 | 19 | Сервер, управляемый PostgreSQL 16 с PITR и S3-хранилище в РК, домен; у каких двух человек будут закрытые ключи бэкапов | Тимлид, CEO | До недели 3 (staging) | Ничего не создано, staging выключен |
+| 20 | Где размещать отчёты об ошибках | — | — | **Закрыт решением №33:** Sentry не используем |
 
 ---
 
@@ -2161,7 +2200,7 @@ flowchart LR
 
 **Эксплуатация**
 - [ ] JSON-логи с `requestId`, без персональных данных и секретов
-- [ ] Sentry на бэкенде и фронте, release-теги, source maps
+- [ ] Ошибка 5xx находится в журнале по `requestId`, который пользователь видит в сообщении
 - [ ] `/health/live`, `/health/ready` (503 без БД), graceful shutdown
 - [ ] Метрики и алерты из §13.4 настроены, тестовый алерт доставлен
 - [ ] Runbook-и §13.5 написаны и один раз пройдены не автором

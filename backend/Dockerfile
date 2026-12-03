@@ -8,8 +8,9 @@
 #   build     сборка с исходниками: только для демо-данных локального стека.
 
 FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS base
-# openssl нужен движкам Prisma
-RUN apk add --no-cache openssl
+# Базовый digest ещё содержит уязвимые Alpine-пакеты: применяем исправления
+# до сборки всех целей. openssl нужен движкам Prisma.
+RUN apk upgrade --no-cache && apk add --no-cache openssl
 WORKDIR /app
 
 # ─── Сборка ─────────────────────────────────────────────────────────────────
@@ -71,7 +72,8 @@ COPY --from=runtime-deps /app/backend/node_modules node_modules
 COPY --from=build /app/backend/dist dist
 COPY backend/package.json .
 USER node
-EXPOSE 3000
+# 3000 — API, 9464 — метрики для Prometheus (только внутренняя сеть)
+EXPOSE 3000 9464
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
   CMD wget -qO /dev/null http://127.0.0.1:3000/api/v1/health/live
 CMD ["node", "dist/main.js"]

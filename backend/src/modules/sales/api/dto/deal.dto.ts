@@ -75,9 +75,6 @@ export class LoseDealDto extends VersionDto {
   @ApiProperty() @IsUUID() reasonId!: string;
   @ApiProperty() @Text(2000) comment!: string;
 }
-export class ReturnDealDto extends VersionDto {
-  @ApiProperty() @Text(2000) comment!: string;
-}
 export class ReassignDealDto extends VersionDto {
   @ApiProperty() @IsUUID() responsibleUserId!: string;
 }

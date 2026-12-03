@@ -14,6 +14,23 @@ export interface DealChange extends Partial<DealFields> {
   readonly wonAt?: Date;
 }
 export abstract class DealRepository {
+  abstract claimWork(
+    access: AccessContext,
+    id: string,
+    anchor: import('../../../access/policy').WorkAnchor,
+  ): Promise<void>;
+  abstract forProject(
+    access: AccessContext,
+    id: string,
+    projectId: string,
+    permission: Permission,
+  ): Promise<DealRecord>;
+  abstract claimProject(
+    access: AccessContext,
+    id: string,
+    projectId: string,
+    permission: Permission,
+  ): Promise<void>;
   abstract list(
     access: AccessContext,
     filter: DealFilter,
@@ -44,7 +61,8 @@ export abstract class DealRepository {
     userId: string,
     directionId: string | null,
   ): Promise<void>;
-  abstract assertLossReason(id: string): Promise<void>;
+  /** Код действующей причины проигрыша; архивную выбрать нельзя. */
+  abstract lossReasonCode(id: string): Promise<string>;
   abstract hasApprovedFinal(deal: DealRecord): Promise<boolean>;
   abstract recordStage(
     before: DealRecord | null,

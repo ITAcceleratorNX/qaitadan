@@ -22,21 +22,49 @@ export const P = {
   DEAL_REASSIGN: 'deal.reassign',
   /** Задачи, привязанные к сделкам. */
   DEAL_TASK_READ: 'deal.task.read',
+  CONTRACT_SCOPE_READ: 'contract.scope.read',
   CONTRACT_READ: 'contract.read',
+  CONTRACT_WRITE: 'contract.write',
+  CONTRACT_NUMBER_WRITE: 'contract.number.write',
   CONTRACT_SIGN: 'contract.sign',
   /** Решение по версии договора. */
   CONTRACT_APPROVE: 'contract.approve',
   PROJECT_READ: 'project.read',
+  PROJECT_LINK_READ: 'project.link.read',
+  PROJECT_DISTRIBUTION_READ: 'project.distribution.read',
+  PROJECT_SCOPE_READ: 'project.scope.read',
+  PROJECT_SCOPE_ALL_READ: 'project.scope.all.read',
+  PROJECT_CREATE: 'project.create',
+  PROJECT_WRITE: 'project.write',
+  PROJECT_PERIOD_WRITE: 'project.period.write',
+  PROJECT_TEAM_WRITE: 'project.team.write',
+  PROJECT_HANDOVER: 'project.handover',
+  PROJECT_TARGET_ASSIGN: 'project.target.assign',
+  PROJECT_SCOPE_ASSIGN: 'project.scope.assign',
+  PRELIMINARY_TEAM_READ: 'preliminary_team.read',
+  PRELIMINARY_TEAM_WRITE: 'preliminary_team.write',
+  PROLONGATION_READ: 'prolongation.read',
+  PROLONGATION_WRITE: 'prolongation.write',
   /** Маржа проекта. */
   PROJECT_FINANCE_READ: 'project.finance.read',
   /** Задачи, привязанные к проектам. */
   TASK_READ: 'task.read',
+  TASK_CREATE: 'task.create',
+  TASK_EXECUTE: 'task.execute',
+  TASK_REVIEW: 'task.review',
+  TASK_CANCEL: 'task.cancel',
+  TASK_DELETE: 'task.delete',
+  TASK_REASSIGN: 'task.reassign',
+  EVENT_READ: 'event.read',
+  STRATEGY_SESSION_WRITE: 'strategy_session.write',
   TEAM_READ: 'team.read',
   WORKLOAD_READ: 'workload.read',
   /** Оклады, ставки и условия оплаты. */
   COMPENSATION_READ: 'compensation.read',
   COMPENSATION_WRITE: 'compensation.write',
   ACCRUAL_READ: 'accrual.read',
+  ACCRUAL_BASIS_READ: 'accrual.basis.read',
+  FINANCE_PARAMETERS_READ: 'finance.parameters.read',
   /** Счета, оплаты и график платежей клиентов. */
   INVOICE_READ: 'invoice.read',
   /** Услуги и пакеты вместе с ценами. */
@@ -73,8 +101,16 @@ export type Permission = (typeof P)[keyof typeof P];
  * ASSIGNED — проекты, куда он назначен; PARTICIPANT — он постановщик, получатель или
  * участник события; SELF — только данные о нём самом.
  */
-export type Scope =
-  'ALL' | 'RESPONSIBLE' | 'TEAM' | 'ASSIGNED' | 'PARTICIPANT' | 'SELF';
+export const SCOPES = [
+  'ALL',
+  'RESPONSIBLE',
+  'TEAM',
+  'ASSIGNED',
+  'PARTICIPANT',
+  'SELF',
+] as const;
+
+export type Scope = (typeof SCOPES)[number];
 
 /** Области, для которых нужно условие: какие записи в них входят. */
 export type LimitedScope = Exclude<Scope, 'ALL'>;

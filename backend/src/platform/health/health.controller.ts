@@ -1,5 +1,5 @@
-import { Controller, Get } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { applyDecorators, Controller, Get } from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   HealthCheck,
   HealthCheckService,
@@ -7,9 +7,18 @@ import {
 } from '@nestjs/terminus';
 import { PrismaService } from '../database/prisma.service';
 import { Public } from '../http/access-rule';
+import { ApiDataResponse } from '../http/api-data-response.decorator';
+import { HealthStatusResponse } from './health.response';
 import { MigrationsIndicator, ShutdownIndicator } from './readiness.indicators';
 
 const DB_PING_TIMEOUT_MS = 1500;
+
+/** Terminus описывает ответ без конверта { success, data }, поэтому описание своё. */
+const Documented = () =>
+  applyDecorators(
+    ApiDataResponse(HealthStatusResponse),
+    ApiResponse({ status: 503, description: 'Не готов: подробности в error' }),
+  );
 
 /**
  * Проверки для балансировщика и мониторинга (§13.4). Без авторизации: ответы не содержат
@@ -28,7 +37,8 @@ export class HealthController {
 
   @Get('live')
   @Public()
-  @HealthCheck()
+  @HealthCheck({ swaggerDocumentation: false })
+  @Documented()
   @ApiOperation({
     summary: 'Liveness: процесс отвечает (перезапуск контейнера)',
   })
@@ -38,7 +48,8 @@ export class HealthController {
 
   @Get('ready')
   @Public()
-  @HealthCheck()
+  @HealthCheck({ swaggerDocumentation: false })
+  @Documented()
   @ApiOperation({
     summary:
       'Readiness: БД доступна, миграции применены, экземпляр не останавливается; иначе 503',

@@ -53,4 +53,8 @@ describe('Конфигурация входа', () => {
       'https://admin.test.kz',
     ]);
   });
+
+  it('метрики по умолчанию — на порту 9464', () => {
+    expect(validateEnv(BASE)).toMatchObject({ METRICS_PORT: 9464 });
+  });
 });

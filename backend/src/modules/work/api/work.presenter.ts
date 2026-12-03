@@ -1,0 +1,87 @@
+import type { TaskRecord, AcceptanceRecord } from '../application/task.types';
+import type { EventRecord } from '../application/event.types';
+import type { ChannelRecord } from '../application/channel.repository';
+export function presentAcceptance(row: AcceptanceRecord) {
+  return {
+    id: row.id,
+    taskId: row.taskId,
+    acceptedById: row.acceptedById,
+    acceptedAt: row.acceptedAt,
+    acceptedVolume: row.acceptedVolume,
+    workUnitId: row.workUnitId,
+    scopeItemId: row.scopeItemId,
+    employeeId: row.employeeId,
+    projectPeriodId: row.projectPeriodId,
+    comment: row.comment,
+  };
+}
+export function presentTask(row: TaskRecord) {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    type: row.type,
+    status: row.status,
+    projectId: row.projectId,
+    dealId: row.dealId,
+    projectPeriodId: row.projectPeriodId,
+    scopeItemId: row.scopeItemId,
+    assignerUserId: row.assignerUserId,
+    assignerName: row.assignerName,
+    assigneeEmployeeId: row.assigneeEmployeeId,
+    assigneeName: row.assigneeName,
+    workUnitId: row.workUnitId,
+    plannedVolume: row.plannedVolume,
+    dueAt: row.dueAt,
+    submittedAt: row.submittedAt,
+    acceptedAt: row.acceptedAt,
+    cancelledAt: row.cancelledAt,
+    cancelReason: row.cancelReason,
+    version: row.version,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    context: {
+      type: row.projectId ? 'project' : 'deal',
+      id: row.parent.id,
+      title: row.parent.name,
+    },
+    acceptance: row.acceptance && presentAcceptance(row.acceptance),
+  };
+}
+export function presentEvent(row: EventRecord) {
+  return {
+    id: row.id,
+    title: row.title,
+    type: row.type,
+    status: row.status,
+    projectId: row.projectId,
+    dealId: row.dealId,
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    locationOrUrl: row.locationOrUrl,
+    approvedById: row.approvedById,
+    approvedAt: row.approvedAt,
+    cancelReason: row.cancelReason,
+    version: row.version,
+    createdById: row.createdById,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    participants: row.participants.map((p) => ({
+      id: p.id,
+      userId: p.userId,
+      employeeId: p.employeeId,
+      contactId: p.contactId,
+    })),
+  };
+}
+export function presentChannel(row: ChannelRecord) {
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    dealId: row.dealId,
+    provider: row.provider,
+    externalId: row.externalId,
+    url: row.url,
+    version: row.version,
+  };
+}

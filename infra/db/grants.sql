@@ -34,7 +34,11 @@ REVOKE UPDATE, DELETE ON "audit_log" FROM app_runtime;
 GRANT UPDATE ("changes") ON "audit_log" TO app_runtime;
 
 -- История этапов неизменяема: исправления — новым событием.
-REVOKE UPDATE, DELETE ON "deal_stage_history" FROM app_runtime;
+REVOKE UPDATE, DELETE ON "deal_stage_history", "contract_approvals" FROM app_runtime;
+
+-- Условия периода и история назначений не удаляются приложением.
+REVOKE UPDATE, DELETE ON project_scope_items FROM app_runtime;
+REVOKE DELETE ON projects, project_periods, project_assignments FROM app_runtime;
 
 -- ─── Бэкап: чтение всего, иначе копия будет неполной ────────────────────────
 
@@ -62,3 +66,11 @@ BEGIN
 END $$;
 
 COMMIT;
+
+-- Источник факта и история задач неизменяемы; карточки сохраняются для аудита.
+REVOKE UPDATE, DELETE ON task_status_history, task_acceptances FROM app_runtime;
+REVOKE DELETE ON tasks, events, communication_channels FROM app_runtime;
+
+-- Неизменяемые снимки экономики и журнал начислений (PR-7).
+REVOKE UPDATE, DELETE ON economics_calculations, economics_fot_lines FROM app_runtime;
+REVOKE DELETE ON accruals, financial_parameter_sets FROM app_runtime;

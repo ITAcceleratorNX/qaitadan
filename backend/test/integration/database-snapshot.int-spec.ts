@@ -25,12 +25,13 @@ describe('db:snapshot и db:verify (§8.3)', () => {
   });
 
   it('считает строки и точные суммы денежных колонок', () => {
-    expect(before.tables.project_services).toEqual({
-      rows: 1,
+    expect(before.tables.project_scope_items).toEqual({
+      rows: 2,
       sums: {
-        quantity: '1.00',
-        total_price: '150000.00',
-        unit_price: '150000.00',
+        planned_volume: '0',
+        quantity: '2.000',
+        total_price: '550000.00',
+        unit_price: '550000.00',
       },
     });
     expect(before.tables).not.toHaveProperty('_prisma_migrations');
@@ -51,22 +52,25 @@ describe('db:snapshot и db:verify (§8.3)', () => {
   });
 
   it('сообщает о потерянных строках', async () => {
-    await prisma.projectPackage.deleteMany();
+    await prisma.projectScopeItem.deleteMany({
+      where: { packageId: { not: null } },
+    });
 
     const { problems } = compareSnapshots(before, await takeSnapshot(prisma));
 
-    expect(problems).toContain('project_packages: lost 1 row(s)');
+    expect(problems).toContain('project_scope_items: lost 1 row(s)');
   });
 
   it('сообщает об изменении суммы без новых строк — даже на один тиын', async () => {
-    await prisma.projectService.updateMany({
+    await prisma.projectScopeItem.updateMany({
+      where: { serviceId: { not: null } },
       data: { unitPrice: '150000.01' },
     });
 
     const { problems } = compareSnapshots(before, await takeSnapshot(prisma));
 
     expect(problems).toEqual([
-      'project_services.unit_price: sum 150000.00 -> 150000.01',
+      'project_scope_items.unit_price: sum 550000.00 -> 550000.01',
     ]);
   });
 
@@ -89,15 +93,15 @@ describe('db:snapshot и db:verify (§8.3)', () => {
   });
 
   it('требует явно указать переименованную таблицу и сравнивает её данные', async () => {
-    await prisma.$executeRaw`ALTER TABLE project_services RENAME TO project_scope_items`;
+    await prisma.$executeRaw`ALTER TABLE project_scope_items RENAME TO renamed_scope_items`;
     const after = await takeSnapshot(prisma);
 
     expect(compareSnapshots(before, after).problems).toEqual([
-      expect.stringMatching(/^project_services: table is missing/),
+      expect.stringMatching(/^project_scope_items: table is missing/),
     ]);
     expect(
       compareSnapshots(before, after, {
-        project_services: 'project_scope_items',
+        project_scope_items: 'renamed_scope_items',
       }).problems,
     ).toEqual([]);
   });

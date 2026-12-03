@@ -2,7 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { Prisma } from '@prisma/client';
-import { type AccessContext, P, type Permission } from '../../../access/policy';
+import {
+  type AccessContext,
+  P,
+  type Permission,
+  projectsInScope,
+  workDealsInScope,
+  type WorkAnchor,
+} from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { pageWindow, toPage } from '../../../platform/http/page';
 import { assertSelectable, claimVersion } from '../../../platform/records';
@@ -30,6 +37,58 @@ export class PrismaDealRepository extends DealRepository {
     super();
   }
 
+  async claimWork(access: AccessContext, id: string, anchor: WorkAnchor) {
+    const db = this.txHost.tx;
+    const scope = workDealsInScope(access, anchor);
+    await claimVersion(
+      {
+        updateMany: ({ where, data }) =>
+          db.deal.updateMany({ where: { AND: [where, scope] }, data }),
+        count: ({ where }) => db.deal.count({ where: { AND: [where, scope] } }),
+      },
+      id,
+    );
+  }
+  async claimProject(
+    access: AccessContext,
+    id: string,
+    projectId: string,
+    permission: Permission,
+  ) {
+    const db = this.txHost.tx;
+    const scope = {
+      projects: {
+        some: { AND: [{ id: projectId }, projectsInScope(access, permission)] },
+      },
+    };
+    await claimVersion(
+      {
+        updateMany: ({ where, data }) =>
+          db.deal.updateMany({ where: { AND: [where, scope] }, data }),
+        count: ({ where }) => db.deal.count({ where: { AND: [where, scope] } }),
+      },
+      id,
+    );
+  }
+  async forProject(
+    access: AccessContext,
+    id: string,
+    projectId: string,
+    permission: Permission,
+  ) {
+    const row = await this.txHost.tx.deal.findFirst({
+      where: {
+        id,
+        projects: {
+          some: {
+            AND: [{ id: projectId }, projectsInScope(access, permission)],
+          },
+        },
+      },
+    });
+    if (!row) throw new DomainError('NOT_FOUND');
+    return toDeal(row);
+  }
   async list(access: AccessContext, filter: DealFilter) {
     const where = dealListWhere(access, filter);
     const db = this.txHost.tx;
@@ -145,12 +204,13 @@ export class PrismaDealRepository extends DealRepository {
     });
     if (!found) throw new DomainError('DEAL_RESPONSIBLE_INVALID');
   }
-  async assertLossReason(id: string) {
-    await assertSelectable(
-      this.txHost.tx.dealLossReason,
-      'DEAL_LOSS_REASON_REQUIRED',
-      [id],
-    );
+  async lossReasonCode(id: string) {
+    const reason = await this.txHost.tx.dealLossReason.findFirst({
+      where: { id, isActive: true },
+      select: { code: true },
+    });
+    if (!reason) throw new DomainError('DEAL_LOSS_REASON_REQUIRED');
+    return reason.code;
   }
   async hasApprovedFinal({ id, approvedProposalId }: DealRecord) {
     return (

@@ -68,5 +68,11 @@ services:
       backend-a: { condition: service_healthy }
       backend-b: { condition: service_healthy }
 
+  # Порт 9090 на машине разработчика часто занят: Prometheus доступен через compose exec
+  prometheus:
+    ports: !reset []
+    environment:
+      APP_ENVIRONMENT: local
+
 volumes:
   postgres_data:

@@ -58,6 +58,22 @@ export function addDays(date: BusinessDate, days: number): BusinessDate {
   return shifted.toISOString().slice(0, 10);
 }
 
+/** Календарные месяцы; 31 января + 1 месяц = последний день февраля. */
+export function addMonths(date: BusinessDate, months: number): BusinessDate {
+  assertBusinessDate(date);
+  const [year, month, day] = date.split('-').map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const last = new Date(Date.UTC(year, month + months, 0));
+  return new Date(
+    Date.UTC(year, month - 1 + months, Math.min(day, last.getUTCDate())),
+  )
+    .toISOString()
+    .slice(0, 10);
+}
+
 /** Первое число месяца — так хранится месяц начисления (accrual_month). */
 export function firstDayOfMonth(date: BusinessDate): BusinessDate {
   assertBusinessDate(date);
@@ -73,4 +89,12 @@ export function businessDateToUtc(date: BusinessDate): Date {
 /** Обратно из колонки date. */
 export function utcToBusinessDate(date: Date): BusinessDate {
   return date.toISOString().slice(0, 10);
+}
+
+/** Разность календарных дат, без влияния часового пояса сервера. */
+export function daysBetween(start: BusinessDate, end: BusinessDate): number {
+  return (
+    (businessDateToUtc(end).getTime() - businessDateToUtc(start).getTime()) /
+    86400000
+  );
 }

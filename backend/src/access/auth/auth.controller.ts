@@ -28,8 +28,18 @@ import {
 import { PasswordChangeService } from './password-change.service';
 import type { SignedIn } from './sign-in.service';
 import { TrustedOriginGuard } from './trusted-origin.guard';
+import {
+  ApiDataResponse,
+  ApiEmptyResponse,
+  ApiErrors,
+} from '../../platform/http/api-data-response.decorator';
+import {
+  SessionResponse,
+  SessionUserResponse,
+} from '../users/dto/user.response';
 
 @ApiTags('auth')
+@ApiErrors()
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -41,6 +51,7 @@ export class AuthController {
   @Post('login')
   @Public()
   @HttpCode(200)
+  @ApiDataResponse(SessionResponse)
   @ApiOperation({
     summary: 'Sign in: access token in the body, refresh token in a cookie',
     description:
@@ -57,6 +68,7 @@ export class AuthController {
   @Public()
   @UseGuards(TrustedOriginGuard)
   @HttpCode(200)
+  @ApiDataResponse(SessionResponse)
   @ApiOperation({
     summary: 'New access token by the refresh cookie',
     description:
@@ -74,6 +86,7 @@ export class AuthController {
   @Authenticated()
   @HttpCode(204)
   @ApiBearerAuth()
+  @ApiEmptyResponse()
   @ApiOperation({ summary: 'End the current session immediately' })
   async logout(
     @CurrentAccess() access: AccessContext,
@@ -87,6 +100,7 @@ export class AuthController {
   @Authenticated()
   @HttpCode(204)
   @ApiBearerAuth()
+  @ApiEmptyResponse()
   @ApiOperation({ summary: 'End all sessions of the current user' })
   async logoutAll(
     @CurrentAccess() access: AccessContext,
@@ -100,6 +114,7 @@ export class AuthController {
   @Authenticated()
   @HttpCode(200)
   @ApiBearerAuth()
+  @ApiDataResponse(SessionResponse)
   @ApiOperation({
     summary: 'Change own password, end other sessions and start a new one',
   })
@@ -117,6 +132,7 @@ export class AuthController {
   @Get('me')
   @Authenticated()
   @ApiBearerAuth()
+  @ApiDataResponse(SessionUserResponse)
   @ApiOperation({
     summary: 'Current user: roles, linked employee and permissions',
   })

@@ -1,3 +1,17 @@
+import {
+  checkWorkPreservedByFinance,
+  checkFinanceGuard,
+} from './finance-migration-checks';
+import { checkProjectsPreservedByWork } from './work-migration-checks';
+import {
+  LEGACY_PROJECT_TABLES,
+  checkProjectMigrationGuard,
+  checkDocumentsPreservedByProjects,
+} from './project-migration-checks';
+import {
+  checkDocumentMigrationGuard,
+  checkSalesPreservedByDocuments,
+} from './document-migration-checks';
 import { PrismaClient } from '@prisma/client';
 import { type TestDatabase, createEmptyDatabase } from '../support/database';
 import { applyMigrations } from '../support/migrations';
@@ -131,6 +145,27 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
     await reconnect();
     return before;
   }
+
+  it.each(LEGACY_PROJECT_TABLES)(
+    'предохранитель PR-5: %s не теряет записи',
+    async (table) => {
+      await checkProjectMigrationGuard(database.url, prisma, table);
+    },
+  );
+  it('PR-7 сохраняет работу, приёмки, календарь и каналы', async () => {
+    await checkWorkPreservedByFinance(database.url, prisma);
+  });
+  it('PR-7 останавливается до DDL при непустых старых начислениях', async () => {
+    await checkFinanceGuard(database.url, prisma);
+  });
+
+  it('PR-6 сохраняет проекты, периоды, снимки и команды', async () => {
+    await checkProjectsPreservedByWork(database.url, prisma);
+  });
+
+  it('PR-5 сохраняет данные продаж, договоров и снимков', async () => {
+    await checkDocumentsPreservedByProjects(database.url, prisma);
+  });
 
   it('сохраняют записи всех таблиц с рабочими экранами и переносят роли', async () => {
     const before = await migrateOldRecords();
@@ -290,5 +325,14 @@ describe('Миграции ТЗ №1 на базе с данными (§8.2, к�
 
   it('продажи: БИН/ИИН сохраняется при переименовании inn', async () => {
     await checkSalesMigrationRename(database.url, prisma);
+  });
+  it.each(['contracts', 'documents'] as const)(
+    'документы: предохранитель сохраняет непустые %s',
+    async (table) => {
+      await checkDocumentMigrationGuard(database.url, prisma, table);
+    },
+  );
+  it('документы: сделки, КП и клиенты сохраняются без изменений', async () => {
+    await checkSalesPreservedByDocuments(database.url, prisma);
   });
 });

@@ -9,10 +9,24 @@ const DATA = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
 
 /** Таблицы, где у приложения меньше прав: новая таблица истории добавляется и сюда. */
 const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
+  economics_calculations: ['SELECT', 'INSERT'],
+  economics_fot_lines: ['SELECT', 'INSERT'],
+  accruals: ['SELECT', 'INSERT', 'UPDATE'],
+  financial_parameter_sets: ['SELECT', 'INSERT', 'UPDATE'],
+  task_status_history: ['SELECT', 'INSERT'],
+  task_acceptances: ['SELECT', 'INSERT'],
+  tasks: ['SELECT', 'INSERT', 'UPDATE'],
+  events: ['SELECT', 'INSERT', 'UPDATE'],
+  communication_channels: ['SELECT', 'INSERT', 'UPDATE'],
+  project_scope_items: ['SELECT', 'INSERT'],
+  projects: ['SELECT', 'INSERT', 'UPDATE'],
+  project_periods: ['SELECT', 'INSERT', 'UPDATE'],
+  project_assignments: ['SELECT', 'INSERT', 'UPDATE'],
   _prisma_migrations: ['SELECT'],
   // UPDATE — только для колонки changes, это проверяется отдельно
   audit_log: ['SELECT', 'INSERT'],
   deal_stage_history: ['SELECT', 'INSERT'],
+  contract_approvals: ['SELECT', 'INSERT'],
 };
 
 /** Здесь секреты. В users права даны на отдельные колонки. */

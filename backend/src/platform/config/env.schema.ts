@@ -68,6 +68,8 @@ export const envSchema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
     BUSINESS_TIMEZONE: z.literal('Asia/Almaty').default('Asia/Almaty'),
+    /** Порт GET /metrics для Prometheus, только во внутренней сети. 0 — любой свободный (тесты). */
+    METRICS_PORT: z.coerce.number().int().min(0).max(65535).default(9464),
   })
   .superRefine((env, ctx) => {
     if (
