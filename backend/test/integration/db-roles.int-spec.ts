@@ -9,6 +9,10 @@ const DATA = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
 
 /** Таблицы, где у приложения меньше прав: новая таблица истории добавляется и сюда. */
 const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
+  economics_calculations: ['SELECT', 'INSERT'],
+  economics_fot_lines: ['SELECT', 'INSERT'],
+  accruals: ['SELECT', 'INSERT', 'UPDATE'],
+  financial_parameter_sets: ['SELECT', 'INSERT', 'UPDATE'],
   task_status_history: ['SELECT', 'INSERT'],
   task_acceptances: ['SELECT', 'INSERT'],
   tasks: ['SELECT', 'INSERT', 'UPDATE'],

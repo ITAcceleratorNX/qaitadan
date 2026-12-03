@@ -63,6 +63,8 @@ export const P = {
   COMPENSATION_READ: 'compensation.read',
   COMPENSATION_WRITE: 'compensation.write',
   ACCRUAL_READ: 'accrual.read',
+  ACCRUAL_BASIS_READ: 'accrual.basis.read',
+  FINANCE_PARAMETERS_READ: 'finance.parameters.read',
   /** Счета, оплаты и график платежей клиентов. */
   INVOICE_READ: 'invoice.read',
   /** Услуги и пакеты вместе с ценами. */
