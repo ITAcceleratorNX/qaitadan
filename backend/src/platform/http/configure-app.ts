@@ -1,4 +1,5 @@
 import {
+  type INestApplication,
   type NestApplicationOptions,
   ValidationPipe,
   VersioningType,
@@ -27,6 +28,15 @@ function noStore(_req: Request, res: Response, next: NextFunction): void {
   next();
 }
 
+/** Адреса /api/v1/…: и у приложения, и в документе OpenAPI (scripts/openapi.ts). */
+export function configureRoutes(app: INestApplication): void {
+  app.setGlobalPrefix(API_PREFIX);
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: CURRENT_API_VERSION,
+  });
+}
+
 /**
  * HTTP-конфигурация приложения. Один источник для main.ts и e2e-тестов: тесты проверяют
  * ровно ту настройку, с которой приложение работает в production.
@@ -51,11 +61,7 @@ export function configureApp(
     app.enableCors({ origin: config.env.CORS_ORIGINS, credentials: true });
   }
 
-  app.setGlobalPrefix(API_PREFIX);
-  app.enableVersioning({
-    type: VersioningType.URI,
-    defaultVersion: CURRENT_API_VERSION,
-  });
+  configureRoutes(app);
 
   app.useGlobalPipes(
     new ValidationPipe({

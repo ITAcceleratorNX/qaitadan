@@ -1,5 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../../platform/http/api-data-response.decorator';
+import { EnumLabelsResponse } from './dto/directory-response.dto';
 import { P, RequirePermission } from '../../../access/policy';
 import { ENUM_LABELS } from '../domain/enum-labels';
 
@@ -12,6 +17,7 @@ const RESPONSE = Object.fromEntries(
 
 @ApiTags('references')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('references/enums')
 export class EnumLabelsController {
   @Get()
@@ -19,6 +25,7 @@ export class EnumLabelsController {
   @ApiOperation({
     summary: 'Labels of fixed values: { name: [{ code, labelRu }] }',
   })
+  @ApiDataResponse(EnumLabelsResponse)
   findAll() {
     return RESPONSE;
   }

@@ -1,8 +1,8 @@
 import type { Request } from 'express';
 
 /**
- * Шаблон маршрута (/api/v1/deals/:id), если запрос дошёл до контроллера. В метрики и отчёты
- * об ошибках идёт он, а не адрес: в адресе id и поиск по фамилии.
+ * Шаблон маршрута (/api/v1/deals/:id), если запрос дошёл до контроллера. В метрики идёт он,
+ * а не адрес: в адресе id и поиск по фамилии.
  */
 export function routeTemplate(req: Request): string | undefined {
   const path = (req.route as { path?: unknown } | undefined)?.path;

@@ -1,14 +1,21 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Authenticated } from '../../platform/http/access-rule';
+import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../platform/http/api-data-response.decorator';
+import { RoleListResponse } from './dto/role-info.response';
 import { ROLE_CATALOG } from './role-catalog';
 
 @ApiTags('meta')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('meta')
 export class MetaController {
   @Get('roles')
   @Authenticated()
+  @ApiDataResponse(RoleListResponse)
   @ApiOperation({
     summary:
       'Роли CRM: код, название, назначение, уровень (level) и нужны ли направления (needsDirections)',

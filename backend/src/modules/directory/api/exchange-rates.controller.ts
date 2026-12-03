@@ -10,6 +10,11 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../../platform/http/api-data-response.decorator';
+import { ExchangeRateResponse } from './dto/directory-response.dto';
+import {
   type AccessContext,
   CurrentAccess,
   P,
@@ -24,6 +29,7 @@ import {
 
 @ApiTags('references')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('references/exchange-rates')
 export class ExchangeRatesController {
   constructor(private readonly exchangeRates: ExchangeRatesService) {}
@@ -31,6 +37,7 @@ export class ExchangeRatesController {
   @Get()
   @RequirePermission(P.REFERENCES_READ)
   @ApiOperation({ summary: 'List exchange rates to KZT, newest first' })
+  @ApiDataResponse(ExchangeRateResponse, 'page')
   findAll(@Query() query: ExchangeRateQueryDto) {
     return this.exchangeRates.findAll(query);
   }
@@ -42,6 +49,7 @@ export class ExchangeRatesController {
     description:
       'Один курс на валюту и дату: повторный запрос вернёт 409 EXCHANGE_RATE_EXISTS.',
   })
+  @ApiDataResponse(ExchangeRateResponse, 'one', 201)
   create(
     @CurrentAccess() access: AccessContext,
     @Body() dto: CreateExchangeRateDto,
@@ -55,6 +63,7 @@ export class ExchangeRatesController {
     summary: 'Correct a rate value',
     description: 'Документы хранят свой снимок курса и не изменятся.',
   })
+  @ApiDataResponse(ExchangeRateResponse)
   correct(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CorrectExchangeRateDto,

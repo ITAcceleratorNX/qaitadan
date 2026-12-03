@@ -101,8 +101,16 @@ export type Permission = (typeof P)[keyof typeof P];
  * ASSIGNED — проекты, куда он назначен; PARTICIPANT — он постановщик, получатель или
  * участник события; SELF — только данные о нём самом.
  */
-export type Scope =
-  'ALL' | 'RESPONSIBLE' | 'TEAM' | 'ASSIGNED' | 'PARTICIPANT' | 'SELF';
+export const SCOPES = [
+  'ALL',
+  'RESPONSIBLE',
+  'TEAM',
+  'ASSIGNED',
+  'PARTICIPANT',
+  'SELF',
+] as const;
+
+export type Scope = (typeof SCOPES)[number];
 
 /** Области, для которых нужно условие: какие записи в них входят. */
 export type LimitedScope = Exclude<Scope, 'ALL'>;

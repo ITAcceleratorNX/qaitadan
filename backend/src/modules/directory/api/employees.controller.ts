@@ -12,6 +12,11 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../../platform/http/api-data-response.decorator';
+import { EmployeeResponse } from './dto/directory-response.dto';
+import {
   type AccessContext,
   CurrentAccess,
   P,
@@ -30,6 +35,7 @@ import {
 
 @ApiTags('employees')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('employees')
 export class EmployeesController {
   constructor(
@@ -45,6 +51,7 @@ export class EmployeesController {
     description:
       'Поиск q — по ФИО и должности, а по email — только среди тех, чьи контакты видны. Скрытые поля (контакты, заметки, согласие, учётная запись) равны null. Условия оплаты — в /employees/{id}/payment-terms.',
   })
+  @ApiDataResponse(EmployeeResponse, 'page')
   findAll(
     @CurrentAccess() access: AccessContext,
     @Query() query: EmployeeListQueryDto,
@@ -55,6 +62,7 @@ export class EmployeesController {
   @Get(':id')
   @RequirePermission(P.EMPLOYEES_READ)
   @ApiOperation({ summary: 'Get employee by id' })
+  @ApiDataResponse(EmployeeResponse)
   findOne(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
@@ -68,6 +76,7 @@ export class EmployeesController {
     summary: 'Create employee',
     description: 'Учётная запись не создаётся.',
   })
+  @ApiDataResponse(EmployeeResponse, 'one', 201)
   create(
     @CurrentAccess() access: AccessContext,
     @Body() dto: CreateEmployeeDto,
@@ -82,6 +91,7 @@ export class EmployeesController {
     description:
       'Нужна version из последнего ответа. Специализации и направления заменяются целиком. Обезличенную карточку изменить нельзя.',
   })
+  @ApiDataResponse(EmployeeResponse)
   update(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
@@ -98,6 +108,7 @@ export class EmployeesController {
     description:
       'Связанный пользователь больше не видит свои данные сотрудника, но его учётная запись остаётся включённой.',
   })
+  @ApiDataResponse(EmployeeResponse)
   archive(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
@@ -109,6 +120,7 @@ export class EmployeesController {
   @RequirePermission(P.EMPLOYEES_WRITE)
   @HttpCode(200)
   @ApiOperation({ summary: 'Restore employee from archive' })
+  @ApiDataResponse(EmployeeResponse)
   restore(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
@@ -123,6 +135,7 @@ export class EmployeesController {
     description:
       'По этой связи пользователь видит свои данные, поэтому меняет её только тот, кто ведёт ставки. Внешнему исполнителю учётную запись дать нельзя. Изменение видно в журнале доступов.',
   })
+  @ApiDataResponse(EmployeeResponse)
   changeAccount(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
@@ -139,6 +152,7 @@ export class EmployeesController {
     description:
       'Стирает ФИО, контакты, заметки, ссылку на согласие и связь с учётной записью — в карточке и в журнале. Условия оплаты, начисления и история событий остаются.',
   })
+  @ApiDataResponse(EmployeeResponse)
   anonymize(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,

@@ -19,9 +19,19 @@ import {
   UpdateComplexityLevelDto,
   UpdateDirectionDto,
 } from './dto/direction.dto';
+import {
+  ComplexityLevelListResponse,
+  ComplexityLevelResponse,
+  DirectionResponse,
+} from './dto/directory-response.dto';
+import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../../platform/http/api-data-response.decorator';
 
 @ApiTags('references')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('references/directions')
 export class DirectionsController {
   constructor(
@@ -31,6 +41,7 @@ export class DirectionsController {
 
   @Get()
   @RequirePermission(P.REFERENCES_READ)
+  @ApiDataResponse(DirectionResponse, 'page')
   @ApiOperation({
     summary: 'List directions',
     description:
@@ -42,6 +53,7 @@ export class DirectionsController {
 
   @Get(':id')
   @RequirePermission(P.REFERENCES_READ)
+  @ApiDataResponse(DirectionResponse)
   @ApiOperation({ summary: 'Get direction by id' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.directions.findOne(id);
@@ -49,6 +61,7 @@ export class DirectionsController {
 
   @Get(':id/complexity-levels')
   @RequirePermission(P.REFERENCES_READ)
+  @ApiDataResponse(ComplexityLevelListResponse)
   @ApiOperation({ summary: 'Complexity scale of a direction (5 levels)' })
   findComplexityLevels(@Param('id', ParseUUIDPipe) id: string) {
     return this.complexityLevels.findByDirection(id);
@@ -56,6 +69,7 @@ export class DirectionsController {
 
   @Post()
   @RequirePermission(P.DIRECTIONS_MANAGE)
+  @ApiDataResponse(DirectionResponse, 'one', 201)
   @ApiOperation({
     summary: 'Create direction',
     description:
@@ -67,6 +81,7 @@ export class DirectionsController {
 
   @Patch(':id')
   @RequirePermission(P.DIRECTIONS_MANAGE)
+  @ApiDataResponse(DirectionResponse)
   @ApiOperation({ summary: 'Update direction (code never changes)' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -78,6 +93,7 @@ export class DirectionsController {
   @Post(':id/archive')
   @RequirePermission(P.DIRECTIONS_MANAGE)
   @HttpCode(200)
+  @ApiDataResponse(DirectionResponse)
   @ApiOperation({
     summary: 'Archive direction',
     description:
@@ -90,6 +106,7 @@ export class DirectionsController {
   @Post(':id/restore')
   @RequirePermission(P.DIRECTIONS_MANAGE)
   @HttpCode(200)
+  @ApiDataResponse(DirectionResponse)
   @ApiOperation({ summary: 'Restore direction from archive' })
   restore(@Param('id', ParseUUIDPipe) id: string) {
     return this.directions.setActive(id, true);
@@ -98,12 +115,14 @@ export class DirectionsController {
 
 @ApiTags('references')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('references/complexity-levels')
 export class ComplexityLevelsController {
   constructor(private readonly complexityLevels: ComplexityLevelsService) {}
 
   @Patch(':id')
   @RequirePermission(P.REFERENCES_WRITE)
+  @ApiDataResponse(ComplexityLevelResponse)
   @ApiOperation({ summary: 'Update name, criteria or coefficient of a level' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
