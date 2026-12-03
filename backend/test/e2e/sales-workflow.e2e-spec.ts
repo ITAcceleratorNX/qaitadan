@@ -2,6 +2,7 @@ import { Role } from '@prisma/client';
 import { type TestApp, createTestApp } from '../support/app';
 import { createDeal } from '../support/factories';
 import { dataOf, errorOf } from '../support/http';
+import { metricDelta, scrapeMetrics } from '../support/metrics';
 import { MANUAL_PROPOSAL, salesActor, salesDeal } from '../support/sales';
 
 type Deal = {
@@ -33,6 +34,7 @@ describe('Сделки: переходы, ответственность, кон
 
   it('полный путь до 1.8, возврат с причиной на 1.7 и обычный отказ с сохранением истории', async () => {
     const { api } = await salesActor(t);
+    const metricsBefore = await scrapeMetrics(t);
     const client = dataOf<{ id: string }>(
       await api
         .post('/clients', { name: 'Кофейня', type: 'LEGAL_ENTITY' })
@@ -133,6 +135,18 @@ describe('Сделки: переходы, ответственность, кон
         .expect(200),
     );
     expect(deal.status).toBe('LOST');
+    // Отклонённая попытка проиграть сделку не считается
+    const metricsAfter = await scrapeMetrics(t);
+    expect(
+      metricDelta(metricsBefore, metricsAfter, 'deals_created_total'),
+    ).toBe(1);
+    expect(
+      metricDelta(
+        metricsBefore,
+        metricsAfter,
+        `deals_lost_total{reason="${reason.code}"}`,
+      ),
+    ).toBe(1);
     await api
       .patch(path, { version: deal.version, title: 'Снова открыта' })
       .expect(422);
