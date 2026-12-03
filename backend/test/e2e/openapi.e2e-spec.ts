@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { renderApiRoutes } from '../../scripts/api-routes';
 import { createOpenApiDocument } from '../../src/platform/http/swagger';
 import { type TestApp, createTestApp } from '../support/app';
+import { listRoutes } from '../support/routes';
 
 type Operation = { responses?: Record<string, { content?: unknown }> };
 
@@ -49,5 +51,16 @@ describe('Документ OpenAPI (e2e)', () => {
     );
 
     expect(saved).toEqual(current);
+  });
+
+  it('docs/api-routes.md совпадает с кодом (обновить: npm run openapi -w backend)', () => {
+    const saved = readFileSync(
+      resolve(__dirname, '../../docs/api-routes.md'),
+      'utf8',
+    );
+
+    expect(saved).toBe(
+      renderApiRoutes(createOpenApiDocument(t.app), listRoutes(t.app)),
+    );
   });
 });
