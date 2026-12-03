@@ -86,7 +86,7 @@ flowchart LR
 | **Условия оплаты** | ✅ Готово | История условий по датам, пять схем оплаты, любая валюта |
 | **Журнал доступов** | ✅ Готово | Кто входил, кому и кто менял роли и доступ; без финансовых данных |
 | **Снимки цен** | ✅ Готово | Изменение прайса не трогает цены в проектах. Проверка: `npm run test:e2e` (тест `price-snapshots`) |
-| **Frontend** | ✅ Готово | Вход, разделы «Справочники», «Пользователи» и «Журнал доступов» (по правам), переключатель направлений |
+| **Frontend** | ✅ Готово | Вход, разделы «Справочники», «Пользователи» и «Журнал доступов» (по правам), переключатель направлений. Клиент API генерируется из OpenAPI, данные — TanStack Query, формы — react-hook-form + zod, тесты Vitest и Playwright smoke |
 | **Продажи API** | ✅ PR-3 | Клиенты и контакты, воронка, версии КП, снимки курса и цен, история, обезличивание; UI новых разделов — вне этого этапа |
 | **Договоры API** | ✅ PR-4 | Договоры и приложения, автономер и ручная правка, версии условий и объёмов, согласование, подписание бухгалтером; UI — вне этого этапа |
 | **Проекты API** | ✅ PR-5 (#22) | Создание из подписанной сделки, периоды, снимки объёмов, история и замена команды, распределение тимлидам, пролонгация; UI — вне этого этапа |
@@ -111,7 +111,7 @@ flowchart LR
 |---|---|
 | **Backend** | Node.js, NestJS 11, TypeScript, Prisma 6, JWT (passport-jwt), class-validator, Swagger |
 | **База данных** | PostgreSQL 16 (локально в Docker) |
-| **Frontend** | React 19, Vite 6, React Router 7, TypeScript |
+| **Frontend** | React 19, Vite 6, React Router 7, TypeScript, TanStack Query, react-hook-form + zod, `openapi-fetch` (типы из `backend/openapi.json`) |
 
 Frontend ходит на относительный путь `/api`, а Vite проксирует его на `http://localhost:3000`. Поэтому в разработке ничего про CORS настраивать не нужно.
 
@@ -214,10 +214,12 @@ node dist/cli/manage-user.js grant-role --email aida@agency.kz --role OPERATIONS
 | `npm run lint` | ESLint без автоисправления (`npm run lint:fix` — с исправлением) |
 | `npm run typecheck` | Проверка типов TypeScript (strict) |
 | `npm run format` / `npm run format:check` | Prettier: отформатировать / проверить |
-| `npm test` | Unit-тесты (`npm run test:cov -w backend` — с порогами покрытия) |
+| `npm test` | Unit-тесты backend и тесты frontend (Vitest + MSW); `npm run test:cov -w backend` — с порогами покрытия |
 | `npm run test:e2e` | Интеграционные и e2e-тесты на настоящем PostgreSQL 16: нужен запущенный Docker (Testcontainers поднимет базу сам) или своя база в `TEST_DATABASE_URL` (подключение суперпользователя: тесты создают базы и роли `app_*`, поэтому сервер должен быть только для тестов). Приложение в тестах работает под `app_runtime` |
 | `npm run build` | Сборка backend и frontend |
 | `infra/local/up.sh` | Весь стек в Docker, как на сервере: http://localhost:8080 (см. [ниже](#весь-стек-локально)) |
+| `infra/test/ui.test.sh` | Playwright smoke в браузере против этого стека: вход, создание услуги, обновление сессии, архив, выход |
+| `npm run openapi -w backend`, затем `npm run api:generate -w frontend` | После изменения API: документ OpenAPI и типы фронтенда. Устаревшие файлы роняют `typecheck` и e2e |
 
 Перед каждым коммитом husky запускает ESLint и Prettier для изменённых файлов, а commitlint проверяет сообщение коммита по [Conventional Commits](https://www.conventionalcommits.org/ru/): `feat(sales): deals and stage history`.
 
@@ -227,10 +229,10 @@ node dist/cli/manage-user.js grant-role --email aida@agency.kz --role OPERATIONS
 
 | Job | Что проверяет |
 |---|---|
-| Lint, types, tests, build | то же, что `npm run check`, unit-тесты с порогами покрытия и `npm run build` |
-| Integration and e2e tests | на PostgreSQL 16: e2e по HTTP (вход, роли, справочники, ошибки, health) и проверка схемы БД; пороги покрытия |
+| Lint, types, tests, build | то же, что `npm run check` (в том числе типы фронтенда сверяются с `openapi.json`), unit-тесты с порогами покрытия, тесты фронтенда и `npm run build` |
+| Integration and e2e tests | на PostgreSQL 16: e2e по HTTP (вход, роли, справочники, ошибки, health) и проверка схемы БД; каждый ответ сверяется с OpenAPI, `openapi.json` — с кодом; пороги покрытия |
 | Migrations and schema | на чистом PostgreSQL 16: `prisma validate`, `prisma format --check`, применение всех миграций, дрейф между `schema.prisma` и миграциями, seed; в PR — squawk для новых миграций |
-| Images, deployment and backup | shellcheck; сборка образов и запуск всего стека; smoke-проверка, права процессов и ролей БД, бэкап с восстановлением, выкатка и откат под нагрузкой; Trivy для всех образов |
+| Images, deployment and backup | shellcheck; сборка образов и запуск всего стека; smoke-проверка, Playwright smoke в браузере, права процессов и ролей БД, бэкап с восстановлением, выкатка и откат под нагрузкой; Trivy для всех образов |
 | Dependencies and secrets | `npm audit` (падает на high и critical), gitleaks по истории git |
 
 **Выкатка:** после проверок `main` собирает образы и выкатывает их на staging. Это включает переменная репозитория `STAGING_ENABLED=true`, сейчас **staging ещё не создан**. Production запускают вручную на теге `vX.Y.Z`, и только с образами, которые прошли staging. Настройка окружений, выкатка и откат — [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md), бэкапы и восстановление — [`docs/runbooks/restore-db.md`](docs/runbooks/restore-db.md).
@@ -391,11 +393,11 @@ qaitadan/
 └── frontend/                  React + Vite
     ├── Dockerfile             образ web: статика и Caddy
     ├── vite.config.ts         порт 5173 и прокси /api → :3000
+    ├── e2e/                   Playwright smoke (infra/test/ui.test.sh)
     └── src/
-        ├── api/               запросы к backend
-        ├── auth/              контекст авторизации
-        ├── components/        layout, модалки, карточки
-        └── pages/             вход, справочники, пользователи
+        ├── app/               маршруты, разделы и права на них, layout, стили
+        ├── features/          экраны по фичам: auth, references, catalog, employees, users, access-log
+        └── shared/            api (сгенерированный клиент, сессия, ошибки), lib (деньги, даты), ui
 ```
 
 ---
