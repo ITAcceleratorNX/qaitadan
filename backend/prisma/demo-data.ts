@@ -1,14 +1,13 @@
 import { createProjectFixture } from './project-fixture';
 import {
   EmployeeCategory,
-  PackageItemSource,
   PaymentScheme,
   type Prisma,
   type PrismaClient,
   Role,
-  ServiceType,
   type User,
 } from '@prisma/client';
+import { ensureAdwaveCatalog, ensureCatalog } from './demo-catalog';
 import { hashPassword } from '../src/platform/security/password';
 import {
   DEMO_EMAIL_DOMAIN,
@@ -103,68 +102,6 @@ async function ensureEmployee(
       },
     },
   });
-}
-
-async function ensureCatalog(
-  prisma: PrismaClient,
-  responsible: { serviceEmployeeId: string; packageEmployeeId: string },
-) {
-  const service =
-    (await prisma.service.findUnique({ where: { code: 'SMM_MONTHLY' } })) ??
-    (await prisma.service.create({
-      data: {
-        code: 'SMM_MONTHLY',
-        name: 'SMM-ведение',
-        description: 'Ведение соцсетей',
-        type: ServiceType.MONTHLY,
-        billingUnit: 'месяц',
-        workScope: '8 Reels в месяц',
-        workUnit: { connect: { code: 'REELS' } },
-        baseVolume: '8',
-        unitPrice: '150000.00',
-        responsibleEmployee: { connect: { id: responsible.serviceEmployeeId } },
-        validFrom: new Date('2026-01-01'),
-        validTo: new Date('2026-12-31'),
-      },
-    }));
-
-  const pkg =
-    (await prisma.package.findUnique({ where: { code: 'START_SMM' } })) ??
-    (await prisma.package.create({
-      data: {
-        code: 'START_SMM',
-        name: 'Старт SMM',
-        description: 'Демо-пакет',
-        price: '400000.00',
-        direction: { connect: { code: 'QAITADAN' } },
-        responsibleEmployee: { connect: { id: responsible.packageEmployeeId } },
-        validFrom: new Date('2026-03-01'),
-        validTo: new Date('2026-09-30'),
-        items: {
-          create: [
-            {
-              source: PackageItemSource.CATALOG,
-              service: { connect: { id: service.id } },
-              name: 'SMM-ведение (в пакете)',
-              workScope: '10 Reels в месяц',
-              workUnit: { connect: { code: 'REELS' } },
-              volume: '10',
-              unitPrice: '160000.00',
-              sortOrder: 0,
-            },
-            {
-              source: PackageItemSource.MANUAL,
-              name: 'Настройка кабинета',
-              workScope: 'разово',
-              unitPrice: '50000.00',
-              sortOrder: 1,
-            },
-          ],
-        },
-      },
-    }));
-
-  return { service, pkg };
 }
 
 /** Проект со снимками цен: изменение прайса и ставки не должно его менять. */
@@ -264,6 +201,7 @@ export async function seedDemoData(
     serviceEmployeeId: smm.id,
     packageEmployeeId: designer.id,
   });
+  await ensureAdwaveCatalog(prisma, designer.id);
   const project = await ensureSnapshotProject(prisma, {
     createdById: admin.id,
     serviceId: service.id,

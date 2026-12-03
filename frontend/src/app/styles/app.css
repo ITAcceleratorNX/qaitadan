@@ -385,6 +385,18 @@ button {
   gap: 0.5rem;
 }
 
+.role-list {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.role-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .role-picker {
   border: 1px solid var(--line);
   border-radius: 10px;

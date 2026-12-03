@@ -470,8 +470,9 @@ form > .check-line {
 }
 
 /* Длинная подсказка переносится и не выталкивает кнопки за край таблицы */
-.actions-stack .muted-line {
+.actions-cell .muted-line {
   max-width: 8.5rem;
+  margin-left: auto;
   text-align: right;
   white-space: normal;
 }

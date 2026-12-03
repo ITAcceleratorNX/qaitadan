@@ -76,7 +76,7 @@ function Workspace({
  * Что показать по адресу, решает resolvePage(): так меню и страница не расходятся.
  */
 export function AppLayout() {
-  const { user, loading } = useAuth();
+  const { user, loading, signedOut } = useAuth();
   const allows = useAllows();
   const location = useLocation();
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
@@ -87,8 +87,15 @@ export function AppLayout() {
 
   if (loading) return <Loading />;
   if (!user) {
-    // После входа вернёмся на ту же страницу: прямая ссылка не теряется
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    // После входа вернёмся на ту же страницу: прямая ссылка не теряется.
+    // После выхода — нет: следующим может войти другой пользователь
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={signedOut ? undefined : { from: location }}
+      />
+    );
   }
   if (user.mustChangePassword) {
     return <Navigate to="/change-password" replace />;

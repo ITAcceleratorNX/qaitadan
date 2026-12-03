@@ -14,23 +14,27 @@ import {
   type Column,
   type RowAction,
 } from '../../shared/ui/DataTable';
-import { EmptyState, StatusBadge } from '../../shared/ui/Feedback';
+import {
+  DirectionTag,
+  EmptyState,
+  StatusBadge,
+} from '../../shared/ui/Feedback';
 import { FilterBar } from '../../shared/ui/FilterBar';
 import { ErrorBanner } from '../../shared/ui/QueryState';
 import { useToast } from '../../shared/ui/Toast';
 import { LEVEL_HINTS, useAccountLevels } from '../auth/accountLevels';
 import { useAuth } from '../auth/AuthContext';
+import { useReferences } from '../references/ReferencesContext';
 import { USERS_KEY, usersApi, usersQuery } from './api';
 import { CreateUserModal } from './CreateUserModal';
 import { EditRolesModal } from './EditRolesModal';
 import { OneTimePasswordModal } from './OneTimePasswordModal';
-import { useDescribeRole } from './useDescribeRole';
 
 type User = ManagedUserResponse;
 
 export default function UsersPage() {
-  const { user: currentUser } = useAuth();
-  const describeRole = useDescribeRole();
+  const { user: currentUser, roleNames } = useAuth();
+  const { directions } = useReferences();
   const { canManage, canChangeRoles } = useAccountLevels();
   const confirm = useConfirm();
   const toast = useToast();
@@ -126,7 +130,7 @@ export default function UsersPage() {
       <>
         <RowActions actions={actionsFor(item)} />
         {!canManage(item.level) && (
-          <span className="muted-line">{LEVEL_HINTS[item.level]}</span>
+          <div className="muted-line">{LEVEL_HINTS[item.level]}</div>
         )}
       </>
     );
@@ -142,12 +146,18 @@ export default function UsersPage() {
     {
       key: 'roles',
       header: 'Роли',
+      // Роль и метки её направлений; без меток роль действует во всех направлениях
       render: (item) => (
-        <div className="chip-list">
-          {item.roles.map((assignment) => (
-            <span className="chip" key={assignment.role}>
-              {describeRole(assignment)}
-            </span>
+        <div className="role-list">
+          {item.roles.map(({ role, directionIds }) => (
+            <div className="role-line" key={role}>
+              <span className="chip">{roleNames([role])}</span>
+              {directions
+                .filter(({ id }) => directionIds?.includes(id))
+                .map(({ id, name, color }) => (
+                  <DirectionTag key={id} name={name} color={color} />
+                ))}
+            </div>
           ))}
         </div>
       ),

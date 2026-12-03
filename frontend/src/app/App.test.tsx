@@ -7,7 +7,7 @@ import {
   sessionWithGrants,
 } from '../test/render';
 import { OPERATIONS_DIRECTOR, SALES_HEAD } from '../test/profiles';
-import { API, http, ok, server } from '../test/server';
+import { API, fail, http, ok, server } from '../test/server';
 import { App } from './App';
 
 /** Кнопки «Назад» и «Вперёд» браузера */
@@ -213,5 +213,66 @@ describe('каркас CRM', () => {
 
     expect(await title()).toHaveTextContent('Доступа пока нет');
     expect(menu().queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('право отозвали при открытой сессии: после ответа 403 раздел пропадает без повторного входа', async () => {
+    const before = sessionWith(['access_log.read', 'client.minimal.read']);
+    const after = sessionWith(['client.minimal.read']).user;
+    // Журнал отвечает, когда тест увидел меню со старыми правами
+    let answer: (value: undefined) => void = () => undefined;
+    const answered = new Promise<undefined>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.get(`${API}/access-log`, async () => {
+        await answered;
+        return fail(403, 'FORBIDDEN', 'Недостаточно прав');
+      }),
+      http.get(`${API}/auth/me`, () => ok(after)),
+    );
+    renderWithProviders(<App />, {
+      route: '/settings/access-log',
+      session: before,
+    });
+
+    await title();
+    expect(menu().getByRole('link', { name: 'Настройки' })).toBeVisible();
+    answer(undefined);
+    // Журнал ответил 403, права перечитаны: раздел закрыт и пропал из меню
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ошибка 403' }),
+    ).toBeVisible();
+    expect(
+      menu().queryByRole('link', { name: 'Настройки' }),
+    ).not.toBeInTheDocument();
+    expect(menu().getByRole('link', { name: 'Клиенты' })).toBeVisible();
+  });
+
+  it('после выхода следующий вход начинается с Главной', async () => {
+    const sessions = [
+      sessionWith(['client.minimal.read']),
+      sessionWith(['deal.read']),
+    ];
+    server.use(
+      http.post(`${API}/auth/login`, () => ok(sessions.shift() ?? null)),
+      http.post(`${API}/auth/logout`, () => ok(null)),
+    );
+    const { user } = renderWithProviders(<App />, { route: '/clients' });
+    const signIn = async () => {
+      await user.type(
+        await screen.findByLabelText('Email'),
+        'a@qaitadan.local',
+      );
+      await user.type(screen.getByLabelText('Пароль'), 'test-password');
+      await user.click(screen.getByRole('button', { name: 'Войти' }));
+    };
+
+    await signIn();
+    expect(await title()).toHaveTextContent('Клиенты');
+    await user.click(screen.getByRole('button', { name: /^Профиль: / }));
+    await user.click(screen.getByRole('button', { name: 'Выйти' }));
+
+    await signIn();
+    expect(await title()).toHaveTextContent('Главная');
   });
 });
