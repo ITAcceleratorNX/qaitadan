@@ -13,6 +13,18 @@ function toneFromName(name: string) {
   return `tone-${hash}`;
 }
 
+/** Кружок с инициалами; цвет постоянен для одного имени. */
+export function MemberAvatar({ fullName }: { fullName: string }) {
+  return (
+    <span
+      className={`member-avatar ${toneFromName(fullName)}`}
+      aria-hidden="true"
+    >
+      {initials(fullName)}
+    </span>
+  );
+}
+
 export function employeeRoleLabel(person: {
   position?: string | null;
   category?: string | null;
@@ -37,9 +49,7 @@ export function MemberBadge({
 
   return (
     <div className="member-badge" title={title}>
-      <span className={`member-avatar ${toneFromName(fullName)}`}>
-        {initials(fullName)}
-      </span>
+      <MemberAvatar fullName={fullName} />
       <span className="member-meta">
         <strong>{fullName}</strong>
       </span>

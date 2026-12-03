@@ -41,7 +41,7 @@ export default function ChangePasswordPage() {
   const onSubmit = form.handleSubmit(async ({ current, next }) => {
     try {
       await changePassword(current, next);
-      await navigate('/directories', { replace: true });
+      await navigate('/', { replace: true });
     } catch (error) {
       form.setError('root.server', { message: errorMessage(error) });
     }

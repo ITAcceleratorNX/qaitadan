@@ -38,7 +38,12 @@ button {
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  transition: grid-template-columns 0.2s ease;
+}
+
+.app-shell.is-collapsed {
+  grid-template-columns: var(--sidebar-collapsed) minmax(0, 1fr);
 }
 
 .sidebar {
@@ -51,6 +56,7 @@ button {
   top: 0;
   height: 100vh;
   height: 100dvh;
+  overflow: hidden;
 }
 
 .sidebar-brand {
@@ -64,6 +70,7 @@ button {
 }
 
 .sidebar-logo {
+  flex: 0 0 auto;
   width: 30px;
   height: 30px;
   border-radius: 9px;
@@ -93,6 +100,7 @@ button {
   gap: 0.15rem;
   flex: 1;
   align-content: start;
+  overflow-y: auto;
 }
 
 .nav-item {
@@ -118,40 +126,57 @@ button {
   color: white;
 }
 
+.nav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.nav-item .icon {
+  flex: 0 0 auto;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.nav-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-collapse {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0 0 9px 9px;
+  color: var(--sidebar-muted);
+  font-weight: 500;
+}
+
+/* Свёрнутое меню: только иконки, названия остаются для диктора */
+.sidebar.is-collapsed .nav-item {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.sidebar.is-collapsed .sidebar-brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.sidebar.is-collapsed .nav-label,
+.sidebar.is-collapsed .sidebar-brand-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .nav-item.active {
   background: rgba(13, 122, 102, 0.22);
   color: #fff;
   box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.nav-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.7;
-  flex: 0 0 auto;
-}
-
-.sidebar-footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 0.7rem;
-  margin-top: 0.7rem;
-  display: grid;
-  gap: 0.45rem;
-}
-
-.sidebar-user {
-  padding: 0 0.5rem;
-  font-size: 0.78rem;
-  color: #9bbbb4;
-  line-height: 1.35;
-}
-
-.sidebar-user strong {
-  display: block;
-  color: #f2fffb;
-  font-size: 0.9rem;
 }
 
 .shell-main {
@@ -164,16 +189,16 @@ button {
 
 .topbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-3);
+  min-height: 64px;
   padding: 0.85rem 1.25rem;
   background: rgba(255, 255, 255, 0.82);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
-  z-index: 15;
+  z-index: var(--z-sticky);
 }
 
 .topbar h1 {
@@ -184,10 +209,164 @@ button {
   font-weight: 700;
 }
 
-.topbar p {
-  margin: 0.15rem 0 0;
+.topbar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Профиль */
+.profile-menu {
+  position: relative;
+}
+
+.profile-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  max-width: 260px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.profile-toggle:hover {
+  background: var(--surface-muted);
+}
+
+.profile-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-color: var(--accent);
+}
+
+.profile-toggle .member-avatar {
+  flex: 0 0 auto;
+}
+
+.profile-toggle .icon {
+  flex: 0 0 auto;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
   color: var(--muted);
-  font-size: 0.85rem;
+}
+
+.profile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  z-index: var(--z-popover);
+  width: 290px;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-raised);
+}
+
+.profile-panel[hidden] {
+  display: none;
+}
+
+.profile-summary {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0 var(--space-2) var(--space-3);
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.profile-summary strong {
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.profile-action {
+  justify-content: flex-start;
+  width: 100%;
+  text-decoration: none;
+}
+
+/* Вкладки раздела и заголовок страницы */
+.section-tabs {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.section-tab {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: var(--text-md);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.section-tab:hover {
+  color: var(--ink);
+}
+
+.section-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.section-tab.active {
+  color: var(--accent-deep);
+  border-bottom-color: var(--accent);
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.page-header h2 {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+
+.page-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .board-area {
@@ -196,7 +375,7 @@ button {
 }
 
 .topbar .direction-switcher {
-  flex: 0 0 210px;
+  width: 210px;
 }
 
 .term-head {
@@ -204,15 +383,6 @@ button {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.5rem;
-}
-
-.btn-sidebar {
-  width: 100%;
-  background: var(--sidebar-2);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  min-height: 34px;
-  padding: 0.4rem 0.65rem;
-  font-size: 0.84rem;
 }
 
 .role-picker {
@@ -289,14 +459,6 @@ button {
 .password-page .login-card .btn {
   width: 100%;
   margin-top: 0.6rem;
-}
-
-.sidebar-footer .btn-sidebar {
-  display: block;
-  width: 100%;
-  margin-top: 0.4rem;
-  text-align: center;
-  text-decoration: none;
 }
 
 .item-row {
@@ -387,11 +549,15 @@ button {
     grid-template-columns: 1fr;
   }
 
+  .app-shell.is-collapsed {
+    grid-template-columns: 1fr;
+  }
+
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
     width: min(240px, 82vw);
-    z-index: 30;
+    z-index: var(--z-drawer);
     transform: translateX(-105%);
     transition: transform 0.2s ease;
   }
@@ -404,19 +570,42 @@ button {
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.45);
-    z-index: 25;
+    z-index: var(--z-backdrop);
+  }
+
+  /* В выезжающем меню названия видны всегда */
+  .sidebar-collapse {
+    display: none;
+  }
+
+  .sidebar.is-collapsed .nav-item,
+  .sidebar.is-collapsed .sidebar-brand {
+    justify-content: flex-start;
+    padding-inline: 0.7rem;
+  }
+
+  .sidebar.is-collapsed .nav-label,
+  .sidebar.is-collapsed .sidebar-brand-text {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .profile-name {
+    display: none;
   }
 
   .mobile-nav-toggle {
     display: inline-flex;
   }
 
-  .topbar {
-    flex-wrap: wrap;
+  .topbar h1 {
+    font-size: var(--text-base);
   }
 
   .topbar .direction-switcher {
-    flex-basis: 100%;
+    width: 160px;
   }
 
   .login-page {
