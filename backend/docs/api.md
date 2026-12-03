@@ -2,8 +2,10 @@
 
 Base URL: `http://localhost:3000/api/v1` (путей без версии нет)  
 Swagger: `http://localhost:3000/api/docs` (только `/api/v1`; в production выключен, включается `SWAGGER_ENABLED=true`)  
-HTTP-коллекции: `docs/http/auth.http`, `docs/http/directories.http`  
-Приёмка: `docs/ACCEPTANCE.md`
+Все маршруты с правами и все коды ошибок: [api-routes.md](api-routes.md) — создаётся из кода, тест сверяет его с кодом  
+Документ OpenAPI: `backend/openapi.json` (CI сравнивает его с базовой веткой через oasdiff и выкладывает артефактом)  
+HTTP-коллекции: `docs/http/auth.http`, `docs/http/directories.http`; остальные маршруты удобнее пробовать в Swagger  
+Термины: [glossary.md](glossary.md). Приёмка: [ACCEPTANCE.md](ACCEPTANCE.md)
 
 ## Формат
 
@@ -254,7 +256,7 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 
 ## Каркас следующих этапов
 
-`/reporting/*`, `/finance/*` — stubs без бизнес-CRUD.
+`GET /reporting/periods` — только чтение отчётных месяцев. Отчёты, их подтверждение и запись финансовых процессов (создание и утверждение начислений, счета и оплаты) — следующие ТЗ.
 
 ## Задачи, календарь и каналы связи (PR-6)
 

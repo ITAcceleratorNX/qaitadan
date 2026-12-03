@@ -56,6 +56,42 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Документ, из которого фронтенд генерирует типы: его можно скачать со страницы запуска.
+      # Что он совпадает с кодом, проверяет e2e-тест документа
+      - name: Upload openapi.json
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openapi
+          path: backend/openapi.json
+          if-no-files-found: error
+
+  # До запуска ломающие изменения API только показываются в отчёте задания, с запуска —
+  # блокируют merge, если нет новой версии API (§14.3 плана)
+  api-changes:
+    name: API changes (oasdiff, report only)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # Нужна базовая ветка PR: из неё берётся прежний openapi.json
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Breaking changes against the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          if ! git show "origin/$BASE_REF:backend/openapi.json" > "$RUNNER_TEMP/base/openapi.json"; then
+            echo 'The base branch has no backend/openapi.json yet' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          docker run --rm -v "$RUNNER_TEMP/base:/base:ro" -v "$PWD/backend:/head:ro" \
+            tufin/oasdiff:v1.41.0@sha256:cb7cd2acde680a724c9d08c27bc687c83628c02c5869ead033b857935fb4e9f4 \
+            breaking /base/openapi.json /head/openapi.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+
   integration:
     name: Integration and e2e tests
     runs-on: ubuntu-latest
@@ -218,6 +254,10 @@ jobs:
 
       - name: Deployment test under load
         run: infra/test/deploy.test.sh
+
+      # Отдельный проект на порту 8081: пустая база, create-user, бэкап, алерт (§8.3)
+      - name: First launch rehearsal (empty database, no seed)
+        run: infra/test/first-launch.test.sh
 
       - name: Scan images (Trivy, fails on fixable high and critical)
         run: >-

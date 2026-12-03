@@ -52,10 +52,10 @@ WHERE backend_type = 'client backend' GROUP BY 1, 2 ORDER BY 3 DESC;
   --duration 2h --comment "Работы у хостинга, Иван" --alertmanager.url http://127.0.0.1:9093
 ```
 
-**Алерты не приходят.** Проверьте канал тестовым алертом. Сообщение придёт примерно через 30 секунд:
+**Алерты не приходят.** Проверьте канал тестовым алертом. Сообщение придёт примерно через 30 секунд. Метка `environment` — как `APP_ENVIRONMENT` в `site.env` (на staging — `staging`), иначе в сообщении будет `[?]`:
 
 ```bash
-./compose.sh exec alertmanager amtool alert add ChannelCheck severity=info \
+./compose.sh exec alertmanager amtool alert add ChannelCheck severity=info environment=production \
   --annotation summary="Проверка канала алертов" --alertmanager.url http://127.0.0.1:9093
 ./compose.sh logs --tail 50 alertmanager
 ```

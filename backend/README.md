@@ -43,16 +43,23 @@ npm run test:e2e   # в том числе: снимки цен не меняют
 
 | Файл | Содержание |
 |------|------------|
-| [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | Критерии ТЗ → статус |
+| [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | Критерии ТЗ №1 и ТЗ №2 и тесты, которые их проверяют |
+| [docs/TZ01_REPORT.md](docs/TZ01_REPORT.md) | Результаты: тесты, репетиция первого запуска, открытые вопросы |
 | [docs/erd.md](docs/erd.md) | ERD |
-| [docs/api.md](docs/api.md) | API |
-| [docs/http/](docs/http/) | Коллекции запросов |
+| [docs/db-constraints.md](docs/db-constraints.md) | Ограничения БД (создаётся из базы) |
+| [docs/migrations.md](docs/migrations.md) | Миграции и порядок работы с ними |
+| [docs/api.md](docs/api.md) | API: форматы, страницы, ошибки |
+| [docs/api-routes.md](docs/api-routes.md) | Все маршруты и коды ошибок (создаётся из кода) |
+| [docs/glossary.md](docs/glossary.md) | Термины агентства в коде, базе и API |
+| [docs/adr/](docs/adr/) | Архитектурные решения |
+| [docs/http/](docs/http/) | Запросы для IDE: вход и справочники |
 
 ## Модули
 
 | Модуль | Статус |
 |--------|--------|
-| Health, Auth, Users, Meta | готово |
-| Catalog (services/packages/items) | готово |
-| Employees + specializations | готово |
-| Clients/Projects/Reporting/Finance/Documents | каркас (stubs) |
+| Health, Auth, Users, Meta, журнал | готово |
+| Directory: справочники, каталог, сотрудники, условия оплаты | готово |
+| Sales, Documents, Projects, Work | готово |
+| Finance | параметры, экономика, начисления, расходы; счета и оплаты — только чтение |
+| Reporting | каркас для следующего ТЗ |

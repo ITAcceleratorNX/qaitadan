@@ -272,6 +272,7 @@ infra/local/up.sh
 | `infra/test/stack.test.sh` | Права процессов и ролей БД, логи, подмена IP |
 | `infra/test/backup.test.sh` | Бэкап, восстановление и их ошибки |
 | `infra/test/in-linux.sh infra/test/deploy.test.sh` | Выкатка и откат под нагрузкой (на Linux — без `in-linux.sh`) |
+| `infra/test/in-linux.sh infra/test/first-launch.test.sh` | Репетиция первого запуска на пустой базе без seed (§8.3 плана) |
 | `infra/test/monitoring.test.sh` | Запускает мониторинг рядом со стеком и проверяет правила алертов, сбор метрик, доставку алерта в поддельный Telegram. После теста мониторинг удаляется |
 | `infra/local/compose.sh logs backend-a` | Любая команда `docker compose` для этого стека |
 | `infra/local/compose.sh down --volumes` | ⚠️ Остановить стек и **удалить его данные** |
@@ -438,6 +439,10 @@ qaitadan/
 | [`docs/runbooks/`](docs/runbooks/) | Инструкции: выкатка и откат, бэкап и восстановление, инцидент и алерты, смена секретов, учётные записи |
 | [`backend/docs/erd.md`](backend/docs/erd.md) | Текущая схема БД (ERD) |
 | [`backend/docs/api.md`](backend/docs/api.md) | Описание API |
-| [`backend/docs/ACCEPTANCE.md`](backend/docs/ACCEPTANCE.md) | Приёмка по прошлым ТЗ (фундамент и справочники) |
-| [`backend/docs/http/`](backend/docs/http/) | Готовые HTTP-запросы |
+| [`backend/docs/ACCEPTANCE.md`](backend/docs/ACCEPTANCE.md) | Приёмка: критерии ТЗ №1, ТЗ №2 и прошлых ТЗ и тесты, которые их проверяют |
+| [`backend/docs/TZ01_REPORT.md`](backend/docs/TZ01_REPORT.md) | Отчёт: прогоны тестов, репетиция первого запуска, отклонения и внешние настройки |
+| [`backend/docs/db-constraints.md`](backend/docs/db-constraints.md), [`migrations.md`](backend/docs/migrations.md) | Ограничения БД (из базы) и миграции |
+| [`backend/docs/api-routes.md`](backend/docs/api-routes.md) | Все маршруты с правами и коды ошибок (из кода) |
+| [`backend/docs/glossary.md`](backend/docs/glossary.md), [`adr/`](backend/docs/adr/) | Глоссарий и архитектурные решения |
+| [`backend/docs/http/`](backend/docs/http/) | HTTP-запросы для IDE: вход и справочники |
 | [`backend/README.md`](backend/README.md), [`frontend/README.md`](frontend/README.md) | Краткие инструкции по каждой части |

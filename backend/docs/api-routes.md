@@ -1,0 +1,479 @@
+# API: маршруты и коды ошибок
+
+Создаётся командой `npm run openapi -w backend` вместе с `openapi.json`, вручную не редактируется: e2e-тест документа OpenAPI сверяет файл с кодом.
+
+Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
+
+Всего маршрутов: 180.
+
+## audit
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /access-log` | `access_log.read` | Access log: account events without financial values |
+| `GET /audit` | `audit.read` | History of one record, including financial values |
+
+## auth
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `POST /auth/login` | `public` | Sign in: access token in the body, refresh token in a cookie |
+| `POST /auth/refresh` | `public` | New access token by the refresh cookie |
+| `POST /auth/logout` | `authenticated` | End the current session immediately |
+| `POST /auth/logout-all` | `authenticated` | End all sessions of the current user |
+| `POST /auth/change-password` | `authenticated` | Change own password, end other sessions and start a new one |
+| `GET /auth/me` | `authenticated` | Current user: roles, linked employee and permissions |
+
+## capacity
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /capacity-norms` | `workload.read` | List capacity norms |
+| `POST /capacity-norms` | `references.write` | Set capacity norm from a date |
+| `GET /role-rate-cards` | `compensation.read` | List base rates of project roles |
+
+## catalog-packages
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /catalog/packages` | `catalog.read` | List packages |
+| `POST /catalog/packages` | `catalog.write` | Create package with items |
+| `GET /catalog/packages/:id` | `catalog.read` | Get package with items |
+| `PATCH /catalog/packages/:id` | `catalog.write` | Update package |
+| `POST /catalog/packages/:id/archive` | `catalog.write` | Archive package |
+| `POST /catalog/packages/:id/restore` | `catalog.write` | Restore package from archive |
+
+## catalog-services
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /catalog/services` | `catalog.read` | List services |
+| `POST /catalog/services` | `catalog.write` | Create service |
+| `GET /catalog/services/:id` | `catalog.read` | Get service by id |
+| `PATCH /catalog/services/:id` | `catalog.write` | Update service |
+| `POST /catalog/services/:id/archive` | `catalog.write` | Archive service |
+| `POST /catalog/services/:id/restore` | `catalog.write` | Restore service from archive |
+
+## client-contacts
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /clients/:clientId/contacts` | `client.read` | Контакты клиента |
+| `POST /clients/:clientId/contacts` | `client.write` | Добавить контакт |
+| `PATCH /client-contacts/:id` | `client.write` | Изменить контакт; isActive — архив |
+| `POST /client-contacts/:id/anonymize` | `personal_data.erase` | Обезличить архивный контакт и очистить его аудит |
+
+## clients
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /clients` | `client.minimal.read` | Клиенты с учётом области и набора полей |
+| `POST /clients` | `client.write` | Создать клиента |
+| `GET /clients/:id` | `client.minimal.read` | Карточка клиента |
+| `PATCH /clients/:id` | `client.write` | Изменить клиента; isActive — архив или восстановление |
+
+## communication-channels
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /projects/:id/communication-channels` | `project.read` | Ссылки на чаты доступного проекта |
+| `GET /deals/:id/communication-channels` | `deal.read` | Ссылки на чаты доступной сделки |
+| `PUT /projects/:id/communication-channels/:provider` | `project.write` | Сохранить ссылку проекта без интеграции с мессенджером |
+| `PUT /deals/:id/communication-channels/:provider` | `deal.write` | Сохранить ссылку своей сделки |
+
+## contract-versions
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /contracts/:id/versions` | `contract.scope.read` | История версий договора |
+| `POST /contracts/:id/versions` | `contract.write` | Создать новую версию после решения по прежней; version — договора |
+| `GET /contract-versions/:id` | `contract.scope.read` | Зафиксированные условия и объёмы версии |
+| `PUT /contract-versions/:id` | `contract.write` | Полностью заменить содержимое черновика, не меняя исходное КП |
+| `POST /contract-versions/:id/submit` | `contract.write` | Передать версию на согласование и зафиксировать содержимое |
+| `GET /contract-versions/:id/approvals` | `contract.read` | Решения по версии: кто, когда и с каким комментарием |
+| `POST /contract-versions/:id/approvals` | `contract.approve` | CEO или опер. директор: согласовать или отклонить версию |
+
+## contracts
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /contracts` | `contract.scope.read` | Договоры и приложения с доступными наборами полей |
+| `POST /contracts` | `contract.write` | Создать договор из согласованного КП или приложение к подписанному договору |
+| `GET /contracts/:id` | `contract.scope.read` | Карточка договора и согласованная версия |
+| `PATCH /contracts/:id` | `contract.write` | Изменить название неподписанного договора |
+| `GET /deals/:id/contracts` | `contract.read` | Связанные договоры и приложения сделки |
+| `PUT /contracts/:id/number` | `contract.number.write` | Бухгалтер: исправить номер до подписания |
+| `POST /contracts/:id/sign` | `contract.sign` | Бухгалтер: подписать согласованный договор и перевести сделку в WON |
+
+## deals
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /deals` | `deal.amount.read` | Сделки |
+| `POST /deals` | `deal.write` | Создать свою сделку |
+| `GET /deals/:id` | `deal.amount.read` | Сделка: полная карточка или только сумма |
+| `PATCH /deals/:id` | `deal.write` | Изменить свою сделку на 1.1–1.7 |
+| `GET /deals/:id/history` | `deal.read` | История этапов сделки, новые первыми |
+| `POST /deals/:id/stage` | `deal.write` | Следующий этап до согласования договора |
+| `POST /deals/:id/lose` | `deal.write` | Отказ с причиной на 1.1–1.7 |
+| `PUT /deals/:id/responsible` | `deal.reassign` | Сменить ответственного РОП с проверкой направления |
+| `POST /deals/:id/return` | `deal.write` | Вернуть на 1.7 с закрытием договоров и снятием предподбора (§19.1 №26) |
+
+## documents
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /documents` | `contract.read` | Метаданные файлов доступных сделок и договоров |
+
+## employees
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /employees` | `employees.read` | List employees and external performers |
+| `POST /employees` | `employees.write` | Create employee |
+| `GET /employees/:id` | `employees.read` | Get employee by id |
+| `PATCH /employees/:id` | `employees.write` | Update employee |
+| `POST /employees/:id/archive` | `employees.write` | Archive employee |
+| `POST /employees/:id/restore` | `employees.write` | Restore employee from archive |
+| `PUT /employees/:id/account` | `compensation.write` | Link employee to a CRM account or remove the link |
+| `POST /employees/:id/anonymize` | `personal_data.erase` | Erase personal data of an archived employee (irreversible) |
+| `GET /employees/:employeeId/payment-terms` | `compensation.read` | List payment terms of an employee |
+| `POST /employees/:employeeId/payment-terms` | `compensation.write` | Set payment terms from a date |
+| `PUT /employees/:employeeId/payment-terms/:id` | `compensation.write` | Correct a mistake in payment terms |
+
+## events
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /events` | `event.read` | Календарь доступных проектов и собственных событий |
+| `POST /events` | `strategy_session.write` | Предложить дату стратсессии проекта |
+| `GET /events/:id` | `event.read` | Событие и его участники без открытия карточки проекта |
+| `PATCH /events/:id` | `strategy_session.write` | Перенести стратсессию и сбросить прежнее согласование |
+| `POST /events/:id/approve` | `strategy_session.write` | Согласовать дату стратсессии |
+| `POST /events/:id/complete` | `strategy_session.write` | Отметить согласованную стратсессию проведённой |
+| `POST /events/:id/cancel` | `strategy_session.write` | Отменить стратсессию с причиной |
+| `POST /events/:id/participants` | `strategy_session.write` | Добавить участника стратсессии |
+| `POST /events/:id/participants/:participantId/remove` | `strategy_session.write` | Снять участника незавершённого события |
+
+## finance
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /finance/invoices` | `invoice.read` | Счета клиентов |
+| `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
+| `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
+| `GET /finance/accruals` | `accrual.read` | Начисления в разрешённой области |
+| `GET /finance/accruals/:id` | `accrual.read` | Начисление; основание отдельным набором полей |
+| `GET /finance/parameter-sets` | `finance.parameters.read` | Версии плановых финансовых параметров, KZT |
+
+## health
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /health/live` | `public` | Liveness: процесс отвечает (перезапуск контейнера) |
+| `GET /health/ready` | `public` | Readiness: БД доступна, миграции применены, экземпляр не останавливается; иначе 503 |
+
+## meta
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /meta/roles` | `authenticated` | Роли CRM: код, название, назначение, уровень (level) и нужны ли направления (needsDirections) |
+
+## preliminary-team
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /deals/:id/assignments` | `preliminary_team.read` | Предподбор команды на этапе согласования договора |
+| `POST /deals/:id/assignments` | `preliminary_team.write` | Опер. директор: предподбор; version — сделки |
+| `POST /preliminary-assignments/:id/replace` | `preliminary_team.write` | Опер. директор: заменить предподобранного участника |
+| `POST /preliminary-assignments/:id/end` | `preliminary_team.write` | Опер. директор: снять предподобранного участника |
+
+## project-periods
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /projects/:id/periods` | `project.scope.read` | Периоды проекта, условия и доступные объёмы |
+| `GET /project-periods/:id` | `project.scope.read` | Период проекта с доступным набором полей |
+| `PATCH /project-periods/:id` | `project.period.write` | Ответственный за проект: исправить даты периода с аудитом |
+| `POST /project-periods/:id/prolongation` | `prolongation.write` | Ответственный направления: итог пролонгации и следующий период |
+
+## project-scope
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /projects/:id/scope-items` | `project.scope.read` | План и факт по объёмам; исполнитель видит только свои позиции |
+| `PUT /projects/:id/scope-assignments` | `project.scope.assign` | Опер. директор: связать объём с назначением своего проекта |
+| `PUT /projects/:id/target-scope-assignments` | `project.target.assign` | Тимлид: распределить объём своему таргетологу |
+
+## project-team
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /projects/:id/assignments` | `team.read` | Команда проекта с историей назначений, без ставок |
+| `POST /projects/:id/assignments` | `project.team.write` | Опер. директор: назначить участника; version — проекта |
+| `POST /projects/:id/target-assignments` | `project.target.assign` | Тимлид: взять переданный проект и назначить своего таргетолога |
+| `POST /project-assignments/:id/replace` | `project.team.write` | Опер. директор: заменить участника, сохранив прежнее назначение |
+| `POST /project-assignments/:id/replace-target` | `project.target.assign` | Тимлид: заменить только своего таргетолога |
+| `POST /project-assignments/:id/end` | `project.team.write` | Опер. директор: закрыть назначение с причиной |
+| `POST /project-assignments/:id/end-target` | `project.target.assign` | Тимлид: снять своего таргетолога, сохранив историю |
+
+## projects
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /projects` | `project.link.read` | Проекты: полная карточка, распределение или ссылка для учёта |
+| `GET /projects/:id` | `project.link.read` | Проект с доступными наборами полей |
+| `PATCH /projects/:id` | `project.write` | Опер. директор: изменить карточку и ответственного проекта |
+| `POST /deals/:id/project` | `project.create` | Опер. директор: создать проект из подписанной сделки |
+| `POST /projects/:id/status` | `project.write` | Опер. директор: изменить статус проекта |
+| `POST /projects/:id/handover` | `project.handover` | Опер. директор: передать проект тимлидам на распределение |
+
+## proposals
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /deals/:dealId/proposals` | `deal.read` | Версии КП своей или доступной сделки |
+| `POST /deals/:dealId/proposals` | `deal.write` | Создать очередную версию КП |
+| `GET /proposals/:id` | `deal.read` | Зафиксированная версия или черновик КП |
+| `PUT /proposals/:id` | `deal.write` | Заменить содержимое черновика КП |
+| `POST /proposals/:id/send` | `deal.write` | Зафиксировать отправленное КП |
+| `POST /proposals/:id/approve` | `deal.write` | Согласовать КП с клиентом и сохранить его сумму в сделке |
+| `POST /proposals/:id/reject` | `deal.write` | Зафиксировать отказ по отправленной версии КП |
+
+## references
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /references/directions` | `references.read` | List directions |
+| `POST /references/directions` | `directions.manage` | Create direction |
+| `GET /references/directions/:id` | `references.read` | Get direction by id |
+| `PATCH /references/directions/:id` | `directions.manage` | Update direction (code never changes) |
+| `GET /references/directions/:id/complexity-levels` | `references.read` | Complexity scale of a direction (5 levels) |
+| `POST /references/directions/:id/archive` | `directions.manage` | Archive direction |
+| `POST /references/directions/:id/restore` | `directions.manage` | Restore direction from archive |
+| `PATCH /references/complexity-levels/:id` | `references.write` | Update name, criteria or coefficient of a level |
+| `GET /references/exchange-rates` | `references.read` | List exchange rates to KZT, newest first |
+| `POST /references/exchange-rates` | `references.write` | Add a rate for a currency and date |
+| `PATCH /references/exchange-rates/:id` | `references.write` | Correct a rate value |
+| `GET /references/enums` | `references.read` | Labels of fixed values: { name: [{ code, labelRu }] } |
+| `GET /references/work-units` | `references.read` | List work-units |
+| `POST /references/work-units` | `references.write` | Add to work-units |
+| `GET /references/work-units/:id` | `references.read` | Get one of work-units |
+| `PATCH /references/work-units/:id` | `references.write` | Rename or reorder (work-units) |
+| `POST /references/work-units/:id/archive` | `references.write` | Archive (work-units) |
+| `POST /references/work-units/:id/restore` | `references.write` | Restore from archive (work-units) |
+| `GET /references/project-roles` | `references.read` | List project-roles |
+| `POST /references/project-roles` | `references.write` | Add to project-roles |
+| `GET /references/project-roles/:id` | `references.read` | Get one of project-roles |
+| `PATCH /references/project-roles/:id` | `references.write` | Rename or reorder (project-roles) |
+| `POST /references/project-roles/:id/archive` | `references.write` | Archive (project-roles) |
+| `POST /references/project-roles/:id/restore` | `references.write` | Restore from archive (project-roles) |
+| `GET /references/deal-loss-reasons` | `references.read` | List deal-loss-reasons |
+| `POST /references/deal-loss-reasons` | `references.write` | Add to deal-loss-reasons |
+| `GET /references/deal-loss-reasons/:id` | `references.read` | Get one of deal-loss-reasons |
+| `PATCH /references/deal-loss-reasons/:id` | `references.write` | Rename or reorder (deal-loss-reasons) |
+| `POST /references/deal-loss-reasons/:id/archive` | `references.write` | Archive (deal-loss-reasons) |
+| `POST /references/deal-loss-reasons/:id/restore` | `references.write` | Restore from archive (deal-loss-reasons) |
+| `GET /references/prolongation-refusal-reasons` | `references.read` | List prolongation-refusal-reasons |
+| `POST /references/prolongation-refusal-reasons` | `references.write` | Add to prolongation-refusal-reasons |
+| `GET /references/prolongation-refusal-reasons/:id` | `references.read` | Get one of prolongation-refusal-reasons |
+| `PATCH /references/prolongation-refusal-reasons/:id` | `references.write` | Rename or reorder (prolongation-refusal-reasons) |
+| `POST /references/prolongation-refusal-reasons/:id/archive` | `references.write` | Archive (prolongation-refusal-reasons) |
+| `POST /references/prolongation-refusal-reasons/:id/restore` | `references.write` | Restore from archive (prolongation-refusal-reasons) |
+
+## reporting
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /reporting/periods` | `project.read` | List reporting periods (stub) |
+
+## specializations
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /specializations` | `employees.read` | List specializations |
+| `PATCH /specializations/:id` | `references.write` | Rename specialization |
+| `POST /specializations/:id/archive` | `references.write` | Archive specialization |
+| `POST /specializations/:id/restore` | `references.write` | Restore specialization from archive |
+
+## tasks
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /tasks` | `task.read` | Доступные задачи, включая личные без доступа к родителю |
+| `POST /tasks` | `task.create` | Поставить задачу по проекту или сделке |
+| `POST /tasks/:id/start` | `task.execute` | Начать свою задачу |
+| `POST /tasks/:id/submit` | `task.execute` | Сдать свою задачу на проверку |
+| `POST /tasks/:id/rework` | `task.review` | Вернуть на доработку как текущий постановщик |
+| `POST /tasks/:id/accept` | `task.review` | Принять работу и зафиксировать единицы, повтор возвращает ту же приёмку |
+| `POST /tasks/:id/cancel` | `task.cancel` | Отменить начатую задачу с причиной |
+| `GET /tasks/:id` | `task.read` | Задача и минимальный контекст |
+| `DELETE /tasks/:id` | `task.delete` | Удалить ошибочную неначатую задачу с сохранением аудита |
+| `POST /tasks/:id/reassign-assigner` | `task.reassign` | Передать задачу уволенного или отключённого постановщика |
+| `GET /tasks/:id/history` | `task.read` | История статусов задачи |
+| `GET /tasks/:id/acceptance` | `task.read` | Зафиксированная приёмка задачи |
+
+## users
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /users` | `users.manage` | List users |
+| `POST /users` | `users.manage` | Create user with one or more roles |
+| `GET /users/assignees` | `employees.write` | Active users for responsible/manager assignment |
+| `GET /users/:id` | `users.manage` | Get user by id |
+| `PUT /users/:id/roles` | `users.manage` | Replace all roles of a user (not your own) |
+| `POST /users/:id/reset-password` | `users.manage` | Reset password and end all sessions of a user (not your own) |
+| `POST /users/:id/deactivate` | `users.manage` | Block a user and end all their sessions |
+| `POST /users/:id/activate` | `users.manage` | Unblock a user |
+
+## Коды ошибок
+
+Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
+
+Всего кодов: 143.
+
+| Код | HTTP | Сообщение |
+|---|---|---|
+| `ACCOUNT_ALREADY_LINKED` | 409 | Эта учётная запись уже связана с другим сотрудником |
+| `ACCOUNT_MANAGED_IN_APP` | 403 | Этой учётной записью управляют в разделе «Пользователи», а не командой на сервере |
+| `ACCRUAL_BASIS_INVALID` | 422 | Основание начисления должно соответствовать сотруднику, проекту, периоду и валюте |
+| `ASSIGNMENT_CLOSED` | 422 | Назначение уже закрыто. Его история не изменяется |
+| `ASSIGNMENT_EMPLOYEE_INVALID` | 422 | Выберите действующего сотрудника нужного направления и специализации |
+| `ASSIGNMENT_OVERLAP` | 409 | У сотрудника уже есть назначение на эту роль в указанный срок |
+| `ASSIGNMENT_PERIOD_INVALID` | 422 | Проверьте срок назначения |
+| `BAD_REQUEST` | 400 | Некорректный запрос |
+| `BUSINESS_RULE_VIOLATION` | 422 | Действие нарушает правило системы |
+| `CAPACITY_NORM_EXISTS` | 409 | Такой норматив с этой даты уже есть. Укажите другую дату |
+| `CAPACITY_NORM_SUBJECT_REQUIRED` | 422 | Укажите роль в проекте, сотрудника или обоих |
+| `CAPACITY_NORM_UNIT_INVALID` | 422 | Единица работ обязательна для норматива «единиц в месяц», а для числа проектов её быть не может |
+| `CAPACITY_NORM_VALUE_INVALID` | 422 | Число проектов должно быть целым |
+| `CATALOG_DIRECTION_MISMATCH` | 422 | Выбранная услуга или пакет не подходит направлению сделки |
+| `CHANNEL_ADDRESS_REQUIRED` | 422 | Укажите ссылку или внешний идентификатор чата |
+| `CHECK_VIOLATION` | 422 | Данные нарушают правило системы |
+| `CLIENT_IDENTIFIER_EXISTS` | 409 | Клиент с таким БИН уже существует |
+| `CLIENT_IDENTIFIER_INVALID` | 422 | Проверьте БИН/ИИН: нужны 12 цифр с верной контрольной суммой |
+| `CLIENT_NOT_AVAILABLE` | 422 | Выберите действующего клиента, к которому у вас есть доступ |
+| `CONCURRENT_MODIFICATION` | 409 | Запись изменил другой пользователь. Обновите страницу |
+| `CONFLICT` | 409 | Действие конфликтует с текущими данными |
+| `CONTACT_ACTIVE` | 422 | Сначала отправьте контакт в архив |
+| `CONTACT_ANONYMIZED` | 422 | Данные контакта обезличены, карточку нельзя изменить |
+| `CONTACT_NOT_AVAILABLE` | 422 | Выберите действующий контакт этого клиента |
+| `CONTACT_PRIMARY_EXISTS` | 409 | У клиента уже есть основной контакт. Сначала уберите прежнюю отметку |
+| `CONTRACT_AMOUNT_TOO_LARGE` | 422 | Сумма договора превышает допустимый размер. Проверьте цены, количество и курс |
+| `CONTRACT_APPROVAL_REQUIRED` | 422 | Перед подписанием согласуйте актуальную версию договора |
+| `CONTRACT_DEAL_STAGE_INVALID` | 422 | Договор создаётся на этапе согласования, приложение — к подписанному договору |
+| `CONTRACT_DISCOUNT_INVALID` | 422 | Скидка не может превышать сумму позиций договора |
+| `CONTRACT_ITEMS_REQUIRED` | 422 | Добавьте хотя бы одну позицию договора |
+| `CONTRACT_ITEM_INVALID` | 422 | Проверьте источник, количество и единицу объёма позиции договора |
+| `CONTRACT_NUMBER_EXISTS` | 409 | Договор с таким номером уже есть. Укажите другой номер |
+| `CONTRACT_NUMBER_TOO_LONG` | 422 | Номер приложения слишком длинный. Проверьте номер основного договора |
+| `CONTRACT_PARENT_INVALID` | 422 | Выберите подписанный основной договор этой сделки |
+| `CONTRACT_PERIOD_INVALID` | 422 | Проверьте даты и длительность периода сотрудничества |
+| `CONTRACT_REJECTION_REASON_REQUIRED` | 422 | Укажите причину отклонения версии |
+| `CONTRACT_SIGNED` | 422 | Подписанный договор изменить нельзя. Оформите приложение |
+| `CONTRACT_STATE_INVALID` | 422 | Действие недоступно в текущем статусе договора |
+| `CONTRACT_VERSION_LOCKED` | 422 | Эта версия зафиксирована. Создайте новую версию договора |
+| `CONTRACT_VERSION_STATE_INVALID` | 422 | Действие недоступно в текущем статусе версии договора |
+| `CURRENCY_MISMATCH` | 422 | Нельзя складывать или сравнивать суммы в разных валютах |
+| `CURRENT_PASSWORD_INVALID` | 422 | Текущий пароль указан неверно |
+| `DEAL_AMOUNT_FROM_PROPOSAL` | 422 | Сумма сделки взята из согласованного КП. Создайте и согласуйте новую версию |
+| `DEAL_CLOSED` | 422 | Сделка закрыта, изменить её нельзя |
+| `DEAL_DIRECTION_REQUIRED` | 422 | С этапа расчёта проекта нужно выбрать направление |
+| `DEAL_LOSS_NOT_ALLOWED` | 422 | Отказ возможен только на этапах 1.1–1.7. На 1.8 сначала верните сделку на 1.7 |
+| `DEAL_LOSS_REASON_REQUIRED` | 422 | Укажите причину отказа и комментарий |
+| `DEAL_RESPONSIBLE_INVALID` | 422 | Ответственным должен быть действующий РОП с доступом к направлению сделки |
+| `DEAL_STAGE_INVALID` | 422 | Этот переход недоступен. Обновите карточку и проверьте текущий этап |
+| `DIRECTION_NOT_AVAILABLE` | 422 | Такого направления нет или оно в архиве. Выберите действующее направление |
+| `DOCUMENT_BINDING_REQUIRED` | 422 | Укажите запись, к которой относится файл |
+| `EMPLOYEE_ACTIVE` | 422 | Обезличить можно только архивную карточку. Сначала отправьте сотрудника в архив |
+| `EMPLOYEE_ANONYMIZED` | 422 | Данные сотрудника обезличены, поэтому карточку нельзя изменить |
+| `EMPLOYEE_NOT_AVAILABLE` | 422 | Такого сотрудника нет или он в архиве. Выберите действующего сотрудника |
+| `EVENT_APPROVAL_REQUIRED` | 422 | Сначала согласуйте дату события |
+| `EVENT_CLOSED` | 422 | Событие уже завершено или отменено |
+| `EVENT_DATES_INVALID` | 422 | Окончание события не может быть раньше начала |
+| `EVENT_PARTICIPANT_INVALID` | 422 | Выберите одного действующего участника; контакт должен относиться к клиенту события |
+| `EXCHANGE_RATE_EXISTS` | 409 | Курс этой валюты на эту дату уже есть. Исправьте его |
+| `EXCHANGE_RATE_REQUIRED` | 422 | Для валютного КП выберите дату с курсом из справочника |
+| `EXCLUSION_VIOLATION` | 409 | Запись пересекается по срокам с существующей |
+| `EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN` | 422 | У внешнего исполнителя не может быть учётной записи. Если сотрудник стал внешним, сначала уберите связь с его учётной записью |
+| `FINAL_PROPOSAL_REQUIRED` | 422 | Перед согласованием договора согласуйте финальное КП |
+| `FINANCE_INPUT_INVALID` | 422 | Проверьте суммы, плановую выручку и ставку налога |
+| `FINANCIAL_RECORD_IMMUTABLE` | 409 | Зафиксированную финансовую запись нельзя изменить; оформите новую версию или сторно |
+| `FORBIDDEN` | 403 | Недостаточно прав для этого действия |
+| `INTERNAL_ERROR` | 500 | Внутренняя ошибка сервера. Сообщите requestId в поддержку |
+| `INVALID_CREDENTIALS` | 401 | Неверный email или пароль |
+| `MANAGEMENT_ACCOUNT_FORBIDDEN` | 403 | Учётными записями РОП, финансиста и бухгалтера управляют только CEO и операционный директор |
+| `NOT_FOUND` | 404 | Запись не найдена |
+| `ORGANIZATION_MUST_BE_EXTERNAL` | 422 | Организация может быть только внешним исполнителем |
+| `OWN_ACCOUNT_CHANGE_FORBIDDEN` | 422 | Это действие нельзя выполнить со своей учётной записью |
+| `OWN_ROLES_CHANGE_FORBIDDEN` | 422 | Нельзя менять собственные роли. Попросите другого администратора |
+| `PACKAGE_ITEM_SERVICE_INVALID` | 422 | Для позиции из каталога выберите услугу. У ручной позиции услуги быть не может |
+| `PACKAGE_NOT_AVAILABLE` | 422 | Выберите действующий пакет |
+| `PASSWORD_CHANGE_REQUIRED` | 403 | Сначала смените одноразовый пароль |
+| `PASSWORD_LENGTH_INVALID` | 422 | Пароль должен быть не короче 10 символов и не длиннее 72 байт (около 36 русских букв) |
+| `PASSWORD_REUSED` | 422 | Новый пароль должен отличаться от текущего |
+| `PASSWORD_TOO_WEAK` | 422 | Пароль слишком простой. Придумайте фразу из нескольких случайных слов, не связанных с вами и компанией |
+| `PAYLOAD_TOO_LARGE` | 413 | Слишком большой запрос |
+| `PAYMENT_SCHEME_NOT_SUPPORTED` | 422 | Схема оплаты пока не поддерживается |
+| `PAYMENT_TERMS_EXIST` | 409 | Условия оплаты с этой даты уже есть. Исправьте их или укажите другую дату |
+| `PAYMENT_TERMS_FIELDS_INVALID` | 422 | Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий |
+| `PROJECT_ALREADY_EXISTS_FOR_DEAL` | 409 | По этой сделке проект уже создан |
+| `PROJECT_CLOSED` | 422 | Проект завершён: изменения недоступны |
+| `PROJECT_DIRECTION_MISMATCH` | 422 | Проект и его документы должны относиться к одной сделке и направлению |
+| `PROJECT_DISTRIBUTION_FORBIDDEN` | 403 | Тимлид назначает только таргетолога своей команды в переданный проект |
+| `PROJECT_PERIOD_DECIDED` | 422 | По этому периоду уже записано решение о продлении |
+| `PROJECT_PERIOD_INVALID` | 422 | Дата окончания периода не может быть раньше начала |
+| `PROJECT_PERIOD_OVERLAP` | 409 | Период пересекается с другим периодом проекта |
+| `PROJECT_PERIOD_REQUIRED` | 422 | Укажите даты периода или длительность в версии договора |
+| `PROJECT_RESPONSIBLE_INVALID` | 422 | Выберите действующего ответственного с нужной ролью в направлении проекта |
+| `PROJECT_ROLE_NOT_AVAILABLE` | 422 | Такой роли в проекте нет или она в архиве. Выберите действующую роль |
+| `PROJECT_SCOPE_INVALID` | 422 | Позиция и назначение должны принадлежать этому проекту |
+| `PROJECT_SCOPE_VOLUME_INVALID` | 422 | Проверьте распределённый объём и единицу работ |
+| `PROJECT_SIGNED_CONTRACT_REQUIRED` | 422 | Создайте проект из выигранной сделки с подписанным основным договором |
+| `PROJECT_STATUS_INVALID` | 422 | Такой переход статуса проекта недоступен |
+| `PROLONGATION_OWNER_REQUIRED` | 403 | Итог пролонгации записывает назначенный ответственный направления |
+| `PROLONGATION_REASON_REQUIRED` | 422 | Выберите причину непродления проекта |
+| `PROPOSAL_AMOUNT_TOO_LARGE` | 422 | Сумма КП превышает допустимый размер. Проверьте количество, цены и курс |
+| `PROPOSAL_DISCOUNT_INVALID` | 422 | Скидка не может превышать сумму позиций |
+| `PROPOSAL_ITEMS_REQUIRED` | 422 | Добавьте хотя бы одну позицию КП |
+| `PROPOSAL_ITEM_INVALID` | 422 | Проверьте источник, количество и единицу объёма позиции КП |
+| `PROPOSAL_LOCKED` | 422 | Эта версия КП зафиксирована. Создайте новую версию |
+| `PROPOSAL_STATE_INVALID` | 422 | Действие недоступно в текущем статусе КП |
+| `REFERENCE_VIOLATION` | 409 | Связанная запись не найдена или используется в других данных |
+| `ROLE_CLOSED` | 422 | Роли «Менеджер по продажам» и «Юрист» пока нельзя выдать: их доступ ещё не согласован |
+| `ROLE_DIRECTIONS_NOT_ALLOWED` | 422 | Направления указывают только РОП, тимлиду, операционному маркетологу и исполнителю |
+| `ROLE_DIRECTIONS_REQUIRED` | 422 | Укажите хотя бы одно направление для РОП, тимлида, операционного маркетолога и исполнителя |
+| `SERVER_ACCOUNT_FORBIDDEN` | 403 | Учётными записями администратора, CEO и операционного директора управляют только командой на сервере |
+| `SERVICE_NOT_AVAILABLE` | 422 | Такой услуги нет или она в архиве. Выберите действующую услугу |
+| `SERVICE_UNAVAILABLE` | 503 | Сервис временно недоступен. Повторите позже |
+| `SESSION_EXPIRED` | 401 | Сессия завершена. Войдите снова |
+| `SPECIALIZATION_NOT_AVAILABLE` | 422 | Одна из специализаций в архиве. Восстановите её или укажите другую |
+| `STANDARD_ACCOUNT_FORBIDDEN` | 403 | Учётными записями тимлидов, маркетологов и исполнителей управляет только администратор |
+| `STRATEGY_SESSION_FORBIDDEN` | 403 | Дату согласует CEO или назначенный операционный маркетолог |
+| `STRATEGY_SESSION_NOT_REQUIRED` | 422 | В этом направлении стратсессия не предусмотрена |
+| `SYSTEM_REFERENCE_PROTECTED` | 422 | На эту запись опираются правила системы, поэтому её нельзя отправить в архив. Изменить можно название и порядок |
+| `SYSTEM_SPECIALIZATION_PROTECTED` | 422 | На эту специализацию опираются правила задач, поэтому изменить её нельзя |
+| `TASK_ACCEPTANCE_IMMUTABLE` | 409 | Приёмка и история задачи неизменяемы |
+| `TASK_ASSIGNER_AVAILABLE` | 422 | Передать задачу можно только от уволенного или отключённого постановщика |
+| `TASK_ASSIGNMENT_FORBIDDEN` | 403 | Нельзя поставить задачу этому исполнителю в выбранном контексте |
+| `TASK_CLOSED` | 422 | Задача уже завершена или отменена |
+| `TASK_DELETE_FORBIDDEN` | 422 | Удалить можно только неначатую задачу |
+| `TASK_EXECUTION_FORBIDDEN` | 403 | Только действующий исполнитель может изменить полученную задачу |
+| `TASK_REASON_REQUIRED` | 422 | Укажите причину действия |
+| `TASK_REVIEW_FORBIDDEN` | 403 | Только текущий постановщик может принять задачу или вернуть на доработку |
+| `TASK_SOURCE_INVALID` | 422 | Период, позиция и единица работы должны принадлежать проекту задачи |
+| `TASK_TRANSITION_INVALID` | 422 | Недопустимый переход статуса задачи |
+| `TASK_VOLUME_INVALID` | 422 | Укажите положительный объём в единице работы задачи |
+| `TEMPORARY_PASSWORD_EXPIRED` | 401 | Срок одноразового пароля истёк. Попросите выдать новый |
+| `TOO_MANY_ATTEMPTS` | 429 | Слишком много попыток. Подождите и попробуйте снова |
+| `TOO_MANY_REQUESTS` | 429 | Слишком много запросов. Повторите позже |
+| `UNAUTHORIZED` | 401 | Требуется вход в систему |
+| `UNIQUE_VIOLATION` | 409 | Такая запись уже существует |
+| `UNTRUSTED_ORIGIN` | 403 | Запрос отправлен с неизвестного сайта |
+| `USER_NOT_AVAILABLE` | 422 | Такого пользователя нет или он отключён. Выберите действующего пользователя |
+| `VALIDATION_FAILED` | 400 | Проверьте заполнение полей |
+| `VALID_PERIOD_INVALID` | 422 | Дата начала не может быть позже даты окончания |
+| `VOLUME_UNIT_REQUIRED` | 422 | Чтобы указать объём, выберите единицу работ |
+| `WORK_BINDING_INVALID` | 422 | Укажите либо сделку, либо проект; позиция объёма требует период проекта |
+| `WORK_SOURCE_CLOSED` | 422 | Рабочий контекст завершён или передан на согласование |
+| `WORK_UNIT_NOT_AVAILABLE` | 422 | Такой единицы работ нет или она в архиве. Выберите действующую единицу |
