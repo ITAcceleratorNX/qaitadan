@@ -4,7 +4,7 @@
 
 1. Push в `main` запускает проверки, сборку образов и выкатку на staging. После успешной smoke-проверки образы получают отметку `staging-<SHA>`.
 2. Production запускает человек: тег `vX.Y.Z` на этом же коммите, затем **Actions → Deploy → Run workflow** с этим тегом. Выкатываются образы с отметкой, то есть ровно та сборка, что прошла staging. Без отметки выкатка не начнётся.
-3. На сервере `deploy.sh` делает бэкап (если включён), применяет миграции, по очереди обновляет `backend-a`, `backend-b` и `web`, затем запускает smoke-проверку. Если новая версия не работает, он сам возвращает предыдущую.
+3. На сервере `deploy.sh` делает бэкап (если включён), применяет миграции, по очереди обновляет `backend-a`, `backend-b` и `web`, затем запускает smoke-проверку. Если новая версия не работает, он сам возвращает предыдущую. Последним он обновляет мониторинг (§13 плана).
 
 При обновлении backend запросы не теряются, а `web` перезапускается примерно за 0,1 с. Оба случая проверяет под нагрузкой `infra/test/deploy.test.sh`.
 
@@ -58,10 +58,11 @@ sudo install -d -o deploy -g deploy -m 700 /opt/qaitadan/shared /opt/qaitadan/sh
 
 | Файл | Содержимое |
 |---|---|
-| `site.env` | `SITE_ADDRESS=crm.example.kz`. Для production ещё `BACKUP_BEFORE_DEPLOY=true`. Необязательно: `API_RATE_LIMIT` (запросов в минуту с одного IP, по умолчанию 3000) |
-| `env/app.env` | `NODE_ENV=production` (или `staging`), `DATABASE_URL` роли `app_runtime`, `JWT_SECRET`, `APP_ORIGIN=https://crm.example.kz`, `TRUST_PROXY=1` |
+| `site.env` | `SITE_ADDRESS=crm.example.kz`, `APP_ENVIRONMENT=production` (или `staging`: так подписаны алерты и ошибки в Sentry), `WEB_SENTRY_DSN` — DSN проекта frontend (§5). Для production ещё `BACKUP_BEFORE_DEPLOY=true`. Необязательно: `API_RATE_LIMIT` (запросов в минуту с одного IP, по умолчанию 3000) |
+| `env/app.env` | `NODE_ENV=production` (или `staging`), `DATABASE_URL` роли `app_runtime`, `JWT_SECRET`, `APP_ORIGIN=https://crm.example.kz`, `TRUST_PROXY=1`, `SENTRY_DSN` — DSN проекта backend (§5) |
 | `env/migrator.env` | `DATABASE_URL` роли `app_migrator` |
 | `env/backup.env` | См. [restore-db.md](restore-db.md). Пока бэкапов нет, нужен пустой файл |
+| `env/alertmanager.env` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (§5). Без них мониторинг не запустится, и выкатка закончится ошибкой |
 
 Строка подключения для `app.env` и `migrator.env`:
 
@@ -94,8 +95,26 @@ postgresql://app_runtime:ПАРОЛЬ@ХОСТ:5432/БАЗА?schema=public&sslmo
 
    Для `production` разрешите выкатку только с тегов `v*` и, если тариф позволяет, назначьте обязательных ревьюеров. Тег `v*` может создавать только тимлид (Rulesets).
 5. Когда staging готов, добавьте переменную **репозитория** `STAGING_ENABLED=true`. До этого `main` только проверяется, а образы не публикуются.
+6. Source maps для Sentry (§5) — переменные и секрет **репозитория**: `SENTRY_ORG`, `SENTRY_FRONTEND_PROJECT`, `SENTRY_URL` (например, `https://sentry.io` или адрес своего сервера) и секрет `SENTRY_AUTH_TOKEN` с правом `project:releases`. Без токена шаг пропускается: ошибки фронтенда приходят, но со строками собранного кода.
 
-### 5. Первый запуск
+### 5. Мониторинг
+
+Как он устроен — §13 плана. Prometheus, Alertmanager и проверки доступности работают на том же сервере и запускаются при выкатке.
+
+1. **Telegram.** В [@BotFather](https://t.me/BotFather) создайте бота (`/newbot`), добавьте его в закрытую группу команды. Id группы: напишите в неё сообщение и откройте `https://api.telegram.org/bot<токен>/getUpdates`, нужен `chat.id` (у группы он отрицательный). Запишите в `env/alertmanager.env`:
+
+   ```
+   TELEGRAM_BOT_TOKEN=123456789:AA…
+   TELEGRAM_CHAT_ID=-1001234567890
+   ```
+
+   Для staging — отдельная группа или хотя бы отдельный бот: так алерты staging не будят по ночам.
+2. **Sentry.** Два проекта, `backend` (Node.js) и `frontend` (React), их DSN — в `SENTRY_DSN` и `WEB_SENTRY_DSN` (§3). В настройках организации включите **Data Scrubber**, а в каждом проекте укажите **Allowed Domains** = адрес сайта. Система сама не отправляет в Sentry тела запросов, cookie, параметры адреса и данные пользователя, кроме id (§13.3 плана). Где размещать Sentry — открытый вопрос §19.2 плана: пока он не решён, оставьте DSN пустыми, отчёты об ошибках тогда выключены.
+3. **Бэкапы** сообщают результат мониторингу: в `env/backup.env` добавьте `BACKUP_METRICS_URL=http://pushgateway:9091/metrics/job/backup`.
+4. **Внешняя проверка.** Если сервер недоступен целиком, его алерты не придут. Поэтому заведите бесплатную проверку `https://crm.example.kz/api/v1/health/ready` раз в минуту во внешнем сервисе (например, UptimeRobot или Better Stack) с уведомлением в ту же группу Telegram.
+5. **Диск и нагрузка базы** — алерты у хостинга управляемой базы: свободного места меньше 20%, CPU больше 80% дольше 10 минут. Получатели — те же, что у алертов.
+
+### 6. Первый запуск
 
 1. Запустите выкатку: push в `main` для staging, тег и ручной запуск для production. Сертификат Caddy получит сам, для этого должен быть открыт порт 80.
 2. Создайте первых пользователей (§8.3 плана). Пароли CEO и опер. директора видят только они сами:
@@ -106,6 +125,7 @@ postgresql://app_runtime:ПАРОЛЬ@ХОСТ:5432/БАЗА?schema=public&sslmo
    ```
 
 3. Настройте бэкапы и проверьте восстановление по [restore-db.md](restore-db.md) **до ввода реальных данных**.
+4. Проверьте канал алертов: тестовый алерт из [incident.md](incident.md#3-алерты) должен прийти в группу примерно через 30 секунд. Ошибку в Sentry проверьте так: откройте сайт, в консоли браузера выполните `setTimeout(() => { throw new Error('Проверка Sentry') })`. Через минуту она появится в проекте `frontend`.
 
 ## Обычная выкатка
 
@@ -131,6 +151,12 @@ postgresql://app_runtime:ПАРОЛЬ@ХОСТ:5432/БАЗА?schema=public&sslmo
 readlink /opt/qaitadan/current
 ```
 
+Состояние мониторинга и алертов — в Prometheus. Наружу он не открыт, подключайтесь через туннель SSH и откройте http://localhost:9090/alerts:
+
+```bash
+ssh -L 9090:127.0.0.1:9090 deploy@crm.example.kz
+```
+
 ## Откат
 
 ```bash
@@ -151,6 +177,7 @@ readlink /opt/qaitadan/current
 | `The previous release does not work either` | **Система не работает.** Чаще всего прежняя версия несовместима с новой схемой, либо недоступна база. Смотрите журнал: `current/compose.sh logs --tail 100` |
 | `this commit has not passed staging` | Тег стоит не на том коммите, что прошёл staging |
 | `Host key verification failed` | Ключ сервера не совпал с `DEPLOY_KNOWN_HOSTS`. Если сервер не переустанавливали, считайте это инцидентом безопасности |
+| `Monitoring did not start` | Новая версия работает, но **алерты не приходят**. Выше в журнале — почему. Чаще всего нет `env/alertmanager.env` или в нём ошибка. Исправьте и запустите `current/deploy.sh` ещё раз |
 
 **Неудачная миграция.** Пока она не разобрана, следующие выкатки будут останавливаться, а `/health/ready` может отвечать 503.
 
@@ -172,6 +199,7 @@ infra/smoke.sh http://localhost:8080
 infra/test/stack.test.sh                           # права процессов, роли базы, логи
 infra/test/backup.test.sh                          # бэкап и восстановление
 infra/test/in-linux.sh infra/test/deploy.test.sh   # выкатка под нагрузкой (на Linux — без in-linux.sh)
+infra/test/monitoring.test.sh                      # алерты, метрики, доставка в Telegram, настройки Sentry
 ```
 
 Если уже есть локальные данные другой ветки, используйте отдельный проект Compose. Перед запуском убедитесь, что порт 8080 свободен; сохранённые контейнеры и тома прежнего проекта не удаляйте:
@@ -183,6 +211,7 @@ infra/smoke.sh http://localhost:8080
 infra/test/stack.test.sh
 infra/test/backup.test.sh
 infra/test/in-linux.sh infra/test/deploy.test.sh
+infra/test/monitoring.test.sh
 ```
 
 Имя должно начинаться со строчной латинской буквы/цифры и содержать только строчные латинские буквы, цифры, `_` и `-`. Тесты бэкапа/выкатки наследуют имя, используют собственные временные контейнеры, сеть и каталоги; Linux-обёртка передаёт его внутрь контейнера. Не запускайте два теста выкатки одновременно на одном Docker: порт 8080 и тестовые теги образов общие. Для остановки только выбранного стека: `infra/local/compose.sh stop` при том же COMPOSE_PROJECT_NAME. Очистка — только по точным именам собственных ресурсов, без prune.
