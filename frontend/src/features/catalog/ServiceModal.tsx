@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import type { ServiceResponse } from '../../shared/api/schema';
 import { Modal } from '../../shared/ui/Modal';
+import { useToast } from '../../shared/ui/Toast';
 import {
   DecimalField,
   FieldRow,
@@ -30,6 +31,7 @@ export function ServiceModal({
   onClose: () => void;
 }) {
   const { directionId, options } = useReferences();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<ServiceForm>({
     resolver: zodResolver(serviceSchema),
@@ -45,6 +47,7 @@ export function ServiceModal({
         : servicesApi.create(serviceBody(values)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: CATALOG_KEY });
+      toast.success(item ? 'Изменения услуги сохранены' : 'Услуга создана');
       onClose();
     },
   });

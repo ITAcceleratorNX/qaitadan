@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { errorMessage } from '../../shared/api/errors';
+import { Button } from '../../shared/ui/Button';
 import { useAuth } from './AuthContext';
 
 const schema = z.object({
@@ -81,9 +82,9 @@ export function LoginPage() {
               <div className="field-error">{errors.password.message}</div>
             )}
           </div>
-          <button className="btn" type="submit" disabled={isSubmitting}>
+          <Button type="submit" loading={isSubmitting}>
             {isSubmitting ? 'Вход…' : 'Войти'}
-          </button>
+          </Button>
         </form>
       </div>
     </div>

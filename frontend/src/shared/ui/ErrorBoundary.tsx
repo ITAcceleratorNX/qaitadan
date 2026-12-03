@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { errorMessage } from '../api/errors';
+import { Button } from './Button';
 
 type Props = {
   children: ReactNode;
@@ -40,15 +41,13 @@ export class ErrorBoundary extends Component<Props, State> {
       <div className="error-page" role="alert">
         <h2>Раздел не открылся</h2>
         <p>{errorMessage(this.state.error)}</p>
-        <button
-          className="btn"
-          type="button"
+        <Button
           onClick={() => {
             window.location.reload();
           }}
         >
           Обновить страницу
-        </button>
+        </Button>
       </div>
     );
   }

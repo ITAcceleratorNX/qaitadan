@@ -10,6 +10,8 @@ import { Modal } from '../../shared/ui/Modal';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
 import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
+import { Button } from '../../shared/ui/Button';
+import { EmptyState, StatusBadge } from '../../shared/ui/Feedback';
 import { paymentTermsApi } from './api';
 import { PaymentTermForm } from './PaymentTermForm';
 
@@ -74,7 +76,7 @@ export function PaymentTermsModal({
           <ErrorBanner error={error} />
           {isPending && <Loading />}
           {!isPending && items.length === 0 && (
-            <div className="state">Условия ещё не указаны</div>
+            <EmptyState title="Условия ещё не указаны" />
           )}
           {items.map((term) => (
             <div className="item-row" key={term.id}>
@@ -83,7 +85,7 @@ export function PaymentTermsModal({
                   {describeAmounts(term) || label('paymentScheme', term.scheme)}
                 </strong>
                 {isCurrent(term) && (
-                  <span className="status-pill on">Действуют</span>
+                  <StatusBadge tone="success">Действуют</StatusBadge>
                 )}
               </div>
               <div className="muted-line">
@@ -96,38 +98,33 @@ export function PaymentTermsModal({
               {term.comment && <div>{term.comment}</div>}
               {canWrite && (
                 <div>
-                  <button
-                    className="btn btn-ghost"
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => {
                       setEditing(term);
                     }}
                   >
                     Исправить ошибку
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
           ))}
           <LoadMore shown={items.length} total={total} onClick={loadMore} />
           <div className="modal-actions">
-            <button
-              className="btn btn-secondary"
-              type="button"
-              onClick={onClose}
-            >
+            <Button variant="secondary" onClick={onClose}>
               Закрыть
-            </button>
+            </Button>
             {canWrite && (
-              <button
-                className="btn"
-                type="button"
+              <Button
+                icon="plus"
                 onClick={() => {
                   setEditing(null);
                 }}
               >
                 Новые условия
-              </button>
+              </Button>
             )}
           </div>
         </>

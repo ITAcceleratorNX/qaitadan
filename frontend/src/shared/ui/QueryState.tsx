@@ -13,7 +13,10 @@ export function ErrorBanner({ error }: { error: unknown }) {
 export function Loading({ text = 'Загрузка…' }: { text?: string }) {
   return (
     <div className="state" role="status">
-      {text}
+      <span className="state-inline">
+        <span className="spinner" aria-hidden="true" />
+        {text}
+      </span>
     </div>
   );
 }

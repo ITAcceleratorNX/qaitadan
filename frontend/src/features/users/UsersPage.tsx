@@ -5,9 +5,19 @@ import type {
   UserWithPasswordResponse,
 } from '../../shared/api/schema';
 import { formatDateTime } from '../../shared/lib/format';
-import { useConfirm } from '../../shared/ui/ConfirmDialog';
 import { MemberBadge } from '../../shared/ui/MemberBadge';
-import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
+import { Button } from '../../shared/ui/Button';
+import { useConfirm } from '../../shared/ui/ConfirmDialog';
+import {
+  DataTable,
+  RowActions,
+  type Column,
+  type RowAction,
+} from '../../shared/ui/DataTable';
+import { EmptyState, StatusBadge } from '../../shared/ui/Feedback';
+import { FilterBar } from '../../shared/ui/FilterBar';
+import { ErrorBanner } from '../../shared/ui/QueryState';
+import { useToast } from '../../shared/ui/Toast';
 import { LEVEL_HINTS, useAccountLevels } from '../auth/accountLevels';
 import { useAuth } from '../auth/AuthContext';
 import { USERS_KEY, usersApi, usersQuery } from './api';
@@ -23,6 +33,7 @@ export default function UsersPage() {
   const describeRole = useDescribeRole();
   const { canManage, canChangeRoles } = useAccountLevels();
   const confirm = useConfirm();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
@@ -69,133 +80,137 @@ export default function UsersPage() {
           },
     );
     if (confirmed) {
-      action.mutate(() => usersApi.setActive(target.id, !target.isActive));
+      action.mutate(() => usersApi.setActive(target.id, !target.isActive), {
+        onSuccess: () => {
+          toast.success(
+            target.isActive
+              ? `Учётная запись отключена: ${target.fullName}`
+              : `Учётная запись включена: ${target.fullName}`,
+          );
+        },
+      });
     }
+  }
+
+  function actionsFor(item: User): RowAction[] {
+    if (item.id === currentUser?.id) return [];
+    const actions: RowAction[] = [];
+    if (canChangeRoles(item.level)) {
+      actions.push({
+        label: 'Изменить роли',
+        onClick: () => {
+          setEditing(item);
+        },
+      });
+    }
+    if (canManage(item.level)) {
+      actions.push(
+        {
+          label: 'Сбросить пароль',
+          onClick: () => void onResetPassword(item),
+          danger: true,
+        },
+        {
+          label: item.isActive ? 'Отключить' : 'Включить',
+          onClick: () => void onToggleActive(item),
+          danger: item.isActive,
+        },
+      );
+    }
+    return actions;
   }
 
   function renderActions(item: User) {
     if (item.id === currentUser?.id) return null;
     return (
-      <div className="actions-stack">
-        {canChangeRoles(item.level) && (
-          <button
-            className="btn btn-ghost"
-            type="button"
-            onClick={() => {
-              setEditing(item);
-            }}
-          >
-            Изменить роли
-          </button>
-        )}
-        {canManage(item.level) ? (
-          <>
-            <button
-              className="btn btn-ghost"
-              type="button"
-              onClick={() => void onResetPassword(item)}
-            >
-              Сбросить пароль
-            </button>
-            <button
-              className="btn btn-ghost"
-              type="button"
-              onClick={() => void onToggleActive(item)}
-            >
-              {item.isActive ? 'Отключить' : 'Включить'}
-            </button>
-          </>
-        ) : (
+      <>
+        <RowActions actions={actionsFor(item)} />
+        {!canManage(item.level) && (
           <span className="muted-line">{LEVEL_HINTS[item.level]}</span>
         )}
-      </div>
+      </>
     );
   }
 
+  const columns: Column<User>[] = [
+    {
+      key: 'user',
+      header: 'Пользователь',
+      render: (item) => <MemberBadge fullName={item.fullName} />,
+    },
+    { key: 'email', header: 'Email', render: (item) => item.email },
+    {
+      key: 'roles',
+      header: 'Роли',
+      render: (item) => (
+        <div className="chip-list">
+          {item.roles.map((assignment) => (
+            <span className="chip" key={assignment.role}>
+              {describeRole(assignment)}
+            </span>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'lastLogin',
+      header: 'Последний вход',
+      render: (item) => (
+        <>
+          {item.lastLoginAt
+            ? formatDateTime(item.lastLoginAt)
+            : 'Ещё не входил'}
+          {item.mustChangePassword && (
+            <div className="muted-line">Одноразовый пароль</div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Статус',
+      render: (item) => (
+        <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>
+          {item.isActive ? 'Активен' : 'Отключён'}
+        </StatusBadge>
+      ),
+    },
+  ];
+
   return (
     <div>
-      <div className="toolbar">
-        <div className="toolbar-left">
-          <p className="hint toolbar-hint">
-            Учётные записи CRM. У пользователя может быть несколько ролей, их
-            права объединяются. РОП, тимлид, маркетолог и исполнитель работают
-            только в выбранных направлениях. Собственные роли изменить нельзя.
-            Кто управляет учётной записью, зависит от её ролей.
-          </p>
-        </div>
-        <button
-          className="btn"
-          type="button"
-          onClick={() => {
-            setCreating(true);
-          }}
-        >
-          + Пользователь
-        </button>
-      </div>
+      <FilterBar
+        actions={
+          <Button
+            icon="plus"
+            onClick={() => {
+              setCreating(true);
+            }}
+          >
+            Добавить пользователя
+          </Button>
+        }
+      >
+        <p className="hint">
+          Учётные записи CRM. У пользователя может быть несколько ролей, их
+          права объединяются. РОП, тимлид, маркетолог и исполнитель работают
+          только в выбранных направлениях. Собственные роли изменить нельзя. Кто
+          управляет учётной записью, зависит от её ролей.
+        </p>
+      </FilterBar>
 
       <ErrorBanner error={error ?? action.error} />
 
-      {isPending ? (
-        <Loading />
-      ) : items.length === 0 ? (
-        <div className="state">Пользователи не найдены</div>
-      ) : (
-        <div className="list-panel">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Пользователь</th>
-                <th>Email</th>
-                <th>Роли</th>
-                <th>Последний вход</th>
-                <th>Статус</th>
-                <th>
-                  <span className="visually-hidden">Действия</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr
-                  key={item.id}
-                  className={item.isActive ? '' : 'is-archived'}
-                >
-                  <td>
-                    <MemberBadge fullName={item.fullName} />
-                  </td>
-                  <td>{item.email}</td>
-                  <td>
-                    <div className="chip-list">
-                      {item.roles.map((assignment) => (
-                        <span className="chip" key={assignment.role}>
-                          {describeRole(assignment)}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    {item.lastLoginAt
-                      ? formatDateTime(item.lastLoginAt)
-                      : 'Ещё не входил'}
-                    {item.mustChangePassword && (
-                      <div className="muted-line">Одноразовый пароль</div>
-                    )}
-                  </td>
-                  <td>
-                    <span
-                      className={`status-pill ${item.isActive ? 'on' : 'off'}`}
-                    >
-                      {item.isActive ? 'Активен' : 'Отключён'}
-                    </span>
-                  </td>
-                  <td className="actions-cell">{renderActions(item)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <DataTable
+        label="Пользователи"
+        columns={columns}
+        rows={items}
+        rowKey={(item) => item.id}
+        rowClassName={(item) => (item.isActive ? undefined : 'is-archived')}
+        actions={renderActions}
+        loading={isPending}
+        empty={<EmptyState title="Пользователи не найдены" />}
+      />
 
       {creating && (
         <CreateUserModal

@@ -4,6 +4,8 @@ import '@fontsource/manrope/600.css';
 import '@fontsource/manrope/700.css';
 import '@fontsource/sora/600.css';
 import '@fontsource/sora/700.css';
+import './app/styles/tokens.css';
+import './app/styles/components.css';
 import './app/styles/app.css';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
@@ -14,6 +16,7 @@ import { AuthProvider } from './features/auth/AuthContext';
 import { createQueryClient } from './shared/api/queryClient';
 import { ConfirmProvider } from './shared/ui/ConfirmDialog';
 import { ErrorBoundary } from './shared/ui/ErrorBoundary';
+import { ToastProvider } from './shared/ui/Toast';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('В index.html нет элемента #root');
@@ -23,11 +26,13 @@ createRoot(root).render(
     <ErrorBoundary>
       <QueryClientProvider client={createQueryClient()}>
         <BrowserRouter>
-          <ConfirmProvider>
-            <AuthProvider>
-              <App />
-            </AuthProvider>
-          </ConfirmProvider>
+          <ToastProvider>
+            <ConfirmProvider>
+              <AuthProvider>
+                <App />
+              </AuthProvider>
+            </ConfirmProvider>
+          </ToastProvider>
         </BrowserRouter>
       </QueryClientProvider>
     </ErrorBoundary>

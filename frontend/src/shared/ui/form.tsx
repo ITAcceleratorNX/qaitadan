@@ -10,6 +10,7 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 import { errorMessage } from '../api/errors';
+import { Button } from './Button';
 import { Select, type SelectOption } from './Select';
 
 /**
@@ -74,6 +75,13 @@ export function DecimalField<T extends FieldValues>(
   props: Bound<T> & InputProps,
 ) {
   return <TextField {...props} inputMode="decimal" autoComplete="off" />;
+}
+
+/** Дата без времени: значение — строка YYYY-MM-DD, как её ждёт API. */
+export function DateField<T extends FieldValues>(
+  props: Bound<T> & Pick<InputProps, 'min' | 'max' | 'disabled'>,
+) {
+  return <TextField {...props} type="date" />;
 }
 
 export function TextAreaField<T extends FieldValues>({
@@ -255,16 +263,16 @@ export function FormActions({
         </div>
       )}
       <div className="modal-actions">
-        <button className="btn btn-secondary" type="button" onClick={onCancel}>
+        <Button variant="secondary" onClick={onCancel}>
           Отмена
-        </button>
-        <button
-          className={`btn ${danger ? 'btn-danger' : ''}`}
+        </Button>
+        <Button
           type="submit"
-          disabled={formState.isSubmitting}
+          variant={danger ? 'danger' : 'primary'}
+          loading={formState.isSubmitting}
         >
           {formState.isSubmitting ? 'Сохранение…' : submitLabel}
-        </button>
+        </Button>
       </div>
     </>
   );

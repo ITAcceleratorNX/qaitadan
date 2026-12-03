@@ -1,5 +1,6 @@
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { ServiceResponse } from '../../shared/api/schema';
+import { Button } from '../../shared/ui/Button';
 import {
   DecimalField,
   FieldRow,
@@ -97,14 +98,9 @@ export function PackageItemFields({
         name={`items.${index}.workScope`}
         label="Состав работ"
       />
-      <button
-        className="btn btn-secondary"
-        type="button"
-        onClick={onRemove}
-        disabled={!canRemove}
-      >
+      <Button variant="secondary" onClick={onRemove} disabled={!canRemove}>
         Убрать позицию
-      </button>
+      </Button>
     </div>
   );
 }

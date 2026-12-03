@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Button } from './Button';
 import { Modal } from './Modal';
 
 type Question = {
@@ -51,24 +52,22 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           <p>{pending.message}</p>
           {/* Окно ставит фокус на первую кнопку: случайный Enter не подтвердит действие */}
           <div className="modal-actions">
-            <button
-              className="btn btn-secondary"
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => {
                 answer(false);
               }}
             >
               Отмена
-            </button>
-            <button
-              className={`btn ${pending.danger ? 'btn-danger' : ''}`}
-              type="button"
+            </Button>
+            <Button
+              variant={pending.danger ? 'danger' : 'primary'}
               onClick={() => {
                 answer(true);
               }}
             >
               {pending.confirmLabel}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

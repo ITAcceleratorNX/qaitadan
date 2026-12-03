@@ -10,6 +10,7 @@ import {
 } from '../features/auth/AuthContext';
 import type { SessionResponse } from '../shared/api/schema';
 import { ConfirmProvider } from '../shared/ui/ConfirmDialog';
+import { ToastProvider } from '../shared/ui/Toast';
 import { API, fail, http, ok, server } from './server';
 
 /** Сессия с нужными правами во всех направлениях. Данные вымышленные. */
@@ -44,7 +45,8 @@ function SignedIn({ children }: { children: ReactNode }) {
 }
 
 /**
- * Приложение вокруг компонента: кэш запросов, маршруты, диалог подтверждения и сессия.
+ * Приложение вокруг компонента: кэш запросов, маршруты, уведомления, диалог подтверждения
+ * и сессия.
  * Без session сессии нет: восстановить её по cookie не получится.
  */
 export function renderWithProviders(
@@ -66,11 +68,13 @@ export function renderWithProviders(
     ...render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[route]}>
-          <ConfirmProvider>
-            <AuthProvider>
-              {session ? <SignedIn>{ui}</SignedIn> : ui}
-            </AuthProvider>
-          </ConfirmProvider>
+          <ToastProvider>
+            <ConfirmProvider>
+              <AuthProvider>
+                {session ? <SignedIn>{ui}</SignedIn> : ui}
+              </AuthProvider>
+            </ConfirmProvider>
+          </ToastProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     ),
