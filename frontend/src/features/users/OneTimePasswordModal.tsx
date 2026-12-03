@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Modal } from '../../shared/ui/Modal';
+import { Button } from '../../shared/ui/Button';
 
 /** Пароль показывается один раз: закрыть окно можно только кнопкой. */
 export function OneTimePasswordModal({
@@ -37,16 +38,10 @@ export function OneTimePasswordModal({
       </p>
       <code className="one-time-password">{password}</code>
       <div className="modal-actions">
-        <button
-          className="btn btn-secondary"
-          type="button"
-          onClick={() => void copy()}
-        >
+        <Button variant="secondary" onClick={() => void copy()}>
           {copied ? 'Скопировано' : 'Скопировать'}
-        </button>
-        <button className="btn" type="button" onClick={onClose}>
-          Пароль сохранён, закрыть
-        </button>
+        </Button>
+        <Button onClick={onClose}>Пароль сохранён, закрыть</Button>
       </div>
     </Modal>
   );

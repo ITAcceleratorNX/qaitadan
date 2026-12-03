@@ -3,15 +3,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import type { PaymentTermResponse } from '../../shared/api/schema';
 import {
+  DateField,
   DecimalField,
   FieldRow,
   Form,
   FormActions,
   SelectField,
   TextAreaField,
-  TextField,
 } from '../../shared/ui/form';
 import { selectable, useReferences } from '../references/ReferencesContext';
+import { useToast } from '../../shared/ui/Toast';
 import { paymentTermsApi } from './api';
 import {
   AMOUNTS,
@@ -40,6 +41,7 @@ export function PaymentTermForm({
   onClose: () => void;
 }) {
   const { options, workUnits } = useReferences();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<PaymentTermValues>({
     resolver: zodResolver(paymentTermSchema),
@@ -62,6 +64,7 @@ export function PaymentTermForm({
       await queryClient.invalidateQueries({
         queryKey: paymentTermsApi.key(employeeId),
       });
+      toast.success(term ? 'Условия исправлены' : 'Новые условия сохранены');
       onClose();
     },
   });
@@ -82,11 +85,10 @@ export function PaymentTermForm({
           required
           options={options('paymentScheme')}
         />
-        <TextField
+        <DateField
           control={control}
           name="validFrom"
           label="Действуют с"
-          type="date"
           required
           disabled={term !== null}
         />

@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { api, unwrap } from '../../shared/api/client';
 import type { AccessEventResponse } from '../../shared/api/schema';
 import { formatDateTime } from '../../shared/lib/format';
-import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
+import { Button } from '../../shared/ui/Button';
+import { DataTable, type Column } from '../../shared/ui/DataTable';
+import { EmptyState } from '../../shared/ui/Feedback';
+import { FilterBar } from '../../shared/ui/FilterBar';
+import { ErrorBanner } from '../../shared/ui/QueryState';
 import { Select } from '../../shared/ui/Select';
 import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
@@ -69,87 +73,95 @@ export default function AccessLogPage() {
 
   const items = events.data?.pages.flatMap((page) => page.items) ?? [];
 
+  const columns: Column<AccessEventResponse>[] = [
+    {
+      key: 'occurredAt',
+      header: 'Когда',
+      render: (event) => formatDateTime(event.occurredAt),
+    },
+    {
+      key: 'user',
+      header: 'Учётная запись',
+      render: (event) => event.user.fullName ?? event.user.id,
+    },
+    {
+      key: 'action',
+      header: 'Событие',
+      render: (event) => (
+        <>
+          {label('auditAction', event.action)}
+          {describeChanges(event, describeRole).map((line) => (
+            <div className="muted-line" key={line}>
+              {line}
+            </div>
+          ))}
+          {event.reason && (
+            <div className="muted-line">Основание: {event.reason}</div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'actor',
+      header: 'Кто сделал',
+      render: (event) =>
+        event.actor ? (event.actor.fullName ?? event.actor.id) : 'Система',
+    },
+    { key: 'ip', header: 'IP', render: (event) => event.ip ?? '—' },
+  ];
+
   return (
     <div>
-      <div className="toolbar">
-        <div className="toolbar-left">
-          {users.length > 0 && (
-            <Select
-              aria-label="Пользователь"
-              value={userId}
-              onChange={setUserId}
-              options={[
-                { value: '', label: 'Все пользователи' },
-                ...users.map(({ id, fullName }) => ({
-                  value: id,
-                  label: fullName,
-                })),
-              ]}
-            />
-          )}
-        </div>
-      </div>
+      {users.length > 0 && (
+        <FilterBar
+          onReset={
+            userId
+              ? () => {
+                  setUserId('');
+                }
+              : undefined
+          }
+        >
+          <Select
+            aria-label="Пользователь"
+            value={userId}
+            onChange={setUserId}
+            options={[
+              { value: '', label: 'Все пользователи' },
+              ...users.map(({ id, fullName }) => ({
+                value: id,
+                label: fullName,
+              })),
+            ]}
+          />
+        </FilterBar>
+      )}
 
       <ErrorBanner error={events.error} />
 
-      {events.isPending ? (
-        <Loading />
-      ) : items.length === 0 ? (
-        <div className="state">Событий пока нет</div>
-      ) : (
-        <div className="list-panel">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Когда</th>
-                <th>Учётная запись</th>
-                <th>Событие</th>
-                <th>Кто сделал</th>
-                <th>IP</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((event) => (
-                <tr key={event.id}>
-                  <td>{formatDateTime(event.occurredAt)}</td>
-                  <td>{event.user.fullName ?? event.user.id}</td>
-                  <td>
-                    {label('auditAction', event.action)}
-                    {describeChanges(event, describeRole).map((line) => (
-                      <div className="muted-line" key={line}>
-                        {line}
-                      </div>
-                    ))}
-                    {event.reason && (
-                      <div className="muted-line">
-                        Основание: {event.reason}
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    {event.actor
-                      ? (event.actor.fullName ?? event.actor.id)
-                      : 'Система'}
-                  </td>
-                  <td>{event.ip ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {events.hasNextPage && (
-        <div className="load-more">
-          <button
-            className="btn btn-secondary"
-            type="button"
-            disabled={events.isFetchingNextPage}
-            onClick={() => void events.fetchNextPage()}
-          >
-            {events.isFetchingNextPage ? 'Загрузка…' : 'Показать более старые'}
-          </button>
-        </div>
-      )}
+      <DataTable
+        label="Журнал доступов"
+        columns={columns}
+        rows={items}
+        rowKey={(event) => event.id}
+        loading={events.isPending}
+        empty={<EmptyState title="Событий пока нет" />}
+        footer={
+          events.hasNextPage && (
+            <div className="load-more">
+              <Button
+                variant="secondary"
+                loading={events.isFetchingNextPage}
+                onClick={() => void events.fetchNextPage()}
+              >
+                {events.isFetchingNextPage
+                  ? 'Загрузка…'
+                  : 'Показать более старые'}
+              </Button>
+            </div>
+          )
+        }
+      />
     </div>
   );
 }

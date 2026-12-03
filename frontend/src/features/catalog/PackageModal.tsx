@@ -10,7 +10,9 @@ import type {
 import { isDecimal, multiply, round, sum } from '../../shared/lib/decimal';
 import { formatMoney } from '../../shared/lib/format';
 import { toDecimal } from '../../shared/lib/schema';
+import { Button } from '../../shared/ui/Button';
 import { Modal } from '../../shared/ui/Modal';
+import { useToast } from '../../shared/ui/Toast';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
 import {
   DecimalField,
@@ -97,6 +99,7 @@ function PackageForm({
   onClose: () => void;
 }) {
   const { directionId } = useReferences();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<PackageFormValues>({
     resolver: zodResolver(packageSchema),
@@ -115,6 +118,7 @@ function PackageForm({
         : packagesApi.create(packageBody(values)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: CATALOG_KEY });
+      toast.success(pkg ? 'Изменения пакета сохранены' : 'Пакет создан');
       onClose();
     },
   });
@@ -163,25 +167,25 @@ function PackageForm({
           }}
         />
       ))}
-      <div className="toolbar-left">
-        <button
-          className="btn btn-secondary"
-          type="button"
+      <div className="button-row">
+        <Button
+          variant="secondary"
+          icon="plus"
           onClick={() => {
             items.append(emptyItem('CATALOG'));
           }}
         >
-          + Из каталога
-        </button>
-        <button
-          className="btn btn-secondary"
-          type="button"
+          Из каталога
+        </Button>
+        <Button
+          variant="secondary"
+          icon="plus"
           onClick={() => {
             items.append(emptyItem('MANUAL'));
           }}
         >
-          + Вручную
-        </button>
+          Вручную
+        </Button>
       </div>
       <FormActions onCancel={onClose} />
     </Form>

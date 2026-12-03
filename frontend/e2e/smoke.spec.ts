@@ -41,7 +41,7 @@ test('вход, услуга, обновление сессии и выход', 
 
   // Цена уходит строкой и показывается без потери точности
   const name = `Smoke ${String(Date.now())}`;
-  await page.getByRole('button', { name: '+ Услуга' }).click();
+  await page.getByRole('button', { name: 'Добавить услугу' }).click();
   const form = page.getByRole('dialog', { name: 'Новая услуга' });
   await form.getByLabel('Название').fill(name);
   await form.getByLabel('Базовая стоимость').fill('125 000,50');

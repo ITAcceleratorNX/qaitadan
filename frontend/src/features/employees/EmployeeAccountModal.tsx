@@ -8,6 +8,7 @@ import { orNull } from '../../shared/lib/schema';
 import { Modal } from '../../shared/ui/Modal';
 import { Form, FormActions, SelectField } from '../../shared/ui/form';
 import { useAuth } from '../auth/AuthContext';
+import { useToast } from '../../shared/ui/Toast';
 import { EMPLOYEES_KEY, employeesApi } from './api';
 
 /** Связь карточки с учётной записью меняет только тот, у кого compensation.write (SEC-15). */
@@ -21,6 +22,7 @@ export function EmployeeAccountModal({
   onClose: () => void;
 }) {
   const { roleNames } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const { account } = employee;
   const form = useForm({ defaultValues: { userId: account?.id ?? '' } });
@@ -29,6 +31,7 @@ export function EmployeeAccountModal({
       employeesApi.setAccount(employee.id, orNull(userId), employee.version),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: EMPLOYEES_KEY });
+      toast.success('Связь с учётной записью сохранена');
       onClose();
     },
   });

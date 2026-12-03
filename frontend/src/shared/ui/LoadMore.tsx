@@ -1,3 +1,5 @@
+import { Button } from './Button';
+
 /** Сколько записей показано и кнопка следующей страницы. */
 export function LoadMore({
   shown,
@@ -14,13 +16,9 @@ export function LoadMore({
       <span>
         Показано {shown} из {total}
       </span>
-      <button
-        className="btn btn-secondary"
-        type="button"
-        onClick={() => void onClick()}
-      >
+      <Button variant="secondary" onClick={() => void onClick()}>
         Показать ещё
-      </button>
+      </Button>
     </div>
   );
 }
