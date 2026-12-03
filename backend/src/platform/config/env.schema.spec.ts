@@ -26,17 +26,6 @@ describe('Конфигурация входа', () => {
       'production без HTTPS',
       { NODE_ENV: 'production', APP_ORIGIN: 'http://crm.test.kz' },
     ],
-    ['DSN не адрес', { SENTRY_DSN: 'sentry' }],
-    [
-      'ошибки по сети без шифрования',
-      {
-        NODE_ENV: 'staging',
-        APP_ORIGIN: 'https://crm.test.kz',
-        SENTRY_DSN: 'http://key@sentry.test.kz/1',
-      },
-    ],
-    ['окружение Sentry с пробелом', { SENTRY_ENVIRONMENT: 'prod uction' }],
-    ['версия с переводом строки', { APP_RELEASE: 'abc\ndef' }],
   ])('приложение не запустится: %s', (_name, change) => {
     expect(() => validateEnv({ ...BASE, ...change })).toThrow(
       /Invalid environment configuration/,
@@ -65,10 +54,7 @@ describe('Конфигурация входа', () => {
     ]);
   });
 
-  it('пустой DSN из env-файла — ошибки никуда не отправляются', () => {
-    expect(validateEnv({ ...BASE, SENTRY_DSN: '' })).toMatchObject({
-      SENTRY_DSN: undefined,
-      METRICS_PORT: 9464,
-    });
+  it('метрики по умолчанию — на порту 9464', () => {
+    expect(validateEnv(BASE)).toMatchObject({ METRICS_PORT: 9464 });
   });
 });

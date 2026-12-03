@@ -52,7 +52,6 @@
     "@nestjs/swagger": "^11.4.8",
     "@nestjs/terminus": "^12.2.0",
     "@prisma/client": "^6.19.3",
-    "@sentry/node": "^11.14.0",
     "@zxcvbn-ts/core": "^4.3.0",
     "@zxcvbn-ts/language-common": "^4.2.0",
     "@zxcvbn-ts/language-ru": "^4.1.1",

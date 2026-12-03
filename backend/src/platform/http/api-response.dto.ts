@@ -16,7 +16,7 @@ export class ApiErrorResponse {
     code: string;
     message: string;
     details?: unknown;
-    /** По requestId ошибку находят в логах и Sentry (§11.10). */
+    /** По requestId ошибку находят в логах (§11.10). */
     requestId?: string;
   };
 

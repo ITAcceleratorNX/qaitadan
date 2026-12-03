@@ -48,7 +48,6 @@ export async function createTestApp(
     LOG_LEVEL: 'silent',
     // Любой свободный порт: тесты идут в нескольких процессах сразу
     METRICS_PORT: '0',
-    SENTRY_DSN: '',
     ...options.env,
   });
 

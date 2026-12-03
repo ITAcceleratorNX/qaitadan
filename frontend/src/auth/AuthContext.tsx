@@ -15,7 +15,6 @@ import {
   type SessionResponse,
 } from '../api/client';
 import { listRoles, type RoleAssignment, type RoleInfo } from '../api/users';
-import { setReportedUser } from '../monitoring';
 
 /** Разрешения, от которых зависит интерфейс. Доступ к данным проверяет backend. */
 export type Permission =
@@ -92,9 +91,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [loadRoles],
   );
-
-  const userId = user?.id ?? null;
-  useEffect(() => setReportedUser(userId), [userId]);
 
   useEffect(() => {
     onSessionLost(() => setUser(null));

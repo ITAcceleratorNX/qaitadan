@@ -58,8 +58,8 @@ sudo install -d -o deploy -g deploy -m 700 /opt/qaitadan/shared /opt/qaitadan/sh
 
 | Файл | Содержимое |
 |---|---|
-| `site.env` | `SITE_ADDRESS=crm.example.kz`, `APP_ENVIRONMENT=production` (или `staging`: так подписаны алерты и ошибки в Sentry), `WEB_SENTRY_DSN` — DSN проекта frontend (§5). Для production ещё `BACKUP_BEFORE_DEPLOY=true`. Необязательно: `API_RATE_LIMIT` (запросов в минуту с одного IP, по умолчанию 3000) |
-| `env/app.env` | `NODE_ENV=production` (или `staging`), `DATABASE_URL` роли `app_runtime`, `JWT_SECRET`, `APP_ORIGIN=https://crm.example.kz`, `TRUST_PROXY=1`, `SENTRY_DSN` — DSN проекта backend (§5) |
+| `site.env` | `SITE_ADDRESS=crm.example.kz`, `APP_ENVIRONMENT=production` (или `staging`: так подписаны алерты). Для production ещё `BACKUP_BEFORE_DEPLOY=true`. Необязательно: `API_RATE_LIMIT` (запросов в минуту с одного IP, по умолчанию 3000) |
+| `env/app.env` | `NODE_ENV=production` (или `staging`), `DATABASE_URL` роли `app_runtime`, `JWT_SECRET`, `APP_ORIGIN=https://crm.example.kz`, `TRUST_PROXY=1` |
 | `env/migrator.env` | `DATABASE_URL` роли `app_migrator` |
 | `env/backup.env` | См. [restore-db.md](restore-db.md). Пока бэкапов нет, нужен пустой файл |
 | `env/alertmanager.env` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (§5). Без них мониторинг не запустится, и выкатка закончится ошибкой |
@@ -95,7 +95,6 @@ postgresql://app_runtime:ПАРОЛЬ@ХОСТ:5432/БАЗА?schema=public&sslmo
 
    Для `production` разрешите выкатку только с тегов `v*` и, если тариф позволяет, назначьте обязательных ревьюеров. Тег `v*` может создавать только тимлид (Rulesets).
 5. Когда staging готов, добавьте переменную **репозитория** `STAGING_ENABLED=true`. До этого `main` только проверяется, а образы не публикуются.
-6. Source maps для Sentry (§5) — переменные и секрет **репозитория**: `SENTRY_ORG`, `SENTRY_FRONTEND_PROJECT`, `SENTRY_URL` (например, `https://sentry.io` или адрес своего сервера) и секрет `SENTRY_AUTH_TOKEN` с правом `project:releases`. Без токена шаг пропускается: ошибки фронтенда приходят, но со строками собранного кода.
 
 ### 5. Мониторинг
 
@@ -109,10 +108,9 @@ postgresql://app_runtime:ПАРОЛЬ@ХОСТ:5432/БАЗА?schema=public&sslmo
    ```
 
    Для staging — отдельная группа или хотя бы отдельный бот: так алерты staging не будят по ночам.
-2. **Sentry.** Два проекта, `backend` (Node.js) и `frontend` (React), их DSN — в `SENTRY_DSN` и `WEB_SENTRY_DSN` (§3). В настройках организации включите **Data Scrubber**, а в каждом проекте укажите **Allowed Domains** = адрес сайта. Система сама не отправляет в Sentry тела запросов, cookie, параметры адреса и данные пользователя, кроме id (§13.3 плана). Где размещать Sentry — открытый вопрос §19.2 плана: пока он не решён, оставьте DSN пустыми, отчёты об ошибках тогда выключены.
-3. **Бэкапы** сообщают результат мониторингу: в `env/backup.env` добавьте `BACKUP_METRICS_URL=http://pushgateway:9091/metrics/job/backup`.
-4. **Внешняя проверка.** Если сервер недоступен целиком, его алерты не придут. Поэтому заведите бесплатную проверку `https://crm.example.kz/api/v1/health/ready` раз в минуту во внешнем сервисе (например, UptimeRobot или Better Stack) с уведомлением в ту же группу Telegram.
-5. **Диск и нагрузка базы** — алерты у хостинга управляемой базы: свободного места меньше 20%, CPU больше 80% дольше 10 минут. Получатели — те же, что у алертов.
+2. **Бэкапы** сообщают результат мониторингу: в `env/backup.env` добавьте `BACKUP_METRICS_URL=http://pushgateway:9091/metrics/job/backup`.
+3. **Внешняя проверка.** Если сервер недоступен целиком, его алерты не придут. Поэтому заведите бесплатную проверку `https://crm.example.kz/api/v1/health/ready` раз в минуту во внешнем сервисе (например, UptimeRobot или Better Stack) с уведомлением в ту же группу Telegram.
+4. **Диск и нагрузка базы** — алерты у хостинга управляемой базы: свободного места меньше 20%, CPU больше 80% дольше 10 минут. Получатели — те же, что у алертов.
 
 ### 6. Первый запуск
 
@@ -125,7 +123,7 @@ postgresql://app_runtime:ПАРОЛЬ@ХОСТ:5432/БАЗА?schema=public&sslmo
    ```
 
 3. Настройте бэкапы и проверьте восстановление по [restore-db.md](restore-db.md) **до ввода реальных данных**.
-4. Проверьте канал алертов: тестовый алерт из [incident.md](incident.md#3-алерты) должен прийти в группу примерно через 30 секунд. Ошибку в Sentry проверьте так: откройте сайт, в консоли браузера выполните `setTimeout(() => { throw new Error('Проверка Sentry') })`. Через минуту она появится в проекте `frontend`.
+4. Проверьте канал алертов: тестовый алерт из [incident.md](incident.md#3-алерты) должен прийти в группу примерно через 30 секунд.
 
 ## Обычная выкатка
 
@@ -199,7 +197,7 @@ infra/smoke.sh http://localhost:8080
 infra/test/stack.test.sh                           # права процессов, роли базы, логи
 infra/test/backup.test.sh                          # бэкап и восстановление
 infra/test/in-linux.sh infra/test/deploy.test.sh   # выкатка под нагрузкой (на Linux — без in-linux.sh)
-infra/test/monitoring.test.sh                      # алерты, метрики, доставка в Telegram, настройки Sentry
+infra/test/monitoring.test.sh                      # алерты, метрики, доставка в Telegram
 ```
 
 Если уже есть локальные данные другой ветки, используйте отдельный проект Compose. Перед запуском убедитесь, что порт 8080 свободен; сохранённые контейнеры и тома прежнего проекта не удаляйте:

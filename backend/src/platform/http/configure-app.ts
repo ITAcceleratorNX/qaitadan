@@ -9,7 +9,6 @@ import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import type { AppConfig } from '../config/app-config';
 import { AllExceptionsFilter } from '../errors/all-exceptions.filter';
-import { ErrorReporter } from '../monitoring/error-reporter';
 import { HttpMetrics } from '../monitoring/http-metrics';
 import { API_PREFIX, CURRENT_API_VERSION } from './api-versioning';
 import { TransformInterceptor } from './transform.interceptor';
@@ -65,6 +64,6 @@ export function configureApp(
       transform: true,
     }),
   );
-  app.useGlobalFilters(new AllExceptionsFilter(app.get(ErrorReporter)));
+  app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalInterceptors(new TransformInterceptor());
 }
