@@ -12,6 +12,11 @@ import {
   type Type,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../http/api-data-response.decorator';
+import { ReferenceResponse } from './reference.response';
 import { defineAccessRule } from '../http/access-rule';
 import { StatusPageQueryDto } from '../http/page';
 import type { ReferenceConfig } from './reference-data.config';
@@ -31,6 +36,7 @@ export function createReferenceController(
 
   @ApiTags('references')
   @ApiBearerAuth()
+  @ApiErrors()
   @Controller(`references/${resource}`)
   class ReferenceController {
     constructor(
@@ -44,6 +50,7 @@ export function createReferenceController(
       description:
         'По умолчанию только действующие. Поиск q — по названию и коду.',
     })
+    @ApiDataResponse(ReferenceResponse, 'page')
     findAll(@Query() query: StatusPageQueryDto) {
       return this.service.findAll(query);
     }
@@ -51,6 +58,7 @@ export function createReferenceController(
     @Get(':id')
     @CanRead()
     @ApiOperation({ summary: `Get one of ${resource}` })
+    @ApiDataResponse(ReferenceResponse)
     findOne(@Param('id', ParseUUIDPipe) id: string) {
       return this.service.findOne(id);
     }
@@ -58,6 +66,7 @@ export function createReferenceController(
     @Post()
     @CanWrite()
     @ApiOperation({ summary: `Add to ${resource}` })
+    @ApiDataResponse(ReferenceResponse, 'one', 201)
     create(@Body() dto: CreateReferenceDto) {
       return this.service.create(dto);
     }
@@ -65,6 +74,7 @@ export function createReferenceController(
     @Patch(':id')
     @CanWrite()
     @ApiOperation({ summary: `Rename or reorder (${resource})` })
+    @ApiDataResponse(ReferenceResponse)
     update(
       @Param('id', ParseUUIDPipe) id: string,
       @Body() dto: UpdateReferenceDto,
@@ -80,6 +90,7 @@ export function createReferenceController(
       description:
         'Запись остаётся в документах и истории. Системную нельзя: 422 SYSTEM_REFERENCE_PROTECTED.',
     })
+    @ApiDataResponse(ReferenceResponse)
     archive(@Param('id', ParseUUIDPipe) id: string) {
       return this.service.archive(id);
     }
@@ -88,6 +99,7 @@ export function createReferenceController(
     @CanWrite()
     @HttpCode(200)
     @ApiOperation({ summary: `Restore from archive (${resource})` })
+    @ApiDataResponse(ReferenceResponse)
     restore(@Param('id', ParseUUIDPipe) id: string) {
       return this.service.restore(id);
     }

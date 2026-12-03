@@ -5,8 +5,6 @@
 # API_RATE_LIMIT  запросов к API в минуту с одного IP. У всего офиса IP обычно общий,
 #                 поэтому предел высокий: он защищает от лавины, а перебор паролей
 #                 останавливает сам backend.
-# WEB_SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_ORIGIN
-#                 отчёты об ошибках фронтенда; проверяет и задаёт entrypoint.sh
 #
 # Журнала запросов нет: в адресе бывает поиск по фамилии, а backend пишет адреса без
 # параметров. Если перед Caddy появится ещё один прокси, нужны trusted_proxies здесь
@@ -57,23 +55,15 @@
 		root /srv
 		encode zstd gzip
 
-		# Заголовки API выставляет backend. Стили и шрифты Google уйдут вместе с PR-F.
-		# Ошибки фронтенд отправляет в Sentry: без DSN адреса в connect-src нет
+		# Заголовки API выставляет backend. Шрифты собраны в бандл (@fontsource): внешних источников нет
 		header {
-			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' {$SENTRY_ORIGIN}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 			Strict-Transport-Security "max-age=31536000"
 			X-Content-Type-Options nosniff
 			X-Frame-Options DENY
 			Referrer-Policy same-origin
 			Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=()"
 			Cross-Origin-Opener-Policy same-origin
-		}
-
-		# Настройки этого сервера для фронтенда: образ один для staging и production
-		handle /config.json {
-			header Cache-Control no-cache
-			header Content-Type application/json
-			respond `{"sentryDsn":"{$WEB_SENTRY_DSN}","environment":"{$SENTRY_ENVIRONMENT}"}`
 		}
 
 		# В имени файла есть хеш содержимого, поэтому его можно хранить сколько угодно.

@@ -1,6 +1,14 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../../platform/http/api-data-response.decorator';
+import {
+  CapacityNormResponse,
+  RoleRateCardResponse,
+} from './dto/directory-response.dto';
+import {
   type AccessContext,
   CurrentAccess,
   P,
@@ -16,6 +24,7 @@ import {
 
 @ApiTags('capacity')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('capacity-norms')
 export class CapacityNormsController {
   constructor(private readonly norms: CapacityNormsService) {}
@@ -27,6 +36,7 @@ export class CapacityNormsController {
     description:
       'Вся история, новые сверху; с date — только действующие в этот день. Тимлид видит нормативы ролей и личные нормативы своей команды. Порядок применения: личный → роль и направление → роль.',
   })
+  @ApiDataResponse(CapacityNormResponse, 'page')
   findAll(
     @CurrentAccess() access: AccessContext,
     @Query() query: CapacityNormQueryDto,
@@ -41,6 +51,7 @@ export class CapacityNormsController {
     description:
       'Прежний такой же норматив закончится накануне и останется в истории.',
   })
+  @ApiDataResponse(CapacityNormResponse, 'one', 201)
   create(
     @CurrentAccess() access: AccessContext,
     @Body() dto: CreateCapacityNormDto,
@@ -51,6 +62,7 @@ export class CapacityNormsController {
 
 @ApiTags('capacity')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('role-rate-cards')
 export class RoleRateCardsController {
   constructor(private readonly rateCards: RoleRateCardsService) {}
@@ -62,6 +74,7 @@ export class RoleRateCardsController {
     description:
       'Видят CEO и опер. директор. До финансового ТЗ только просмотр.',
   })
+  @ApiDataResponse(RoleRateCardResponse, 'page')
   findAll(
     @CurrentAccess() access: AccessContext,
     @Query() query: PageQueryDto,

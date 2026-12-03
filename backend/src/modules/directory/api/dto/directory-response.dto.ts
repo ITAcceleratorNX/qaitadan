@@ -1,0 +1,211 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { ReferenceRefResponse } from '../../../../platform/reference-data';
+import { ENUM_LABELS, enumCodes } from '../../domain/enum-labels';
+
+const DATE = { type: String, format: 'date', example: '2026-12-01' } as const;
+const NULLABLE_DATE = { ...DATE, nullable: true } as const;
+const NULLABLE_TEXT = { type: String, nullable: true } as const;
+const NULLABLE_REF = { type: ReferenceRefResponse, nullable: true } as const;
+
+export class DirectionResponse extends ReferenceRefResponse {
+  @ApiProperty() isActive!: boolean;
+  @ApiProperty({ type: 'integer' }) sortOrder!: number;
+  @ApiProperty({ example: '#2563EB' }) color!: string;
+  @ApiProperty() contractNumberPrefix!: string;
+  @ApiProperty() requiresStrategySession!: boolean;
+  @ApiProperty({ enum: enumCodes('teamAssignmentMode') })
+  teamAssignmentMode!: string;
+  @ApiProperty({ type: 'integer' }) prolongationLeadDays!: number;
+  @ApiProperty({ type: ReferenceRefResponse })
+  prolongationOwnerRole!: ReferenceRefResponse;
+}
+
+export class ComplexityLevelResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() directionId!: string;
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 5 }) level!: number;
+  @ApiProperty() name!: string;
+  @ApiProperty(NULLABLE_TEXT) criteria!: string | null;
+  @ApiProperty({ ...NULLABLE_TEXT, example: '1.25' })
+  coefficient!: string | null;
+}
+
+export class ComplexityLevelListResponse {
+  @ApiProperty({ type: [ComplexityLevelResponse] })
+  items!: ComplexityLevelResponse[];
+}
+
+export class ExchangeRateResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: 'USD' }) currency!: string;
+  @ApiProperty(DATE) rateDate!: string;
+  @ApiProperty({ example: '512.34' }) rateToKzt!: string;
+  @ApiProperty({ enum: enumCodes('exchangeRateSource') }) source!: string;
+}
+
+/** Подписи фиксированных значений: { группа: [{ code, labelRu }] }. */
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- свойства по группам ENUM_LABELS добавляет цикл ниже
+export class EnumLabelsResponse {}
+for (const [name, labels] of Object.entries(ENUM_LABELS)) {
+  ApiProperty({
+    type: 'array',
+    items: {
+      type: 'object',
+      required: ['code', 'labelRu'],
+      properties: {
+        code: { type: 'string', enum: Object.keys(labels) },
+        labelRu: { type: 'string' },
+      },
+    },
+  })(EnumLabelsResponse.prototype, name);
+}
+
+export class EmployeeRefResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() fullName!: string;
+}
+
+export class ResponsibleEmployeeResponse extends EmployeeRefResponse {
+  @ApiProperty({ enum: enumCodes('employeeCategory') }) category!: string;
+  @ApiProperty(NULLABLE_TEXT) position!: string | null;
+}
+
+/** Общее у услуг и пакетов. */
+class CatalogItemResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty(NULLABLE_TEXT) code!: string | null;
+  @ApiProperty(NULLABLE_TEXT) description!: string | null;
+  @ApiProperty({
+    ...NULLABLE_REF,
+    description: 'null — подходит всем направлениям',
+  })
+  direction!: ReferenceRefResponse | null;
+  @ApiProperty(NULLABLE_DATE) validFrom!: string | null;
+  @ApiProperty(NULLABLE_DATE) validTo!: string | null;
+  @ApiProperty({ type: ResponsibleEmployeeResponse, nullable: true })
+  responsibleEmployee!: ResponsibleEmployeeResponse | null;
+  @ApiProperty() isActive!: boolean;
+  @ApiProperty({ type: 'integer' }) version!: number;
+  @ApiProperty() createdAt!: Date;
+  @ApiProperty() updatedAt!: Date;
+}
+
+export class ServiceResponse extends CatalogItemResponse {
+  @ApiProperty({ enum: enumCodes('serviceType') }) type!: string;
+  @ApiProperty() billingUnit!: string;
+  @ApiProperty(NULLABLE_TEXT) workScope!: string | null;
+  @ApiProperty({ example: '150000.00' }) unitPrice!: string;
+  @ApiProperty(NULLABLE_REF) workUnit!: ReferenceRefResponse | null;
+  @ApiProperty({ ...NULLABLE_TEXT, description: 'В единицах workUnit' })
+  baseVolume!: string | null;
+}
+
+/** Пакет в списке: без позиций, только их число и сумма. */
+export class PackageSummaryResponse extends CatalogItemResponse {
+  @ApiProperty({ example: '450000.00' }) price!: string;
+  @ApiProperty({ type: 'integer' }) itemsCount!: number;
+  @ApiProperty({
+    example: '480000.00',
+    description: 'Сумма позиций для справки; цена пакета от неё не зависит',
+  })
+  estimatedItemsTotal!: string;
+}
+
+export class PackageItemResponse {
+  @ApiProperty({ enum: enumCodes('packageItemSource') }) source!: string;
+  @ApiProperty(NULLABLE_TEXT) serviceId!: string | null;
+  @ApiProperty() name!: string;
+  @ApiProperty(NULLABLE_TEXT) workScope!: string | null;
+  @ApiProperty({ example: '1' }) quantity!: string;
+  @ApiProperty({ example: '150000.00' }) unitPrice!: string;
+  @ApiProperty(NULLABLE_REF) workUnit!: ReferenceRefResponse | null;
+  @ApiProperty(NULLABLE_TEXT) volume!: string | null;
+}
+
+export class PackageResponse extends PackageSummaryResponse {
+  @ApiProperty({ type: [PackageItemResponse] }) items!: PackageItemResponse[];
+}
+
+export class SpecializationResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty(NULLABLE_TEXT) code!: string | null;
+  @ApiProperty() name!: string;
+  @ApiProperty() isActive!: boolean;
+}
+
+export class SpecializationRefResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+}
+
+export class DirectionRefResponse extends ReferenceRefResponse {
+  @ApiProperty() color!: string;
+}
+
+export class UserRefResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() fullName!: string;
+}
+
+export class EmployeeConsentResponse {
+  @ApiProperty(DATE) givenOn!: string;
+  @ApiProperty({ enum: enumCodes('employeeConsentBasis') }) basis!: string;
+  @ApiProperty(NULLABLE_TEXT) documentRef!: string | null;
+}
+
+/** Скрытое правами поле — null (§6.2). */
+export class EmployeeResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() fullName!: string;
+  @ApiProperty({ enum: enumCodes('employeeCategory') }) category!: string;
+  @ApiProperty() isOrganization!: boolean;
+  @ApiProperty(NULLABLE_TEXT) position!: string | null;
+  @ApiProperty(NULLABLE_TEXT) email!: string | null;
+  @ApiProperty(NULLABLE_TEXT) phone!: string | null;
+  @ApiProperty(NULLABLE_TEXT) notes!: string | null;
+  @ApiProperty({ type: EmployeeConsentResponse, nullable: true })
+  consent!: EmployeeConsentResponse | null;
+  @ApiProperty({
+    type: UserRefResponse,
+    nullable: true,
+    description: 'Учётная запись сотрудника',
+  })
+  account!: UserRefResponse | null;
+  @ApiProperty({ type: UserRefResponse, nullable: true })
+  managerUser!: UserRefResponse | null;
+  @ApiProperty({ type: [SpecializationRefResponse] })
+  specializations!: SpecializationRefResponse[];
+  @ApiProperty({ type: [DirectionRefResponse] })
+  directions!: DirectionRefResponse[];
+  @ApiProperty() isActive!: boolean;
+  @ApiProperty({ type: Date, nullable: true }) anonymizedAt!: Date | null;
+  @ApiProperty({ type: 'integer' }) version!: number;
+  @ApiProperty() createdAt!: Date;
+  @ApiProperty() updatedAt!: Date;
+}
+
+export class CapacityNormResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty(NULLABLE_REF) projectRole!: ReferenceRefResponse | null;
+  @ApiProperty({ type: EmployeeRefResponse, nullable: true })
+  employee!: EmployeeRefResponse | null;
+  @ApiProperty(NULLABLE_REF) direction!: ReferenceRefResponse | null;
+  @ApiProperty({ enum: enumCodes('capacityMetric') }) metric!: string;
+  @ApiProperty(NULLABLE_REF) workUnit!: ReferenceRefResponse | null;
+  @ApiProperty({ example: '4' }) value!: string;
+  @ApiProperty(DATE) validFrom!: string;
+  @ApiProperty(NULLABLE_DATE) validTo!: string | null;
+}
+
+export class RoleRateCardResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ type: ReferenceRefResponse })
+  projectRole!: ReferenceRefResponse;
+  @ApiProperty(NULLABLE_REF) direction!: ReferenceRefResponse | null;
+  @ApiProperty({ example: '400000.00' }) baseSalary!: string;
+  @ApiProperty({ example: '4' }) plannedProjectsPerPerson!: string;
+  @ApiProperty({ example: '100000.00' }) ratePerProject!: string;
+  @ApiProperty(DATE) validFrom!: string;
+  @ApiProperty(NULLABLE_DATE) validTo!: string | null;
+}

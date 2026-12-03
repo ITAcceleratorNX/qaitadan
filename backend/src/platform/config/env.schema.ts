@@ -24,13 +24,6 @@ const origin = z.string().refine((value) => {
   }
 }, 'must be an origin without a path, e.g. https://crm.example.kz');
 
-/** Пустое значение из env-файла (SENTRY_DSN=) означает «не задано». */
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    schema.optional(),
-  );
-
 /**
  * Схема переменных окружения (§11.2 плана). Единственное место, где читается process.env:
  * остальной код получает типизированный AppConfig через DI.
@@ -77,12 +70,6 @@ export const envSchema = z
     BUSINESS_TIMEZONE: z.literal('Asia/Almaty').default('Asia/Almaty'),
     /** Порт GET /metrics для Prometheus, только во внутренней сети. 0 — любой свободный (тесты). */
     METRICS_PORT: z.coerce.number().int().min(0).max(65535).default(9464),
-    /** Куда отправлять ошибки (Sentry или GlitchTip). Пусто — никуда. */
-    SENTRY_DSN: optional(z.url({ protocol: /^https?$/ })),
-    /** Окружение в Sentry: staging или production. По умолчанию — NODE_ENV. */
-    SENTRY_ENVIRONMENT: optional(z.string().regex(/^[a-z0-9-]{1,32}$/)),
-    /** Версия сборки (SHA коммита). Задаётся при сборке образа, см. backend/Dockerfile. */
-    APP_RELEASE: optional(z.string().regex(/^[A-Za-z0-9._-]{1,64}$/)),
   })
   .superRefine((env, ctx) => {
     if (
@@ -104,14 +91,6 @@ export const envSchema = z
         code: 'custom',
         path: ['APP_ORIGIN'],
         message: 'set the public https:// address of the application',
-      });
-    }
-    // Ошибки содержат requestId и id пользователя: по сети — только в зашифрованном виде
-    if (deployed && env.SENTRY_DSN?.startsWith('http://')) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['SENTRY_DSN'],
-        message: 'must use https://',
       });
     }
   });

@@ -27,7 +27,6 @@ x-backend: &backend
     # За это время Caddy заметит, что экземпляр останавливается: проверка раз в 2 с,
     # ещё до 2 с ждёт ответа (infra/web/Caddyfile)
     SHUTDOWN_DELAY_SECONDS: 6
-    SENTRY_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
   mem_limit: 512m
   # Пауза выше и время, чтобы завершить начатые запросы
   stop_grace_period: 40s
@@ -50,9 +49,6 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set in site.env}
       API_RATE_LIMIT: ${API_RATE_LIMIT:-3000}
-      # Ошибки фронтенда (infra/web/entrypoint.sh). DSN фронтенда не секрет: его видит браузер
-      WEB_SENTRY_DSN: ${WEB_SENTRY_DSN:-}
-      SENTRY_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
     mem_limit: 256m
     ports: ['80:80', '443:443', '443:443/udp']
     volumes:

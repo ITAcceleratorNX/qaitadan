@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { enumCodes } from '../../../directory';
+import { ReferenceRefResponse } from '../../../../platform/reference-data';
 export class AccrualBasisResponse {
   @ApiProperty({ type: String, nullable: true }) scheme!: string | null;
   @ApiProperty({ type: String, nullable: true }) currency!: string | null;
@@ -78,4 +79,25 @@ export class ScheduleResponse {
   @ApiProperty() dueDate!: string;
   @ApiProperty() isPaid!: boolean;
   @ApiProperty({ type: Date, nullable: true }) paidAt!: Date | null;
+}
+
+/** Условие оплаты сотрудника; суммы — строками (§11.7). */
+export class PaymentTermResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() employeeId!: string;
+  @ApiProperty({ enum: enumCodes('paymentScheme') }) scheme!: string;
+  @ApiProperty({ type: String, nullable: true, example: '400000.00' })
+  fixedAmount!: string | null;
+  @ApiProperty({ type: String, nullable: true }) perProjectAmount!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true }) unitRate!: string | null;
+  @ApiProperty({ type: ReferenceRefResponse, nullable: true })
+  workUnit!: ReferenceRefResponse | null;
+  @ApiProperty({ example: 'KZT' }) currency!: string;
+  @ApiProperty({ type: String, format: 'date' }) validFrom!: string;
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  validTo!: string | null;
+  @ApiProperty({ type: String, nullable: true }) comment!: string | null;
+  @ApiProperty() createdAt!: Date;
+  @ApiProperty() updatedAt!: Date;
 }

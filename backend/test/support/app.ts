@@ -10,6 +10,7 @@ import {
   APP_OPTIONS,
   configureApp,
 } from '../../src/platform/http/configure-app';
+import { contractCheck } from './contract';
 import { createTestDatabase } from './database';
 
 export interface TestApp {
@@ -48,7 +49,6 @@ export async function createTestApp(
     LOG_LEVEL: 'silent',
     // Любой свободный порт: тесты идут в нескольких процессах сразу
     METRICS_PORT: '0',
-    SENTRY_DSN: '',
     ...options.env,
   });
 
@@ -65,6 +65,8 @@ export async function createTestApp(
     logger: false,
   });
   configureApp(app, app.get(AppConfig));
+  // Каждый успешный ответ сверяется с документом OpenAPI, по которому работает фронтенд
+  app.use(contractCheck(app));
   await app.init();
 
   const prisma = app.get(PrismaService);

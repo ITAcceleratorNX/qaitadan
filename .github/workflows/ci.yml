@@ -50,6 +50,9 @@ jobs:
       - name: Unit tests (coverage thresholds)
         run: npm run test:cov -w backend
 
+      - name: Frontend tests (Vitest, Testing Library, MSW)
+        run: npm run test -w frontend
+
       - name: Build
         run: npm run build
 
@@ -192,13 +195,25 @@ jobs:
       - name: Smoke test
         run: infra/smoke.sh http://localhost:8080
 
+      # Сценарий Playwright берётся из frontend/e2e, браузер — из закреплённого образа
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Browser smoke test (sign-in, service, session refresh, sign-out)
+        run: infra/test/ui.test.sh
+
       - name: Security test of the running stack
         run: infra/test/stack.test.sh
 
       - name: Backup and restore test
         run: infra/test/backup.test.sh
 
-      - name: Monitoring test (alert rules, metrics, Telegram, Sentry settings)
+      - name: Monitoring test (alert rules, metrics, Telegram)
         run: infra/test/monitoring.test.sh
 
       - name: Deployment test under load

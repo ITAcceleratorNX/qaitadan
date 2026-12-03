@@ -17,14 +17,12 @@ release="${3:?}"
 images=(backend migrator backup web)
 variable() { echo "$(tr "[:lower:]" "[:upper:]" <<< "$1")_IMAGE"; }
 
-# Версия сборки (SHA) попадает в отчёты об ошибках backend и фронтенда
 build() {
-  local args=(--build-arg "RELEASE=$release" --tag "$2")
   case "$1" in
-    web) docker build --file "$repo/frontend/Dockerfile" "${args[@]}" "$repo" ;;
+    web) docker build --file "$repo/frontend/Dockerfile" --tag "$2" "$repo" ;;
     # Образ приложения называется backend, а в Dockerfile это цель runtime
-    backend) docker build --file "$repo/backend/Dockerfile" --target runtime "${args[@]}" "$repo" ;;
-    *) docker build --file "$repo/backend/Dockerfile" --target "$1" "${args[@]}" "$repo" ;;
+    backend) docker build --file "$repo/backend/Dockerfile" --target runtime --tag "$2" "$repo" ;;
+    *) docker build --file "$repo/backend/Dockerfile" --target "$1" --tag "$2" "$repo" ;;
   esac
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Проверяет мониторинг (§13.2–§13.4 плана): правила алертов, сбор метрик на локальном стеке,
-# доставку алерта в Telegram и настройки отчётов об ошибках фронтенда.
+# Проверяет мониторинг (§13.2–§13.4 плана): правила алертов, сбор метрик на локальном стеке
+# и доставку алерта в Telegram.
 # Сначала запустите infra/local/up.sh. Telegram заменяет сервер в контейнере рядом.
 set -euo pipefail
 
@@ -161,26 +161,8 @@ expect 'a test alert reaches the Telegram chat' "$message" '"chat_id":"?-1001"?'
 expect 'it says what happened and where' "$message" 'Проблема \[local\]: MonitoringTest.*Проверка канала алертов'
 expect 'it is sent by the configured bot' "$message" '/bot123456:monitoring-test-token/sendMessage'
 
-# ─── Отчёты об ошибках фронтенда ────────────────────────────────────────────
+# ─── Снаружи ────────────────────────────────────────────────────────────────
 
-expect 'the frontend gets its settings' "$(curl --silent "$url/config.json")" \
-  '^\{"sentryDsn":"","environment":"local"\}$'
-expect 'without a DSN errors go nowhere' \
-  "$(curl --silent --head "$url/" | grep -i '^content-security-policy')" "connect-src 'self' ;"
-dsn='https://0123abcd@o1.ingest.sentry.io/42'
-adapted="$(docker run --rm --env SITE_ADDRESS=:8080 --env "WEB_SENTRY_DSN=$dsn" \
-  qaitadan-web:local caddy adapt --config /etc/caddy/Caddyfile 2>&1)"
-expect 'with a DSN the browser may send errors there' "$adapted" \
-  "connect-src 'self' https://o1.ingest.sentry.io;"
-expect 'and the frontend learns the DSN' "$adapted" 'sentryDsn.{1,6}https://0123abcd@o1.ingest.sentry.io/42'
-expect 'a DSN that could break the page is rejected' \
-  "$(docker run --rm --env 'WEB_SENTRY_DSN=https://x"y@h/1' qaitadan-web:local true 2>&1 || true)" \
-  'WEB_SENTRY_DSN must look like'
-expect 'source maps are not published' \
-  "$(compose exec -T web find /srv -name '*.map' | wc -l | xargs)" '^0$'
-expect 'scripts carry debug ids for Sentry' \
-  "$(compose exec -T web sh -c 'grep -l "//# debugId=" /srv/assets/*.js | wc -l')" '^ *[1-9]'
-expect 'the backend knows its release' "$(compose exec -T backend-a printenv APP_RELEASE)" '^local$'
 expect 'metrics are not published through the proxy' \
   "$(curl --silent "$url/metrics" | grep -c process_cpu_seconds_total || true)" '^0$'
 

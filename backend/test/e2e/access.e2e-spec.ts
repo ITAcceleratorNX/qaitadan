@@ -2,7 +2,7 @@ import { WORK_ACCESS } from '../support/work-access';
 import { PROJECT_ACCESS } from '../support/project-access';
 import { DOCUMENT_ACCESS } from '../support/document-access';
 import { sendRoute as send } from '../support/send-route';
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, HttpCode } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import request from 'supertest';
 import { RequirePermission } from '../../src/access/policy';
@@ -278,9 +278,8 @@ describe('Маршрут, для которого забыли правило (e
 
     @Get('open')
     @Public()
-    open() {
-      return { ok: true };
-    }
+    @HttpCode(204)
+    open() {}
   }
 
   let t: TestApp;
@@ -310,7 +309,7 @@ describe('Маршрут, для которого забыли правило (e
   });
 
   it('публичный сосед в том же контроллере его не открывает', async () => {
-    await request(t.server).get(`${API}/probe/open`).expect(200);
+    await request(t.server).get(`${API}/probe/open`).expect(204);
   });
 
   it('два правила на одном маршруте — ошибка при загрузке кода', () => {

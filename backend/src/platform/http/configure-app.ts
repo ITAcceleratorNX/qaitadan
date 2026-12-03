@@ -1,4 +1,5 @@
 import {
+  type INestApplication,
   type NestApplicationOptions,
   ValidationPipe,
   VersioningType,
@@ -9,7 +10,6 @@ import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import type { AppConfig } from '../config/app-config';
 import { AllExceptionsFilter } from '../errors/all-exceptions.filter';
-import { ErrorReporter } from '../monitoring/error-reporter';
 import { HttpMetrics } from '../monitoring/http-metrics';
 import { API_PREFIX, CURRENT_API_VERSION } from './api-versioning';
 import { TransformInterceptor } from './transform.interceptor';
@@ -26,6 +26,15 @@ export const APP_OPTIONS = {
 function noStore(_req: Request, res: Response, next: NextFunction): void {
   res.setHeader('Cache-Control', 'no-store');
   next();
+}
+
+/** Адреса /api/v1/…: и у приложения, и в документе OpenAPI (scripts/openapi.ts). */
+export function configureRoutes(app: INestApplication): void {
+  app.setGlobalPrefix(API_PREFIX);
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: CURRENT_API_VERSION,
+  });
 }
 
 /**
@@ -52,11 +61,7 @@ export function configureApp(
     app.enableCors({ origin: config.env.CORS_ORIGINS, credentials: true });
   }
 
-  app.setGlobalPrefix(API_PREFIX);
-  app.enableVersioning({
-    type: VersioningType.URI,
-    defaultVersion: CURRENT_API_VERSION,
-  });
+  configureRoutes(app);
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -65,6 +70,6 @@ export function configureApp(
       transform: true,
     }),
   );
-  app.useGlobalFilters(new AllExceptionsFilter(app.get(ErrorReporter)));
+  app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalInterceptors(new TransformInterceptor());
 }

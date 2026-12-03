@@ -10,6 +10,11 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiDataResponse,
+  ApiErrors,
+} from '../../../platform/http/api-data-response.decorator';
+import { SpecializationResponse } from './dto/directory-response.dto';
 import { P, RequirePermission } from '../../../access/policy';
 import { StatusPageQueryDto } from '../../../platform/http/page';
 import { SpecializationsService } from '../application/specializations.service';
@@ -20,6 +25,7 @@ const SYSTEM_NOTE =
 
 @ApiTags('specializations')
 @ApiBearerAuth()
+@ApiErrors()
 @Controller('specializations')
 export class SpecializationsController {
   constructor(private readonly specializations: SpecializationsService) {}
@@ -31,6 +37,7 @@ export class SpecializationsController {
     description:
       'По умолчанию только действующие. Новые создаются вместе с карточкой сотрудника.',
   })
+  @ApiDataResponse(SpecializationResponse, 'page')
   findAll(@Query() query: StatusPageQueryDto) {
     return this.specializations.findAll(query);
   }
@@ -38,6 +45,7 @@ export class SpecializationsController {
   @Patch(':id')
   @RequirePermission(P.REFERENCES_WRITE)
   @ApiOperation({ summary: 'Rename specialization', description: SYSTEM_NOTE })
+  @ApiDataResponse(SpecializationResponse)
   rename(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() { name }: RenameSpecializationDto,
@@ -52,6 +60,7 @@ export class SpecializationsController {
     summary: 'Archive specialization',
     description: `У сотрудников она остаётся, но указать её заново нельзя. ${SYSTEM_NOTE}`,
   })
+  @ApiDataResponse(SpecializationResponse)
   archive(@Param('id', ParseUUIDPipe) id: string) {
     return this.specializations.setActive(id, false);
   }
@@ -60,6 +69,7 @@ export class SpecializationsController {
   @RequirePermission(P.REFERENCES_WRITE)
   @HttpCode(200)
   @ApiOperation({ summary: 'Restore specialization from archive' })
+  @ApiDataResponse(SpecializationResponse)
   restore(@Param('id', ParseUUIDPipe) id: string) {
     return this.specializations.setActive(id, true);
   }
