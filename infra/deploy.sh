@@ -16,6 +16,7 @@ set -euo pipefail
 release_dir="$(cd "$(dirname "$0")" && pwd -P)"
 root="$(cd "$release_dir/../.." && pwd -P)"
 services=(backend-a backend-b web)
+monitoring=(prometheus alertmanager blackbox pushgateway)
 keep_releases=5
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
@@ -36,6 +37,17 @@ roll_out() {
   done
   log "Checking $SMOKE_URL"
   "$dir/smoke.sh" "$SMOKE_URL"
+}
+
+# Мониторинг обновляется после приложения: его сбой не откатывает выкатку, но завершает
+# её с ошибкой, чтобы о нём узнали сразу, а не после пропущенного алерта
+update_monitoring() {
+  log 'Updating monitoring'
+  if ! "$1/compose.sh" up --detach --no-deps --wait --wait-timeout 90 "${monitoring[@]}"; then
+    "$1/compose.sh" logs --no-color --tail 20 "${monitoring[@]}" || true
+    log 'Monitoring did not start: alerts are not sent, see docs/runbooks/incident.md'
+    return 1
+  fi
 }
 
 resolve() {
@@ -81,6 +93,7 @@ if [ "${1:-}" = rollback ]; then
   point current "$previous"
   point previous "$current"
   log 'Rollback is complete'
+  update_monitoring "$previous"
   exit 0
 fi
 
@@ -126,3 +139,5 @@ find "$root/releases" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' \
   | while read -r old; do
     if [ "$old" != "$release_dir" ] && [ "$old" != "$previous" ]; then remove_release "$old"; fi
   done
+
+update_monitoring "$release_dir"

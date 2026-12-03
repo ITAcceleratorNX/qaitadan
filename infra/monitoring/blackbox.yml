@@ -1,0 +1,9 @@
+# Проверки доступности для Prometheus (job ready и site в prometheus.yml)
+modules:
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      # ready отвечает 200, только если экземпляр готов принимать запросы
+      valid_status_codes: [200]

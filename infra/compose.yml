@@ -1,8 +1,9 @@
-# Стек на сервере (§14.5 плана): web, два экземпляра backend и разовые задачи.
+# Стек на сервере (§14.5 плана): web, два экземпляра backend, разовые задачи и мониторинг.
 # База — управляемый PostgreSQL вне этого файла. Запускает deploy.sh.
 #
-# Образы задаёт release.env (пишет deploy.sh), адрес сайта — site.env. Секреты каждого
-# контейнера лежат в отдельном файле ENV_DIR: у приложения нет доступа мигратора и бэкапа.
+# Образы задаёт release.env (пишет deploy.sh), адрес сайта и окружение — site.env. Секреты
+# каждого контейнера лежат в отдельном файле ENV_DIR: у приложения нет доступа мигратора и
+# бэкапа, а у Alertmanager — ничего, кроме бота Telegram.
 name: ${COMPOSE_PROJECT_NAME:-qaitadan}
 
 x-container: &container
@@ -26,6 +27,7 @@ x-backend: &backend
     # За это время Caddy заметит, что экземпляр останавливается: проверка раз в 2 с,
     # ещё до 2 с ждёт ответа (infra/web/Caddyfile)
     SHUTDOWN_DELAY_SECONDS: 6
+    SENTRY_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
   mem_limit: 512m
   # Пауза выше и время, чтобы завершить начатые запросы
   stop_grace_period: 40s
@@ -48,6 +50,9 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set in site.env}
       API_RATE_LIMIT: ${API_RATE_LIMIT:-3000}
+      # Ошибки фронтенда (infra/web/entrypoint.sh). DSN фронтенда не секрет: его видит браузер
+      WEB_SENTRY_DSN: ${WEB_SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
     mem_limit: 256m
     ports: ['80:80', '443:443', '443:443/udp']
     volumes:
@@ -70,9 +75,78 @@ services:
     profiles: [tasks]
     env_file: ['${ENV_DIR:-./env}/backup.env']
 
+  # ─── Мониторинг (§13.2, §13.4 плана) ─────────────────────────────────────
+  # Запускает deploy.sh после приложения. Настройки — в monitoring/ рядом с этим файлом.
+
+  prometheus:
+    <<: *container
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    profiles: [monitoring]
+    entrypoint: [/bin/sh, /etc/monitoring/prometheus.sh]
+    command: []
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set in site.env}
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
+    mem_limit: 512m
+    # Только для туннеля SSH: ssh -L 9090:127.0.0.1:9090 сервер
+    ports: ['127.0.0.1:9090:9090']
+    volumes:
+      - ./monitoring:/etc/monitoring:ro
+      - prometheus_data:/prometheus
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:9090/-/ready
+      interval: 5s
+      start_period: 30s
+
+  alertmanager:
+    <<: *container
+    image: prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c
+    profiles: [monitoring]
+    entrypoint: [/bin/sh, /etc/monitoring/alertmanager.sh]
+    command: []
+    env_file: ['${ENV_DIR:-./env}/alertmanager.env']
+    mem_limit: 128m
+    volumes:
+      - ./monitoring:/etc/monitoring:ro
+      # Тишина и уже отправленные уведомления переживают перезапуск
+      - alertmanager_data:/alertmanager
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:9093/-/ready
+      interval: 5s
+
+  blackbox:
+    <<: *container
+    image: prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+    profiles: [monitoring]
+    # Образ запускается от root, а проверкам HTTP права не нужны
+    user: '65534'
+    command: [--config.file=/etc/monitoring/blackbox.yml]
+    mem_limit: 64m
+    volumes: ['./monitoring:/etc/monitoring:ro']
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:9115/-/healthy
+      interval: 5s
+
+  # Сюда бэкап отправляет время последнего успеха и ошибки (infra/backup/backup.sh)
+  pushgateway:
+    <<: *container
+    image: prom/pushgateway:v1.11.5@sha256:bf6442633f6129d3e3f9861fa14c77bc012d74b33a1dd213d7b458b89ce3cc5d
+    profiles: [monitoring]
+    command:
+      - --persistence.file=/pushgateway/metrics
+      - --persistence.interval=1m
+    mem_limit: 64m
+    volumes: ['pushgateway_data:/pushgateway']
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:9091/-/ready
+      interval: 5s
+
 networks:
   internal:
 
 volumes:
   caddy_data:
   caddy_config:
+  prometheus_data:
+  alertmanager_data:
+  pushgateway_data:

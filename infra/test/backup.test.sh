@@ -10,6 +10,9 @@ project="${COMPOSE_PROJECT_NAME:-qaitadan-local}"
 if [[ ! "$project" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then echo 'Invalid COMPOSE_PROJECT_NAME' >&2; exit 1; fi
 export COMPOSE_PROJECT_NAME="$project"
 s3_name="$project-s3"
+push_name="$project-pushgateway"
+# Тот же образ, что в стеке: его версию обновляют в одном месте
+push_image="$(sed -n 's/^ *image: \(prom\/pushgateway:.*\)$/\1/p' "$infra/compose.yml")"
 work="$env_dir/backup-test-$project"
 network="${project}_internal"
 s3_image=ghcr.io/versity/versitygw:v1.11.0@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
@@ -43,6 +46,12 @@ sql() {
 
 url_for() { echo "postgresql://$1:$role_password@postgres:5432/$2"; }
 
+# Значение, которое бэкап отправил в мониторинг; пусто, если его нет
+pushed() {
+  docker exec "$push_name" wget -qO- http://127.0.0.1:9091/metrics \
+    | awk -v name="$1" '$1 ~ "^" name "[{ ]" { printf "%d", $2 }'
+}
+
 # backup [параметры docker run…]
 backup() {
   docker run --rm --network "$network" --read-only --tmpfs /tmp --cap-drop ALL \
@@ -68,7 +77,7 @@ new_database() {
 
 # ─── Подготовка: хранилище, ключи и база ────────────────────────────────────
 
-cleanup() { docker rm --force --volumes "$s3_name" > /dev/null 2>&1 || true; }
+cleanup() { docker rm --force --volumes "$s3_name" "$push_name" > /dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 rm -rf "$work"
@@ -86,6 +95,7 @@ chmod 644 "$work"/keys/*
 
 docker run --detach --name "$s3_name" --network "$network" --volume /data/backups \
   "$s3_image" --port :7070 --access "$access_key" --secret "$secret_key" posix /data > /dev/null
+docker run --detach --name "$push_name" --network "$network" "$push_image" > /dev/null
 cat > "$work/backup.env" <<ENV
 DATABASE_URL=$(url_for app_backup qaitadan)
 BACKUP_AGE_RECIPIENT=$(sed -n 's/^# public key: //p' "$work/keys/age.key")
@@ -93,6 +103,7 @@ BACKUP_S3_URL=http://${s3_name}:7070/backups
 BACKUP_S3_REGION=us-east-1
 BACKUP_S3_ACCESS_KEY=$access_key
 BACKUP_S3_SECRET_KEY=$secret_key
+BACKUP_METRICS_URL=http://${push_name}:9091/metrics/job/backup
 ENV
 
 # ─── Бэкап ──────────────────────────────────────────────────────────────────
@@ -102,6 +113,11 @@ expect 'the backup is uploaded' "$output" '^Backup is complete: .* bytes'
 archive="$(sed -n 's/^Backup is complete: \([^,]*\),.*/\1/p' <<< "$output")"
 docker cp --quiet "$s3_name:/data/backups/$archive" "$work/archive.age"
 expect 'the archive is encrypted' "$(head -c 21 "$work/archive.age")" '^age-encryption.org/v1'
+success="$(pushed qaitadan_backup_last_success_timestamp_seconds)"
+expect 'monitoring receives the time of the backup' "$((success - $(date +%s)))" '^-?[0-9]{1,2}$'
+expect 'and its size' "$(pushed qaitadan_backup_size_bytes)" "^$(wc -c < "$work/archive.age" | xargs)\$"
+expect 'a successful backup is not reported as a failure' \
+  "$(pushed qaitadan_backup_last_failure_timestamp_seconds)" '^$'
 
 expect 'wrong storage keys stop the backup' \
   "$(result backup --env BACKUP_S3_SECRET_KEY=wrong)" 'SignatureDoesNotMatch'
@@ -110,6 +126,10 @@ expect 'a wrong database password stops the backup' \
   'Authentication failed'
 expect 'failed backups upload nothing' \
   "$(docker exec "$s3_name" ls /data/backups | wc -l | xargs)" '^1$'
+expect 'monitoring learns about the failure' \
+  "$(($(pushed qaitadan_backup_last_failure_timestamp_seconds) + 0 >= success))" '^1$'
+expect 'and still knows the last success' \
+  "$(pushed qaitadan_backup_last_success_timestamp_seconds)" "^$success\$"
 
 # ─── Восстановление ─────────────────────────────────────────────────────────
 
