@@ -10,11 +10,17 @@ trivy=ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b51
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+# Trivy работает от root, но без права обходить права файлов (--cap-drop ALL). На Linux
+# каталог mktemp (0700) и архив docker save (0600) принадлежат пользователю CI, и Trivy
+# их не откроет. Каталог открываем только для прохода, без списка файлов, архив — для чтения.
+# На Mac ошибки не видно: Docker Desktop не применяет права к общим папкам
+chmod 711 "$work"
 failed=0
 
 for image in "$@"; do
   echo "Scanning $image"
   docker save "$image" --output "$work/image.tar"
+  chmod 644 "$work/image.tar"
   docker run --rm --cap-drop ALL --security-opt no-new-privileges \
     --volume "$work:/work:ro" --volume qaitadan-trivy-cache:/root/.cache "$trivy" \
     image --input /work/image.tar --scanners vuln,secret --severity HIGH,CRITICAL \
