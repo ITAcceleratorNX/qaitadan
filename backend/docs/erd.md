@@ -290,6 +290,33 @@ erDiagram
 
 Событие хранит `version`, PLANNED/CONFIRMED/COMPLETED/CANCELLED, согласовавшего и время, причину отмены. Смена даты/места снимает согласование; после завершения участники неизменяемы. Участник — пользователь XOR сотрудник XOR контакт клиента этого события (составные FK). Enum типов — фундамент, API записи пока только для стратсессий по допущению №16. Канал имеет версию, уникален по привязке/провайдеру и содержит идентификатор и/или HTTPS-ссылку. Все FK индексированы; UPDATE/DELETE приёмок и истории запрещены также ролью БД. Проверки: `work-schema.int-spec.ts`, `work-calendar-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-roles.int-spec.ts`; решения — [ADR-24](adr/0024-work-acceptance-and-context.md).
 
+## Финансовый фундамент (PR-7)
+
+```mermaid
+erDiagram
+  Direction |o--o{ FinancialParameterSet : optional_scope
+  FinancialParameterSet ||--o{ AdminExpenseItem : contains
+  Employee |o--o{ AdminExpenseItem : optional_employee
+  FinancialParameterSet ||--o{ EconomicsCalculation : input_source
+  Proposal |o--o| EconomicsCalculation : proposal_snapshot
+  ProjectPeriod |o--o{ EconomicsCalculation : period_snapshot
+  EconomicsCalculation ||--o{ EconomicsFotLine : role_inputs
+  ProjectRole ||--o{ EconomicsFotLine : role
+  Employee |o--o{ EconomicsFotLine : optional_employee
+  Employee ||--o{ Accrual : earns
+  Project |o--o{ Accrual : optional_project
+  ReportingPeriod |o--o{ Accrual : reporting_period
+  ProjectPeriod |o--o{ Accrual : work_period
+  PaymentTerm |o--o{ Accrual : copied_basis
+  TaskAcceptance |o--o{ Accrual : accepted_units
+  Accrual |o--o| Accrual : full_reversal
+  Project |o--o{ Expense : project_expense
+  Direction |o--o{ Expense : direction_expense
+  User ||--o{ Expense : entered
+```
+
+Расчёт — КП XOR период, KZT, неизменяемый снимок входов и итогов с `formula_version`. `line_count` и отложенные триггеры сохраняют полный состав строк и общий ФОТ. Параметры/административные строки после активации не меняются; на область одна активная версия. Факт отдельно: приёмки, начисления и расходы. Начисления сохраняют валютный снимок и основание условий, имеют уникальный ключ, месяц с первым числом и составные FK сотрудника/проекта/периода. После APPROVED допустима только отметка PAID; исправление — одно точное отрицательное сторно. Счета, оплаты и график имеют собственную валюту, унаследованные суммы получают KZT без пересчёта. Исходная `accruals` должна быть пустой, иначе миграция останавливается до DDL. Проверки — `finance-schema.int-spec.ts`, `finance-migration-checks.ts`, тесты ролей и API; [ADR-25](adr/0025-financial-foundation-and-excel.md).
+
 ## Модули
 
 | Модуль | Таблицы | Назначение |
@@ -304,7 +331,8 @@ erDiagram
 | Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards` | Загрузка по ролям и людям; ставки ролей для калькулятора |
 | Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
 | Работа | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | Задачи, неизменяемый факт, календарь и ссылки чатов |
-| Отчётность / финансы | см. фундамент | Следующие этапы |
+| Финансы | `financial_parameter_sets`, `admin_expense_items`, `economics_calculations`, `economics_fot_lines`, `accruals`, `expenses`, `invoices`, `payments`, `payment_schedule_items` | Хранение плана/факта, валютные снимки и области чтения; процессы — отдельное ТЗ |
+| Отчётность | `reporting_periods`, `reports`, `report_confirmations` | Финальная проверка связей — PR-8 |
 
 ## Инварианты справочников
 

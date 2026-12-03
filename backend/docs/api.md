@@ -293,3 +293,28 @@ GET список и `:id`, POST, PATCH `:id`, POST `:id/archive` и `:id/restore
 **Каналы.** Провайдер TELEGRAM/WHATSAPP/OTHER; PUT содержит `{ version, externalId?, url? }`, хотя бы один адрес обязателен, URL только HTTPS. `version: 0` создаёт запись, текущая положительная версия заменяет поля существующей. На привязку и провайдера одна строка. Доступ к личной задаче не открывает каналы. Интеграции с мессенджерами и автоматическая постановка задач здесь не запускаются.
 
 Основные ошибки: `WORK_BINDING_INVALID`, `WORK_SOURCE_CLOSED`, `TASK_ASSIGNMENT_FORBIDDEN`, `TASK_EXECUTION_FORBIDDEN`, `TASK_REVIEW_FORBIDDEN`, `TASK_TRANSITION_INVALID`, `TASK_DELETE_FORBIDDEN`, `TASK_CLOSED`, `TASK_REASON_REQUIRED`, `TASK_VOLUME_INVALID`, `TASK_SOURCE_INVALID`, `TASK_ASSIGNER_AVAILABLE`, `TASK_ACCEPTANCE_IMMUTABLE`, `EVENT_DATES_INVALID`, `STRATEGY_SESSION_NOT_REQUIRED`, `STRATEGY_SESSION_FORBIDDEN`, `EVENT_CLOSED`, `EVENT_APPROVAL_REQUIRED`, `EVENT_PARTICIPANT_INVALID`, `CHANNEL_ADDRESS_REQUIRED`. Скрытая запись — 404, конфликт версии — 409; неизменяемость защищена также БД.
+
+## Финансовый фундамент (PR-7)
+
+Запись финансовых процессов остаётся отдельному ТЗ. PR-7 хранит параметры, снимки расчётов, начисления и расходы; API предоставляет чтение. Существующие команды условий оплаты сохраняют прежние права. Формулы сверены с полученным Excel; подробности — [ADR-25](adr/0025-financial-foundation-and-excel.md).
+
+| Метод | Путь | Право | Ответ / фильтры |
+|---|---|---|---|
+| GET | `/finance/accruals` | `accrual.read` | Страница начислений: `employeeId`, `projectId`, `accrualMonth` (YYYY-MM-01), `kind`, `status`, `page`, `limit`. Порядок: месяц по убыванию, id |
+| GET | `/finance/accruals/:id` | `accrual.read` | Одно начисление в той же области; скрытое — 404 |
+| GET | `/finance/parameter-sets` | `finance.parameters.read` | Версии параметров агентства/направления: `directionId`, `status`, `page`, `limit`. Порядок: effectiveFrom по убыванию, id. Только руководство |
+| GET | `/finance/invoices` | `invoice.read` | Счета: id, projectId, periodId, number, amount, currency, status, issuedAt, dueDate |
+| GET | `/finance/payments` | `invoice.read` | Оплаты: id, projectId, invoiceId, periodId, amount, currency, paidAt, method |
+| GET | `/finance/schedule` | `invoice.read` | График: id, projectId, amount, currency, dueDate, isPaid, paidAt |
+
+Все пути имеют префикс `/api/v1`. Счета/оплаты/график фильтруются по `projectId`, `page`, `limit`; возвращают `{ items, meta }`. Права этих трёх списков — CEO, опер. директор, финансист и бухгалтер. Сами ссылки не открывают карточку проекта. Счета/оплаты упорядочены по дате и id, график — по dueDate и id.
+
+Начисление содержит `id`, `employeeId`, `projectId`, `projectPeriodId`, `reportingPeriodId`, `kind`, `status`, `accrualMonth`, `amount`, `currency`, `fxRate`, `fxRateDate`, `amountKzt`, `version`, `createdAt`. Суммы и курсы — строки, бизнес-даты — YYYY-MM-DD. Виды: SALARY, PROJECT_RATE, PER_UNIT, BONUS, MANUAL, REVERSAL; статусы: DRAFT, APPROVED, PAID, CANCELLED.
+
+Руководство и финансовые роли читают все начисления, РОП и исполнитель — только свои (`SELF`), независимо от направлений их роли. Без действующей связанной карточки сотрудника личная область пуста. Тимлид/маркетолог/администратор/МОП/юрист доступа не получают. Фильтр чужого employeeId возвращает пустую страницу, total считается в видимой области. Поиска и сортировки по скрытым ставкам/основаниям нет.
+
+`accrual.basis.read` проверяется для каждой строки отдельно и добавляет `paymentTermId`, `taskAcceptanceId`, `reversesAccrualId`, `basis`. В `basis` только сохранённые `scheme`, `currency`, `fixedAmount`, `perProjectAmount`, `unitRate`, `workUnitId`; при отсутствии условий — null. Руководство/финансовые роли видят основание всех начислений, РОП — своих, исполнитель не получает эти поля. Это право не открывает `/employees/:id/payment-terms`, имена/контакты, комментарии, чужие ставки или родительские карточки. Изменение условий не переписывает сохранённое основание.
+
+Параметры содержат `id`, `name`, `directionId`, `versionNo`, `version`, `status`, `effectiveFrom`, `effectiveTo`, `plannedProjectsCount`, `avgAgencyCheck`, `taxRate`. Денежные значения — KZT. Списки не раскрывают строки административных окладов. POST/PATCH этих финансовых ресурсов пока отсутствуют, автоматическая генерация/утверждение/выплата начислений не запускаются. Приёмка Work только сохраняет принятый объём; оклад, распределённый в плановый ФОТ, не становится второй проектной выплатой.
+
+Основные ошибки БД: `FINANCE_INPUT_INVALID`, `ACCRUAL_BASIS_INVALID`, `FINANCIAL_RECORD_IMMUTABLE`, `PAYMENT_SCHEME_NOT_SUPPORTED`; конфликт ключа — `UNIQUE_VIOLATION`. Будущий сценарий обработки начислений должен возвращать существующую запись по детерминированному ключу; сейчас API записи не опубликован. `Money` запрещает сложение разных валют (`CURRENCY_MISMATCH`).
