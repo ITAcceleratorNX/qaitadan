@@ -240,8 +240,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Browser smoke test (sign-in, service, session refresh, sign-out)
+      - name: Browser tests (11 sections, rights, 403/404, widths, service, session)
         run: infra/test/ui.test.sh
+
+      # Снимки 1024, 1280 и 1440 px: вёрстку видно без запуска стенда. Нужны и при сбое
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-screens
+          path: frontend/test-results/screens/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Security test of the running stack
         run: infra/test/stack.test.sh

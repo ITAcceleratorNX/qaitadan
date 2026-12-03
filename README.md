@@ -86,7 +86,7 @@ flowchart LR
 | **Условия оплаты** | ✅ Готово | История условий по датам, пять схем оплаты, любая валюта |
 | **Журнал доступов** | ✅ Готово | Кто входил, кому и кто менял роли и доступ; без финансовых данных |
 | **Снимки цен** | ✅ Готово | Изменение прайса не трогает цены в проектах. Проверка: `npm run test:e2e` (тест `price-snapshots`) |
-| **Frontend** | ✅ Готово | Вход, разделы «Справочники», «Пользователи» и «Журнал доступов» (по правам), переключатель направлений. Клиент API генерируется из OpenAPI, данные — TanStack Query, формы — react-hook-form + zod, тесты Vitest и Playwright smoke |
+| **Frontend** | ✅ Готово | Каркас из 11 разделов по frontend-ТЗ №1: меню по правам, страницы 403 и 404, общие компоненты, выбор направления. Рабочие экраны — услуги, пакеты, сотрудники, пользователи и журнал доступов. Клиент API генерируется из OpenAPI, данные — TanStack Query, формы — react-hook-form + zod, тесты Vitest и Playwright ([отчёт](frontend/docs/FE_TZ01_REPORT.md)) |
 | **Продажи API** | ✅ PR-3 | Клиенты и контакты, воронка, версии КП, снимки курса и цен, история, обезличивание; UI новых разделов — вне этого этапа |
 | **Договоры API** | ✅ PR-4 | Договоры и приложения, автономер и ручная правка, версии условий и объёмов, согласование, подписание бухгалтером; UI — вне этого этапа |
 | **Проекты API** | ✅ PR-5 (#22) | Создание из подписанной сделки, периоды, снимки объёмов, история и замена команды, распределение тимлидам, пролонгация; UI — вне этого этапа |
@@ -218,7 +218,7 @@ node dist/cli/manage-user.js grant-role --email aida@agency.kz --role OPERATIONS
 | `npm run test:e2e` | Интеграционные и e2e-тесты на настоящем PostgreSQL 16: нужен запущенный Docker (Testcontainers поднимет базу сам) или своя база в `TEST_DATABASE_URL` (подключение суперпользователя: тесты создают базы и роли `app_*`, поэтому сервер должен быть только для тестов). Приложение в тестах работает под `app_runtime` |
 | `npm run build` | Сборка backend и frontend |
 | `infra/local/up.sh` | Весь стек в Docker, как на сервере: http://localhost:8080 (см. [ниже](#весь-стек-локально)) |
-| `infra/test/ui.test.sh` | Playwright smoke в браузере против этого стека: вход, создание услуги, обновление сессии, архив, выход |
+| `infra/test/ui.test.sh` | Playwright в браузере против этого стека: 11 разделов и права демо-профилей, 403 и 404, «Назад» и «Вперёд», ширины 1024, 1280 и 1440 px; вход, услуга, обновление сессии и выход. Снимки — в `frontend/test-results/screens` |
 | `npm run openapi -w backend`, затем `npm run api:generate -w frontend` | После изменения API: документ OpenAPI и типы фронтенда. Устаревшие файлы роняют `typecheck` и e2e |
 
 Перед каждым коммитом husky запускает ESLint и Prettier для изменённых файлов, а commitlint проверяет сообщение коммита по [Conventional Commits](https://www.conventionalcommits.org/ru/): `feat(sales): deals and stage history`.
@@ -232,7 +232,7 @@ node dist/cli/manage-user.js grant-role --email aida@agency.kz --role OPERATIONS
 | Lint, types, tests, build | то же, что `npm run check` (в том числе типы фронтенда сверяются с `openapi.json`), unit-тесты с порогами покрытия, тесты фронтенда и `npm run build` |
 | Integration and e2e tests | на PostgreSQL 16: e2e по HTTP (вход, роли, справочники, ошибки, health) и проверка схемы БД; каждый ответ сверяется с OpenAPI, `openapi.json` — с кодом; пороги покрытия |
 | Migrations and schema | на чистом PostgreSQL 16: `prisma validate`, `prisma format --check`, применение всех миграций, дрейф между `schema.prisma` и миграциями, seed; в PR — squawk для новых миграций |
-| Images, deployment and backup | shellcheck; сборка образов и запуск всего стека; smoke-проверка, Playwright smoke в браузере, права процессов и ролей БД, бэкап с восстановлением, выкатка и откат под нагрузкой; Trivy для всех образов |
+| Images, deployment and backup | shellcheck; сборка образов и запуск всего стека; smoke-проверка, Playwright в браузере (снимки экрана — артефакт `ui-screens`), права процессов и ролей БД, бэкап с восстановлением, выкатка и откат под нагрузкой; Trivy для всех образов |
 | Dependencies and secrets | `npm audit` (падает на high и critical), gitleaks по истории git |
 
 **Выкатка:** после проверок `main` собирает образы и выкатывает их на staging. Это включает переменная репозитория `STAGING_ENABLED=true`, сейчас **staging ещё не создан**. Production запускают вручную на теге `vX.Y.Z`, и только с образами, которые прошли staging. Настройка окружений, выкатка и откат — [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md), бэкапы и восстановление — [`docs/runbooks/restore-db.md`](docs/runbooks/restore-db.md).
@@ -394,7 +394,7 @@ qaitadan/
 └── frontend/                  React + Vite
     ├── Dockerfile             образ web: статика и Caddy
     ├── vite.config.ts         порт 5173 и прокси /api → :3000
-    ├── e2e/                   Playwright smoke (infra/test/ui.test.sh)
+    ├── e2e/                   Playwright (infra/test/ui.test.sh)
     └── src/
         ├── app/               маршруты, разделы и права на них, layout, стили
         ├── features/          экраны по фичам: auth, references, catalog, employees, users, access-log

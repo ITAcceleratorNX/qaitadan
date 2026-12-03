@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Smoke в настоящем браузере против запущенного стека (§15.4): infra/test/ui.test.sh
- * запускает его в закреплённом образе Playwright. Адрес и пароль — из окружения.
+ * Проверки в настоящем браузере против запущенного стека (§15.4): infra/test/ui.test.sh
+ * запускает их в закреплённом образе Playwright. Адрес и пароли — из окружения.
  */
 export default defineConfig({
   testDir: './e2e',

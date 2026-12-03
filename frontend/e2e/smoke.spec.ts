@@ -1,24 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-
-const email = process.env.SMOKE_EMAIL ?? 'ops@qaitadan.local';
-const password = process.env.SMOKE_PASSWORD ?? '';
-if (!password) {
-  throw new Error(
-    'SMOKE_PASSWORD не задан: пароль демо-пользователей из infra/local/env/seed.env',
-  );
-}
+import { PROFILES, signIn, watchConsole } from './support';
 
 const servicesList = (url: URL) => url.pathname === '/api/v1/catalog/services';
-
-async function signIn(page: Page) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Пароль').fill(password);
-  await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Главная' }),
-  ).toBeVisible();
-}
 
 /** Кнопки профиля — в панели, которая открывается из шапки. */
 const profile = (page: Page) =>
@@ -30,18 +13,9 @@ async function search(page: Page, text: string) {
 }
 
 test('вход, услуга, обновление сессии и выход', async ({ page }) => {
-  // Ошибка в консоли — тоже сбой: например, CSP заблокировал шрифт или скрипт
-  const consoleErrors: string[] = [];
-  page.on('console', (message) => {
-    // Начала строки хватает, чтобы понять причину: data:-адреса бывают огромными
-    if (message.type() === 'error')
-      consoleErrors.push(message.text().slice(0, 200));
-  });
   // 401 — штатные ответы: без сессии её проверка отвечает 401, а один отказ подставляет тест
-  const isExpected = (text: string) =>
-    text.includes('401') && text.includes('Unauthorized');
-
-  await signIn(page);
+  const consoleErrors = watchConsole(page);
+  await signIn(page, PROFILES.ops);
 
   // Справочники открываются на первой вкладке
   await page
@@ -119,5 +93,5 @@ test('вход, услуга, обновление сессии и выход', 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Войти' })).toBeVisible();
 
-  expect(consoleErrors.filter((text) => !isExpected(text))).toEqual([]);
+  expect(consoleErrors()).toEqual([]);
 });
