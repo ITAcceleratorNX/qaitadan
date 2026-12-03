@@ -219,6 +219,10 @@ jobs:
       - name: Deployment test under load
         run: infra/test/deploy.test.sh
 
+      # Отдельный проект на порту 8081: пустая база, create-user, бэкап, алерт (§8.3)
+      - name: First launch rehearsal (empty database, no seed)
+        run: infra/test/first-launch.test.sh
+
       - name: Scan images (Trivy, fails on fixable high and critical)
         run: >-
           infra/ci/scan.sh qaitadan-backend:local qaitadan-migrator:local

@@ -104,20 +104,8 @@ expect 'a wrong chat id is rejected' \
 
 # Сервер вместо Telegram: печатает каждое сообщение одной строкой
 docker run --detach --name "$telegram_name" --network "${project}_internal" \
-  qaitadan-backend:local node -e '
-    require("node:http").createServer((req, res) => {
-      let body = "";
-      req.on("data", (chunk) => (body += chunk));
-      req.on("end", () => {
-        const form = (req.headers["content-type"] || "").includes("json")
-          ? JSON.parse(body || "{}")
-          : Object.fromEntries(new URLSearchParams(body));
-        console.log(JSON.stringify({ path: req.url, ...form }));
-        res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify({ ok: true, result: { message_id: 1, date: 0,
-          chat: { id: -1001, type: "group" }, text: "" } }));
-      });
-    }).listen(8080);' > /dev/null
+  --volume "$infra/test/fake-telegram.cjs:/fake-telegram.cjs:ro" \
+  qaitadan-backend:local node /fake-telegram.cjs > /dev/null
 
 (
   umask 077

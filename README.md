@@ -272,6 +272,7 @@ infra/local/up.sh
 | `infra/test/stack.test.sh` | Права процессов и ролей БД, логи, подмена IP |
 | `infra/test/backup.test.sh` | Бэкап, восстановление и их ошибки |
 | `infra/test/in-linux.sh infra/test/deploy.test.sh` | Выкатка и откат под нагрузкой (на Linux — без `in-linux.sh`) |
+| `infra/test/in-linux.sh infra/test/first-launch.test.sh` | Репетиция первого запуска на пустой базе без seed (§8.3 плана) |
 | `infra/test/monitoring.test.sh` | Запускает мониторинг рядом со стеком и проверяет правила алертов, сбор метрик, доставку алерта в поддельный Telegram. После теста мониторинг удаляется |
 | `infra/local/compose.sh logs backend-a` | Любая команда `docker compose` для этого стека |
 | `infra/local/compose.sh down --volumes` | ⚠️ Остановить стек и **удалить его данные** |
