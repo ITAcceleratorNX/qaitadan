@@ -65,6 +65,16 @@ jobs:
           infra/ci/images.sh publish "$PREFIX" "$GITHUB_SHA" > release.env
           { echo 'release_env<<END'; cat release.env; echo END; } >> "$GITHUB_OUTPUT"
 
+      # Пока проект в Sentry не создан (секрета нет), шаг пропускается
+      - name: Upload source maps to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_FRONTEND_PROJECT }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
+        if: env.SENTRY_AUTH_TOKEN != ''
+        run: infra/ci/sourcemaps.sh "$GITHUB_SHA"
+
   staging:
     name: Deploy to staging
     needs: build

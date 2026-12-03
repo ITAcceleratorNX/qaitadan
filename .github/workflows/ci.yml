@@ -198,6 +198,9 @@ jobs:
       - name: Backup and restore test
         run: infra/test/backup.test.sh
 
+      - name: Monitoring test (alert rules, metrics, Telegram, Sentry settings)
+        run: infra/test/monitoring.test.sh
+
       - name: Deployment test under load
         run: infra/test/deploy.test.sh
 
