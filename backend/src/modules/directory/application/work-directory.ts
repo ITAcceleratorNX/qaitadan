@@ -6,7 +6,8 @@ import {
   activeAssignmentPeriod,
   P,
   type Permission,
-  type RoleAssignment,
+  USER_ROLES_SELECT,
+  assignmentsOf,
 } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { assertSelectable } from '../../../platform/records';
@@ -18,34 +19,22 @@ export interface WorkEmployee {
   readonly hadMembership: boolean;
   readonly codes: readonly string[];
 }
-const rolesSelect = {
-  select: { role: true, directions: { select: { directionId: true } } },
-} as const;
 const actorSelect = {
   id: true,
   isActive: true,
   temporaryPasswordExpiresAt: true,
-  roles: rolesSelect,
+  roles: USER_ROLES_SELECT,
   employee: { select: { id: true, isActive: true, anonymizedAt: true } },
 } as const;
-interface WithRoles {
-  readonly id: string;
-  readonly roles: readonly {
-    readonly role: RoleAssignment['role'];
-    readonly directions: readonly { readonly directionId: string }[];
-  }[];
-}
-const assignmentsOf = (row: WithRoles) =>
-  row.roles.map((r) => ({
-    role: r.role,
-    directionIds: r.directions.map((d) => d.directionId),
-  }));
 /**
  * Человек без карточки сотрудника участвует в работе, если его роли открывают ему все
  * записи: так работают руководители. Одноразовый пароль не учитывается — важно, кем
  * человек работает, а не может ли он войти прямо сейчас.
  */
-const reachesAll = (row: WithRoles, permission: Permission) =>
+const reachesAll = (
+  row: { id: string } & Parameters<typeof assignmentsOf>[0],
+  permission: Permission,
+) =>
   new AccessContext(row.id, assignmentsOf(row), null).allows(
     permission,
     null,
@@ -152,7 +141,7 @@ export class WorkDirectory {
       select: {
         id: true,
         employee: { select: { id: true } },
-        roles: rolesSelect,
+        roles: USER_ROLES_SELECT,
       },
     });
     if (!row) throw new DomainError('EVENT_PARTICIPANT_INVALID');

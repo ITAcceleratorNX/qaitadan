@@ -19,7 +19,7 @@ Auth: `Authorization: Bearer <token>`
 
 ## Health / Auth / Users / Meta
 
-Каждый маршрут требует одно разрешение; без правила маршрут закрыт (403). Разрешения ролей: `src/access/policy/role-grants.ts`.
+Каждый маршрут требует одно разрешение; без правила маршрут закрыт (403). Разрешения ролей: каталог доступа `src/access/policy/access-catalog.ts`, права системных ролей — `system-roles.ts`, остальных — таблица `role_grants` (ADR-26).
 
 | Method | Path | Доступ | Описание |
 |--------|------|--------|----------|

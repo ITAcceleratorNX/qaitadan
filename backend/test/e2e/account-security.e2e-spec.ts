@@ -1,4 +1,5 @@
-import { AuditAction, Role, SessionRevokeReason } from '@prisma/client';
+import { AuditAction, SessionRevokeReason } from '@prisma/client';
+import { Role } from '../support/roles';
 import { hashPassword } from '../../src/platform/security/password';
 import {
   ANOTHER_STRONG,
@@ -292,7 +293,10 @@ describe('Защита учётных записей (e2e, SEC-15)', () => {
         () => postAs(t, `/users/${user.id}/reset-password`, admin),
         (tx) =>
           tx.userRole.create({
-            data: { userId: user.id, role: Role.FINANCIER },
+            data: {
+              user: { connect: { id: user.id } },
+              role: { connect: { code: Role.FINANCIER } },
+            },
           }),
       );
 

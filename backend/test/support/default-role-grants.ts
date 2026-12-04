@@ -1,10 +1,17 @@
-import { Role } from '@prisma/client';
-import { type Grant, P, type Permission, type Scope } from './permissions';
+import {
+  type Grant,
+  P,
+  type Permission,
+  type Scope,
+} from '../../src/access/policy/permissions';
+import { Role } from './roles';
 
 /**
- * Матрица доступа §6.2 плана (ТЗ №2). Меняется только через ревью: role-grants.spec.ts
- * сверяет её с таблицей из плана. Чего здесь нет, то запрещено. При нескольких ролях права
- * объединяются, но каждое действует только в своей области.
+ * Эталон прав ролей по умолчанию — матрица §6.2 плана ТЗ №1 в разрешениях. Сами права
+ * задают system-roles.ts и строки role_grants миграций. role-defaults.int-spec.ts проверяет,
+ * что роли в базе дают ровно эти права, default-role-grants.spec.ts сверяет их с таблицей
+ * плана, а unit-тесты правил строят по ним AccessContext без базы. Меняется вместе с
+ * миграцией, которая меняет права ролей по умолчанию.
  */
 const grant = (
   scope: Scope,
@@ -93,10 +100,10 @@ const FINANCE = [
   ),
 ];
 
-/** МОП и юрист: прав нет, пока не согласован их доступ (§19.1 №26). */
+/** МОП и юрист: роли в архиве, прав нет (§19.1 №26). */
 const CLOSED: readonly Grant[] = [];
 
-export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
+export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   [Role.CEO]: [
     ...MANAGEMENT,
     ...grant('ALL', P.TASK_CREATE, P.STRATEGY_SESSION_WRITE),
@@ -223,4 +230,21 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   ],
   [Role.SALES]: CLOSED,
   [Role.LAWYER]: CLOSED,
+};
+
+/** Уровни ролей по умолчанию (§6.1 плана). Уровень вычисляется по правам роли (account-level.ts). */
+export const DEFAULT_ROLE_LEVELS: Readonly<
+  Record<Role, 'STANDARD' | 'MANAGEMENT' | 'SERVER' | 'CLOSED'>
+> = {
+  [Role.ADMIN]: 'SERVER',
+  [Role.CEO]: 'SERVER',
+  [Role.OPERATIONS_DIRECTOR]: 'SERVER',
+  [Role.SALES_HEAD]: 'MANAGEMENT',
+  [Role.FINANCIER]: 'MANAGEMENT',
+  [Role.ACCOUNTANT]: 'MANAGEMENT',
+  [Role.TEAM_LEAD]: 'STANDARD',
+  [Role.OPERATIONS_MARKETER]: 'STANDARD',
+  [Role.PERFORMER]: 'STANDARD',
+  [Role.SALES]: 'CLOSED',
+  [Role.LAWYER]: 'CLOSED',
 };

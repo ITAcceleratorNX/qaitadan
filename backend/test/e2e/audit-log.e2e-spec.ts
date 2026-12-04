@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import { putRoles } from '../support/accounts';
 import { type TestApp, createTestApp } from '../support/app';
 import { createEmployee, createUser } from '../support/factories';

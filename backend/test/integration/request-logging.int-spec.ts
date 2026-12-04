@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import {
   requestPath,
   requestUserId,

@@ -1,7 +1,23 @@
-import { type Prisma, Role } from '@prisma/client';
-import type { Permission } from './permissions';
-import { needsDirections } from './role-assignment';
-import { ROLE_GRANTS } from './role-grants';
+import type { Prisma } from '@prisma/client';
+import { levelsGranting } from './access-catalog';
+import type { Permission, Scope } from './permissions';
+import { SYSTEM_ROLE_CODES, SYSTEM_ROLE_GRANTS } from './system-roles';
+
+/** Личные области от направлений не зависят (как в AccessContext). */
+const PERSONAL: ReadonlySet<Scope> = new Set<Scope>(['PARTICIPANT', 'SELF']);
+
+/** Строки role_grants, которые дают разрешение: уровни каталога в личных или прочих областях. */
+function grantRows(
+  permission: Permission,
+  personal: boolean,
+): Prisma.RoleGrantWhereInput[] {
+  return levelsGranting(permission).flatMap(({ resource, level, scopes }) => {
+    const matching = scopes.filter((scope) => PERSONAL.has(scope) === personal);
+    return matching.length > 0
+      ? [{ resource, level, scope: { in: matching } }]
+      : [];
+  });
+}
 
 /**
  * Условие на выданную роль: она даёт разрешение в направлении записи. Так модуль выбирает
@@ -9,25 +25,47 @@ import { ROLE_GRANTS } from './role-grants';
  * за сделку. Используется внутри `roles: { some: … }` запроса к пользователям.
  *
  * directionId null — у записи направления ещё нет: подходит роль с любым направлением.
- * Роли, которым направления не нужны, действуют во всех.
+ * Права системных ролей заданы в коде, остальных — строками role_grants.
  */
 export function rolesGrantingWhere(
   permission: Permission,
   directionId: string | null,
 ): Prisma.UserRoleWhereInput {
-  const roles = Object.values(Role).filter((role) =>
-    ROLE_GRANTS[role].some((grant) => grant.permission === permission),
-  );
-  const everywhere = roles.filter((role) => !needsDirections(role));
-  const inDirections = roles.filter(needsDirections);
   const options: Prisma.UserRoleWhereInput[] = [];
-  if (everywhere.length > 0) options.push({ role: { in: everywhere } });
-  if (inDirections.length > 0) {
+  const system = SYSTEM_ROLE_CODES.filter((code) =>
+    SYSTEM_ROLE_GRANTS[code].some((grant) => grant.permission === permission),
+  );
+  if (system.length > 0) {
+    options.push({ role: { isSystem: true, code: { in: system } } });
+  }
+
+  const personal = grantRows(permission, true);
+  if (personal.length > 0) {
     options.push({
-      role: { in: inDirections },
-      directions: { some: directionId ? { directionId } : {} },
+      role: { isSystem: false, grants: { some: { OR: personal } } },
     });
   }
+
+  const limited = grantRows(permission, false);
+  if (limited.length > 0) {
+    const grants = { some: { OR: limited } };
+    const inDirection = { some: directionId ? { directionId } : {} };
+    options.push(
+      { role: { isSystem: false, directionMode: 'ALL', grants } },
+      {
+        role: {
+          isSystem: false,
+          directionMode: 'FIXED',
+          grants,
+          directions: inDirection,
+        },
+      },
+      {
+        role: { isSystem: false, directionMode: 'ON_ASSIGNMENT', grants },
+        directions: inDirection,
+      },
+    );
+  }
   // Пустой OR внутри AND Prisma отбрасывает (ADR-8), поэтому «никто» — пустой список ролей
-  return options.length > 0 ? { OR: options } : { role: { in: [] } };
+  return options.length > 0 ? { OR: options } : { roleId: { in: [] } };
 }

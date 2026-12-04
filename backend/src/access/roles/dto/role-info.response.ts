@@ -1,12 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
-import { LEVELS } from '../account-level';
+import { LEVELS } from '../../policy/account-level';
 
 export class RoleInfoResponse {
-  @ApiProperty({ enum: Role, enumName: 'Role' }) code!: Role;
+  @ApiProperty({
+    example: 'TEAM_LEAD',
+    description: 'По коду роль выдают в POST /users и PUT /users/{id}/roles',
+  })
+  code!: string;
   @ApiProperty() nameRu!: string;
   @ApiProperty() purpose!: string;
-  /** Кто выдаёт роль; CLOSED — никто, пока не согласован её доступ. */
+  /** Кто выдаёт роль; CLOSED — роль в архиве, выдать её нельзя. */
   @ApiProperty({ enum: [...LEVELS, 'CLOSED'], enumName: 'RoleLevel' })
   level!: string;
   @ApiProperty({ description: 'При выдаче роли нужно указать направления' })

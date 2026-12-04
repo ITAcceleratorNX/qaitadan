@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { DomainError } from '../../platform/errors/domain-error';
-import { type RoleAssignment, roleCodes } from '../policy/role-assignment';
+import type { HeldRole } from '../policy/role-assignment';
 
 /** Роли пользователя и их направления. Работает внутри текущей транзакции. */
 @Injectable()
@@ -13,8 +13,8 @@ export class RoleAssignmentStore {
 
   /** Архивное направление остаётся у роли, но выдать его заново нельзя. */
   async assertDirectionsAvailable(
-    before: readonly RoleAssignment[],
-    after: readonly RoleAssignment[],
+    before: readonly HeldRole[],
+    after: readonly HeldRole[],
   ): Promise<void> {
     const held = new Set(directionRows(before).map(keyOf));
     const added = new Set(
@@ -32,33 +32,35 @@ export class RoleAssignmentStore {
 
   async replaceAll(
     userId: string,
-    assignments: readonly RoleAssignment[],
+    held: readonly HeldRole[],
     grantedById: string | null,
   ): Promise<void> {
     const { userRole, userRoleDirection } = this.txHost.tx;
-    const roles = roleCodes(assignments);
+    const roleIds = held.map(({ role }) => role.id);
     // Направления снятых ролей удаляются вместе с ними
-    await userRole.deleteMany({ where: { userId, role: { notIn: roles } } });
+    await userRole.deleteMany({
+      where: { userId, roleId: { notIn: roleIds } },
+    });
     // skipDuplicates сохраняет, кто и когда выдал уже имеющиеся роли
     await userRole.createMany({
-      data: roles.map((role) => ({ userId, role, grantedById })),
+      data: roleIds.map((roleId) => ({ userId, roleId, grantedById })),
       skipDuplicates: true,
     });
     await userRoleDirection.deleteMany({ where: { userId } });
     await userRoleDirection.createMany({
-      data: directionRows(assignments).map((row) => ({ userId, ...row })),
+      data: directionRows(held).map((row) => ({ userId, ...row })),
     });
   }
 }
 
 type DirectionRow = ReturnType<typeof directionRows>[number];
 
-function directionRows(assignments: readonly RoleAssignment[]) {
-  return assignments.flatMap(({ role, directionIds }) =>
-    (directionIds ?? []).map((directionId) => ({ role, directionId })),
+function directionRows(held: readonly HeldRole[]) {
+  return held.flatMap(({ role, directionIds }) =>
+    directionIds.map((directionId) => ({ roleId: role.id, directionId })),
   );
 }
 
-function keyOf({ role, directionId }: DirectionRow): string {
-  return `${role}:${directionId}`;
+function keyOf({ roleId, directionId }: DirectionRow): string {
+  return `${roleId}:${directionId}`;
 }

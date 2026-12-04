@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../../../test/support/roles';
 import { accessFor } from '../../../test/support/access';
 import { P, type Permission, type Scope } from './permissions';
 
@@ -12,6 +12,11 @@ const ME = 'SELF';
 type Cell = readonly Scope[];
 
 /**
+ * Права ролей по умолчанию — те, что получает компания при запуске: системные роли —
+ * system-roles.ts, остальные — строки role_grants базовой миграции. Здесь они берутся из
+ * эталона test/support/default-role-grants.ts: с базой его сверяет role-defaults.int-spec.ts.
+ * Компания может изменить роли в CRM, а эти таблицы описывают только исходное состояние.
+ *
  * Таблица чтения §6.2 плана, переписанная вручную: тест сверяет код с решением, а не с самим
  * собой. Здесь есть строки, для которых права уже созданы. Права новых разделов (клиенты,
  * реквизиты, объёмы из договора, основание начисления, календарь) появятся вместе с ними.
@@ -164,7 +169,7 @@ function expectedScopes(
   return column === undefined ? [] : (cells[column] ?? []);
 }
 
-describe('Матрица ролей (§6.2 плана, ТЗ №2)', () => {
+describe('Права ролей по умолчанию (§6.2 плана, ТЗ №2)', () => {
   it.each(ALL_ROLES)('%s: области чтения совпадают с планом', (role) => {
     const access = contextFor(role);
     const actual = READ.map(([permission]) => [

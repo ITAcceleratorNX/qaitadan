@@ -18,7 +18,10 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 
 -- CreateEnum
-CREATE TYPE "Role" AS ENUM ('ADMIN', 'OPERATIONS_DIRECTOR', 'TEAM_LEAD', 'SALES', 'FINANCIER', 'ACCOUNTANT', 'CEO', 'SALES_HEAD', 'OPERATIONS_MARKETER', 'PERFORMER', 'LAWYER');
+CREATE TYPE "RoleDirectionMode" AS ENUM ('ALL', 'FIXED', 'ON_ASSIGNMENT');
+
+-- CreateEnum
+CREATE TYPE "AccessScope" AS ENUM ('ALL', 'RESPONSIBLE', 'TEAM', 'ASSIGNED', 'PARTICIPANT', 'SELF');
 
 -- CreateEnum
 CREATE TYPE "SessionRevokeReason" AS ENUM ('LOGOUT', 'LOGOUT_ALL', 'PASSWORD_CHANGED', 'PASSWORD_RESET', 'USER_DEACTIVATED', 'PRIVILEGED_ROLE_GRANTED', 'TOKEN_REUSE');
@@ -138,6 +141,43 @@ CREATE TYPE "ChannelProvider" AS ENUM ('TELEGRAM', 'WHATSAPP', 'OTHER');
 CREATE TYPE "FinancialParameterStatus" AS ENUM ('DRAFT', 'ACTIVE', 'ARCHIVED');
 
 -- CreateTable
+CREATE TABLE "roles" (
+    "id" UUID NOT NULL,
+    "code" VARCHAR(50),
+    "name" VARCHAR(100) NOT NULL,
+    "description" VARCHAR(500) NOT NULL,
+    "is_system" BOOLEAN NOT NULL DEFAULT false,
+    "direction_mode" "RoleDirectionMode" NOT NULL,
+    "is_active" BOOLEAN NOT NULL DEFAULT true,
+    "sort_order" INTEGER NOT NULL DEFAULT 1000,
+    "version" INTEGER NOT NULL DEFAULT 1,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(3) NOT NULL,
+
+    CONSTRAINT "roles_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "role_grants" (
+    "role_id" UUID NOT NULL,
+    "is_system" BOOLEAN NOT NULL DEFAULT false,
+    "resource" VARCHAR(50) NOT NULL,
+    "level" VARCHAR(50) NOT NULL,
+    "scope" "AccessScope" NOT NULL,
+
+    CONSTRAINT "role_grants_pkey" PRIMARY KEY ("role_id","resource","scope")
+);
+
+-- CreateTable
+CREATE TABLE "role_directions" (
+    "role_id" UUID NOT NULL,
+    "direction_mode" "RoleDirectionMode" NOT NULL DEFAULT 'FIXED',
+    "direction_id" UUID NOT NULL,
+
+    CONSTRAINT "role_directions_pkey" PRIMARY KEY ("role_id","direction_id")
+);
+
+-- CreateTable
 CREATE TABLE "users" (
     "id" UUID NOT NULL,
     "email" TEXT NOT NULL,
@@ -155,20 +195,20 @@ CREATE TABLE "users" (
 -- CreateTable
 CREATE TABLE "user_roles" (
     "user_id" UUID NOT NULL,
-    "role" "Role" NOT NULL,
+    "role_id" UUID NOT NULL,
     "granted_by_id" UUID,
     "granted_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "user_roles_pkey" PRIMARY KEY ("user_id","role")
+    CONSTRAINT "user_roles_pkey" PRIMARY KEY ("user_id","role_id")
 );
 
 -- CreateTable
 CREATE TABLE "user_role_directions" (
     "user_id" UUID NOT NULL,
-    "role" "Role" NOT NULL,
+    "role_id" UUID NOT NULL,
     "direction_id" UUID NOT NULL,
 
-    CONSTRAINT "user_role_directions_pkey" PRIMARY KEY ("user_id","role","direction_id")
+    CONSTRAINT "user_role_directions_pkey" PRIMARY KEY ("user_id","role_id","direction_id")
 );
 
 -- CreateTable
@@ -517,7 +557,8 @@ CREATE TABLE "contract_approvals" (
     "id" UUID NOT NULL,
     "contract_version_id" UUID NOT NULL,
     "approver_user_id" UUID NOT NULL,
-    "approver_role" "Role" NOT NULL,
+    "approver_role_id" UUID NOT NULL,
+    "approver_role_name" VARCHAR(100) NOT NULL,
     "decision" "ContractApprovalDecision" NOT NULL,
     "comment" VARCHAR(2000),
     "decided_at" TIMESTAMPTZ(3),
@@ -1175,7 +1216,31 @@ CREATE TABLE "expenses" (
 );
 
 -- CreateIndex
+CREATE UNIQUE INDEX "uq_roles_code" ON "roles"("code");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "uq_roles_name" ON "roles"("name");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "uq_roles_id_is_system" ON "roles"("id", "is_system");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "uq_roles_id_direction_mode" ON "roles"("id", "direction_mode");
+
+-- CreateIndex
+CREATE INDEX "ix_role_grants_role" ON "role_grants"("role_id", "is_system");
+
+-- CreateIndex
+CREATE INDEX "ix_role_directions_role" ON "role_directions"("role_id", "direction_mode");
+
+-- CreateIndex
+CREATE INDEX "ix_role_directions_direction_id" ON "role_directions"("direction_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
+
+-- CreateIndex
+CREATE INDEX "ix_user_roles_role_id" ON "user_roles"("role_id");
 
 -- CreateIndex
 CREATE INDEX "ix_user_roles_granted_by_id" ON "user_roles"("granted_by_id");
@@ -1467,6 +1532,9 @@ CREATE INDEX "ix_contract_approvals_version_id" ON "contract_approvals"("contrac
 
 -- CreateIndex
 CREATE INDEX "ix_contract_approvals_approver_id" ON "contract_approvals"("approver_user_id");
+
+-- CreateIndex
+CREATE INDEX "ix_contract_approvals_approver_role_id" ON "contract_approvals"("approver_role_id");
 
 -- CreateIndex
 CREATE INDEX "ix_documents_client_id" ON "documents"("client_id");
@@ -1919,13 +1987,25 @@ CREATE INDEX "ix_expenses_project" ON "expenses"("project_id");
 CREATE INDEX "ix_expenses_actor" ON "expenses"("created_by_id");
 
 -- AddForeignKey
+ALTER TABLE "role_grants" ADD CONSTRAINT "fk_role_grants_role" FOREIGN KEY ("role_id", "is_system") REFERENCES "roles"("id", "is_system") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "role_directions" ADD CONSTRAINT "fk_role_directions_role" FOREIGN KEY ("role_id", "direction_mode") REFERENCES "roles"("id", "direction_mode") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "role_directions" ADD CONSTRAINT "fk_role_directions_direction_id" FOREIGN KEY ("direction_id") REFERENCES "directions"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "user_roles" ADD CONSTRAINT "fk_user_roles_user_id" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "user_roles" ADD CONSTRAINT "fk_user_roles_role_id" FOREIGN KEY ("role_id") REFERENCES "roles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "user_roles" ADD CONSTRAINT "fk_user_roles_granted_by_id" FOREIGN KEY ("granted_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "user_role_directions" ADD CONSTRAINT "fk_user_role_directions_user_role" FOREIGN KEY ("user_id", "role") REFERENCES "user_roles"("user_id", "role") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "user_role_directions" ADD CONSTRAINT "fk_user_role_directions_user_role" FOREIGN KEY ("user_id", "role_id") REFERENCES "user_roles"("user_id", "role_id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "user_role_directions" ADD CONSTRAINT "fk_user_role_directions_direction_id" FOREIGN KEY ("direction_id") REFERENCES "directions"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -2130,6 +2210,9 @@ ALTER TABLE "contract_approvals" ADD CONSTRAINT "fk_contract_approvals_version_i
 
 -- AddForeignKey
 ALTER TABLE "contract_approvals" ADD CONSTRAINT "fk_contract_approvals_approver_id" FOREIGN KEY ("approver_user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "contract_approvals" ADD CONSTRAINT "fk_contract_approvals_approver_role_id" FOREIGN KEY ("approver_role_id") REFERENCES "roles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "document_counters" ADD CONSTRAINT "fk_document_counters_direction_id" FOREIGN KEY ("direction_id") REFERENCES "directions"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -2804,7 +2887,40 @@ BEGIN
  RETURN NULL;
 END $$;
 
+-- Роли только архивируются: на них ссылаются выданные роли, журнал и решения по договорам.
+-- Системная роль не меняется совсем, у остальных постоянны код и признак системной.
+-- Миграция, которой нужно поправить системную роль, отключает триггер на время правки
+CREATE FUNCTION protect_roles() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Roles are archived, not deleted' USING ERRCODE = '23514', CONSTRAINT = 'trg_roles_protected', HINT = 'trg_roles_protected';
+  END IF;
+  IF OLD.is_system OR NEW.is_system <> OLD.is_system OR NEW.code IS DISTINCT FROM OLD.code THEN
+    RAISE EXCEPTION 'System role, role code and system flag are read-only' USING ERRCODE = '23514', CONSTRAINT = 'trg_roles_protected', HINT = 'trg_roles_protected';
+  END IF;
+  RETURN NEW;
+END $$;
+
 -- ─── Ограничения CHECK и EXCLUDE ──────────────────────────────────────────
+
+-- Системных ролей ровно три, их коды знает код (access/policy/system-roles.ts), и они
+-- действуют во всех направлениях. Коды ресурса и уровня — из каталога доступа
+ALTER TABLE "roles"
+    ADD CONSTRAINT "ck_roles_code" CHECK ("code" ~ '^[A-Z][A-Z0-9_]*$'),
+    ADD CONSTRAINT "ck_roles_name" CHECK (btrim("name") <> '' AND btrim("description") <> ''),
+    ADD CONSTRAINT "ck_roles_system" CHECK (
+        NOT "is_system"
+        OR ("code" IN ('ADMIN', 'CEO', 'OPERATIONS_DIRECTOR') AND "direction_mode" = 'ALL' AND "is_active")),
+    ADD CONSTRAINT "ck_roles_version" CHECK ("version" > 0);
+
+-- Права системной роли заданы в коде: строку для неё не пропустит составной FK
+ALTER TABLE "role_grants"
+    ADD CONSTRAINT "ck_role_grants_not_system" CHECK (NOT "is_system"),
+    ADD CONSTRAINT "ck_role_grants_codes" CHECK ("resource" ~ '^[a-z][a-z0-9_]*$' AND "level" ~ '^[A-Z][A-Z0-9_]*$');
+
+-- Свои направления бывают только у роли с режимом FIXED: составной FK на roles
+ALTER TABLE "role_directions"
+    ADD CONSTRAINT "ck_role_directions_fixed" CHECK ("direction_mode" = 'FIXED');
 
 ALTER TABLE "users"
     ADD CONSTRAINT "ck_users_email_normalized" CHECK ("email" = lower(btrim("email")));
@@ -2923,8 +3039,7 @@ ALTER TABLE "contract_items"
 ALTER TABLE "contract_approvals"
     ADD CONSTRAINT ck_contract_approvals_decision CHECK (
         (decision = 'PENDING') = (decided_at IS NULL)
-        AND (decision <> 'REJECTED' OR (comment IS NOT NULL AND btrim(comment) <> ''))),
-    ADD CONSTRAINT ck_contract_approvals_role CHECK (approver_role IN ('CEO','OPERATIONS_DIRECTOR'));
+        AND (decision <> 'REJECTED' OR (comment IS NOT NULL AND btrim(comment) <> '')));
 
 ALTER TABLE "document_counters"
     ADD CONSTRAINT ck_document_counters_value CHECK (last_value > 0 AND year BETWEEN 1900 AND 9999);
@@ -3208,6 +3323,9 @@ CREATE CONSTRAINT TRIGGER trg_economics_lines_required AFTER INSERT ON economics
 
 CREATE CONSTRAINT TRIGGER trg_economics_lines_count AFTER INSERT ON economics_fot_lines DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_economics_lines();
 
+CREATE TRIGGER trg_roles_protected BEFORE UPDATE OR DELETE ON "roles"
+    FOR EACH ROW EXECUTE FUNCTION protect_roles();
+
 -- ─── Справочные значения ────────────────────────────────────────────────────
 -- Без них нельзя начать работу: роль в проекте, причина отказа и направление обязательны.
 -- Дальше справочники ведут в CRM, а правила кода опираются на коды значений.
@@ -3287,3 +3405,158 @@ CROSS JOIN (VALUES
     (4, 'Сложный'),
     (5, 'Очень сложный')
 ) AS s(level, name);
+
+-- ─── Роли CRM (ADR-26) ──────────────────────────────────────────────────────
+-- Системные роли не меняются, их права — в коде (access/policy/system-roles.ts). Остальные —
+-- роли по умолчанию: компания настраивает их в CRM. Менеджер по продажам и юрист — в архиве
+-- и без прав, пока их доступ не согласован (§19.1 №26 плана ТЗ №1).
+INSERT INTO "roles" (
+    "id", "code", "name", "description", "is_system", "direction_mode", "is_active", "sort_order", "updated_at"
+)
+SELECT gen_random_uuid(), r.code, r.name, r.description, r.is_system,
+       r.direction_mode::"RoleDirectionMode", r.is_active, r.sort_order, CURRENT_TIMESTAMP
+FROM (VALUES
+    ('ADMIN', 'Администратор',
+     'Учётные записи тимлидов, маркетологов и исполнителей. Сделок и денег не видит.',
+     true, 'ALL', true, 10),
+    ('CEO', 'CEO',
+     'Видит всё. Согласует договоры, управляет учётными записями РОП и финансов.',
+     true, 'ALL', true, 20),
+    ('OPERATIONS_DIRECTOR', 'Операционный директор',
+     'То же, что CEO, а также справочники и ставки.',
+     true, 'ALL', true, 30),
+    ('SALES_HEAD', 'РОП',
+     'Свои сделки, их себестоимость и маржа, своя мотивация.',
+     false, 'ON_ASSIGNMENT', true, 40),
+    ('SALES', 'Менеджер по продажам',
+     'Доступ ещё не согласован.',
+     false, 'ALL', false, 50),
+    ('OPERATIONS_MARKETER', 'Операционный маркетолог',
+     'Свои проекты: команда и задачи.',
+     false, 'ON_ASSIGNMENT', true, 60),
+    ('TEAM_LEAD', 'Тимлид',
+     'Свои проекты и задачи, загрузка и контакты своей команды.',
+     false, 'ON_ASSIGNMENT', true, 70),
+    ('PERFORMER', 'Исполнитель',
+     'Свои проекты, задачи и начисления.',
+     false, 'ON_ASSIGNMENT', true, 80),
+    ('FINANCIER', 'Финансист',
+     'Суммы сделок, договоры, начисления, счета и оплаты: просмотр.',
+     false, 'ALL', true, 90),
+    ('ACCOUNTANT', 'Бухгалтер',
+     'То же, что финансист, а также подписание договоров.',
+     false, 'ALL', true, 100),
+    ('LAWYER', 'Юрист',
+     'Доступ ещё не согласован.',
+     false, 'ALL', false, 110)
+) AS r(code, name, description, is_system, direction_mode, is_active, sort_order);
+
+-- Права ролей по умолчанию: ресурс и уровень каталога доступа (access/policy/access-catalog.ts)
+-- в области. Совпадают с прежней матрицей ROLE_GRANTS: это проверяет role-defaults.int-spec.ts
+INSERT INTO "role_grants" ("role_id", "resource", "level", "scope")
+SELECT r."id", g.resource, g.level, g.scope::"AccessScope"
+FROM (VALUES
+    -- У каждой роли: справочники, каталог с ценами, ФИО и специализации сотрудников
+    ('SALES_HEAD', 'references', 'READ', 'ALL'),
+    ('SALES_HEAD', 'catalog', 'READ', 'ALL'),
+    ('SALES_HEAD', 'employees', 'READ', 'ALL'),
+    ('OPERATIONS_MARKETER', 'references', 'READ', 'ALL'),
+    ('OPERATIONS_MARKETER', 'catalog', 'READ', 'ALL'),
+    ('OPERATIONS_MARKETER', 'employees', 'READ', 'ALL'),
+    ('TEAM_LEAD', 'references', 'READ', 'ALL'),
+    ('TEAM_LEAD', 'catalog', 'READ', 'ALL'),
+    ('TEAM_LEAD', 'employees', 'READ', 'ALL'),
+    ('PERFORMER', 'references', 'READ', 'ALL'),
+    ('PERFORMER', 'catalog', 'READ', 'ALL'),
+    ('PERFORMER', 'employees', 'READ', 'ALL'),
+    ('FINANCIER', 'references', 'READ', 'ALL'),
+    ('FINANCIER', 'catalog', 'READ', 'ALL'),
+    ('FINANCIER', 'employees', 'READ', 'ALL'),
+    ('ACCOUNTANT', 'references', 'READ', 'ALL'),
+    ('ACCOUNTANT', 'catalog', 'READ', 'ALL'),
+    ('ACCOUNTANT', 'employees', 'READ', 'ALL'),
+    -- И задачи, которые пользователь поставил или получил
+    ('SALES_HEAD', 'tasks', 'WORK', 'PARTICIPANT'),
+    ('SALES_HEAD', 'deal_tasks', 'READ', 'PARTICIPANT'),
+    ('OPERATIONS_MARKETER', 'tasks', 'WORK', 'PARTICIPANT'),
+    ('OPERATIONS_MARKETER', 'deal_tasks', 'READ', 'PARTICIPANT'),
+    ('TEAM_LEAD', 'tasks', 'WORK', 'PARTICIPANT'),
+    ('TEAM_LEAD', 'deal_tasks', 'READ', 'PARTICIPANT'),
+    ('PERFORMER', 'tasks', 'WORK', 'PARTICIPANT'),
+    ('PERFORMER', 'deal_tasks', 'READ', 'PARTICIPANT'),
+    ('FINANCIER', 'tasks', 'WORK', 'PARTICIPANT'),
+    ('FINANCIER', 'deal_tasks', 'READ', 'PARTICIPANT'),
+    ('ACCOUNTANT', 'tasks', 'WORK', 'PARTICIPANT'),
+    ('ACCOUNTANT', 'deal_tasks', 'READ', 'PARTICIPANT'),
+
+    -- РОП: свои сделки с себестоимостью и маржой, своя мотивация
+    ('SALES_HEAD', 'clients', 'WRITE', 'RESPONSIBLE'),
+    ('SALES_HEAD', 'client_requisites', 'READ', 'RESPONSIBLE'),
+    ('SALES_HEAD', 'deals', 'WRITE', 'RESPONSIBLE'),
+    ('SALES_HEAD', 'deal_finance', 'READ', 'RESPONSIBLE'),
+    ('SALES_HEAD', 'contracts', 'READ', 'RESPONSIBLE'),
+    ('SALES_HEAD', 'compensation', 'READ', 'SELF'),
+    ('SALES_HEAD', 'accruals', 'BASIS', 'SELF'),
+
+    -- Опер. маркетолог: свои проекты, команда и задачи, стратсессии
+    ('OPERATIONS_MARKETER', 'clients', 'READ', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'contracts', 'SCOPE', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'projects', 'READ', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'project_scope', 'FULL', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'project_periods', 'ALLOWED', 'RESPONSIBLE'),
+    ('OPERATIONS_MARKETER', 'prolongation', 'WRITE', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'tasks', 'READ', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'task_create', 'ALLOWED', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'task_assign_marketing', 'ALLOWED', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'events', 'READ', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'strategy_sessions', 'ALLOWED', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'team', 'READ', 'ASSIGNED'),
+    ('OPERATIONS_MARKETER', 'employee_contacts', 'READ', 'ASSIGNED'),
+
+    -- Тимлид: свои проекты и задачи, распределение, загрузка и контакты своей команды
+    ('TEAM_LEAD', 'clients', 'READ', 'ASSIGNED'),
+    ('TEAM_LEAD', 'contracts', 'SCOPE', 'ASSIGNED'),
+    ('TEAM_LEAD', 'projects', 'READ', 'ASSIGNED'),
+    ('TEAM_LEAD', 'project_distribution', 'WRITE', 'ALL'),
+    ('TEAM_LEAD', 'project_scope', 'FULL', 'ASSIGNED'),
+    ('TEAM_LEAD', 'project_periods', 'ALLOWED', 'RESPONSIBLE'),
+    ('TEAM_LEAD', 'prolongation', 'WRITE', 'ASSIGNED'),
+    ('TEAM_LEAD', 'tasks', 'READ', 'ASSIGNED'),
+    ('TEAM_LEAD', 'task_create', 'ALLOWED', 'ASSIGNED'),
+    ('TEAM_LEAD', 'task_assign_members', 'ALLOWED', 'ASSIGNED'),
+    ('TEAM_LEAD', 'events', 'READ', 'ASSIGNED'),
+    ('TEAM_LEAD', 'team', 'READ', 'TEAM'),
+    ('TEAM_LEAD', 'workload', 'READ', 'TEAM'),
+    ('TEAM_LEAD', 'employee_contacts', 'READ', 'TEAM'),
+
+    -- Исполнитель: свои проекты, задачи и начисления
+    ('PERFORMER', 'clients', 'MINIMAL', 'ASSIGNED'),
+    ('PERFORMER', 'contracts', 'SCOPE', 'ASSIGNED'),
+    ('PERFORMER', 'projects', 'READ', 'ASSIGNED'),
+    ('PERFORMER', 'project_scope', 'OWN', 'ASSIGNED'),
+    ('PERFORMER', 'task_create', 'ALLOWED', 'ASSIGNED'),
+    ('PERFORMER', 'task_assign_by_project_role', 'ALLOWED', 'ASSIGNED'),
+    ('PERFORMER', 'events', 'READ', 'PARTICIPANT'),
+    ('PERFORMER', 'team', 'READ', 'ASSIGNED'),
+    ('PERFORMER', 'accruals', 'READ', 'SELF'),
+
+    -- Финансист: суммы сделок, договоры, начисления, счета и оплаты — просмотр
+    ('FINANCIER', 'clients', 'MINIMAL', 'ALL'),
+    ('FINANCIER', 'client_requisites', 'READ', 'ALL'),
+    ('FINANCIER', 'deals', 'AMOUNT', 'ALL'),
+    ('FINANCIER', 'contracts', 'READ', 'ALL'),
+    ('FINANCIER', 'projects', 'LINK', 'ALL'),
+    ('FINANCIER', 'accruals', 'BASIS', 'ALL'),
+    ('FINANCIER', 'invoices', 'READ', 'ALL'),
+
+    -- Бухгалтер: то же, что финансист, а также номер и подписание договоров
+    ('ACCOUNTANT', 'clients', 'MINIMAL', 'ALL'),
+    ('ACCOUNTANT', 'client_requisites', 'READ', 'ALL'),
+    ('ACCOUNTANT', 'deals', 'AMOUNT', 'ALL'),
+    ('ACCOUNTANT', 'contracts', 'READ', 'ALL'),
+    ('ACCOUNTANT', 'contract_registration', 'ALLOWED', 'ALL'),
+    ('ACCOUNTANT', 'projects', 'LINK', 'ALL'),
+    ('ACCOUNTANT', 'accruals', 'BASIS', 'ALL'),
+    ('ACCOUNTANT', 'invoices', 'READ', 'ALL')
+) AS g(role, resource, level, scope)
+JOIN "roles" r ON r."code" = g.role;

@@ -4,16 +4,16 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 58.
+Таблиц с ограничениями: 61.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 141 |
+| CHECK | 147 |
 | EXCLUDE | 7 |
 | UNIQUE | 0 |
-| UNIQUE (индекс) | 54 |
-| FK | 184 |
-| Триггер | 22 |
+| UNIQUE (индекс) | 56 |
+| FK | 189 |
+| Триггер | 23 |
 
 ## accruals
 
@@ -127,8 +127,8 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_contract_approvals_decision` | CHECK | `CHECK ((((decision = 'PENDING'::"ContractApprovalDecision") = (decided_at IS NULL)) AND ((decision <> 'REJECTED'::"ContractApprovalDecision") OR ((comment IS NOT NULL) AND (btrim((comment)::text) <> ''::text)))))` |
-| `ck_contract_approvals_role` | CHECK | `CHECK ((approver_role = ANY (ARRAY['CEO'::"Role", 'OPERATIONS_DIRECTOR'::"Role"])))` |
 | `fk_contract_approvals_approver_id` | FK | `FOREIGN KEY (approver_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_contract_approvals_approver_role_id` | FK | `FOREIGN KEY (approver_role_id) REFERENCES roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_contract_approvals_version_id` | FK | `FOREIGN KEY (contract_version_id) REFERENCES contract_versions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## contract_items
@@ -602,6 +602,22 @@
 |---|---|---|
 | `reports_period_id_fkey` | FK | `FOREIGN KEY (period_id) REFERENCES reporting_periods(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
+## role_directions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_role_directions_fixed` | CHECK | `CHECK ((direction_mode = 'FIXED'::"RoleDirectionMode"))` |
+| `fk_role_directions_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_role_directions_role` | FK | `FOREIGN KEY (role_id, direction_mode) REFERENCES roles(id, direction_mode) ON UPDATE RESTRICT ON DELETE RESTRICT` |
+
+## role_grants
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_role_grants_codes` | CHECK | `CHECK ((((resource)::text ~ '^[a-z][a-z0-9_]*$'::text) AND ((level)::text ~ '^[A-Z][A-Z0-9_]*$'::text)))` |
+| `ck_role_grants_not_system` | CHECK | `CHECK ((NOT is_system))` |
+| `fk_role_grants_role` | FK | `FOREIGN KEY (role_id, is_system) REFERENCES roles(id, is_system) ON UPDATE RESTRICT ON DELETE RESTRICT` |
+
 ## role_rate_cards
 
 | Имя | Вид | Определение |
@@ -612,6 +628,18 @@
 | `ex_role_rate_cards_no_overlap` | EXCLUDE | `EXCLUDE USING gist (project_role_id WITH =, COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&)` |
 | `fk_role_rate_cards_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_role_rate_cards_project_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## roles
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_roles_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
+| `ck_roles_name` | CHECK | `CHECK (((btrim((name)::text) <> ''::text) AND (btrim((description)::text) <> ''::text)))` |
+| `ck_roles_system` | CHECK | `CHECK (((NOT is_system) OR (((code)::text = ANY ((ARRAY['ADMIN'::character varying, 'CEO'::character varying, 'OPERATIONS_DIRECTOR'::character varying])::text[])) AND (direction_mode = 'ALL'::"RoleDirectionMode") AND is_active)))` |
+| `ck_roles_version` | CHECK | `CHECK ((version > 0))` |
+| `uq_roles_code` | UNIQUE (индекс) | `(code)` |
+| `uq_roles_name` | UNIQUE (индекс) | `(name)` |
+| `trg_roles_protected` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_roles()` |
 
 ## services
 
@@ -689,13 +717,14 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `fk_user_role_directions_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
-| `fk_user_role_directions_user_role` | FK | `FOREIGN KEY (user_id, role) REFERENCES user_roles(user_id, role) ON UPDATE CASCADE ON DELETE CASCADE` |
+| `fk_user_role_directions_user_role` | FK | `FOREIGN KEY (user_id, role_id) REFERENCES user_roles(user_id, role_id) ON UPDATE CASCADE ON DELETE CASCADE` |
 
 ## user_roles
 
 | Имя | Вид | Определение |
 |---|---|---|
 | `fk_user_roles_granted_by_id` | FK | `FOREIGN KEY (granted_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_user_roles_role_id` | FK | `FOREIGN KEY (role_id) REFERENCES roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_user_roles_user_id` | FK | `FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE` |
 
 ## users

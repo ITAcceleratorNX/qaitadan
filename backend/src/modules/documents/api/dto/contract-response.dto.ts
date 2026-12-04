@@ -90,7 +90,10 @@ export class ContractApprovalResponse {
   @ApiProperty() id!: string;
   @ApiProperty() contractVersionId!: string;
   @ApiProperty() approverUserId!: string;
-  @ApiProperty({ enum: ['CEO', 'OPERATIONS_DIRECTOR'] }) approverRole!: string;
+  @ApiProperty({ description: 'Роль, в качестве которой принято решение' })
+  approverRoleId!: string;
+  @ApiProperty({ description: 'Название роли на момент решения' })
+  approverRoleName!: string;
   @ApiProperty({ enum: enumCodes('contractApprovalDecision') })
   decision!: string;
   @ApiProperty({ type: String, nullable: true }) comment!: string | null;

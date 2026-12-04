@@ -25,6 +25,19 @@ import {
 } from './contract-mapping';
 import { contractDealsInScope, contractsInScope } from './contract-scope';
 
+/** Поля журнала решений для ответа API: ContractApprovalRecord. */
+const APPROVAL_SELECT = {
+  id: true,
+  contractVersionId: true,
+  approverUserId: true,
+  approverRoleId: true,
+  approverRoleName: true,
+  decision: true,
+  comment: true,
+  decidedAt: true,
+  createdAt: true,
+} satisfies Prisma.ContractApprovalSelect;
+
 @Injectable()
 export class ContractReader {
   constructor(
@@ -120,6 +133,7 @@ export class ContractReader {
     const [rows, total] = await Promise.all([
       db.contractApproval.findMany({
         where,
+        select: APPROVAL_SELECT,
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         ...pageWindow(page),
       }),

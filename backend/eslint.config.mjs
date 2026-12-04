@@ -31,11 +31,17 @@ const ROLE_CODE_RULES = [
     selector: 'Property[key.name="role"] > Literal[value=/^[A-Z_]+$/].value',
     message: ROLE_MESSAGE,
   },
+  {
+    // Запрос по коду роли CRM: { role: { code: … } }
+    selector:
+      'Property[key.name="role"] > ObjectExpression > Property[key.name="code"]',
+    message: ROLE_MESSAGE,
+  },
 ];
 
+/** Коды и права системных ролей нужны только политике доступа. */
 const ROLE_IMPORT_RULE = {
-  name: '@prisma/client',
-  importNames: ['Role'],
+  group: ['**/access/policy/system-roles'],
   message: ROLE_MESSAGE,
 };
 
@@ -103,7 +109,7 @@ export default tseslint.config(
     ignores: ['**/*.spec.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...ROLE_CODE_RULES],
-      'no-restricted-imports': ['error', { paths: [ROLE_IMPORT_RULE] }],
+      'no-restricted-imports': ['error', { patterns: [ROLE_IMPORT_RULE] }],
     },
   },
   {

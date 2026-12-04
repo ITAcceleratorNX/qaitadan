@@ -1,8 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Role } from '@prisma/client';
 import { PrismaService } from '../../platform/database/prisma.service';
 import { assertServerCanManageAccount } from '../policy/account-management';
-import type { RoleAssignment } from '../policy/role-assignment';
+import { RoleDirectory } from '../roles/role-directory';
 import {
   AccountChanges,
   type AccountEditor,
@@ -14,7 +13,8 @@ import type { UserView } from './user.view';
 interface ServerAccount {
   readonly email: string;
   readonly fullName: string;
-  readonly role: Role;
+  /** Код роли. */
+  readonly role: string;
 }
 
 /**
@@ -27,16 +27,17 @@ export class ServerAccounts {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounts: AccountChanges,
+    private readonly roles: RoleDirectory,
   ) {}
 
-  create(
+  async create(
     reason: string,
     { role, ...account }: ServerAccount,
   ): Promise<UserWithPassword> {
     return this.accounts.create(editorFor(reason), {
       ...account,
-      // Роли серверного уровня действуют во всех направлениях
-      roles: [{ role, directionIds: null }],
+      // Системные роли действуют во всех направлениях
+      roles: [{ role: await this.roles.byCode(role), directionIds: [] }],
     });
   }
 
@@ -44,13 +45,13 @@ export class ServerAccounts {
   async grantRole(
     reason: string,
     email: string,
-    role: Role,
+    role: string,
     directionCodes: readonly string[] = [],
   ): Promise<UserWithPassword> {
     const id = await this.findId(email);
     const directionIds = await this.findDirections(directionCodes);
     return this.accounts.grantRole(editorFor(reason), id, {
-      role,
+      role: await this.roles.byCode(role),
       directionIds,
     });
   }
@@ -58,10 +59,11 @@ export class ServerAccounts {
   async revokeRole(
     reason: string,
     email: string,
-    role: Role,
+    role: string,
   ): Promise<UserWithPassword> {
     const id = await this.findId(email);
-    return this.accounts.revokeRole(editorFor(reason), id, role);
+    const { id: roleId } = await this.roles.byCode(role);
+    return this.accounts.revokeRole(editorFor(reason), id, roleId);
   }
 
   async resetPassword(
@@ -82,7 +84,7 @@ export class ServerAccounts {
   }
 
   /** Роли для вывода команды: «CEO, TEAM_LEAD (ADWAVE)». */
-  async describeRoles(roles: readonly RoleAssignment[]): Promise<string> {
+  async describeRoles(roles: UserView['roles']): Promise<string> {
     const directions = await this.prisma.direction.findMany({
       orderBy: { sortOrder: 'asc' },
       select: { id: true, code: true },

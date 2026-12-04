@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from './roles';
 import type { TestApp } from './app';
 import { type ApiClient, dataOf } from './http';
 import {

@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import { Clock } from '../../src/platform/time/clock';
 import { type TestApp, createTestApp } from '../support/app';
 import { type ApiClient, dataOf } from '../support/http';

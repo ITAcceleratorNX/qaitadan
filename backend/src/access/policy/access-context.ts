@@ -1,7 +1,5 @@
-import type { Role } from '@prisma/client';
 import type { Grant, LimitedScope, Permission, Scope } from './permissions';
-import { type RoleAssignment, needsDirections } from './role-assignment';
-import { ROLE_GRANTS } from './role-grants';
+import type { RoleAssignment, RoleRef } from './role-assignment';
 
 /** Направления, в которых действует право; null — все. */
 export type Directions = ReadonlySet<string> | null;
@@ -29,12 +27,11 @@ const PERSONAL_SCOPES: ReadonlySet<Scope> = new Set<Scope>([
 
 /** Направления, в которых действует выданная роль; undefined — нигде. */
 function directionsOf({
-  role,
   directionIds,
 }: RoleAssignment): Directions | undefined {
-  if (!needsDirections(role)) return null;
+  if (directionIds === null) return null;
   // Направления обязательны. Если их нет (например, после правки в БД), прав тоже нет
-  return directionIds?.length ? new Set(directionIds) : undefined;
+  return directionIds.length > 0 ? new Set(directionIds) : undefined;
 }
 
 function unite(a: Directions | undefined, b: Directions): Directions {
@@ -69,7 +66,7 @@ export class AccessContext {
       const directions = directionsOf(assignment);
       if (directions === undefined) continue;
 
-      for (const { permission, scope } of ROLE_GRANTS[assignment.role]) {
+      for (const { permission, scope } of assignment.grants) {
         const scopes =
           permissions.get(permission) ?? new Map<Scope, Directions>();
         const limit = PERSONAL_SCOPES.has(scope) ? null : directions;
@@ -130,9 +127,9 @@ export class AccessContext {
   /**
    * Роли пользователя, которые дают разрешение в направлении записи, в порядке ролей.
    * Нужны, чтобы записать, в каком качестве он действовал: роль согласовавшего договор.
-   * Решения по коду роли не принимаются (ADR-26): для этого есть can() и allows().
+   * Решения по ролям не принимаются (ADR-26): для этого есть can() и allows().
    */
-  rolesGranting(permission: Permission, directionId: string | null): Role[] {
+  rolesGranting(permission: Permission, directionId: string | null): RoleRef[] {
     if (this.mustChangePassword) return [];
     return this.assignments.flatMap((assignment) => {
       const directions = directionsOf(assignment);
@@ -141,12 +138,14 @@ export class AccessContext {
         directions === null ||
         directionId === null ||
         directions.has(directionId);
-      const grants = ROLE_GRANTS[assignment.role].some(
+      const grants = assignment.grants.some(
         (grant) =>
           grant.permission === permission &&
           (inDirection || PERSONAL_SCOPES.has(grant.scope)),
       );
-      return grants ? [assignment.role] : [];
+      return grants
+        ? [{ id: assignment.roleId, name: assignment.roleName }]
+        : [];
     });
   }
 }

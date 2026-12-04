@@ -1,4 +1,5 @@
-import type { Role, User } from '@prisma/client';
+import type { User } from '@prisma/client';
+import type { Role } from './roles';
 import type { Server } from 'node:http';
 import request, { type Response } from 'supertest';
 import type { PrismaService } from '../../src/platform/database/prisma.service';

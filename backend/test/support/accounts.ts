@@ -1,4 +1,5 @@
-import type { Role, User } from '@prisma/client';
+import type { User } from '@prisma/client';
+import type { Role } from './roles';
 import request from 'supertest';
 import { assign } from './access';
 import type { TestApp } from './app';

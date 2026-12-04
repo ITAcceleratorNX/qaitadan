@@ -1,4 +1,4 @@
-import { AuditAction, Role, SessionRevokeReason } from '@prisma/client';
+import { AuditAction, SessionRevokeReason } from '@prisma/client';
 import request from 'supertest';
 import { type TestApp, createTestApp } from '../support/app';
 import { MutableClock } from '../support/clock';
@@ -30,7 +30,7 @@ describe('Сессии (e2e, SEC-6)', () => {
     await t.close();
   });
 
-  const login = () => loginAs(t.server, t.prisma, Role.PERFORMER);
+  const login = () => loginAs(t.server, t.prisma, 'PERFORMER');
 
   const loginAgain = async ({ user }: AuthSession) =>
     sessionOf(

@@ -326,7 +326,7 @@ backend/src/
   access/
     auth/                       # login, refresh, сессии, JWT strategy (грузит роли + employeeId)
     users/                      # пользователи, роли (user_roles)
-    policy/                     # permissions.ts, role-grants.ts, AccessContext, PoliciesGuard, scopes/*
+    policy/                     # permissions.ts, access-catalog.ts, system-roles.ts, AccessContext, PoliciesGuard, scopes/*
   modules/
     <module>/                   # directory | sales | documents | projects | work | finance | analytics | reporting
       <module>.module.ts
@@ -375,7 +375,7 @@ SOLID и DRY — средства снизить стоимость измене
 | Принцип | Нарушение сейчас | Как делаем |
 |---|---|---|
 | **S** — единственная ответственность | `PackagesService` валидирует, ходит в БД, считает сумму и формирует ответ (ARCH-1) | Use case — сценарий; домен — правило; репозиторий — данные; presenter — ответ. Признак нарушения: класс > 250 строк или > 5 зависимостей в конструкторе |
-| **O** — открыт для расширения, закрыт для изменения | Новая роль = правка `@Roles` во всех контроллерах + `meta.controller.ts` + фронт (ARCH-4); новый справочник = копия модуля | Политика доступа — данные (`ROLE_GRANTS`); политика направлений — строки таблицы `directions`; схемы оплаты — стратегии в реестре (пример ниже); справочник — одна строка конфигурации |
+| **O** — открыт для расширения, закрыт для изменения | Новая роль = правка `@Roles` во всех контроллерах + `meta.controller.ts` + фронт (ARCH-4); новый справочник = копия модуля | Политика доступа — данные (каталог доступа и роли в базе, ADR-26); политика направлений — строки таблицы `directions`; схемы оплаты — стратегии в реестре (пример ниже); справочник — одна строка конфигурации |
 | **L** — подстановка Лисков | `TransformInterceptor` по-разному ведёт себя с объектами, у которых есть поле `success` (ARCH-6) | Каждая реализация порта (Prisma-репозиторий и in-memory фейк для тестов) проходит **один и тот же контрактный набор тестов** |
 | **I** — разделение интерфейсов | Каждый сервис получает `PrismaService` с доступом ко всем 25 таблицам (ARCH-5) | Узкие фасады: `DirectoryFacade.getDirectionPolicy(id)`, а не весь `DirectoryService`; репозиторий отдаёт только нужные агрегату методы |
 | **D** — инверсия зависимостей | Сервисы создают зависимости сами: `new Date()`, прямой `bcrypt`, конкретный `PrismaService` | Use case зависит от абстракций (`Clock`, `PasswordHasher`, `DealRepository`); реализацию подставляет DI Nest. Абстрактный класс служит и типом, и DI-токеном |
@@ -760,7 +760,7 @@ Enum `Role` дополняется значениями (существующи�
 | `contracts` | EVOLVE | + `deal_id` (NOT NULL), `kind` (CONTRACT / APPENDIX), `parent_contract_id?`, `appendix_no?`, `signed_by_id?` (бухгалтер), `signed_on?`, `signed_document_url?` (скан), `current_version_id?`, `created_by_id`; `status` пересоздаётся: DRAFT / ON_APPROVAL / SIGNED / COMPLETED / TERMINATED | `UNIQUE(id, deal_id)`; приложение — к договору той же сделки (составной FK). **Номер** (решение ПМ): система предлагает `<префикс направления>-<год>-<NNNN>` из `document_counters`, бухгалтер может исправить; приложения — `<номер договора>/<N>`. **Подписание** (решение ПМ): статус + дата + ссылка на скан; ЭЦП в CRM — отдельное ТЗ. При возврате сделки с 1.8 на 1.7 неподписанный договор → TERMINATED (№26). `project_id` — DROP (связь теперь `projects.contract_id`) |
 | `contract_versions` | NEW | `contract_id`, `deal_id`, `version_no`, `status` (DRAFT / ON_APPROVAL / APPROVED / REJECTED / SUPERSEDED), `source_proposal_id?`, `currency`, `fx_rate?`, `fx_rate_date?`, `amount`, `discount_amount`, `starts_on?`, `ends_on?`, `period_length?`, `period_unit?` (MONTH / DAY), `external_url?`, `locked_at?`, `approved_at?`, `created_by_id` | `UNIQUE(contract_id, version_no)`, `UNIQUE(id, contract_id)`. Версия относится к договору своей сделки, исходное КП — к той же сделке (составные FK). Скидка сохранена отдельно для сверки итога с позициями. Согласованная версия = `contracts.current_version_id`. Срок периода сотрудничества хранится полями (`period_length`, `period_unit`), а не только в тексте договора (решение ПМ): из них предзаполняются периоды проекта |
 | `contract_items` | NEW | как `proposal_items`, но на `contract_version_id` | Зафиксированные услуги и объёмы (ТЗ §5) |
-| `contract_approvals` | NEW | `contract_version_id`, `approver_user_id`, `approver_role`, `decision` (PENDING / APPROVED / REJECTED), `comment?`, `decided_at?` | Минимальная основа согласования; решение по версии ставит CEO или опер. директор (`contract.approve`, №30); маршрут согласования — отдельное ТЗ |
+| `contract_approvals` | NEW | `contract_version_id`, `approver_user_id`, `approver_role_id`, `approver_role_name` (название на момент решения), `decision` (PENDING / APPROVED / REJECTED), `comment?`, `decided_at?` | Минимальная основа согласования; решение по версии ставит роль с `contract.approve` — по умолчанию CEO и опер. директор (№30, №34); маршрут согласования — отдельное ТЗ |
 | `document_counters` | NEW | `direction_id`, `kind` (CONTRACT), `year`, `last_value` | PK `(direction_id, kind, year)`; следующий номер берётся `UPDATE … RETURNING` в той же транзакции, что и создание договора — без дублей при параллельном создании |
 | `documents` | EVOLVE | + `deal_id?`, `contract_version_id?` | `entity_type/entity_id` (полиморфная ссылка без целостности) — DROP, вместо неё типизированные FK + `CHECK num_nonnulls(...) ≥ 1` |
 
@@ -868,7 +868,7 @@ Enum `Role` дополняется значениями (существующи�
 | 44 | Версия договора и исходное КП относятся к одной сделке | Составные FK | `fk_contract_versions_contract_deal`, `fk_contract_versions_source_proposal` |
 | 45 | Переданная на согласование версия и её позиции неизменяемы; подписанный заголовок нельзя переписать или удалить | Триггеры с блокировкой родителя позиции | `trg_contract_versions_locked`, `trg_contract_items_locked`, `trg_contracts_signed` |
 | 46 | Срок периода — полная положительная пара; скидка и суммы неотрицательны, номер версии/строки > 0 | CHECK | `ck_contract_versions_period`, `ck_contract_versions_amounts`, `ck_contract_versions_version_no`, `ck_contract_items_amounts` |
-| 47 | Отклонение содержит причину, решает только руководство; решения только добавляются | CHECK + запрет UPDATE/DELETE для `app_runtime` | `ck_contract_approvals_decision`, `ck_contract_approvals_role` |
+| 47 | Отклонение содержит причину, решает роль с правом согласования; решения только добавляются | CHECK, FK на роль + запрет UPDATE/DELETE для `app_runtime` | `ck_contract_approvals_decision`, `fk_contract_approvals_approver_role_id` |
 | 48 | У файла есть типизированная связь и неотрицательный размер; счётчик положителен | CHECK | `ck_documents_binding`, `ck_documents_size`, `ck_document_counters_value` |
 | 49 | Период, версия договора и проект — одной сделки; сложность — своего направления | Составные FK | `fk_periods_project_deal`, `fk_periods_contract_version_deal`, `fk_projects_complexity_direction` |
 | 50 | Снимок позиции — своего периода и исходной версии; распределение — своего проекта | Составные FK | `fk_scope_items_period_project`, `fk_scope_items_period_version`, `fk_scope_items_contract_item`, `fk_scope_assignments_item_project`, `fk_scope_assignments_assignment_project` |
@@ -993,7 +993,7 @@ Request → JwtAuthGuard (глобальный, @Public — исключение
         → Presenter: скрытие финансовых полей без соответствующего разрешения
 ```
 
-Код — источник истины: каталог разрешений — `access/policy/permissions.ts`, матрица ролей — `role-grants.ts` (её сверяет с таблицей §6.2 тест `role-grants.spec.ts`).
+Код — источник истины: каталог разрешений — `access/policy/permissions.ts`, каталог доступа — `access-catalog.ts`. С PR-R2 матрица ниже — права ролей по умолчанию: системных — `system-roles.ts`, остальных — строки `role_grants` базовой миграции (ADR-26). С таблицей §6.2 их сверяет тест `default-role-grants.spec.ts`, с базой — `role-defaults.int-spec.ts`.
 
 ```ts
 // Правило — на каждом методе. Метод без правила закрыт для всех, два правила — ошибка при запуске.
@@ -1040,7 +1040,7 @@ where: scopeWhere<Prisma.ProjectWhereInput>(access, P.PROJECT_READ, {
 
 ### 6.2. Матрица прав (ТЗ №2)
 
-> **Права, которые уже есть в коде,** соответствуют этой матрице с PR-1b: их сверяет `role-grants.spec.ts`. Права новых разделов появятся вместе с ними. Основания решений — в [разборе ТЗ №2](TZ02_ACCESS_ANALYSIS.md), §2.
+> **Права, которые уже есть в коде,** соответствуют этой матрице с PR-1b: их сверяет `default-role-grants.spec.ts`. Права новых разделов появятся вместе с ними. Основания решений — в [разборе ТЗ №2](TZ02_ACCESS_ANALYSIS.md), §2.
 
 **Чтение.** Области: `ALL` — все записи; `RESPONSIBLE` — пользователь ответственный; `TEAM` — его постоянная команда; `ASSIGNED` — его проекты по назначению; `PARTICIPANT` — он участник задачи или события; `SELF` — данные о нём самом. У РОП, Тимлида, Опер. маркетолога и Исполнителя области действуют только в направлениях роли, кроме личных `PARTICIPANT` и `SELF`. Сделка без направления видна её ответственному.
 

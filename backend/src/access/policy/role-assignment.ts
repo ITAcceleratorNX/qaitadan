@@ -1,42 +1,72 @@
-import { Role } from '@prisma/client';
 import { DomainError } from '../../platform/errors/domain-error';
+import type { Grant } from './permissions';
+import {
+  type RoleDefinition,
+  needsDirections,
+  permissionsOf,
+} from './role-definition';
 
 /**
- * Роли, вместе с которыми выдают направления (§19.1 №28 плана). Остальные работают
- * со всеми направлениями, а администратору и закрытым ролям направления не нужны.
+ * Выданная роль так, как её видит AccessContext: права и направления, где они действуют.
+ * Кода роли здесь нет: по нему нельзя написать ветку «если CEO» (ADR-26).
  */
-const ROLES_WITH_DIRECTIONS: ReadonlySet<Role> = new Set<Role>([
-  Role.SALES_HEAD,
-  Role.TEAM_LEAD,
-  Role.OPERATIONS_MARKETER,
-  Role.PERFORMER,
-]);
-
-export function needsDirections(role: Role): boolean {
-  return ROLES_WITH_DIRECTIONS.has(role);
-}
-
-/** Выданная роль. directionIds: null — у роли направлений не бывает, она действует везде. */
 export interface RoleAssignment {
-  readonly role: Role;
+  readonly roleId: string;
+  /** Название на момент запроса: например, в каком качестве согласован договор. */
+  readonly roleName: string;
+  readonly grants: readonly Grant[];
+  /**
+   * Направления, в которых действуют права: null — во всех. Пустой список — ни в одном:
+   * роль без обязательных направлений не даёт прав, даже на свои задачи.
+   */
   readonly directionIds: readonly string[] | null;
 }
 
-export function roleCodes(assignments: readonly RoleAssignment[]): Role[] {
-  return assignments.map(({ role }) => role);
+/** Роль у пользователя: строки user_roles и user_role_directions. */
+export interface HeldRole {
+  readonly role: RoleDefinition;
+  /** Направления, выбранные при выдаче. Нужны только ролям с режимом ON_ASSIGNMENT. */
+  readonly directionIds: readonly string[];
 }
 
-/** Направления указывают тем и только тем ролям, которым они нужны. */
-export function assertDirectionsFit(
-  assignments: readonly RoleAssignment[],
-): void {
-  for (const { role, directionIds } of assignments) {
-    const hasDirections = directionIds !== null && directionIds.length > 0;
-    if (needsDirections(role) && !hasDirections) {
-      throw new DomainError('ROLE_DIRECTIONS_REQUIRED', { role });
+/** Ссылка на роль для журнала и ответов: в каком качестве действовал пользователь. */
+export interface RoleRef {
+  readonly id: string;
+  readonly name: string;
+}
+
+export function toAssignment({ role, directionIds }: HeldRole): RoleAssignment {
+  return {
+    roleId: role.id,
+    roleName: role.name,
+    grants: permissionsOf(role),
+    directionIds: directionsOf(role, directionIds),
+  };
+}
+
+function directionsOf(
+  role: RoleDefinition,
+  assigned: readonly string[],
+): readonly string[] | null {
+  switch (role.directionMode) {
+    case 'ALL':
+      return null;
+    case 'FIXED':
+      return role.directionIds;
+    case 'ON_ASSIGNMENT':
+      return assigned;
+  }
+}
+
+/** Направления указывают тем и только тем ролям, у которых их выбирают при выдаче. */
+export function assertDirectionsFit(held: readonly HeldRole[]): void {
+  for (const { role, directionIds } of held) {
+    const details = { role: role.code ?? role.name };
+    if (needsDirections(role) && directionIds.length === 0) {
+      throw new DomainError('ROLE_DIRECTIONS_REQUIRED', details);
     }
-    if (!needsDirections(role) && hasDirections) {
-      throw new DomainError('ROLE_DIRECTIONS_NOT_ALLOWED', { role });
+    if (!needsDirections(role) && directionIds.length > 0) {
+      throw new DomainError('ROLE_DIRECTIONS_NOT_ALLOWED', details);
     }
   }
 }

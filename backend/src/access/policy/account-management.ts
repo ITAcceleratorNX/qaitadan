@@ -1,9 +1,9 @@
-import type { Role } from '@prisma/client';
 import { DomainError } from '../../platform/errors/domain-error';
 import type { ErrorCode } from '../../platform/errors/error-catalog';
 import type { AccessContext } from './access-context';
-import { type AccountLevel, accountLevel, isClosedRole } from './account-level';
+import { type AccountLevel, accountLevel } from './account-level';
 import { P, type Permission } from './permissions';
+import type { RoleDefinition } from './role-definition';
 
 interface LevelRule {
   /** Кто управляет уровнем через API; null — никто, только команда на сервере. */
@@ -24,19 +24,26 @@ const RULES: Readonly<Record<AccountLevel, LevelRule>> = {
   SERVER: { permission: null, denied: 'SERVER_ACCOUNT_FORBIDDEN' },
 };
 
+type ManagedRole = Pick<
+  RoleDefinition,
+  'id' | 'isActive' | 'isSystem' | 'grants'
+>;
+
 /** Учитываются старые и новые роли: иначе защищённую роль можно было бы просто снять. */
 function levelOfChange(
-  before: readonly Role[],
-  after: readonly Role[],
+  before: readonly ManagedRole[],
+  after: readonly ManagedRole[],
 ): AccountLevel {
   return accountLevel([...before, ...after]);
 }
 
-function assertNoClosedRoleGranted(
-  before: readonly Role[],
-  after: readonly Role[],
+/** Роль в архиве нельзя выдать заново; у кого она есть, тот её сохраняет или снимает. */
+function assertNoArchivedRoleGranted(
+  before: readonly ManagedRole[],
+  after: readonly ManagedRole[],
 ): void {
-  if (after.some((role) => isClosedRole(role) && !before.includes(role))) {
+  const held = new Set(before.map(({ id }) => id));
+  if (after.some((role) => !role.isActive && !held.has(role.id))) {
     throw new DomainError('ROLE_CLOSED');
   }
 }
@@ -47,20 +54,20 @@ function assertNoClosedRoleGranted(
  */
 export function assertCanManageAccount(
   access: AccessContext,
-  before: readonly Role[],
-  after: readonly Role[],
+  before: readonly ManagedRole[],
+  after: readonly ManagedRole[],
 ): void {
-  assertNoClosedRoleGranted(before, after);
+  assertNoArchivedRoleGranted(before, after);
   const { permission, denied } = RULES[levelOfChange(before, after)];
   if (!permission || !access.can(permission)) throw new DomainError(denied);
 }
 
 /** Команда на сервере управляет только тем, чем нельзя управлять через API. */
 export function assertServerCanManageAccount(
-  before: readonly Role[],
-  after: readonly Role[],
+  before: readonly ManagedRole[],
+  after: readonly ManagedRole[],
 ): void {
-  assertNoClosedRoleGranted(before, after);
+  assertNoArchivedRoleGranted(before, after);
   if (levelOfChange(before, after) !== 'SERVER') {
     throw new DomainError('ACCOUNT_MANAGED_IN_APP');
   }

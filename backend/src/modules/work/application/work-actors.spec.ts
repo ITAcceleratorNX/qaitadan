@@ -1,9 +1,11 @@
+import { assignmentOf } from '../../../../test/support/access';
 import { AccessContext, type RoleAssignment } from '../../../access/policy';
+import type { Role } from '../../../../test/support/roles';
 import { taskActor } from './work-actors';
 import type { WorkParent } from './work-parent';
 
-/** Слой application не зависит от Prisma, поэтому коды ролей — строками. */
-type Code = RoleAssignment['role'];
+/** Роли по умолчанию: их права — эталон test/support/default-role-grants.ts. */
+type Code = Role;
 
 const QAITADAN = 'direction-qaitadan';
 const ADWAVE = 'direction-adwave';
@@ -37,7 +39,7 @@ describe('taskActor: права постановщика в направлени
   it.each<Code>(['CEO', 'OPERATIONS_DIRECTOR'])(
     '%s ставит задачи везде, в том числе по сделке без направления',
     (role) => {
-      expect(actorOf(project(null), { role, directionIds: null })).toEqual({
+      expect(actorOf(project(null), assignmentOf(role, null))).toEqual({
         global: true,
         inProject: true,
         reach: [],
@@ -50,27 +52,26 @@ describe('taskActor: права постановщика в направлени
     ['OPERATIONS_MARKETER', 'MARKETING'],
     ['PERFORMER', 'BY_PROJECT_ROLE'],
   ])('%s ставит задачи в своём проекте: %s', (role, reach) => {
-    expect(
-      actorOf(project(QAITADAN), { role, directionIds: [QAITADAN] }),
-    ).toEqual({ global: false, inProject: true, reach: [reach] });
+    expect(actorOf(project(QAITADAN), assignmentOf(role, [QAITADAN]))).toEqual({
+      global: false,
+      inProject: true,
+      reach: [reach],
+    });
   });
 
   it('право тимлида в Adwave не действует в проекте Qaitadan, где он исполнитель', () => {
     expect(
       actorOf(
         project(QAITADAN),
-        { role: 'TEAM_LEAD', directionIds: [ADWAVE] },
-        { role: 'PERFORMER', directionIds: [QAITADAN] },
+        assignmentOf('TEAM_LEAD', [ADWAVE]),
+        assignmentOf('PERFORMER', [QAITADAN]),
       ),
     ).toEqual({ global: false, inProject: true, reach: ['BY_PROJECT_ROLE'] });
   });
 
   it('вне команды проекта права ASSIGNED не действуют', () => {
     expect(
-      actorOf(project(QAITADAN, false), {
-        role: 'TEAM_LEAD',
-        directionIds: [QAITADAN],
-      }),
+      actorOf(project(QAITADAN, false), assignmentOf('TEAM_LEAD', [QAITADAN])),
     ).toEqual({ global: false, inProject: false, reach: [] });
   });
 
@@ -78,7 +79,7 @@ describe('taskActor: права постановщика в направлени
     '%s задачи не ставит',
     (role) => {
       expect(
-        actorOf(project(QAITADAN), { role, directionIds: [QAITADAN] }),
+        actorOf(project(QAITADAN), assignmentOf(role, [QAITADAN])),
       ).toEqual({ global: false, inProject: false, reach: [] });
     },
   );

@@ -1,4 +1,5 @@
-import { AuditAction, Role, SessionRevokeReason } from '@prisma/client';
+import { AuditAction, SessionRevokeReason } from '@prisma/client';
+import { Role } from '../support/roles';
 import { ServerAccounts } from '../../src/access/users/server-accounts.service';
 import type { AccountCommand } from '../../src/cli/account-command';
 import { executeAccountCommand } from '../../src/cli/run-account-command';
@@ -36,7 +37,7 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
   const findUser = (email: string) =>
     t.prisma.user.findUniqueOrThrow({
       where: { email },
-      include: { roles: true },
+      include: { roles: { include: { role: { select: { code: true } } } } },
     });
 
   const auditOf = (entityId: string) =>
@@ -65,7 +66,7 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
       expect(hoursLeft).toBeGreaterThan(71);
       expect(hoursLeft).toBeLessThanOrEqual(72);
       expect(user.roles).toEqual([
-        expect.objectContaining({ role, grantedById: null }),
+        expect.objectContaining({ role: { code: role }, grantedById: null }),
       ]);
       expect(password).toHaveLength(24);
       expect(await verifyPassword(password, user.passwordHash)).toBe(true);
@@ -162,9 +163,9 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
       await postRefresh(t.server, session.cookie).expect(401);
       await postLogin(t.server, email, TEST_PASSWORD).expect(401);
       await postLogin(t.server, email, passwordFrom(lines)).expect(200);
-      expect((await findUser(email)).roles.map(({ role }) => role)).toEqual(
-        expect.arrayContaining([Role.CEO, current]),
-      );
+      expect(
+        (await findUser(email)).roles.map(({ role }) => role.code),
+      ).toEqual(expect.arrayContaining([Role.CEO, current]));
       expect(
         await t.prisma.authSession.count({
           where: {
@@ -279,11 +280,11 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
       const { id, email } = await createUser(t.prisma, { roles: [Role.CEO] });
 
       expect(await grant(email, Role.TEAM_LEAD, ['ADWAVE'])).toContain(
-        'Roles:  TEAM_LEAD (ADWAVE), CEO',
+        'Roles:  CEO, TEAM_LEAD (ADWAVE)',
       );
       expect(
         await grant(email, Role.TEAM_LEAD, ['ADWAVE', 'QAITADAN']),
-      ).toContain('Roles:  TEAM_LEAD (QAITADAN, ADWAVE), CEO');
+      ).toContain('Roles:  CEO, TEAM_LEAD (QAITADAN, ADWAVE)');
 
       const entries = await auditOf(id);
       expect(entries.map((entry) => entry.reason)).toEqual([REASON, REASON]);

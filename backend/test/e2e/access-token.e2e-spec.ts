@@ -1,5 +1,5 @@
 import { JwtService } from '@nestjs/jwt';
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import { type TestApp, createTestApp } from '../support/app';
 import { type AuthSession, errorOf, getMe, loginAs } from '../support/http';
 

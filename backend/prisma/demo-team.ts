@@ -1,9 +1,4 @@
-import {
-  EmployeeCategory,
-  PaymentScheme,
-  type Prisma,
-  Role,
-} from '@prisma/client';
+import { EmployeeCategory, PaymentScheme, type Prisma } from '@prisma/client';
 
 /**
  * Демо-команда для показа: у каждой роли своё меню и свои данные, на экране «Сотрудники» —
@@ -15,30 +10,30 @@ import {
 export const DEMO_ACCOUNTS: readonly {
   name: string;
   fullName: string;
-  role: Role;
+  role: string;
   directions?: readonly string[];
   isActive?: boolean;
 }[] = [
-  { name: 'ceo', fullName: 'Арман Жумабеков', role: Role.CEO },
-  { name: 'finance', fullName: 'Гульнара Сейткали', role: Role.FINANCIER },
-  { name: 'accountant', fullName: 'Жанар Омарова', role: Role.ACCOUNTANT },
+  { name: 'ceo', fullName: 'Арман Жумабеков', role: 'CEO' },
+  { name: 'finance', fullName: 'Гульнара Сейткали', role: 'FINANCIER' },
+  { name: 'accountant', fullName: 'Жанар Омарова', role: 'ACCOUNTANT' },
   {
     name: 'marketer',
     fullName: 'Тимур Касымов',
-    role: Role.OPERATIONS_MARKETER,
+    role: 'OPERATIONS_MARKETER',
     directions: ['QAITADAN'],
   },
   {
     name: 'editor',
     fullName: 'Самал Ержанова',
-    role: Role.PERFORMER,
+    role: 'PERFORMER',
     directions: ['ADWAVE'],
   },
   /** Отключённая учётная запись: видно статус и действие «Включить». */
   {
     name: 'former',
     fullName: 'Олжас Тулегенов',
-    role: Role.TEAM_LEAD,
+    role: 'TEAM_LEAD',
     directions: ['QAITADAN'],
     isActive: false,
   },

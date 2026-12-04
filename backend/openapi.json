@@ -1688,7 +1688,7 @@
     },
     "/api/v1/meta/roles": {
       "get": {
-        "description": "Уровень — кто выдаёт роль: STANDARD — администратор, MANAGEMENT — CEO и опер. директор, SERVER — только команда на сервере, CLOSED — никто. Права текущего пользователя — в grants из GET /auth/me.",
+        "description": "Уровень — кто выдаёт роль: STANDARD — администратор, MANAGEMENT — CEO и опер. директор, SERVER — только команда на сервере, CLOSED — роль в архиве, выдать её нельзя. Права текущего пользователя — в grants из GET /auth/me.",
         "operationId": "MetaController_roles",
         "parameters": [],
         "responses": {
@@ -24751,31 +24751,13 @@
           "details"
         ]
       },
-      "Role": {
-        "type": "string",
-        "enum": [
-          "ADMIN",
-          "OPERATIONS_DIRECTOR",
-          "TEAM_LEAD",
-          "SALES",
-          "FINANCIER",
-          "ACCOUNTANT",
-          "CEO",
-          "SALES_HEAD",
-          "OPERATIONS_MARKETER",
-          "PERFORMER",
-          "LAWYER"
-        ]
-      },
       "RoleAssignmentResponse": {
         "type": "object",
         "properties": {
           "role": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Role"
-              }
-            ]
+            "type": "string",
+            "example": "TEAM_LEAD",
+            "description": "Код роли"
           },
           "directionIds": {
             "nullable": true,
@@ -25112,12 +25094,9 @@
         "type": "object",
         "properties": {
           "role": {
+            "type": "string",
             "example": "TEAM_LEAD",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Role"
-              }
-            ]
+            "description": "Код роли из GET /meta/roles"
           },
           "directionIds": {
             "nullable": true,
@@ -25175,9 +25154,10 @@
             "type": "string"
           },
           "roles": {
+            "description": "Коды ролей",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Role"
+              "type": "string"
             }
           }
         },
@@ -25230,11 +25210,9 @@
         "type": "object",
         "properties": {
           "code": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Role"
-              }
-            ]
+            "type": "string",
+            "example": "TEAM_LEAD",
+            "description": "По коду роль выдают в POST /users и PUT /users/{id}/roles"
           },
           "nameRu": {
             "type": "string"
@@ -30344,12 +30322,13 @@
           "approverUserId": {
             "type": "string"
           },
-          "approverRole": {
+          "approverRoleId": {
             "type": "string",
-            "enum": [
-              "CEO",
-              "OPERATIONS_DIRECTOR"
-            ]
+            "description": "Роль, в качестве которой принято решение"
+          },
+          "approverRoleName": {
+            "type": "string",
+            "description": "Название роли на момент решения"
           },
           "decision": {
             "type": "string",
@@ -30377,7 +30356,8 @@
           "id",
           "contractVersionId",
           "approverUserId",
-          "approverRole",
+          "approverRoleId",
+          "approverRoleName",
           "decision",
           "comment",
           "decidedAt",
@@ -31961,6 +31941,7 @@
                   "ROLE_DIRECTIONS_NOT_ALLOWED",
                   "DIRECTION_NOT_AVAILABLE",
                   "ROLE_CLOSED",
+                  "ROLE_NOT_FOUND",
                   "PROJECT_ROLE_NOT_AVAILABLE",
                   "WORK_UNIT_NOT_AVAILABLE",
                   "SERVICE_NOT_AVAILABLE",

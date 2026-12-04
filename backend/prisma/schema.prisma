@@ -12,18 +12,87 @@ datasource db {
 
 // ─── Access ─────────────────────────────────────────────────────────────────
 
-enum Role {
-  ADMIN
-  OPERATIONS_DIRECTOR
-  TEAM_LEAD
-  SALES
-  FINANCIER
-  ACCOUNTANT
-  CEO
-  SALES_HEAD
-  OPERATIONS_MARKETER
-  PERFORMER
-  LAWYER
+/// Где действует роль (§3.4 плана настраиваемых ролей)
+enum RoleDirectionMode {
+  /// Во всех направлениях
+  ALL
+  /// В направлениях самой роли: role_directions
+  FIXED
+  /// В направлениях, выбранных при выдаче: user_role_directions
+  ON_ASSIGNMENT
+}
+
+/// Какие записи открывает право (access/policy/permissions.ts, SCOPES)
+enum AccessScope {
+  ALL
+  RESPONSIBLE
+  TEAM
+  ASSIGNED
+  PARTICIPANT
+  SELF
+}
+
+/// Роль CRM (ADR-26). Права системных ролей заданы в коде (access/policy/system-roles.ts),
+/// остальных — строками role_grants из каталога доступа. Роли не удаляются, только архив.
+model Role {
+  id            String            @id @default(uuid()) @db.Uuid
+  /// Только у системных ролей и ролей по умолчанию: для миграций, seed, тестов и CLI.
+  /// Бизнес-код по нему не ветвится (ADR-26)
+  code          String?           @unique(map: "uq_roles_code") @db.VarChar(50)
+  name          String            @unique(map: "uq_roles_name") @db.VarChar(100)
+  description   String            @db.VarChar(500)
+  /// Администратор, CEO, Опер. директор: не меняются (триггер trg_roles_protected)
+  isSystem      Boolean           @default(false) @map("is_system")
+  directionMode RoleDirectionMode @map("direction_mode")
+  /// Архивную роль нельзя выдать; у кого она есть, остаётся, пока её не снимут
+  isActive      Boolean           @default(true) @map("is_active")
+  sortOrder     Int               @default(1000) @map("sort_order")
+  version       Int               @default(1)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  grants            RoleGrant[]
+  directions        RoleDirection[]
+  holders           UserRole[]
+  contractApprovals ContractApproval[]
+
+  /// Цели составных FK: права только у несистемных ролей, направления — только у FIXED
+  @@unique([id, isSystem], map: "uq_roles_id_is_system")
+  @@unique([id, directionMode], map: "uq_roles_id_direction_mode")
+  @@map("roles")
+}
+
+/// Уровень ресурса каталога доступа в области (access/policy/access-catalog.ts).
+/// Коды ресурса и уровня проверяет приложение: неизвестная строка прав не даёт
+model RoleGrant {
+  roleId   String      @map("role_id") @db.Uuid
+  /// Всегда false (CHECK ck_role_grants_not_system): права системной роли — в коде
+  isSystem Boolean     @default(false) @map("is_system")
+  resource String      @db.VarChar(50)
+  level    String      @db.VarChar(50)
+  scope    AccessScope
+
+  role Role @relation(fields: [roleId, isSystem], references: [id, isSystem], onDelete: Restrict, onUpdate: Restrict, map: "fk_role_grants_role")
+
+  @@id([roleId, resource, scope])
+  @@index([roleId, isSystem], map: "ix_role_grants_role")
+  @@map("role_grants")
+}
+
+/// Направления роли с режимом FIXED
+model RoleDirection {
+  roleId        String            @map("role_id") @db.Uuid
+  /// Всегда FIXED (CHECK ck_role_directions_fixed)
+  directionMode RoleDirectionMode @default(FIXED) @map("direction_mode")
+  directionId   String            @map("direction_id") @db.Uuid
+
+  role      Role      @relation(fields: [roleId, directionMode], references: [id, directionMode], onDelete: Restrict, onUpdate: Restrict, map: "fk_role_directions_role")
+  direction Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_role_directions_direction_id")
+
+  @@id([roleId, directionId])
+  @@index([roleId, directionMode], map: "ix_role_directions_role")
+  @@index([directionId], map: "ix_role_directions_direction_id")
+  @@map("role_directions")
 }
 
 model User {
@@ -100,33 +169,35 @@ model User {
   @@map("users")
 }
 
-/// Роли пользователя. Права роли заданы в коде: access/policy/role-grants.ts (ADR-7)
+/// Роли пользователя (ADR-26)
 model UserRole {
   userId      String   @map("user_id") @db.Uuid
-  role        Role
+  roleId      String   @map("role_id") @db.Uuid
   /// NULL — роль выдана миграцией, CLI или seed
   grantedById String?  @map("granted_by_id") @db.Uuid
   grantedAt   DateTime @default(now()) @map("granted_at") @db.Timestamptz(3)
 
   user       User                @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade, map: "fk_user_roles_user_id")
+  role       Role                @relation(fields: [roleId], references: [id], onDelete: Restrict, map: "fk_user_roles_role_id")
   grantedBy  User?               @relation("UserRolesGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull, map: "fk_user_roles_granted_by_id")
   directions UserRoleDirection[]
 
-  @@id([userId, role])
+  @@id([userId, roleId])
+  @@index([roleId], map: "ix_user_roles_role_id")
   @@index([grantedById], map: "ix_user_roles_granted_by_id")
   @@map("user_roles")
 }
 
-/// Направления, в которых действует роль (§6.1 плана). Каким ролям они нужны — access/policy/role-assignment.ts
+/// Направления, выбранные при выдаче роли с режимом ON_ASSIGNMENT (§3.4 плана ролей)
 model UserRoleDirection {
   userId      String @map("user_id") @db.Uuid
-  role        Role
+  roleId      String @map("role_id") @db.Uuid
   directionId String @map("direction_id") @db.Uuid
 
-  userRole  UserRole  @relation(fields: [userId, role], references: [userId, role], onDelete: Cascade, map: "fk_user_role_directions_user_role")
+  userRole  UserRole  @relation(fields: [userId, roleId], references: [userId, roleId], onDelete: Cascade, map: "fk_user_role_directions_user_role")
   direction Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_user_role_directions_direction_id")
 
-  @@id([userId, role, directionId])
+  @@id([userId, roleId, directionId])
   @@index([directionId], map: "ix_user_role_directions_direction_id")
   @@map("user_role_directions")
 }
@@ -868,7 +939,9 @@ model ContractApproval {
   id                String                   @id @default(uuid()) @db.Uuid
   contractVersionId String                   @map("contract_version_id") @db.Uuid
   approverUserId    String                   @map("approver_user_id") @db.Uuid
-  approverRole      Role                     @map("approver_role")
+  approverRoleId    String                   @map("approver_role_id") @db.Uuid
+  /// Название роли на момент решения: роль потом могут переименовать
+  approverRoleName  String                   @map("approver_role_name") @db.VarChar(100)
   decision          ContractApprovalDecision
   comment           String?                  @db.VarChar(2000)
   decidedAt         DateTime?                @map("decided_at") @db.Timestamptz(3)
@@ -876,9 +949,11 @@ model ContractApproval {
 
   contractVersion ContractVersion @relation(fields: [contractVersionId], references: [id], onDelete: Restrict, map: "fk_contract_approvals_version_id")
   approver        User            @relation(fields: [approverUserId], references: [id], onDelete: Restrict, map: "fk_contract_approvals_approver_id")
+  approverRole    Role            @relation(fields: [approverRoleId], references: [id], onDelete: Restrict, map: "fk_contract_approvals_approver_role_id")
 
   @@index([contractVersionId, createdAt], map: "ix_contract_approvals_version_id")
   @@index([approverUserId], map: "ix_contract_approvals_approver_id")
+  @@index([approverRoleId], map: "ix_contract_approvals_approver_role_id")
   @@map("contract_approvals")
 }
 
@@ -966,6 +1041,7 @@ model Direction {
   prolongationOwnerRole ProjectRole              @relation(fields: [prolongationOwnerRoleId], references: [id], onDelete: Restrict, map: "fk_directions_prolongation_owner_project_role_id")
   complexityLevels      ProjectComplexityLevel[]
   roleDirections        UserRoleDirection[]
+  fixedRoles            RoleDirection[]
   services              Service[]
   packages              Package[]
   employees             EmployeeDirection[]

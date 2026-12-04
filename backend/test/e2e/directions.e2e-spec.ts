@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import request from 'supertest';
 import { putRoles } from '../support/accounts';
 import { type TestApp, createTestApp } from '../support/app';
@@ -279,8 +279,9 @@ describe('Направления и шкала сложности (e2e)', () => 
 
     const rows = await t.prisma.userRoleDirection.findMany({
       where: { userId: lead.user.id },
+      select: { userRole: { select: { role: { select: { code: true } } } } },
     });
-    expect(new Set(rows.map(({ role }) => role))).toEqual(
+    expect(new Set(rows.map(({ userRole }) => userRole.role.code))).toEqual(
       new Set([Role.PERFORMER]),
     );
   });

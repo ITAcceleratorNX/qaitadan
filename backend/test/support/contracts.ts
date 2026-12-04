@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from './roles';
 import { Money } from '../../src/platform/money/money';
 import type { TestApp } from './app';
 import {
