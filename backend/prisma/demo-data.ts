@@ -2,12 +2,13 @@ import { createProjectFixture } from './project-fixture';
 import {
   EmployeeCategory,
   PaymentScheme,
-  type Prisma,
   type PrismaClient,
   Role,
   type User,
 } from '@prisma/client';
 import { ensureAdwaveCatalog, ensureCatalog } from './demo-catalog';
+import { ensureDemoCatalogExtras } from './demo-catalog-extras';
+import { DEMO_ACCOUNTS, DEMO_TEAM, type DemoTeamMember } from './demo-team';
 import { hashPassword } from '../src/platform/security/password';
 import {
   DEMO_EMAIL_DOMAIN,
@@ -34,6 +35,8 @@ async function ensureUser(
     /** Коды направлений, если они нужны этой роли. */
     directions?: readonly string[];
     password: string;
+    /** false — учётная запись отключена. */
+    isActive?: boolean;
   },
 ): Promise<User> {
   const { password, role, directions = [], ...data } = user;
@@ -71,10 +74,10 @@ async function ensureEmployee(
     specializations: readonly string[];
     /** Коды направлений. */
     directions: readonly string[];
-    paymentTerm: Pick<
-      Prisma.PaymentTermUncheckedCreateInput,
-      'scheme' | 'fixedAmount' | 'perProjectAmount'
-    >;
+    paymentTerm: DemoTeamMember['paymentTerm'];
+    userId?: string;
+    isActive?: boolean;
+    isOrganization?: boolean;
   },
 ) {
   const existing = await prisma.employee.findFirst({
@@ -102,6 +105,25 @@ async function ensureEmployee(
       },
     },
   });
+}
+
+/** Остальная демо-команда (demo-team.ts): менеджеры и учётные записи — по именам из accounts. */
+async function ensureDemoTeam(
+  prisma: PrismaClient,
+  accounts: ReadonlyMap<string, User>,
+) {
+  const idOf = (name: string) => {
+    const user = accounts.get(name);
+    if (!user) throw new Error(`Unknown demo account: ${name}`);
+    return user.id;
+  };
+  for (const { manager, account, ...person } of DEMO_TEAM) {
+    await ensureEmployee(prisma, {
+      ...person,
+      managerUserId: manager ? idOf(manager) : null,
+      userId: account ? idOf(account) : undefined,
+    });
+  }
 }
 
 /** Проект со снимками цен: изменение прайса и ставки не должно его менять. */
@@ -170,6 +192,18 @@ export async function seedDemoData(
   const teamLead = await demoUser('lead', 'Мадина Ахметова', Role.TEAM_LEAD, [
     'ADWAVE',
   ]);
+  const accounts = new Map([
+    ['ops', ops],
+    ['lead', teamLead],
+  ]);
+  for (const { name, ...account } of DEMO_ACCOUNTS) {
+    const email = `${name}${DEMO_EMAIL_DOMAIN}`;
+    const password = credentials.demoPassword;
+    accounts.set(
+      name,
+      await ensureUser(prisma, { ...account, email, password }),
+    );
+  }
 
   const smm = await ensureEmployee(prisma, {
     fullName: 'Айгуль Нурланова',
@@ -202,6 +236,11 @@ export async function seedDemoData(
     packageEmployeeId: designer.id,
   });
   await ensureAdwaveCatalog(prisma, designer.id);
+  await ensureDemoTeam(prisma, accounts);
+  await ensureDemoCatalogExtras(prisma, {
+    qaitadan: smm.id,
+    adwave: designer.id,
+  });
   const project = await ensureSnapshotProject(prisma, {
     createdById: admin.id,
     serviceId: service.id,
@@ -210,7 +249,7 @@ export async function seedDemoData(
   });
 
   return {
-    users: [admin.email, ops.email, sales.email, teamLead.email],
+    users: [admin, sales, ...accounts.values()].map((user) => user.email),
     service: service.code,
     package: pkg.code,
     project: project.code,
