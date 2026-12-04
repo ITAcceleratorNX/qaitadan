@@ -1,29 +1,17 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { LoginPage } from '../features/auth/LoginPage';
 import { Loading } from '../shared/ui/QueryState';
 import { AppLayout } from './AppLayout';
-import { SECTIONS, useSections } from './sections';
 
 const ChangePasswordPage = lazy(
   () => import('../features/auth/ChangePasswordPage'),
 );
 
-/** Первый доступный раздел; без прав AppLayout сам скажет, что доступа нет. */
-function Home() {
-  const [first] = useSections();
-  return first ? <Navigate to={first.path} replace /> : null;
-}
-
-/** Раздел без права не открывается и по прямой ссылке. Сами данные защищает backend. */
-function SectionRoute({ index }: { index: number }) {
-  const sections = useSections();
-  const section = SECTIONS[index];
-  if (!section || !sections.includes(section)) return <Home />;
-  const Page = section.page;
-  return <Page />;
-}
-
+/**
+ * Вход и смена пароля — отдельные страницы. Все остальные адреса — разделы CRM:
+ * их таблица — SECTIONS в sections.ts, страницу по адресу выбирает AppLayout.
+ */
 export function App() {
   return (
     <Routes>
@@ -36,16 +24,7 @@ export function App() {
           </Suspense>
         }
       />
-      <Route element={<AppLayout />}>
-        {SECTIONS.map(({ path }, index) => (
-          <Route
-            key={path}
-            path={path}
-            element={<SectionRoute index={index} />}
-          />
-        ))}
-        <Route path="*" element={<Home />} />
-      </Route>
+      <Route path="*" element={<AppLayout />} />
     </Routes>
   );
 }

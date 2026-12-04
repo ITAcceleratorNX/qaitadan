@@ -2,7 +2,8 @@ import type { ServiceResponse } from '../../shared/api/schema';
 import { formatMoney, formatQuantity } from '../../shared/lib/format';
 import { useReferences } from '../references/ReferencesContext';
 import { servicesApi } from './api';
-import { CardRow, CatalogBoard } from './CatalogBoard';
+import { CardRow } from '../../shared/ui/EntityCard';
+import { CatalogBoard } from './CatalogBoard';
 import { ServiceModal } from './ServiceModal';
 
 export default function ServicesTab() {
@@ -12,7 +13,7 @@ export default function ServicesTab() {
     <CatalogBoard<ServiceResponse>
       queryKey={servicesApi.key}
       searchPlaceholder="Поиск по услугам"
-      addLabel="+ Услуга"
+      addLabel="Добавить услугу"
       accusative="услугу"
       list={servicesApi.list}
       setActive={servicesApi.setActive}

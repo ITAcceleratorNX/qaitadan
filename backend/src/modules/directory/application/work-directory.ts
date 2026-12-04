@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { AccessContext, activeAssignmentPeriod } from '../../../access/policy';
+import {
+  AccessContext,
+  activeAssignmentPeriod,
+  P,
+  type Permission,
+  type RoleAssignment,
+} from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { assertSelectable } from '../../../platform/records';
 export interface WorkEmployee {
@@ -12,15 +18,39 @@ export interface WorkEmployee {
   readonly hadMembership: boolean;
   readonly codes: readonly string[];
 }
+const rolesSelect = {
+  select: { role: true, directions: { select: { directionId: true } } },
+} as const;
 const actorSelect = {
   id: true,
   isActive: true,
   temporaryPasswordExpiresAt: true,
-  roles: {
-    select: { role: true, directions: { select: { directionId: true } } },
-  },
+  roles: rolesSelect,
   employee: { select: { id: true, isActive: true, anonymizedAt: true } },
 } as const;
+interface WithRoles {
+  readonly id: string;
+  readonly roles: readonly {
+    readonly role: RoleAssignment['role'];
+    readonly directions: readonly { readonly directionId: string }[];
+  }[];
+}
+const assignmentsOf = (row: WithRoles) =>
+  row.roles.map((r) => ({
+    role: r.role,
+    directionIds: r.directions.map((d) => d.directionId),
+  }));
+/**
+ * Человек без карточки сотрудника участвует в работе, если его роли открывают ему все
+ * записи: так работают руководители. Одноразовый пароль не учитывается — важно, кем
+ * человек работает, а не может ли он войти прямо сейчас.
+ */
+const reachesAll = (row: WithRoles, permission: Permission) =>
+  new AccessContext(row.id, assignmentsOf(row), null).allows(
+    permission,
+    null,
+    {},
+  );
 function employeeSelect(projectId: string | null) {
   return {
     id: true,
@@ -97,15 +127,10 @@ export class WorkDirectory {
         row.isActive &&
         (row.employee
           ? row.employee.isActive && !row.employee.anonymizedAt
-          : row.roles.some(
-              (r) => r.role === 'CEO' || r.role === 'OPERATIONS_DIRECTOR',
-            )),
+          : reachesAll(row, P.TASK_READ)),
       access: new AccessContext(
         row.id,
-        row.roles.map((r) => ({
-          role: r.role,
-          directionIds: r.directions.map((d) => d.directionId),
-        })),
+        assignmentsOf(row),
         row.employee?.isActive && !row.employee.anonymizedAt
           ? row.employee.id
           : null,
@@ -125,18 +150,13 @@ export class WorkDirectory {
     const row = await this.txHost.tx.user.findFirst({
       where: { id, isActive: true },
       select: {
+        id: true,
         employee: { select: { id: true } },
-        roles: { select: { role: true } },
+        roles: rolesSelect,
       },
     });
     if (!row) throw new DomainError('EVENT_PARTICIPANT_INVALID');
-    if (
-      management ||
-      row.roles.some(
-        (r) => r.role === 'CEO' || r.role === 'OPERATIONS_DIRECTOR',
-      )
-    )
-      return;
+    if (management || reachesAll(row, P.EVENT_READ)) return;
     if (!row.employee) throw new DomainError('EVENT_PARTICIPANT_INVALID');
     const member = await this.employee(access, row.employee.id, projectId);
     if (!member.active || !member.projectMember)

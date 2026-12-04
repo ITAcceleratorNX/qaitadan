@@ -1,6 +1,8 @@
 # Qaitadan CRM — Frontend
 
-React 19 + Vite. Разделы: справочники (услуги, пакеты, сотрудники), пользователи и журнал доступов. Какие из них видны, решают права из `/auth/me`.
+React 19 + Vite. Каркас CRM из 11 разделов (frontend-ТЗ №1). Рабочие экраны — услуги, пакеты, сотрудники, пользователи и журнал доступов, остальные разделы пока «в разработке». Какие разделы видны, решают права из `/auth/me`.
+
+План и отчёт по ТЗ — [`docs/FE_TZ01_PLAN.md`](docs/FE_TZ01_PLAN.md) и [`docs/FE_TZ01_REPORT.md`](docs/FE_TZ01_REPORT.md).
 
 ## Запуск
 
@@ -26,13 +28,88 @@ npm run dev -w frontend
 | `npm run api:generate` | Заново создаёт `src/shared/api/schema.d.ts` после `npm run openapi -w backend` |
 | `npm run build` | Сборка в `dist/` |
 
-Браузерный smoke (Playwright) запускается против всего стека: `infra/local/up.sh`, затем `infra/test/ui.test.sh`. Браузер берётся из закреплённого образа Playwright, поэтому ставить его на машину не нужно.
+Проверки в браузере (Playwright) идут против всего стека: `infra/local/up.sh`, затем `infra/test/ui.test.sh`. Браузер берётся из закреплённого образа Playwright, поэтому ставить его на машину не нужно. Что они проверяют — в разделе «Проверки».
+
+## Разделы и маршруты
+
+Меню, маршруты и права на них описаны в одном месте — `SECTIONS` в `src/app/sections.ts`. Раздел виден, если есть хотя бы одно из его прав. Раздел с вкладками виден, если открыта хотя бы одна вкладка, а его адрес ведёт на первую открытую.
+
+| Раздел | Адрес | Права (любое из) | Экран |
+|---|---|---|---|
+| Главная | `/` | любое право | в разработке |
+| Продажи | `/sales` | `deal.read` | в разработке, выбор направления |
+| Клиенты | `/clients` | `client.minimal.read` | в разработке |
+| Проекты | `/projects` | `project.read`, `project.scope.read` | в разработке, выбор направления |
+| Задачи | `/tasks` | `task.read` | в разработке |
+| Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab` |
+| | `/team/workload` | `workload.read` | в разработке |
+| Календарь | `/calendar` | `event.read` | в разработке |
+| Документы | `/documents` | `contract.read`, `contract.scope.read` | в разработке, выбор направления |
+| Финансы | `/finance` | `accrual.read`, `invoice.read`, `finance.parameters.read`, `project.finance.read`, `compensation.read` | в разработке |
+| Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab` |
+| | `/references/packages` | `catalog.read` | пакеты: `features/catalog/PackagesTab` |
+| | `/references/rates` | `compensation.read` с областью `ALL` | в разработке |
+| | `/references/norms` | `workload.read` | в разработке |
+| Настройки | `/settings/users` | `users.manage` | `features/users/UsersPage` |
+| | `/settings/access-log` | `access_log.read` | `features/access-log/AccessLogPage` |
+
+Команда и Справочники тоже показывают выбор направления. Вне каркаса — `/login` и `/change-password`.
+
+Что показать по адресу, решает `resolvePage()`: страницу, переход на первую открытую вкладку, 403 (раздел или вкладка закрыты) или 404 (адреса нет). Меню, шапка и рабочая область решают это одинаково. Код страницы загружается, только когда её открыли (`lazy`).
+
+**Новый раздел или вкладка** — строка в `SECTIONS`: адрес, название, иконка из `shared/ui/Icon.tsx`, права и страница. Без страницы показывается «Раздел в разработке». Тест `app/sections.test.ts` сверяет меню с профилями из `test/profiles.ts`, а `e2e/navigation.spec.ts` — с настоящим backend.
+
+## Права в интерфейсе
+
+- `useAuth()` (`features/auth/AuthContext.tsx`) даёт пользователя, его роли и права с областями: `can(permission)` и `scopesOf(permission)`. Действия прячутся по правам, а не по названию роли. Проверяет права всё равно backend.
+- `useAllows()` из `app/sections.ts` проверяет «любое из прав» для меню и маршрутов.
+- Если API ответил 403, права перечитываются (`/auth/me`), и меню сразу обновляется без повторного входа. При выходе кэш запросов очищается, а следующий вход начинается с Главной.
+
+## Где подключается API
+
+| Что | Где |
+|---|---|
+| Типы путей, параметров и ответов | `src/shared/api/schema.d.ts` — создаёт `npm run api:generate` из `backend/openapi.json` |
+| Клиент | `api` из `src/shared/api/client.ts` (openapi-fetch). Ответ с ошибкой становится `ApiError`, `unwrap()` достаёт `data` из конверта |
+| Сессия | `src/shared/api/session.ts`: access-токен в памяти, refresh — в httpOnly cookie. На 401 — одно обновление токена для всех запросов вкладки, затем вход. На 403 — перечитать права |
+| Запросы фич | `api.ts` фичи (`features/*/api.ts`): функции запросов и ключи кэша TanStack Query. Журнал доступов запрашивает API прямо из своей страницы |
+| Справочники для форм и меток | `features/references/ReferencesContext.tsx`: направления, единицы работ, подписи значений. Загружаются один раз после входа |
+| Списки | `usePagedQuery()` — страницы с «Показать ещё», `fetchAll()` — все записи для выпадающих списков (`shared/api/page.ts`) |
+| Ошибки | `errorMessage()` в `shared/api/errors.ts`: текст по коду и `requestId` у ошибок 5xx |
+
+В режиме разработки Vite проксирует `/api` на `http://localhost:3000`, в стеке — Caddy образа `web` (`infra/web/Caddyfile`).
+
+## Общие компоненты
+
+Цвета, шрифты, отступы, размеры и слои — CSS-переменные в `src/app/styles/tokens.css`. Стили компонентов — в `components.css`, каркаса — в `app.css`.
+
+| Компонент | Файл | Назначение |
+|---|---|---|
+| `Button`, `IconButton` | `shared/ui/Button.tsx` | Основная, вторичная, опасная и ghost; размеры, `disabled` и `loading` |
+| `Icon` | `shared/ui/Icon.tsx` | Иконки меню и действий (свои SVG) |
+| `PageHeader` | `shared/ui/PageHeader.tsx` | Заголовок вкладки, описание, место для действий |
+| `FilterBar`, `SearchField` | `shared/ui/FilterBar.tsx` | Поиск, фильтры и «Сбросить» |
+| `Select`, `StatusSelect` | `shared/ui/Select.tsx`, `StatusSelect.tsx` | Выбор из списка (listbox), фильтр «Активные / Архив / Все» |
+| `DataTable`, `RowActions` | `shared/ui/DataTable.tsx` | Таблица: колонки, сортировка, действия строки, пустое состояние, прокрутка внутри панели |
+| `LoadMore` | `shared/ui/LoadMore.tsx` | «Показать ещё» под списком |
+| `EntityCard`, `CardRow`, `CardDates` | `shared/ui/EntityCard.tsx`, `CardDates.tsx` | Карточка записи: заголовок, данные, срок действия, действия |
+| `KanbanBoard` | `shared/ui/KanbanBoard.tsx` | Колонки по статусам с перетаскиванием |
+| `StatusBadge`, `DirectionTag`, `EmptyState` | `shared/ui/Feedback.tsx` | Метки статуса и направления, пустое состояние |
+| `MemberBadge`, `MemberAvatar`, `MemberStack` | `shared/ui/MemberBadge.tsx` | Сотрудник с аватаром и ролью |
+| `Loading`, `ErrorBanner` | `shared/ui/QueryState.tsx` | Загрузка и ошибка запроса |
+| `ErrorBoundary` | `shared/ui/ErrorBoundary.tsx` | Сбой экрана не роняет всё приложение |
+| `Modal` | `shared/ui/Modal.tsx` | Окно на нативном `<dialog>`: фокус внутри, Escape |
+| `ConfirmProvider`, `useConfirm()` | `shared/ui/ConfirmDialog.tsx` | Подтверждение действия |
+| `ToastProvider`, `useToast()` | `shared/ui/Toast.tsx` | Уведомления об успехе (`aria-live`) |
+| `Form`, `TextField`, `DecimalField`, `DateField`, `SelectField`, `CheckboxField`, … | `shared/ui/form.tsx` | Поля react-hook-form: подпись, обязательность, ошибка |
+
+Каркас — в `src/app`: `AppLayout` (шапка, рабочая область), `Sidebar` (меню, сворачивание до иконок), `ProfileMenu` (профиль и выход), `StatusPages` («Раздел в разработке», 403, 404). Метки направления с цветом из справочника — `DirectionLabel` и `DirectionSwitcher` в `features/references`.
 
 ## Структура
 
 ```text
 src/
-├── app/            точка сборки: маршруты (ленивые), разделы и права на них, layout, стили
+├── app/            точка сборки: разделы и права на них (sections.ts), каркас, страницы 403 и 404, стили
 ├── features/       экраны по фичам: запросы, схемы форм, компоненты
 │   ├── auth/       вход, смена пароля, сессия и права (AuthContext)
 │   ├── references/ направления, единицы работ, подписи значений; выбор направления
@@ -43,9 +120,9 @@ src/
 ├── shared/
 │   ├── api/        сгенерированные типы, клиент, сессия, ошибки, страницы списков
 │   ├── lib/        деньги строками (decimal.ts), форматирование, правила полей форм
-│   └── ui/         Modal, ConfirmDialog, ErrorBoundary, поля форм, Select, канбан
-└── test/           настройка Vitest, сервер MSW, render с провайдерами
-e2e/                Playwright smoke
+│   └── ui/         общие компоненты (см. выше)
+└── test/           настройка Vitest, сервер MSW, render с провайдерами, профили ролей
+e2e/                проверки в браузере (Playwright)
 ```
 
 Фича импортирует `shared/` и другие фичи; `shared/` фичи не импортирует.
@@ -59,4 +136,19 @@ e2e/                Playwright smoke
 - **Ошибки.** Текст по коду — `errorMessage()`. К ошибке 5xx добавляется `requestId`: по нему ошибку находят в журнале сервера. Сторонних сервисов отчётов нет.
 - **Подтверждение — `useConfirm()`**, а не `window.confirm()`. Окна — `Modal` на нативном `<dialog>`.
 - **Права** только прячут недоступное (`can()`), проверяет их backend. Новый раздел — строка в `app/sections.ts` с правом.
-- Учётные данные в коде не хранятся, в том числе в тестах: пароль для smoke берётся из `infra/local/env/seed.env`.
+- **Страница не расширяет окно.** Широкая таблица прокручивается внутри своей панели. Абсолютно позиционированное внутри панели с прокруткой (например, `.visually-hidden`) требует `position: relative` у панели, иначе выходит за её край. Это ловит `e2e/viewports.spec.ts`.
+- Учётные данные в коде не хранятся, в том числе в тестах: пароли для Playwright берутся из `infra/local/env/seed.env`.
+
+## Проверки
+
+**Vitest** (`npm test`): компоненты `shared/ui` (состояния, доступность, фокус), меню для профилей опер. директора, администратора, РОП и тимлида, 403 и 404, «Назад» и «Вперёд», обновление прав после 403, формы и страницы фич. Сеть подменяет MSW.
+
+**Playwright** (`infra/test/ui.test.sh`) — в настоящем браузере против стека из `infra/local/up.sh`, с учётками seed:
+
+| Файл | Что проверяет |
+|---|---|
+| `e2e/navigation.spec.ts` | Опер. директор открывает все 11 разделов и их вкладки. Обновление страницы, «Назад» и «Вперёд», 404. Фильтр Qaitadan, Adwave и «Все направления» на демо-каталоге, метки направлений. Администратор, РОП и тимлид Adwave видят только свои разделы и действия, прямая ссылка в закрытый раздел даёт 403 |
+| `e2e/viewports.spec.ts` | Ширины 1024, 1280 и 1440 px: нет горизонтальной прокрутки страницы, меню, шапка и рабочая область не наезжают друг на друга, пункты меню видны. Панель профиля и свёрнутое меню |
+| `e2e/smoke.spec.ts` | Вход, создание и архив услуги, обновление сессии, выход |
+
+Каждый сценарий падает при ошибке в консоли браузера. Снимки экрана сохраняются в `test-results/screens/`, в CI — артефакт `ui-screens`.

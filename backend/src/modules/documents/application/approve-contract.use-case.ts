@@ -25,7 +25,7 @@ export class ApproveContractUseCase {
         assertUnsigned(head);
         assertDecision(before.status, decision.decision, decision.comment);
         const at = this.clock.now();
-        const role = approvalRole(access);
+        const role = approverRole(access, head.directionId);
         const approval = await this.contracts.recordDecision(
           id,
           access.userId,
@@ -100,5 +100,10 @@ export class ApproveContractUseCase {
   }
 }
 
-const approvalRole = (access: AccessContext) =>
-  access.roles.includes('CEO') ? 'CEO' : 'OPERATIONS_DIRECTOR';
+/** В каком качестве решено: первая из ролей пользователя, которая даёт право согласовать. */
+function approverRole(access: AccessContext, directionId: string | null) {
+  const [role] = access.rolesGranting(P.CONTRACT_APPROVE, directionId);
+  // Маршрут уже проверил право, поэтому роль есть всегда
+  if (!role) throw new Error('Approver has no role granting contract.approve');
+  return role;
+}

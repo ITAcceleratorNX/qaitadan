@@ -86,7 +86,7 @@ flowchart LR
 | **Условия оплаты** | ✅ Готово | История условий по датам, пять схем оплаты, любая валюта |
 | **Журнал доступов** | ✅ Готово | Кто входил, кому и кто менял роли и доступ; без финансовых данных |
 | **Снимки цен** | ✅ Готово | Изменение прайса не трогает цены в проектах. Проверка: `npm run test:e2e` (тест `price-snapshots`) |
-| **Frontend** | ✅ Готово | Вход, разделы «Справочники», «Пользователи» и «Журнал доступов» (по правам), переключатель направлений. Клиент API генерируется из OpenAPI, данные — TanStack Query, формы — react-hook-form + zod, тесты Vitest и Playwright smoke |
+| **Frontend** | ✅ Готово | Каркас из 11 разделов по frontend-ТЗ №1: меню по правам, страницы 403 и 404, общие компоненты, выбор направления. Рабочие экраны — услуги, пакеты, сотрудники, пользователи и журнал доступов. Клиент API генерируется из OpenAPI, данные — TanStack Query, формы — react-hook-form + zod, тесты Vitest и Playwright ([отчёт](frontend/docs/FE_TZ01_REPORT.md)) |
 | **Продажи API** | ✅ PR-3 | Клиенты и контакты, воронка, версии КП, снимки курса и цен, история, обезличивание; UI новых разделов — вне этого этапа |
 | **Договоры API** | ✅ PR-4 | Договоры и приложения, автономер и ручная правка, версии условий и объёмов, согласование, подписание бухгалтером; UI — вне этого этапа |
 | **Проекты API** | ✅ PR-5 (#22) | Создание из подписанной сделки, периоды, снимки объёмов, история и замена команды, распределение тимлидам, пролонгация; UI — вне этого этапа |
@@ -174,7 +174,7 @@ npm run dev -w frontend
 | `sales@qaitadan.local` | `Demo-user-1!` (`DEMO_PASSWORD`) | SALES_HEAD (РОП) в обоих направлениях, справочники только на чтение |
 | `lead@qaitadan.local` | `Demo-user-1!` (`DEMO_PASSWORD`) | TEAM_LEAD в Adwave, видит контакты своей команды (Айгуль Нурланова) |
 
-Ещё seed создаёт демо-данные: услугу `SMM_MONTHLY`, пакет `START_SMM`, двух сотрудников и проект `DEMO-SNAPSHOT` для проверки снимков цен.
+Ещё seed создаёт демо-данные: общую услугу `SMM_MONTHLY` и пакет Qaitadan `START_SMM`, услугу `ADWAVE_TARGET` и пакет `ADWAVE_START` направления Adwave (на них видно выбор направления), двух сотрудников и проект `DEMO-SNAPSHOT` для проверки снимков цен.
 
 Seed **только создаёт недостающее**: существующие пароли и данные он не меняет. Если база создана до PR-0f, у `ops` и `sales` остались старые пароли; новые появятся после `npm run db:reset` (удаляет все локальные данные). Если база создана до PR-1b, у `sales@` осталась закрытая роль SALES: прав у неё больше нет, и после сброса базы появится новая. Seed работает только при `NODE_ENV=development` или `test` и останавливается, если в базе есть пользователи не из демо-набора: так он не тронет рабочую базу из-за ошибки в `DATABASE_URL`.
 
@@ -218,7 +218,7 @@ node dist/cli/manage-user.js grant-role --email aida@agency.kz --role OPERATIONS
 | `npm run test:e2e` | Интеграционные и e2e-тесты на настоящем PostgreSQL 16: нужен запущенный Docker (Testcontainers поднимет базу сам) или своя база в `TEST_DATABASE_URL` (подключение суперпользователя: тесты создают базы и роли `app_*`, поэтому сервер должен быть только для тестов). Приложение в тестах работает под `app_runtime` |
 | `npm run build` | Сборка backend и frontend |
 | `infra/local/up.sh` | Весь стек в Docker, как на сервере: http://localhost:8080 (см. [ниже](#весь-стек-локально)) |
-| `infra/test/ui.test.sh` | Playwright smoke в браузере против этого стека: вход, создание услуги, обновление сессии, архив, выход |
+| `infra/test/ui.test.sh` | Playwright в браузере против этого стека: 11 разделов и права демо-профилей, 403 и 404, «Назад» и «Вперёд», ширины 1024, 1280 и 1440 px; вход, услуга, обновление сессии и выход. Снимки — в `frontend/test-results/screens` |
 | `npm run openapi -w backend`, затем `npm run api:generate -w frontend` | После изменения API: документ OpenAPI и типы фронтенда. Устаревшие файлы роняют `typecheck` и e2e |
 
 Перед каждым коммитом husky запускает ESLint и Prettier для изменённых файлов, а commitlint проверяет сообщение коммита по [Conventional Commits](https://www.conventionalcommits.org/ru/): `feat(sales): deals and stage history`.
@@ -232,7 +232,7 @@ node dist/cli/manage-user.js grant-role --email aida@agency.kz --role OPERATIONS
 | Lint, types, tests, build | то же, что `npm run check` (в том числе типы фронтенда сверяются с `openapi.json`), unit-тесты с порогами покрытия, тесты фронтенда и `npm run build` |
 | Integration and e2e tests | на PostgreSQL 16: e2e по HTTP (вход, роли, справочники, ошибки, health) и проверка схемы БД; каждый ответ сверяется с OpenAPI, `openapi.json` — с кодом; пороги покрытия |
 | Migrations and schema | на чистом PostgreSQL 16: `prisma validate`, `prisma format --check`, применение всех миграций, дрейф между `schema.prisma` и миграциями, seed; в PR — squawk для новых миграций |
-| Images, deployment and backup | shellcheck; сборка образов и запуск всего стека; smoke-проверка, Playwright smoke в браузере, права процессов и ролей БД, бэкап с восстановлением, выкатка и откат под нагрузкой; Trivy для всех образов |
+| Images, deployment and backup | shellcheck; сборка образов и запуск всего стека; smoke-проверка, Playwright в браузере (снимки экрана — артефакт `ui-screens`), права процессов и ролей БД, бэкап с восстановлением, выкатка и откат под нагрузкой; Trivy для всех образов |
 | Dependencies and secrets | `npm audit` (падает на high и critical), gitleaks по истории git |
 
 **Выкатка:** после проверок `main` собирает образы и выкатывает их на staging. Это включает переменная репозитория `STAGING_ENABLED=true`, сейчас **staging ещё не создан**. Production запускают вручную на теге `vX.Y.Z`, и только с образами, которые прошли staging. Настройка окружений, выкатка и откат — [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md), бэкапы и восстановление — [`docs/runbooks/restore-db.md`](docs/runbooks/restore-db.md).
@@ -272,6 +272,7 @@ infra/local/up.sh
 | `infra/test/stack.test.sh` | Права процессов и ролей БД, логи, подмена IP |
 | `infra/test/backup.test.sh` | Бэкап, восстановление и их ошибки |
 | `infra/test/in-linux.sh infra/test/deploy.test.sh` | Выкатка и откат под нагрузкой (на Linux — без `in-linux.sh`) |
+| `infra/test/in-linux.sh infra/test/first-launch.test.sh` | Репетиция первого запуска на пустой базе без seed (§8.3 плана) |
 | `infra/test/monitoring.test.sh` | Запускает мониторинг рядом со стеком и проверяет правила алертов, сбор метрик, доставку алерта в поддельный Telegram. После теста мониторинг удаляется |
 | `infra/local/compose.sh logs backend-a` | Любая команда `docker compose` для этого стека |
 | `infra/local/compose.sh down --volumes` | ⚠️ Остановить стек и **удалить его данные** |
@@ -393,7 +394,7 @@ qaitadan/
 └── frontend/                  React + Vite
     ├── Dockerfile             образ web: статика и Caddy
     ├── vite.config.ts         порт 5173 и прокси /api → :3000
-    ├── e2e/                   Playwright smoke (infra/test/ui.test.sh)
+    ├── e2e/                   Playwright (infra/test/ui.test.sh)
     └── src/
         ├── app/               маршруты, разделы и права на них, layout, стили
         ├── features/          экраны по фичам: auth, references, catalog, employees, users, access-log
@@ -438,6 +439,10 @@ qaitadan/
 | [`docs/runbooks/`](docs/runbooks/) | Инструкции: выкатка и откат, бэкап и восстановление, инцидент и алерты, смена секретов, учётные записи |
 | [`backend/docs/erd.md`](backend/docs/erd.md) | Текущая схема БД (ERD) |
 | [`backend/docs/api.md`](backend/docs/api.md) | Описание API |
-| [`backend/docs/ACCEPTANCE.md`](backend/docs/ACCEPTANCE.md) | Приёмка по прошлым ТЗ (фундамент и справочники) |
-| [`backend/docs/http/`](backend/docs/http/) | Готовые HTTP-запросы |
+| [`backend/docs/ACCEPTANCE.md`](backend/docs/ACCEPTANCE.md) | Приёмка: критерии ТЗ №1, ТЗ №2 и прошлых ТЗ и тесты, которые их проверяют |
+| [`backend/docs/TZ01_REPORT.md`](backend/docs/TZ01_REPORT.md) | Отчёт: прогоны тестов, репетиция первого запуска, отклонения и внешние настройки |
+| [`backend/docs/db-constraints.md`](backend/docs/db-constraints.md), [`migrations.md`](backend/docs/migrations.md) | Ограничения БД (из базы) и миграции |
+| [`backend/docs/api-routes.md`](backend/docs/api-routes.md) | Все маршруты с правами и коды ошибок (из кода) |
+| [`backend/docs/glossary.md`](backend/docs/glossary.md), [`adr/`](backend/docs/adr/) | Глоссарий и архитектурные решения |
+| [`backend/docs/http/`](backend/docs/http/) | HTTP-запросы для IDE: вход и справочники |
 | [`backend/README.md`](backend/README.md), [`frontend/README.md`](frontend/README.md) | Краткие инструкции по каждой части |

@@ -31,7 +31,7 @@ check 'index.html has a content security policy' "^content-security-policy: defa
 check 'the page cannot be embedded' '^x-frame-options: DENY'
 asset="$(grep --only-matching --extended-regexp '/assets/[^"]+\.js' "$response" | head -1)"
 
-get /directories/services
+get /references/services
 check 'frontend routes open index.html' '<div id="root">'
 
 get "${asset:-/no-script-in-index-html}"

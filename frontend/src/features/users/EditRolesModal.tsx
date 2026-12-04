@@ -10,6 +10,7 @@ import { Modal } from '../../shared/ui/Modal';
 import { Form, FormActions } from '../../shared/ui/form';
 import { useAccountLevels } from '../auth/accountLevels';
 import { useAuth } from '../auth/AuthContext';
+import { useToast } from '../../shared/ui/Toast';
 import { USERS_KEY, usersApi } from './api';
 import { MANAGEMENT_ROLE_REQUIRED, rolesField } from './roles';
 import { RolePicker } from './RolePicker';
@@ -30,6 +31,7 @@ export function EditRolesModal({
 }) {
   const { roles } = useAuth();
   const { canManage, hasManagementRole } = useAccountLevels();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const needsManagementRole = !canManage(user.level);
   const form = useForm<Values>({
@@ -49,6 +51,7 @@ export function EditRolesModal({
     mutationFn: (values: Values) => usersApi.setRoles(user.id, values.roles),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+      toast.success('Роли сохранены');
       onSaved(result);
     },
   });

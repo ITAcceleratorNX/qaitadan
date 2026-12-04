@@ -1,0 +1,120 @@
+import { expect, test, type Page } from '@playwright/test';
+import {
+  PROFILES,
+  expectLoaded,
+  menu,
+  shot,
+  signIn,
+  title,
+  watchConsole,
+} from './support';
+
+/** Desktop по ТЗ (§4, §8): 1024 — навигация доступна, 1280 и 1440 — без наложений. */
+const VIEWPORTS = [
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+];
+
+const PAGES = [
+  { name: 'home', path: '/', ready: 'Раздел в разработке' },
+  { name: 'services', path: '/references/services', ready: 'Услуги' },
+  { name: 'packages', path: '/references/packages', ready: 'Пакеты' },
+  { name: 'employees', path: '/team/employees', ready: 'Сотрудники' },
+  { name: 'users', path: '/settings/users', ready: 'Пользователи' },
+  {
+    name: 'access-log',
+    path: '/settings/access-log',
+    ready: 'Журнал доступов',
+  },
+];
+
+/**
+ * Ширина страницы больше окна: какие элементы её расширили. Элемент внутри панели с
+ * прокруткой обрезан ею и не в счёт, а абсолютно позиционированный может из неё выйти.
+ */
+function sticksOut(page: Page) {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth <= width) return [];
+    const outside = (element: Element) =>
+      element.getBoundingClientRect().right > width + 0.5;
+    const escapes = (element: Element) => {
+      const parent = element.parentElement;
+      if (!parent || !outside(element)) return false;
+      const { position } = getComputedStyle(element);
+      if (position === 'absolute' || position === 'fixed') return true;
+      return (
+        !outside(parent) && getComputedStyle(parent).overflowX === 'visible'
+      );
+    };
+    return Array.from(document.querySelectorAll('body *'))
+      .filter(escapes)
+      .slice(0, 5)
+      .map((element) => {
+        const classes = Array.from(element.classList).map((name) => `.${name}`);
+        const right = Math.round(element.getBoundingClientRect().right);
+        return `${element.tagName.toLowerCase()}${classes.join('')} → ${String(right)} px`;
+      });
+  });
+}
+
+async function expectNoOverlap(page: Page) {
+  const box = async (selector: ReturnType<Page['locator']>) => {
+    const value = await selector.boundingBox();
+    if (!value) throw new Error('Элемент не виден');
+    return value;
+  };
+  const heading = await box(title(page));
+  const actions = await box(
+    page.getByRole('banner').locator('.topbar-actions'),
+  );
+  expect(heading.x + heading.width).toBeLessThanOrEqual(actions.x);
+
+  const sidebar = await box(menu(page));
+  const main = await box(page.getByRole('main'));
+  expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(main.x);
+}
+
+for (const viewport of VIEWPORTS) {
+  test(`${String(viewport.width)} px: без прокрутки страницы и наложений, меню доступно`, async ({
+    page,
+  }) => {
+    const consoleErrors = watchConsole(page);
+    await page.setViewportSize(viewport);
+    await signIn(page, PROFILES.ops);
+
+    for (const { name, path, ready } of PAGES) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: ready })).toBeVisible();
+      await expectLoaded(page);
+
+      // Широкие таблицы прокручиваются внутри своей панели, а не всей страницей
+      expect(
+        await sticksOut(page),
+        `${name}: горизонтальная прокрутка страницы`,
+      ).toEqual([]);
+      for (const link of await menu(page).getByRole('link').all()) {
+        await expect(link).toBeInViewport();
+      }
+      await expectNoOverlap(page);
+      await shot(page, `${String(viewport.width)}-${name}`);
+    }
+
+    // Панель профиля помещается в окно
+    await page.getByRole('button', { name: /^Профиль: / }).click();
+    await expect(
+      page.getByRole('button', { name: 'Выйти', exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+    await shot(page, `${String(viewport.width)}-profile`);
+    await page.keyboard.press('Escape');
+
+    // Свёрнутое меню: остаются иконки, переходы работают
+    await page.getByRole('button', { name: 'Свернуть меню' }).click();
+    await menu(page).getByRole('link', { name: 'Клиенты' }).click();
+    await expect(title(page)).toHaveText('Клиенты');
+    await shot(page, `${String(viewport.width)}-collapsed`);
+    await page.getByRole('button', { name: 'Развернуть меню' }).click();
+    expect(consoleErrors()).toEqual([]);
+  });
+}

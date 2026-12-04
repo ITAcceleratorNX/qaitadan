@@ -8,7 +8,7 @@ function renderLogin() {
   return renderWithProviders(
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/directories" element={<h1>Справочники</h1>} />
+      <Route path="/" element={<h1>Главная</h1>} />
     </Routes>,
     { route: '/login' },
   );
@@ -42,7 +42,7 @@ describe('LoginPage', () => {
     );
   });
 
-  it('после входа открывает справочники', async () => {
+  it('после входа открывает Главную', async () => {
     let body: unknown;
     server.use(
       http.post(`${API}/auth/login`, async ({ request }) => {
@@ -59,7 +59,7 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: 'Войти' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Справочники' }),
+      await screen.findByRole('heading', { name: 'Главная' }),
     ).toBeInTheDocument();
     expect(body).toEqual({
       email: 'tester@qaitadan.local',

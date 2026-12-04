@@ -6,7 +6,12 @@ import {
   type Path,
 } from 'react-hook-form';
 import { employeeRoleLabel } from '../../shared/ui/MemberBadge';
-import { FieldRow, SelectField, TextField } from '../../shared/ui/form';
+import {
+  DateField,
+  FieldRow,
+  SelectField,
+  TextField,
+} from '../../shared/ui/form';
 import { activeEmployeesQuery } from '../employees/api';
 import { selectable, useReferences } from '../references/ReferencesContext';
 
@@ -72,18 +77,8 @@ export function CatalogFields({ saved }: { saved: SavedLinks }) {
         />
       </FieldRow>
       <FieldRow>
-        <TextField
-          control={control}
-          name="validFrom"
-          label="Действует с"
-          type="date"
-        />
-        <TextField
-          control={control}
-          name="validTo"
-          label="Действует по"
-          type="date"
-        />
+        <DateField control={control} name="validFrom" label="Действует с" />
+        <DateField control={control} name="validTo" label="Действует по" />
       </FieldRow>
     </>
   );

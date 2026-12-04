@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { errorMessage } from '../../shared/api/errors';
 import { Loading } from '../../shared/ui/QueryState';
+import { Button, buttonClass } from '../../shared/ui/Button';
 import { useAuth } from './AuthContext';
 
 /** Как на backend (findPasswordProblem): остальное он проверит сам. */
@@ -40,7 +41,7 @@ export default function ChangePasswordPage() {
   const onSubmit = form.handleSubmit(async ({ current, next }) => {
     try {
       await changePassword(current, next);
-      await navigate('/directories', { replace: true });
+      await navigate('/', { replace: true });
     } catch (error) {
       form.setError('root.server', { message: errorMessage(error) });
     }
@@ -115,11 +116,11 @@ export default function ChangePasswordPage() {
             <div className="field-error">{errors.repeat.message}</div>
           )}
         </div>
-        <button className="btn" type="submit" disabled={isSubmitting}>
+        <Button type="submit" loading={isSubmitting}>
           {isSubmitting ? 'Сохранение…' : 'Сменить пароль'}
-        </button>
+        </Button>
         {!isTemporary && (
-          <Link className="btn btn-secondary" to="/directories">
+          <Link className={buttonClass({ variant: 'secondary' })} to="/">
             Отмена
           </Link>
         )}

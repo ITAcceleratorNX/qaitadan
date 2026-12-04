@@ -7,7 +7,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 docker build --quiet --tag qaitadan-test-runner - > /dev/null <<'DOCKERFILE'
 FROM docker:29-cli
-RUN apk add --no-cache bash coreutils curl findutils flock grep sed
+RUN apk add --no-cache bash coreutils curl findutils flock grep jq sed
 DOCKERFILE
 
 # Путь внутри контейнера тот же, что снаружи: иначе Docker не найдёт подключаемые файлы

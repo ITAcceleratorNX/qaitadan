@@ -1,14 +1,14 @@
 import { createProjectFixture } from './project-fixture';
 import {
   EmployeeCategory,
-  PackageItemSource,
   PaymentScheme,
-  type Prisma,
   type PrismaClient,
   Role,
-  ServiceType,
   type User,
 } from '@prisma/client';
+import { ensureAdwaveCatalog, ensureCatalog } from './demo-catalog';
+import { ensureDemoCatalogExtras } from './demo-catalog-extras';
+import { DEMO_ACCOUNTS, DEMO_TEAM, type DemoTeamMember } from './demo-team';
 import { hashPassword } from '../src/platform/security/password';
 import {
   DEMO_EMAIL_DOMAIN,
@@ -35,6 +35,8 @@ async function ensureUser(
     /** Коды направлений, если они нужны этой роли. */
     directions?: readonly string[];
     password: string;
+    /** false — учётная запись отключена. */
+    isActive?: boolean;
   },
 ): Promise<User> {
   const { password, role, directions = [], ...data } = user;
@@ -72,10 +74,10 @@ async function ensureEmployee(
     specializations: readonly string[];
     /** Коды направлений. */
     directions: readonly string[];
-    paymentTerm: Pick<
-      Prisma.PaymentTermUncheckedCreateInput,
-      'scheme' | 'fixedAmount' | 'perProjectAmount'
-    >;
+    paymentTerm: DemoTeamMember['paymentTerm'];
+    userId?: string;
+    isActive?: boolean;
+    isOrganization?: boolean;
   },
 ) {
   const existing = await prisma.employee.findFirst({
@@ -105,66 +107,23 @@ async function ensureEmployee(
   });
 }
 
-async function ensureCatalog(
+/** Остальная демо-команда (demo-team.ts): менеджеры и учётные записи — по именам из accounts. */
+async function ensureDemoTeam(
   prisma: PrismaClient,
-  responsible: { serviceEmployeeId: string; packageEmployeeId: string },
+  accounts: ReadonlyMap<string, User>,
 ) {
-  const service =
-    (await prisma.service.findUnique({ where: { code: 'SMM_MONTHLY' } })) ??
-    (await prisma.service.create({
-      data: {
-        code: 'SMM_MONTHLY',
-        name: 'SMM-ведение',
-        description: 'Ведение соцсетей',
-        type: ServiceType.MONTHLY,
-        billingUnit: 'месяц',
-        workScope: '8 Reels в месяц',
-        workUnit: { connect: { code: 'REELS' } },
-        baseVolume: '8',
-        unitPrice: '150000.00',
-        responsibleEmployee: { connect: { id: responsible.serviceEmployeeId } },
-        validFrom: new Date('2026-01-01'),
-        validTo: new Date('2026-12-31'),
-      },
-    }));
-
-  const pkg =
-    (await prisma.package.findUnique({ where: { code: 'START_SMM' } })) ??
-    (await prisma.package.create({
-      data: {
-        code: 'START_SMM',
-        name: 'Старт SMM',
-        description: 'Демо-пакет',
-        price: '400000.00',
-        direction: { connect: { code: 'QAITADAN' } },
-        responsibleEmployee: { connect: { id: responsible.packageEmployeeId } },
-        validFrom: new Date('2026-03-01'),
-        validTo: new Date('2026-09-30'),
-        items: {
-          create: [
-            {
-              source: PackageItemSource.CATALOG,
-              service: { connect: { id: service.id } },
-              name: 'SMM-ведение (в пакете)',
-              workScope: '10 Reels в месяц',
-              workUnit: { connect: { code: 'REELS' } },
-              volume: '10',
-              unitPrice: '160000.00',
-              sortOrder: 0,
-            },
-            {
-              source: PackageItemSource.MANUAL,
-              name: 'Настройка кабинета',
-              workScope: 'разово',
-              unitPrice: '50000.00',
-              sortOrder: 1,
-            },
-          ],
-        },
-      },
-    }));
-
-  return { service, pkg };
+  const idOf = (name: string) => {
+    const user = accounts.get(name);
+    if (!user) throw new Error(`Unknown demo account: ${name}`);
+    return user.id;
+  };
+  for (const { manager, account, ...person } of DEMO_TEAM) {
+    await ensureEmployee(prisma, {
+      ...person,
+      managerUserId: manager ? idOf(manager) : null,
+      userId: account ? idOf(account) : undefined,
+    });
+  }
 }
 
 /** Проект со снимками цен: изменение прайса и ставки не должно его менять. */
@@ -233,6 +192,18 @@ export async function seedDemoData(
   const teamLead = await demoUser('lead', 'Мадина Ахметова', Role.TEAM_LEAD, [
     'ADWAVE',
   ]);
+  const accounts = new Map([
+    ['ops', ops],
+    ['lead', teamLead],
+  ]);
+  for (const { name, ...account } of DEMO_ACCOUNTS) {
+    const email = `${name}${DEMO_EMAIL_DOMAIN}`;
+    const password = credentials.demoPassword;
+    accounts.set(
+      name,
+      await ensureUser(prisma, { ...account, email, password }),
+    );
+  }
 
   const smm = await ensureEmployee(prisma, {
     fullName: 'Айгуль Нурланова',
@@ -264,6 +235,12 @@ export async function seedDemoData(
     serviceEmployeeId: smm.id,
     packageEmployeeId: designer.id,
   });
+  await ensureAdwaveCatalog(prisma, designer.id);
+  await ensureDemoTeam(prisma, accounts);
+  await ensureDemoCatalogExtras(prisma, {
+    qaitadan: smm.id,
+    adwave: designer.id,
+  });
   const project = await ensureSnapshotProject(prisma, {
     createdById: admin.id,
     serviceId: service.id,
@@ -272,7 +249,7 @@ export async function seedDemoData(
   });
 
   return {
-    users: [admin.email, ops.email, sales.email, teamLead.email],
+    users: [admin, sales, ...accounts.values()].map((user) => user.email),
     service: service.code,
     package: pkg.code,
     project: project.code,

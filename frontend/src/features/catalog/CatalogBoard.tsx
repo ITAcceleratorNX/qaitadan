@@ -3,14 +3,20 @@ import { useState, type ReactNode } from 'react';
 import type { PageRequest, Page } from '../../shared/api/page';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { useDebouncedValue } from '../../shared/lib/useDebouncedValue';
+import { Button } from '../../shared/ui/Button';
 import { CardDates } from '../../shared/ui/CardDates';
 import { useConfirm } from '../../shared/ui/ConfirmDialog';
+import { EntityCard } from '../../shared/ui/EntityCard';
+import { StatusBadge } from '../../shared/ui/Feedback';
+import { FilterBar, SearchField } from '../../shared/ui/FilterBar';
 import { KanbanBoard } from '../../shared/ui/KanbanBoard';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { MemberStack } from '../../shared/ui/MemberBadge';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
 import { StatusSelect, type StatusFilter } from '../../shared/ui/StatusSelect';
+import { useToast } from '../../shared/ui/Toast';
 import { useAuth } from '../auth/AuthContext';
+import { DirectionLabel } from '../references/DirectionLabel';
 import { useReferences } from '../references/ReferencesContext';
 import { CATALOG_KEY, type CatalogFilter } from './api';
 
@@ -19,7 +25,7 @@ type CatalogCard = {
   id: string;
   name: string;
   isActive: boolean;
-  direction: { name: string } | null;
+  direction: { id: string; name: string } | null;
   validFrom: string | null;
   validTo: string | null;
   responsibleEmployee: {
@@ -62,6 +68,7 @@ export function CatalogBoard<T extends CatalogCard>({
   const { can } = useAuth();
   const { directionId } = useReferences();
   const confirm = useConfirm();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const canWrite = can('catalog.write');
   const [q, setQ] = useState('');
@@ -79,8 +86,15 @@ export function CatalogBoard<T extends CatalogCard>({
     (page, signal) => list(filter, page, signal),
   );
   const move = useMutation({
-    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      setActive(id, isActive),
+    mutationFn: ({ item, isActive }: { item: T; isActive: boolean }) =>
+      setActive(item.id, isActive),
+    onSuccess: (_, { item, isActive }) => {
+      toast.success(
+        isActive
+          ? `Восстановлено из архива: «${item.name}»`
+          : `Перенесено в архив: «${item.name}»`,
+      );
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: CATALOG_KEY }),
   });
 
@@ -105,36 +119,38 @@ export function CatalogBoard<T extends CatalogCard>({
         message: `«${item.name}» больше нельзя будет выбрать в новых записях. Восстановить можно из архива.`,
         confirmLabel: 'В архив',
       }));
-    if (confirmed) move.mutate({ id: item.id, isActive });
+    if (confirmed) move.mutate({ item, isActive });
   }
+
+  const filtered = q !== '' || status !== 'active';
 
   return (
     <div>
-      <div className="toolbar">
-        <div className="toolbar-left">
-          <input
-            className="search"
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-            value={q}
-            onChange={(event) => {
-              setQ(event.target.value);
-            }}
-          />
-          <StatusSelect value={status} onChange={setStatus} />
-        </div>
-        {canWrite && (
-          <button
-            className="btn"
-            type="button"
-            onClick={() => {
-              setEditing(null);
-            }}
-          >
-            {addLabel}
-          </button>
-        )}
-      </div>
+      <FilterBar
+        onReset={
+          filtered
+            ? () => {
+                setQ('');
+                setStatus('active');
+              }
+            : undefined
+        }
+        actions={
+          canWrite && (
+            <Button
+              icon="plus"
+              onClick={() => {
+                setEditing(null);
+              }}
+            >
+              {addLabel}
+            </Button>
+          )
+        }
+      >
+        <SearchField label={searchPlaceholder} value={q} onChange={setQ} />
+        <StatusSelect value={status} onChange={setStatus} />
+      </FilterBar>
 
       <ErrorBanner error={error ?? move.error} />
 
@@ -149,43 +165,48 @@ export function CatalogBoard<T extends CatalogCard>({
             if (item) void changeActive(item, to === 'active');
           }}
           renderCard={(item) => (
-            <article className={`lead-card ${item.isActive ? '' : 'archived'}`}>
-              <h4 className="lead-card-title">{item.name}</h4>
-              <div className="lead-card-meta">
-                <CardRow label="Направление">
-                  {item.direction?.name ?? 'Все'}
-                </CardRow>
-                {renderDetails(item)}
-              </div>
-              <CardDates validFrom={item.validFrom} validTo={item.validTo} />
-              <div className="lead-card-members">
+            <EntityCard
+              title={item.name}
+              archived={!item.isActive}
+              direction={<DirectionLabel direction={item.direction} />}
+              status={
+                !item.isActive && (
+                  <StatusBadge tone="neutral">Архив</StatusBadge>
+                )
+              }
+              footer={
                 <MemberStack
                   members={
                     item.responsibleEmployee ? [item.responsibleEmployee] : []
                   }
                 />
-              </div>
-              {canWrite && (
-                <div className="lead-card-actions">
-                  <button
-                    className="btn btn-ghost"
-                    type="button"
-                    onClick={() => {
-                      setEditing(item);
-                    }}
-                  >
-                    Изменить
-                  </button>
-                  <button
-                    className="btn btn-ghost"
-                    type="button"
-                    onClick={() => void changeActive(item, !item.isActive)}
-                  >
-                    {item.isActive ? 'В архив' : 'Восстановить'}
-                  </button>
-                </div>
-              )}
-            </article>
+              }
+              actions={
+                canWrite && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setEditing(item);
+                      }}
+                    >
+                      Изменить
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void changeActive(item, !item.isActive)}
+                    >
+                      {item.isActive ? 'В архив' : 'Восстановить'}
+                    </Button>
+                  </>
+                )
+              }
+            >
+              {renderDetails(item)}
+              <CardDates validFrom={item.validFrom} validTo={item.validTo} />
+            </EntityCard>
           )}
         />
       )}
@@ -198,21 +219,6 @@ export function CatalogBoard<T extends CatalogCard>({
             setEditing(undefined);
           },
         })}
-    </div>
-  );
-}
-
-export function CardRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="lead-card-row">
-      <span>{label}</span>
-      <strong>{children}</strong>
     </div>
   );
 }

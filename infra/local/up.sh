@@ -55,5 +55,5 @@ fi
 
 echo
 echo "Открыть:  http://localhost:8080"
-echo "Вход:     admin@, ops@, sales@ и lead@qaitadan.local"
+echo "Вход:     admin@, ops@, sales@, lead@, ceo@ и другие @qaitadan.local (docs/CRM_GUIDE.md, раздел 2.2)"
 echo "Пароли:   $env_dir/seed.env"

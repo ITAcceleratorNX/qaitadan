@@ -3,11 +3,20 @@ import { useState } from 'react';
 import type { EmployeeResponse } from '../../shared/api/schema';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { useDebouncedValue } from '../../shared/lib/useDebouncedValue';
+import { Button } from '../../shared/ui/Button';
 import { useConfirm } from '../../shared/ui/ConfirmDialog';
+import {
+  DataTable,
+  RowActions,
+  type RowAction,
+} from '../../shared/ui/DataTable';
+import { EmptyState } from '../../shared/ui/Feedback';
+import { FilterBar, SearchField } from '../../shared/ui/FilterBar';
 import { LoadMore } from '../../shared/ui/LoadMore';
-import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
+import { ErrorBanner } from '../../shared/ui/QueryState';
 import { Select } from '../../shared/ui/Select';
 import { StatusSelect, type StatusFilter } from '../../shared/ui/StatusSelect';
+import { useToast } from '../../shared/ui/Toast';
 import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
 import { AnonymizeModal } from './AnonymizeModal';
@@ -18,8 +27,8 @@ import {
   type EmployeeFilter,
 } from './api';
 import { EmployeeAccountModal } from './EmployeeAccountModal';
+import { useEmployeeColumns } from './employeeColumns';
 import { EmployeeModal } from './EmployeeModal';
-import { EmployeeRow, type EmployeeAction } from './EmployeeRow';
 import { PaymentTermsModal } from './PaymentTermsModal';
 
 type Category = EmployeeResponse['category'];
@@ -30,27 +39,26 @@ type OpenModal =
 
 /** Можно ли показать раздел «Оплата» этого сотрудника, решает область права. */
 function useCanSeePayment() {
-  const { user } = useAuth();
-  const scopes = (user?.grants ?? [])
-    .filter(({ permission }) => permission === 'compensation.read')
-    .map(({ scope }) => scope);
+  const { user, scopesOf } = useAuth();
+  const scopes = scopesOf('compensation.read');
   return (employee: EmployeeResponse) =>
     scopes.includes('ALL') ||
     (scopes.includes('SELF') && employee.id === user?.employeeId);
 }
 
 export default function EmployeesTab() {
-  const { can, user } = useAuth();
+  const { can, scopesOf, user } = useAuth();
   const { directionId, options } = useReferences();
   const confirm = useConfirm();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const canSeePayment = useCanSeePayment();
   const canWrite = can('employees.write');
   const canLinkAccount = can('compensation.write');
   const canErase = can('personal_data.erase');
   const showContacts = can('employees.contacts.read');
-  const isTeamLead =
-    user?.roles.some(({ role }) => role === 'TEAM_LEAD') ?? false;
+  // У кого есть постоянная команда (область TEAM), тот может отобрать только её
+  const hasTeam = scopesOf('team.read').includes('TEAM');
 
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<StatusFilter>('active');
@@ -73,9 +81,17 @@ export default function EmployeesTab() {
     ...assigneesQuery,
     enabled: canWrite || canLinkAccount,
   });
+  const columns = useEmployeeColumns(showContacts);
   const move = useMutation({
     mutationFn: (employee: EmployeeResponse) =>
       employeesApi.setActive(employee.id, !employee.isActive),
+    onSuccess: (_, employee) => {
+      toast.success(
+        employee.isActive
+          ? `Перенесено в архив: «${employee.fullName}»`
+          : `Восстановлено из архива: «${employee.fullName}»`,
+      );
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: EMPLOYEES_KEY }),
   });
 
@@ -91,31 +107,41 @@ export default function EmployeesTab() {
   }
 
   /** Только доступные действия; проверяет их всё равно backend. */
-  function actionsFor(employee: EmployeeResponse): EmployeeAction[] {
+  function actionsFor(employee: EmployeeResponse): RowAction[] {
     const canChange = canWrite && !employee.anonymizedAt;
     const open = (kind: OpenModal['kind']) => () => {
       setModal({ kind, employee });
     };
     return [
-      canChange && { name: 'Изменить', run: open('card') },
-      canSeePayment(employee) && { name: 'Оплата', run: open('payment') },
+      canChange && { label: 'Изменить', onClick: open('card') },
+      canSeePayment(employee) && { label: 'Оплата', onClick: open('payment') },
       canLinkAccount &&
         employee.category === 'STAFF' &&
         !employee.anonymizedAt && {
-          name: 'Учётная запись',
-          run: open('account'),
+          label: 'Учётная запись',
+          onClick: open('account'),
         },
       canChange && {
-        name: employee.isActive ? 'В архив' : 'Восстановить',
-        run: () => void changeActive(employee),
+        label: employee.isActive ? 'В архив' : 'Восстановить',
+        onClick: () => void changeActive(employee),
       },
       canErase &&
         !employee.isActive &&
         !employee.anonymizedAt && {
-          name: 'Обезличить',
-          run: open('anonymize'),
+          label: 'Обезличить',
+          onClick: open('anonymize'),
+          danger: true,
         },
     ].filter((action) => action !== false);
+  }
+
+  const filtered =
+    q !== '' || status !== 'active' || category !== '' || onlyTeam;
+  function resetFilters() {
+    setQ('');
+    setStatus('active');
+    setCategory('');
+    setOnlyTeam(false);
   }
 
   const closeModal = () => {
@@ -124,90 +150,67 @@ export default function EmployeesTab() {
 
   return (
     <div>
-      <div className="toolbar">
-        <div className="toolbar-left">
-          <input
-            className="search"
-            placeholder="Поиск по сотрудникам"
-            aria-label="Поиск по сотрудникам"
-            value={q}
-            onChange={(event) => {
-              setQ(event.target.value);
-            }}
-          />
-          <StatusSelect value={status} onChange={setStatus} />
-          <Select
-            aria-label="Категория"
-            value={category}
-            onChange={(value) => {
-              setCategory(value as Category | '');
-            }}
-            options={[
-              { value: '', label: 'Все категории' },
-              ...options('employeeCategory'),
-            ]}
-          />
-          {isTeamLead && (
-            <label className="check-line">
-              <input
-                type="checkbox"
-                checked={onlyTeam}
-                onChange={(event) => {
-                  setOnlyTeam(event.target.checked);
-                }}
-              />
-              Моя команда
-            </label>
-          )}
-        </div>
-        {canWrite && (
-          <button
-            className="btn"
-            type="button"
-            onClick={() => {
-              setModal({ kind: 'card', employee: null });
-            }}
-          >
-            + Сотрудник
-          </button>
+      <FilterBar
+        onReset={filtered ? resetFilters : undefined}
+        actions={
+          canWrite && (
+            <Button
+              icon="plus"
+              onClick={() => {
+                setModal({ kind: 'card', employee: null });
+              }}
+            >
+              Добавить сотрудника
+            </Button>
+          )
+        }
+      >
+        <SearchField label="Поиск по сотрудникам" value={q} onChange={setQ} />
+        <StatusSelect value={status} onChange={setStatus} />
+        <Select
+          aria-label="Категория"
+          value={category}
+          onChange={(value) => {
+            setCategory(value as Category | '');
+          }}
+          options={[
+            { value: '', label: 'Все категории' },
+            ...options('employeeCategory'),
+          ]}
+        />
+        {hasTeam && (
+          <label className="check-line">
+            <input
+              type="checkbox"
+              checked={onlyTeam}
+              onChange={(event) => {
+                setOnlyTeam(event.target.checked);
+              }}
+            />
+            Моя команда
+          </label>
         )}
-      </div>
+      </FilterBar>
 
       <ErrorBanner error={error ?? move.error} />
 
-      {isPending ? (
-        <Loading />
-      ) : items.length === 0 ? (
-        <div className="state">Сотрудники не найдены</div>
-      ) : (
-        <div className="list-panel">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Сотрудник</th>
-                <th>Специализации</th>
-                <th>Направления</th>
-                {showContacts && <th>Контакты</th>}
-                <th>Ответственный</th>
-                <th>Статус</th>
-                <th>
-                  <span className="visually-hidden">Действия</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((employee) => (
-                <EmployeeRow
-                  key={employee.id}
-                  employee={employee}
-                  showContacts={showContacts}
-                  actions={actionsFor(employee)}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <DataTable
+        label="Сотрудники"
+        columns={columns}
+        rows={items}
+        rowKey={({ id }) => id}
+        rowClassName={({ isActive }) => (isActive ? undefined : 'is-archived')}
+        actions={(employee) => <RowActions actions={actionsFor(employee)} />}
+        loading={isPending}
+        empty={
+          <EmptyState
+            title="Сотрудники не найдены"
+            description={
+              filtered ? 'Измените поиск или сбросьте фильтры.' : undefined
+            }
+          />
+        }
+      />
       <LoadMore shown={items.length} total={total} onClick={loadMore} />
 
       {modal?.kind === 'card' && (

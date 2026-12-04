@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type AccessContext } from '../../../access/policy';
+import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
 import { WorkDirectory } from '../../directory';
@@ -142,7 +142,8 @@ export class TaskActionsService {
       task.assignerUserId !== access.userId ||
       (task.projectId &&
         !task.parent.actorMember &&
-        !access.roles.some((r) => r === 'CEO' || r === 'OPERATIONS_DIRECTOR'))
+        // Вне команды принимает только тот, кто видит все задачи направления
+        !access.allows(P.TASK_READ, task.parent.directionId, {}))
     )
       throw new DomainError('TASK_REVIEW_FORBIDDEN');
   }

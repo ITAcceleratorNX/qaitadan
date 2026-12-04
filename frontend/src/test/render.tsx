@@ -8,12 +8,24 @@ import {
   useAuth,
   type Permission,
 } from '../features/auth/AuthContext';
-import type { SessionResponse } from '../shared/api/schema';
+import type { GrantResponse, SessionResponse } from '../shared/api/schema';
 import { ConfirmProvider } from '../shared/ui/ConfirmDialog';
+import { ToastProvider } from '../shared/ui/Toast';
 import { API, fail, http, ok, server } from './server';
 
 /** Сессия с нужными правами во всех направлениях. Данные вымышленные. */
 export function sessionWith(permissions: Permission[]): SessionResponse {
+  return sessionWithGrants(
+    permissions.map((permission) => ({
+      permission,
+      scope: 'ALL',
+      directionIds: null,
+    })),
+  );
+}
+
+/** Сессия с правами в заданных областях, как их отдаёт /auth/me. */
+export function sessionWithGrants(grants: GrantResponse[]): SessionResponse {
   return {
     accessToken: 'test-access-token',
     expiresInSeconds: 900,
@@ -28,11 +40,7 @@ export function sessionWith(permissions: Permission[]): SessionResponse {
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
       employeeId: null,
-      grants: permissions.map((permission) => ({
-        permission,
-        scope: 'ALL',
-        directionIds: null,
-      })),
+      grants,
     },
   };
 }
@@ -44,7 +52,8 @@ function SignedIn({ children }: { children: ReactNode }) {
 }
 
 /**
- * Приложение вокруг компонента: кэш запросов, маршруты, диалог подтверждения и сессия.
+ * Приложение вокруг компонента: кэш запросов, маршруты, уведомления, диалог подтверждения
+ * и сессия.
  * Без session сессии нет: восстановить её по cookie не получится.
  */
 export function renderWithProviders(
@@ -66,11 +75,13 @@ export function renderWithProviders(
     ...render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[route]}>
-          <ConfirmProvider>
-            <AuthProvider>
-              {session ? <SignedIn>{ui}</SignedIn> : ui}
-            </AuthProvider>
-          </ConfirmProvider>
+          <ToastProvider>
+            <ConfirmProvider>
+              <AuthProvider>
+                {session ? <SignedIn>{ui}</SignedIn> : ui}
+              </AuthProvider>
+            </ConfirmProvider>
+          </ToastProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     ),

@@ -9,6 +9,7 @@ import { Modal } from '../../shared/ui/Modal';
 import {
   CheckboxField,
   CheckboxGroupField,
+  DateField,
   FieldRow,
   Form,
   FormActions,
@@ -18,6 +19,7 @@ import {
 } from '../../shared/ui/form';
 import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
+import { useToast } from '../../shared/ui/Toast';
 import { EMPLOYEES_KEY, employeesApi, specializationsQuery } from './api';
 import {
   employeeBody,
@@ -37,6 +39,7 @@ export function EmployeeModal({
 }) {
   const { roleNames } = useAuth();
   const { directions, directionId, options } = useReferences();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const { data: specializations = [] } = useQuery(specializationsQuery);
   const form = useForm<EmployeeForm>({
@@ -58,6 +61,9 @@ export function EmployeeModal({
         : employeesApi.create(employeeBody(values)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: EMPLOYEES_KEY });
+      toast.success(
+        employee ? 'Изменения карточки сохранены' : 'Сотрудник добавлен',
+      );
       onClose();
     },
   });
@@ -156,11 +162,10 @@ export function EmployeeModal({
         />
         {consentBasis && (
           <FieldRow>
-            <TextField
+            <DateField
               control={control}
               name="consentGivenOn"
               label="Дата согласия"
-              type="date"
               required
             />
             <TextField

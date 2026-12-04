@@ -1,0 +1,78 @@
+# Глоссарий
+
+Один термин — одно понятие в разговоре с ПМ, в ТЗ, в коде, в API и в интерфейсе (§16.1 [плана](TZ01_ARCHITECTURE_AND_PLAN.md)). Новый термин добавляется в том же PR, где он появился в коде. Пути API — без префикса `/api/v1`, полный список — [api-routes.md](api-routes.md). Подписи значений enum для интерфейса отдаёт `GET /references/enums`.
+
+## Агентство и справочники
+
+| Термин | Что значит | В коде | Таблица | API |
+|---|---|---|---|---|
+| Направление | Бизнес-линия агентства: Qaitadan — комплексный маркетинг, Adwave — таргет. Правила направления (сроки пролонгации, кто назначает команду) — данные, а не код | `Direction`, `TeamAssignmentMode` | `directions` | `/references/directions` |
+| Единица работ | То, что продаёт агентство: пост, Reels, креатив, кампания | `WorkUnit` | `work_units` | `/references/work-units` |
+| Шкала сложности | 5 уровней сложности проекта для каждого направления | `ProjectComplexityLevel` | `project_complexity_levels` | `/references/directions/:id/complexity-levels` |
+| Причина отказа, причина непродления | Справочники, которые бизнес меняет сам | `DealLossReason`, `ProlongationRefusalReason` | `deal_loss_reasons`, `prolongation_refusal_reasons` | `/references/deal-loss-reasons`, `/references/prolongation-refusal-reasons` |
+| Курс валюты | Курс к тенге на дату. В КП, договоре и начислении хранится снимок курса, а не ссылка | `ExchangeRate` | `exchange_rates` | `/references/exchange-rates` |
+| Услуга, пакет | Позиции каталога с ценой, единицей работ и объёмом | `Service`, `Package` | `services`, `packages`, `package_items` | `/catalog/services`, `/catalog/packages` |
+| Архив | Запись больше нельзя выбрать в новой карточке, но прежние ссылки на неё остаются. Справочники физически не удаляются | `isActive`, `assertSelectable()` | — | `…/archive`, `…/restore` |
+
+## Люди и доступ
+
+| Термин | Что значит | В коде | Таблица | API |
+|---|---|---|---|---|
+| Сотрудник, исполнитель | Человек, который работает на проектах: штатный или фрилансер. Может не иметь учётной записи | `Employee`, `EmployeeCategory` (`STAFF` / `FREELANCER`) | `employees` | `/employees` |
+| Специализация | Профессия сотрудника (дизайнер, таргетолог), связана с ролями в проекте | `Specialization` | `specializations` | `/specializations` |
+| Роль в проекте | Кем человек работает в проекте: таргетолог, SMM, дизайнер | `ProjectRole` | `project_roles` | `/references/project-roles` |
+| Роль в CRM | Набор прав: РОП, тимлид, бухгалтер, CEO и т. д. Одной учётной записи можно выдать несколько | `Role` | `user_roles`, `user_role_directions` | `PUT /users/:id/roles` |
+| Направления роли | Роль РОП, тимлида, опер. маркетолога и исполнителя действует только в выбранных направлениях | `needsDirections()` | `user_role_directions` | `GET /meta/roles` |
+| Уровень учётной записи | Кто ею управляет: `STANDARD` — администратор, `MANAGEMENT` — CEO и опер. директор, `SERVER` — только команды на сервере | `accountLevel()` | — | `GET /meta/roles` |
+| Разрешение | Право на действие, например `deal.read`. Связь ролей и разрешений — в коде (ADR-7) | `Permission` | — | `GET /auth/me` |
+| Область видимости | Какие записи видит роль: всё в своих направлениях, где участвует, или только своё | `scopeWhere()`, `access.allows()` | — | — |
+| Одноразовый пароль | Пароль, который создаёт система. Действует 72 часа, при первом входе его нужно сменить | `issueTemporaryPassword()` | `users.temporary_password_expires_at` | `POST /users`, `POST /users/:id/reset-password` |
+| Сессия | Вход с одного устройства. Её можно отозвать сразу | `AuthSession` | `auth_sessions` | `/auth/*` |
+| Основание | Кто согласовал действие и почему. Обязательно для команд на сервере | `reason` | `audit_log.reason` | — |
+| Журнал изменений | Кто, когда и что изменил в значимой записи | `AuditWriter` | `audit_log` | `GET /audit` |
+| Журнал доступов | События учётных записей без финансовых значений | — | `audit_log` | `GET /access-log` |
+| Обезличивание | Стирание личных данных сотрудника или контакта, включая журнал. Записи о работе и деньгах сохраняются | `anonymize` | — | `POST /employees/:id/anonymize`, `POST /client-contacts/:id/anonymize` |
+
+## Продажи и документы
+
+| Термин | Что значит | В коде | Таблица | API |
+|---|---|---|---|---|
+| Клиент, контакт | Компания или человек и его контактные лица. БИН/ИИН — 12 цифр с контрольной суммой | `Client`, `ClientContact` | `clients`, `client_contacts` | `/clients`, `/client-contacts/:id` |
+| Сделка, этап воронки | Продажа от заявки до подписанного договора; этапы 1.1–1.9 | `Deal`, `DealStage` | `deals`, `deal_stage_history` | `/deals` |
+| КП | Коммерческое предложение: расчёт, индивидуальное, финальное. Отправленная версия не меняется | `Proposal`, `ProposalKind` | `proposals`, `proposal_items` | `/deals/:dealId/proposals`, `/proposals/:id` |
+| Снимок | Цена, название, объём и курс, сохранённые в документе. Изменение каталога их не меняет | — | `*_items` | — |
+| Договор, приложение | Договор со сделкой и приложения к нему. У каждого — версии; подписанная не меняется | `Contract` (`CONTRACT` / `APPENDIX`), `ContractVersion` | `contracts`, `contract_versions`, `contract_items` | `/contracts`, `/contract-versions/:id` |
+| Согласование договора | Решение руководства по версии договора. Решения только добавляются | `ContractApproval` | `contract_approvals` | `/contracts` |
+| Файл | Скан или документ, привязанный к одной записи | `Document` | `documents` | `/documents` |
+
+## Проекты и работа
+
+| Термин | Что значит | В коде | Таблица | API |
+|---|---|---|---|---|
+| Проект | Работа с клиентом после подписания. Создаётся из сделки один раз | `Project` | `projects` | `/projects` |
+| Период сотрудничества | Срок, за который клиент платит; периоды не пересекаются | `ProjectPeriod` | `project_periods` | `/projects/:id/periods`, `/project-periods/:id` |
+| Пролонгация | Решение продлить или не продлить период; при отказе нужна причина | `ProlongationResult` | `project_periods` | `POST /project-periods/:id/prolongation` |
+| Объём работ | Сколько единиц работ положено по договору в периоде | `ScopeItem` | `project_scope_items` | `/projects/:id/scope-items` |
+| Назначение, команда | Сотрудник в роли на проекте с датами участия. История замен сохраняется | `ProjectAssignment` | `project_assignments`, `project_scope_item_assignments` | `/projects/:id/assignments`, `/project-assignments/:id` |
+| Предподбор | Назначение по сделке до подписания договора | `AssignmentStage.PRELIMINARY` | `project_assignments` | `/deals/:id/assignments`, `/preliminary-assignments/:id` |
+| Норматив загрузки | Сколько проектов или единиц в месяц может вести роль или сотрудник | `CapacityNorm`, `CapacityMetric` | `capacity_norms` | `/capacity-norms` |
+| Задача | Работа исполнителя по сделке или проекту | `Task`, `TaskType`, `TaskStatus` | `tasks`, `task_status_history` | `/tasks` |
+| Сдача на проверку | Исполнитель закончил, постановщик проверяет | `TaskStatus.ON_REVIEW` | `tasks` | `/tasks/:id` |
+| Приёмка | Подтверждение работы с принятым объёмом в единицах. Одна на задачу и не меняется | `TaskAcceptance` | `task_acceptances` | `POST /tasks/:id/accept`, `GET /tasks/:id/acceptance` |
+| Событие, стратсессия | Встреча, созвон или стратегическая сессия с клиентом. Перенос даты стратсессии требует согласования | `Event`, `EventType.STRATEGY_SESSION` | `events`, `event_participants` | `/events` |
+| Канал связи | Чат клиента в Telegram, WhatsApp или другом мессенджере у сделки или проекта | `CommunicationChannel` | `communication_channels` | `/deals/:id/communication-channels`, `/projects/:id/communication-channels` |
+| Отчётный период | Месяц проекта для отчётов клиенту | `ReportingPeriod` | `reporting_periods` | `/reporting/periods` |
+
+## Финансы
+
+| Термин | Что значит | В коде | Таблица | API |
+|---|---|---|---|---|
+| Условия оплаты | Как платят сотруднику: оклад, за проект, за единицу, вручную. Действуют с даты, не переписываются | `PaymentTerm`, `PaymentScheme` | `payment_terms`, `payment_term_tiers` | `/employees/:employeeId/payment-terms` |
+| Базовая ставка роли | Ставка роли в проекте по умолчанию на период | `RoleRateCard` | `role_rate_cards` | `/role-rate-cards` |
+| Финансовые параметры | Налоги, комиссии и доли для расчёта экономики. Активная версия не меняется | `FinancialParameterSet` | `financial_parameter_sets`, `admin_expense_items` | `/finance/parameter-sets` |
+| ФОТ, маржа, юнит-экономика | Плановый расчёт проекта: фонд оплаты труда, расходы и маржа, как в Excel агентства | `EconomicsCalculation`, `economics-formula.ts` | `economics_calculations`, `economics_fot_lines` | — |
+| Расход | Фактический расход по проекту | `Expense` | `expenses` | — |
+| Начисление | Сумма к выплате сотруднику: оклад, за проект, за единицу, премия. Повтор не удваивает его (ключ идемпотентности) | `Accrual`, `AccrualKind` | `accruals` | `/finance/accruals` |
+| Сторно | Исправление начисления противоположной записью, а не правкой суммы | `AccrualKind.REVERSAL` | `accruals` | `/finance/accruals` |
+| Счёт, оплата, график платежей | Деньги клиента по договору | `Invoice`, `Payment`, `PaymentScheduleItem` | `invoices`, `payments`, `payment_schedule_items` | `/finance/invoices`, `/finance/payments`, `/finance/schedule` |
+| Деньги | Суммы, курсы и объёмы передаются строками и считаются без потери точности: `numeric` в базе, `platform/money` в backend, `shared/lib/decimal.ts` во фронтенде | `@IsMoney()`, `MoneyValue` | — | — |

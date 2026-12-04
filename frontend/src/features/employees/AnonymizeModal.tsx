@@ -9,6 +9,7 @@ import {
   FormActions,
   TextAreaField,
 } from '../../shared/ui/form';
+import { useToast } from '../../shared/ui/Toast';
 import { EMPLOYEES_KEY, employeesApi } from './api';
 import { anonymizeSchema, type AnonymizeForm } from './schema';
 
@@ -19,6 +20,7 @@ export function AnonymizeModal({
   employee: EmployeeResponse;
   onClose: () => void;
 }) {
+  const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<AnonymizeForm>({
     resolver: zodResolver(anonymizeSchema),
@@ -29,6 +31,7 @@ export function AnonymizeModal({
       employeesApi.anonymize(employee.id, reason.trim()),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: EMPLOYEES_KEY });
+      toast.success('Личные данные сотрудника стёрты');
       onClose();
     },
   });
