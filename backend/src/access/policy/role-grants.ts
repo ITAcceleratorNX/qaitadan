@@ -165,7 +165,7 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   ],
   [Role.TEAM_LEAD]: [
     ...BUSINESS,
-    ...grant('ASSIGNED', P.TASK_CREATE),
+    ...grant('ASSIGNED', P.TASK_CREATE, P.TASK_ASSIGN_MEMBERS),
     ...grant('ASSIGNED', P.EVENT_READ),
     ...grant('ALL', P.PROJECT_DISTRIBUTION_READ, P.PROJECT_TARGET_ASSIGN),
     ...grant('RESPONSIBLE', P.PROJECT_PERIOD_WRITE),
@@ -189,7 +189,7 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   ],
   [Role.OPERATIONS_MARKETER]: [
     ...BUSINESS,
-    ...grant('ASSIGNED', P.TASK_CREATE),
+    ...grant('ASSIGNED', P.TASK_CREATE, P.TASK_ASSIGN_MARKETING),
     ...grant('ASSIGNED', P.EVENT_READ),
     ...grant('ASSIGNED', P.STRATEGY_SESSION_WRITE),
     ...grant('RESPONSIBLE', P.PROJECT_PERIOD_WRITE),
@@ -215,7 +215,7 @@ export const ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   [Role.PERFORMER]: [
     ...BUSINESS,
     ...grant('PARTICIPANT', P.EVENT_READ),
-    ...grant('ASSIGNED', P.TASK_CREATE),
+    ...grant('ASSIGNED', P.TASK_CREATE, P.TASK_ASSIGN_BY_PROJECT_ROLE),
     ...grant('ASSIGNED', P.PROJECT_LINK_READ, P.PROJECT_SCOPE_READ),
     ...grant('ASSIGNED', P.CONTRACT_SCOPE_READ),
     ...grant('ASSIGNED', P.CLIENT_MINIMAL_READ, P.PROJECT_READ, P.TEAM_READ),

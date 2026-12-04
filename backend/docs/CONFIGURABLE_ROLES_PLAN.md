@@ -165,10 +165,10 @@ user_role_directions(user_id, role_id, direction_id)          -- было role R
 |---|---|---|
 | `sales/deal.repository.ts` `assertResponsible` | У ответственного роль `SALES_HEAD` в направлении сделки | У него `deal.write` в направлении сделки. Сегодня это только РОП |
 | `work/domain/task-assignment-policy.ts` `isGlobalTaskActor` | CEO или Опер. директор | `task.create` с областью `ALL` в направлении записи |
-| `work/domain/task-assignment-policy.ts` `canAssignTask` | Роли Тимлид / Опер. маркетолог / Исполнитель | Право ставить задачи — `task.create` с `ASSIGNED`. Кому — по роли постановщика **в проекте** (справочник с системными кодами, ADR-4). Тимлиду «любому участнику» — новое право `task.assign.members` |
+| `work/domain/task-assignment-policy.ts` `canAssignTask` | Роли Тимлид / Опер. маркетолог / Исполнитель | Ставить задачи в своём проекте — `task.create` с `ASSIGNED`, видеографу. Кому ещё — три новых права с областью `ASSIGNED`: `task.assign.members` — любому участнику (тимлид), `task.assign.marketing` — SMM, таргетологу и сайтологу (опер. маркетолог), `task.assign.by_project_role` — по своей роли в проекте (исполнитель: SMM, таргетолог). Роли в проекте — справочник с системными кодами (ADR-4) |
 | `work/application/work-actors.ts` | Фильтр назначений по кодам CEO и Опер. директора | По направлениям прав из `AccessContext` |
-| `directory/application/work-directory.ts` (2 места) | Пользователь без карточки сотрудника доступен, если он CEO или Опер. директор | `task.read` с областью `ALL` |
-| `work/application/events.service.ts`, `event-participants.ts` | `roles.includes('CEO')` для стратсессии | `strategy_session.write` с областью `ALL` |
+| `directory/application/work-directory.ts` (2 места) | Пользователь без карточки сотрудника доступен, если он CEO или Опер. директор | Постановщик задач — `task.read` с областью `ALL`, участник события — `event.read` с `ALL`. Одноразовый пароль не учитывается: важно, кем человек работает |
+| `work/application/events.service.ts`, `event-participants.ts` | `roles.includes('CEO')`: согласует любую стратсессию и приглашает не из команды | `strategy_session.write` с областью `ALL` |
 | `work/application/task-actions.service.ts` `reviewer` | CEO или Опер. директор принимают задачу вне проекта | `task.read` с областью `ALL` |
 | `documents/…/approve-contract.use-case.ts`, `contract_approvals.approver_role` | Роль согласовавшего — enum, `CHECK (approver_role IN ('CEO','OPERATIONS_DIRECTOR'))` | `contract.approve` можно выдать любой роли (решение ПМ). R1: роль согласовавшего — та выданная роль, которая даёт `contract.approve` в направлении договора. R2: колонки `approver_role_id` (FK на `roles`) и `approver_role_name` — снимок названия на момент решения, CHECK удаляется |
 
@@ -254,6 +254,16 @@ user_role_directions(user_id, role_id, direction_id)          -- было role R
 | | **Итого** | **15,5** | |
 
 Порядок: R0 → R1 → R2 → R3 → R4 → R6. R5 можно начать после согласования контракта R3 на MSW.
+
+### 10.1. Ход выполнения
+
+Статусы: ✅ влит в `feat/roles-implementation`, 🔍 локально, ждёт PR, ⏳ не начат.
+
+| PR | Статус | Чем подтверждено |
+|---|---|---|
+| R0 Документы | 🔍 | Решения ПМ от 04.12.2026 записаны |
+| R1 Правила на правах | 🔍 | 853 интеграционных/e2e теста без изменения ожиданий; `npm run check` зелёный; ESLint ловит `access.roles`, `row.roles.some`, `r.role === 'CEO'`, `role: 'SALES_HEAD'` и импорт `Role` в модулях; тесты поймали 2 намеренные поломки (право исполнителя ставить задачи, ответственный за сделку по чужому праву). Отличие: у пользователя с ролями CEO и опер. директора одновременно роль согласовавшего договор — первая по порядку ролей, то есть опер. директор |
+| R2–R6 | ⏳ | |
 
 ## 11. Правила для следующих задач
 

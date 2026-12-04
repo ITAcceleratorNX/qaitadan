@@ -17,6 +17,7 @@ export const P = {
   DEAL_AMOUNT_READ: 'deal.amount.read',
   /** Себестоимость и маржа сделки. */
   DEAL_FINANCE_READ: 'deal.finance.read',
+  /** Ответственным за сделку назначают только того, у кого это право в её направлении. */
   DEAL_WRITE: 'deal.write',
   /** Сменить ответственного за сделку. */
   DEAL_REASSIGN: 'deal.reassign',
@@ -27,7 +28,7 @@ export const P = {
   CONTRACT_WRITE: 'contract.write',
   CONTRACT_NUMBER_WRITE: 'contract.number.write',
   CONTRACT_SIGN: 'contract.sign',
-  /** Решение по версии договора. */
+  /** Решение по версии договора. В решении хранится роль, которая дала это право. */
   CONTRACT_APPROVE: 'contract.approve',
   PROJECT_READ: 'project.read',
   PROJECT_LINK_READ: 'project.link.read',
@@ -49,7 +50,20 @@ export const P = {
   PROJECT_FINANCE_READ: 'project.finance.read',
   /** Задачи, привязанные к проектам. */
   TASK_READ: 'task.read',
+  /**
+   * Поставить задачу. С областью ALL — по любой записи, в том числе вне проектной команды
+   * и по сделке; с ASSIGNED — в своём проекте, видеографу. Кому ещё — права task.assign.*.
+   */
   TASK_CREATE: 'task.create',
+  /** Любому участнику своего проекта (ТЗ №2 §5: тимлид). Каталог: Задачи › Постановка задач. */
+  TASK_ASSIGN_MEMBERS: 'task.assign.members',
+  /** SMM, таргетологу и сайтологу своего проекта (ТЗ №2 §5: опер. маркетолог). */
+  TASK_ASSIGN_MARKETING: 'task.assign.marketing',
+  /**
+   * По своей роли в проекте (ТЗ №2 §5: исполнитель): SMM — монтажёру и дизайнеру,
+   * таргетолог — им же и сайтологу.
+   */
+  TASK_ASSIGN_BY_PROJECT_ROLE: 'task.assign.by_project_role',
   TASK_EXECUTE: 'task.execute',
   TASK_REVIEW: 'task.review',
   TASK_CANCEL: 'task.cancel',

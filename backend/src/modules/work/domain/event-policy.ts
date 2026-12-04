@@ -10,11 +10,12 @@ export function assertEventDates(
 }
 export function assertStrategySession(
   required: boolean,
-  ceo: boolean,
+  everywhere: boolean,
   marketer: boolean,
 ) {
   if (!required) throw new DomainError('STRATEGY_SESSION_NOT_REQUIRED');
-  if (!ceo && !marketer) throw new DomainError('STRATEGY_SESSION_FORBIDDEN');
+  if (!everywhere && !marketer)
+    throw new DomainError('STRATEGY_SESSION_FORBIDDEN');
 }
 export function assertEventOpen(status: EventStatus) {
   if (status === 'COMPLETED' || status === 'CANCELLED')

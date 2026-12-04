@@ -105,6 +105,10 @@ const ACTIONS: readonly (readonly [
       PERFORMER: S,
     },
   ],
+  // Кому ставить задачу в своём проекте (ТЗ №2 §5), ADR-26: правило по правам, а не по коду роли
+  [P.TASK_ASSIGN_MEMBERS, ['TEAM_LEAD'], S],
+  [P.TASK_ASSIGN_MARKETING, ['OPERATIONS_MARKETER'], S],
+  [P.TASK_ASSIGN_BY_PROJECT_ROLE, ['PERFORMER'], S],
   [
     P.STRATEGY_SESSION_WRITE,
     ['CEO', 'OPERATIONS_MARKETER'],

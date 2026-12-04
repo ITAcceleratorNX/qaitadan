@@ -7,6 +7,7 @@ import {
   P,
   type Permission,
   projectsInScope,
+  rolesGrantingWhere,
   workDealsInScope,
   type WorkAnchor,
 } from '../../../access/policy';
@@ -189,17 +190,13 @@ export class PrismaDealRepository extends DealRepository {
   async assertResponsible(userId: string, directionId: string | null) {
     const db = this.txHost.tx;
     // Та же блокировка, что у AccountChanges: выдача/отзыв роли не гоняется с назначением.
+    // Ответственный — тот, кто ведёт сделки в её направлении, а не обладатель роли с кодом.
     await db.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
     const found = await db.user.count({
       where: {
         id: userId,
         isActive: true,
-        roles: {
-          some: {
-            role: 'SALES_HEAD',
-            directions: { some: directionId ? { directionId } : {} },
-          },
-        },
+        roles: { some: rolesGrantingWhere(P.DEAL_WRITE, directionId) },
       },
     });
     if (!found) throw new DomainError('DEAL_RESPONSIBLE_INVALID');

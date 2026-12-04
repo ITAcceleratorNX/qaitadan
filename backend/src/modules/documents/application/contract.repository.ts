@@ -1,4 +1,8 @@
-import type { AccessContext, Permission } from '../../../access/policy';
+import type {
+  AccessContext,
+  Permission,
+  RoleAssignment,
+} from '../../../access/policy';
 import type { Page, PageRequest } from '../../../platform/http/page';
 import type { ContractKind, VersionStatus } from '../domain/contract-policy';
 import type {
@@ -96,7 +100,7 @@ export abstract class ContractRepository {
   abstract recordDecision(
     id: string,
     actorId: string,
-    role: 'CEO' | 'OPERATIONS_DIRECTOR',
+    role: RoleAssignment['role'],
     decision: ContractDecision,
     at: Date,
   ): Promise<{ id: string }>;

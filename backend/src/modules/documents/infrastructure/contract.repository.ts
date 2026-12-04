@@ -2,7 +2,12 @@ import { DomainError } from '../../../platform/errors/domain-error';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { type AccessContext, P, type Permission } from '../../../access/policy';
+import {
+  type AccessContext,
+  P,
+  type Permission,
+  type RoleAssignment,
+} from '../../../access/policy';
 import { type PageRequest } from '../../../platform/http/page';
 import { claimVersion } from '../../../platform/records';
 import { businessDateToUtc } from '../../../platform/time/business-date';
@@ -202,7 +207,7 @@ export class PrismaContractRepository extends ContractRepository {
   async recordDecision(
     id: string,
     actorId: string,
-    role: 'CEO' | 'OPERATIONS_DIRECTOR',
+    role: RoleAssignment['role'],
     decision: ContractDecision,
     at: Date,
   ) {

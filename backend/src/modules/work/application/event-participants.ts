@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type AccessContext } from '../../../access/policy';
+import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { WorkDirectory } from '../../directory';
 import {
@@ -21,7 +21,12 @@ export class EventParticipants {
   ) {
     assertEventParticipant(fields);
     if (!parent.projectId) throw new DomainError('WORK_BINDING_INVALID');
-    const management = access.roles.includes('CEO');
+    // Кто ведёт стратсессии во всех проектах, приглашает и тех, кто не в команде
+    const management = access.allows(
+      P.STRATEGY_SESSION_WRITE,
+      parent.directionId,
+      {},
+    );
     if (fields.userId)
       await this.directory.participantUser(
         fields.userId,

@@ -96,7 +96,7 @@ export const SALES_HEAD = [
 /** lead@ — тимлид: назначенные проекты и своя команда */
 export const TEAM_LEAD = [
   ...BUSINESS,
-  ...grant('ASSIGNED', 'task.create', 'event.read'),
+  ...grant('ASSIGNED', 'task.create', 'task.assign.members', 'event.read'),
   ...grant('ALL', 'project.distribution.read', 'project.target.assign'),
   ...grant(
     'ASSIGNED',

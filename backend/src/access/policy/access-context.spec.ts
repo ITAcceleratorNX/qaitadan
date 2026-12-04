@@ -35,9 +35,46 @@ describe('AccessContext', () => {
       true,
     );
 
-    expect(access.roles).toEqual([Role.CEO]);
+    expect(access.assignments).toEqual([
+      { role: Role.CEO, directionIds: null },
+    ]);
     expect(access.grants).toEqual([]);
     expect(access.allows(P.DEAL_READ, null, {})).toBe(false);
+    expect(access.rolesGranting(P.CONTRACT_APPROVE, null)).toEqual([]);
+  });
+
+  describe('rolesGranting: в каком качестве действует пользователь', () => {
+    it('роли, которые дают разрешение, в порядке ролей пользователя', () => {
+      const access = accessWith(
+        { role: Role.OPERATIONS_DIRECTOR, directionIds: null },
+        { role: Role.SALES_HEAD, directionIds: [QAITADAN] },
+        { role: Role.CEO, directionIds: null },
+      );
+
+      expect(access.rolesGranting(P.CONTRACT_APPROVE, QAITADAN)).toEqual([
+        Role.OPERATIONS_DIRECTOR,
+        Role.CEO,
+      ]);
+      expect(access.rolesGranting(P.DEAL_WRITE, QAITADAN)).toEqual([
+        Role.SALES_HEAD,
+      ]);
+    });
+
+    it('роль другого направления права не даёт, личная область — даёт', () => {
+      const access = accessWith(
+        { role: Role.SALES_HEAD, directionIds: [ADWAVE] },
+        { role: Role.PERFORMER, directionIds: [ADWAVE] },
+      );
+
+      expect(access.rolesGranting(P.DEAL_WRITE, QAITADAN)).toEqual([]);
+      expect(access.rolesGranting(P.DEAL_WRITE, null)).toEqual([
+        Role.SALES_HEAD,
+      ]);
+      expect(access.rolesGranting(P.ACCRUAL_READ, QAITADAN)).toEqual([
+        Role.SALES_HEAD,
+        Role.PERFORMER,
+      ]);
+    });
   });
 
   it('РОП + исполнитель: свои сделки и назначенные проекты, но не маржа проектов', () => {

@@ -1,10 +1,6 @@
 import type { Role } from '@prisma/client';
 import type { Grant, LimitedScope, Permission, Scope } from './permissions';
-import {
-  type RoleAssignment,
-  needsDirections,
-  roleCodes,
-} from './role-assignment';
+import { type RoleAssignment, needsDirections } from './role-assignment';
 import { ROLE_GRANTS } from './role-grants';
 
 /** Направления, в которых действует право; null — все. */
@@ -84,10 +80,6 @@ export class AccessContext {
     this.permissions = permissions;
   }
 
-  get roles(): Role[] {
-    return roleCodes(this.assignments);
-  }
-
   /** Разрешение есть хотя бы в одной области. Какие записи видны, решает scopesFor. */
   can(permission: Permission): boolean {
     return this.permissions.has(permission);
@@ -133,5 +125,28 @@ export class AccessContext {
       if (inScope && inDirection) return true;
     }
     return false;
+  }
+
+  /**
+   * Роли пользователя, которые дают разрешение в направлении записи, в порядке ролей.
+   * Нужны, чтобы записать, в каком качестве он действовал: роль согласовавшего договор.
+   * Решения по коду роли не принимаются (ADR-26): для этого есть can() и allows().
+   */
+  rolesGranting(permission: Permission, directionId: string | null): Role[] {
+    if (this.mustChangePassword) return [];
+    return this.assignments.flatMap((assignment) => {
+      const directions = directionsOf(assignment);
+      if (directions === undefined) return [];
+      const inDirection =
+        directions === null ||
+        directionId === null ||
+        directions.has(directionId);
+      const grants = ROLE_GRANTS[assignment.role].some(
+        (grant) =>
+          grant.permission === permission &&
+          (inDirection || PERSONAL_SCOPES.has(grant.scope)),
+      );
+      return grants ? [assignment.role] : [];
+    });
   }
 }

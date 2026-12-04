@@ -147,7 +147,8 @@ export class EventsService {
   private authorize(access: AccessContext, parent: WorkParent) {
     assertStrategySession(
       parent.requiresStrategySession,
-      access.roles.includes('CEO'),
+      // Стратсессии во всех проектах направления, а не только в своих
+      access.allows(P.STRATEGY_SESSION_WRITE, parent.directionId, {}),
       parent.actorProjectRoles.includes('OPERATIONS_MARKETER') &&
         access.allows(P.STRATEGY_SESSION_WRITE, parent.directionId, {
           ASSIGNED: parent.actorMember,
