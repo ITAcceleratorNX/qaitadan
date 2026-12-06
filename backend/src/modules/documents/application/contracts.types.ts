@@ -103,12 +103,15 @@ export interface ContractDecision {
   readonly comment?: string | null;
 }
 
-/** Публичные поля журнала решений; роли в БД дополнительно ограничены CHECK. */
+/** Публичные поля журнала решений. */
 export interface ContractApprovalRecord {
   readonly id: string;
   readonly contractVersionId: string;
   readonly approverUserId: string;
-  readonly approverRole: string;
+  /** Роль, в качестве которой принято решение. */
+  readonly approverRoleId: string;
+  /** Название роли на момент решения: роль потом могут переименовать. */
+  readonly approverRoleName: string;
   readonly decision: 'PENDING' | 'APPROVED' | 'REJECTED';
   readonly comment: string | null;
   readonly decidedAt: Date | null;

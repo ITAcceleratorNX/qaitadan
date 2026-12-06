@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import request from 'supertest';
 import { postAs, putRoles, rolesBody } from '../support/accounts';
 import { type TestApp, createTestApp } from '../support/app';
@@ -38,9 +38,10 @@ describe('Уровни учётных записей (e2e, ТЗ №2, §19.1 №
     (
       await t.prisma.userRole.findMany({
         where: { userId },
-        orderBy: { role: 'asc' },
+        select: { role: { select: { code: true } } },
+        orderBy: { role: { code: 'asc' } },
       })
-    ).map(({ role }) => role);
+    ).map(({ role }) => role.code);
 
   const auditCount = (entityId: string) =>
     t.prisma.auditLog.count({ where: { entityType: 'User', entityId } });
@@ -245,7 +246,12 @@ describe('Уровни учётных записей (e2e, ТЗ №2, §19.1 №
         () => putRoles(t, user.id, [Role.TEAM_LEAD], admin),
         async (tx) => {
           await tx.userRole.deleteMany({ where: { userId: user.id } });
-          await tx.userRole.create({ data: { userId: user.id, role } });
+          await tx.userRole.create({
+            data: {
+              user: { connect: { id: user.id } },
+              role: { connect: { code: role } },
+            },
+          });
         },
       );
 

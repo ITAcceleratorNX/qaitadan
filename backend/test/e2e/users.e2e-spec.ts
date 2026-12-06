@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import request from 'supertest';
 import { assign } from '../support/access';
 import { rolesBody } from '../support/accounts';
@@ -85,8 +85,10 @@ describe('Users (e2e)', () => {
     const user = await createUser(t.prisma, {
       roles: [Role.OPERATIONS_MARKETER, Role.PERFORMER],
     });
-    const kept = await t.prisma.userRole.findUniqueOrThrow({
-      where: { userId_role: { userId: user.id, role: Role.PERFORMER } },
+    const withCode = { role: { select: { code: true } } } as const;
+    const kept = await t.prisma.userRole.findFirstOrThrow({
+      where: { userId: user.id, role: { code: Role.PERFORMER } },
+      include: withCode,
     });
 
     const response = await putRoles(user.id, {
@@ -100,11 +102,12 @@ describe('Users (e2e)', () => {
     expect(
       await t.prisma.userRole.findMany({
         where: { userId: user.id },
-        orderBy: { role: 'asc' },
+        include: withCode,
+        orderBy: { role: { sortOrder: 'asc' } },
       }),
     ).toEqual([
       expect.objectContaining({
-        role: Role.TEAM_LEAD,
+        role: { code: Role.TEAM_LEAD },
         grantedById: admin.user.id,
       }),
       kept,
@@ -134,8 +137,11 @@ describe('Users (e2e)', () => {
 
     expect(errorOf(response).code).toBe('OWN_ROLES_CHANGE_FORBIDDEN');
     expect(
-      await t.prisma.userRole.findMany({ where: { userId: admin.user.id } }),
-    ).toEqual([expect.objectContaining({ role: Role.ADMIN })]);
+      await t.prisma.userRole.findMany({
+        where: { userId: admin.user.id },
+        select: { role: { select: { code: true } } },
+      }),
+    ).toEqual([{ role: { code: Role.ADMIN } }]);
   });
 
   it.each([
@@ -149,7 +155,7 @@ describe('Users (e2e)', () => {
         ],
       },
     ],
-    ['неизвестная роль', { roles: [{ role: 'SUPERUSER' }] }],
+    ['код роли не по формату', { roles: [{ role: 'super user' }] }],
     ['роль строкой', { roles: ['PERFORMER'] }],
     ['null вместо роли', { roles: [null] }],
     ['лишнее поле', { roles: [{ role: 'CEO', level: 'STANDARD' }] }],
@@ -173,6 +179,22 @@ describe('Users (e2e)', () => {
     const response = await putRoles(user.id, body).expect(400);
 
     expect(errorOf(response).code).toBe('VALIDATION_FAILED');
+  });
+
+  it('роли нет в базе — понятная ошибка, роли пользователя не меняются', async () => {
+    const user = await createUser(t.prisma);
+
+    const response = await putRoles(user.id, {
+      roles: [{ role: 'SUPERUSER' }],
+    }).expect(422);
+
+    expect(errorOf(response)).toMatchObject({
+      code: 'ROLE_NOT_FOUND',
+      details: { role: 'SUPERUSER' },
+    });
+    expect(await t.prisma.userRole.count({ where: { userId: user.id } })).toBe(
+      1,
+    );
   });
 
   it('возвращает 404 при смене ролей несуществующего пользователя', async () => {

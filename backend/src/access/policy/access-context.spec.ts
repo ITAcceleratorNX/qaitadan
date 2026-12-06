@@ -1,8 +1,8 @@
-import { Role } from '@prisma/client';
-import { accessFor } from '../../../test/support/access';
+import { Role } from '../../../test/support/roles';
+import { accessFor, assignmentOf, heldOf } from '../../../test/support/access';
 import { AccessContext } from './access-context';
 import { P, type Permission } from './permissions';
-import type { RoleAssignment } from './role-assignment';
+import { type RoleAssignment, toAssignment } from './role-assignment';
 import { scopeWhere } from './scope-where';
 
 const QAITADAN = 'direction-qaitadan';
@@ -11,6 +11,13 @@ const ADWAVE = 'direction-adwave';
 /** Контекст, где у каждой роли свои направления. */
 const accessWith = (...assignments: RoleAssignment[]) =>
   new AccessContext('user-1', assignments, 'employee-1');
+
+/** Роли, в качестве которых действует пользователь: id роли в тестах — её код. */
+const granting = (
+  access: AccessContext,
+  permission: Permission,
+  directionId: string | null,
+) => access.rolesGranting(permission, directionId).map(({ id }) => id);
 
 const scopesOf = (access: AccessContext, permission: Permission) =>
   [...access.scopesFor(permission).keys()].sort();
@@ -29,15 +36,13 @@ describe('AccessContext', () => {
   it('одноразовый пароль закрывает все права до его смены', () => {
     const access = new AccessContext(
       'user-1',
-      [{ role: Role.CEO, directionIds: null }],
+      [assignmentOf(Role.CEO, null)],
       null,
       null,
       true,
     );
 
-    expect(access.assignments).toEqual([
-      { role: Role.CEO, directionIds: null },
-    ]);
+    expect(access.assignments).toEqual([assignmentOf(Role.CEO, null)]);
     expect(access.grants).toEqual([]);
     expect(access.allows(P.DEAL_READ, null, {})).toBe(false);
     expect(access.rolesGranting(P.CONTRACT_APPROVE, null)).toEqual([]);
@@ -46,31 +51,32 @@ describe('AccessContext', () => {
   describe('rolesGranting: в каком качестве действует пользователь', () => {
     it('роли, которые дают разрешение, в порядке ролей пользователя', () => {
       const access = accessWith(
-        { role: Role.OPERATIONS_DIRECTOR, directionIds: null },
-        { role: Role.SALES_HEAD, directionIds: [QAITADAN] },
-        { role: Role.CEO, directionIds: null },
+        assignmentOf(Role.OPERATIONS_DIRECTOR, null),
+        assignmentOf(Role.SALES_HEAD, [QAITADAN]),
+        assignmentOf(Role.CEO, null),
       );
 
-      expect(access.rolesGranting(P.CONTRACT_APPROVE, QAITADAN)).toEqual([
+      expect(granting(access, P.CONTRACT_APPROVE, QAITADAN)).toEqual([
         Role.OPERATIONS_DIRECTOR,
         Role.CEO,
       ]);
-      expect(access.rolesGranting(P.DEAL_WRITE, QAITADAN)).toEqual([
+      expect(granting(access, P.DEAL_WRITE, QAITADAN)).toEqual([
         Role.SALES_HEAD,
+      ]);
+      expect(access.rolesGranting(P.DEAL_WRITE, QAITADAN)).toEqual([
+        { id: Role.SALES_HEAD, name: Role.SALES_HEAD },
       ]);
     });
 
     it('роль другого направления права не даёт, личная область — даёт', () => {
       const access = accessWith(
-        { role: Role.SALES_HEAD, directionIds: [ADWAVE] },
-        { role: Role.PERFORMER, directionIds: [ADWAVE] },
+        assignmentOf(Role.SALES_HEAD, [ADWAVE]),
+        assignmentOf(Role.PERFORMER, [ADWAVE]),
       );
 
-      expect(access.rolesGranting(P.DEAL_WRITE, QAITADAN)).toEqual([]);
-      expect(access.rolesGranting(P.DEAL_WRITE, null)).toEqual([
-        Role.SALES_HEAD,
-      ]);
-      expect(access.rolesGranting(P.ACCRUAL_READ, QAITADAN)).toEqual([
+      expect(granting(access, P.DEAL_WRITE, QAITADAN)).toEqual([]);
+      expect(granting(access, P.DEAL_WRITE, null)).toEqual([Role.SALES_HEAD]);
+      expect(granting(access, P.ACCRUAL_READ, QAITADAN)).toEqual([
         Role.SALES_HEAD,
         Role.PERFORMER,
       ]);
@@ -97,8 +103,8 @@ describe('AccessContext', () => {
 
   it('права для фронтенда отсортированы, без повторов, с областями и направлениями', () => {
     const { grants } = accessWith(
-      { role: Role.TEAM_LEAD, directionIds: [QAITADAN, ADWAVE] },
-      { role: Role.PERFORMER, directionIds: [ADWAVE] },
+      assignmentOf(Role.TEAM_LEAD, [QAITADAN, ADWAVE]),
+      assignmentOf(Role.PERFORMER, [ADWAVE]),
     );
     const keys = grants.map((g) => `${g.permission}:${g.scope}`);
 
@@ -136,7 +142,7 @@ describe('Направления роли (ТЗ №2, №28)', () => {
   const assigned = { ASSIGNED: true };
 
   it('право действует только в направлениях роли', () => {
-    const access = accessWith({ role: Role.TEAM_LEAD, directionIds: [ADWAVE] });
+    const access = accessWith(assignmentOf(Role.TEAM_LEAD, [ADWAVE]));
 
     expect(access.allows(P.PROJECT_READ, ADWAVE, assigned)).toBe(true);
     expect(access.allows(P.PROJECT_READ, QAITADAN, assigned)).toBe(false);
@@ -146,8 +152,8 @@ describe('Направления роли (ТЗ №2, №28)', () => {
 
   it('право одной роли не действует в направлении другой', () => {
     const access = accessWith(
-      { role: Role.TEAM_LEAD, directionIds: [ADWAVE] },
-      { role: Role.PERFORMER, directionIds: [QAITADAN] },
+      assignmentOf(Role.TEAM_LEAD, [ADWAVE]),
+      assignmentOf(Role.PERFORMER, [QAITADAN]),
     );
 
     // Загрузку видит только тимлид, поэтому в Qaitadan она закрыта
@@ -162,8 +168,8 @@ describe('Направления роли (ТЗ №2, №28)', () => {
 
   it('направления складываются только внутри одной области', () => {
     const access = accessWith(
-      { role: Role.TEAM_LEAD, directionIds: [ADWAVE] },
-      { role: Role.OPERATIONS_MARKETER, directionIds: [QAITADAN] },
+      assignmentOf(Role.TEAM_LEAD, [ADWAVE]),
+      assignmentOf(Role.OPERATIONS_MARKETER, [QAITADAN]),
     );
 
     // Команда: TEAM — в Adwave, ASSIGNED — в Qaitadan
@@ -175,8 +181,8 @@ describe('Направления роли (ТЗ №2, №28)', () => {
 
   it('если одна из ролей работает везде, её право не сужается', () => {
     const access = accessWith(
-      { role: Role.SALES_HEAD, directionIds: [ADWAVE] },
-      { role: Role.FINANCIER, directionIds: null },
+      assignmentOf(Role.SALES_HEAD, [ADWAVE]),
+      assignmentOf(Role.FINANCIER, null),
     );
 
     expect(access.allows(P.CONTRACT_READ, QAITADAN, {})).toBe(true);
@@ -186,7 +192,7 @@ describe('Направления роли (ТЗ №2, №28)', () => {
   });
 
   it('личные области не зависят от направлений: своя задача и свои начисления', () => {
-    const access = accessWith({ role: Role.PERFORMER, directionIds: [ADWAVE] });
+    const access = accessWith(assignmentOf(Role.PERFORMER, [ADWAVE]));
 
     expect(
       access.allows(P.DEAL_TASK_READ, QAITADAN, { PARTICIPANT: true }),
@@ -195,10 +201,7 @@ describe('Направления роли (ТЗ №2, №28)', () => {
   });
 
   it('запись без направления ограничивает только область', () => {
-    const access = accessWith({
-      role: Role.SALES_HEAD,
-      directionIds: [ADWAVE],
-    });
+    const access = accessWith(assignmentOf(Role.SALES_HEAD, [ADWAVE]));
 
     expect(access.allows(P.DEAL_READ, null, { RESPONSIBLE: true })).toBe(true);
     expect(access.allows(P.DEAL_READ, null, { RESPONSIBLE: false })).toBe(
@@ -206,23 +209,18 @@ describe('Направления роли (ТЗ №2, №28)', () => {
     );
   });
 
-  it.each([[[]], [null]])(
-    'без обязательных направлений (%j) роль не даёт ничего, остальные роли действуют',
-    (directionIds) => {
-      const broken = { role: Role.TEAM_LEAD, directionIds };
+  it('роль без направлений не даёт ничего, даже в личных областях; остальные роли действуют', () => {
+    const broken = toAssignment(heldOf(Role.TEAM_LEAD, []));
 
-      expect(accessWith(broken).grants).toEqual([]);
-      const access = accessWith(broken, {
-        role: Role.PERFORMER,
-        directionIds: [ADWAVE],
-      });
-      expect(access.can(P.WORKLOAD_READ)).toBe(false);
-      expect(access.can(P.PROJECT_READ)).toBe(true);
-    },
-  );
+    expect(broken.directionIds).toEqual([]);
+    expect(accessWith(broken).grants).toEqual([]);
+    const access = accessWith(broken, assignmentOf(Role.PERFORMER, [ADWAVE]));
+    expect(access.can(P.WORKLOAD_READ)).toBe(false);
+    expect(access.can(P.PROJECT_READ)).toBe(true);
+  });
 
   it('роль, которая работает везде, не сужают лишние направления', () => {
-    const access = accessWith({ role: Role.CEO, directionIds: [ADWAVE] });
+    const access = accessWith(toAssignment(heldOf(Role.CEO, [ADWAVE])));
 
     expect(access.allows(P.DEAL_READ, QAITADAN, {})).toBe(true);
   });
@@ -258,8 +256,8 @@ describe('scopeWhere', () => {
 
   it('каждая область ограничена своими направлениями', () => {
     const access = accessWith(
-      { role: Role.SALES_HEAD, directionIds: [ADWAVE] },
-      { role: Role.PERFORMER, directionIds: [QAITADAN, ADWAVE] },
+      assignmentOf(Role.SALES_HEAD, [ADWAVE]),
+      assignmentOf(Role.PERFORMER, [QAITADAN, ADWAVE]),
     );
 
     expect(where(access, P.DEAL_READ)).toEqual({

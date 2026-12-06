@@ -1,10 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { LEVELS } from '../../policy/account-level';
 import { P, SCOPES } from '../../policy/permissions';
 
 export class RoleAssignmentResponse {
-  @ApiProperty({ enum: Role, enumName: 'Role' }) role!: Role;
+  @ApiProperty({ example: 'TEAM_LEAD', description: 'Код роли' })
+  role!: string;
   @ApiProperty({
     type: [String],
     nullable: true,
@@ -47,7 +47,8 @@ export class AssigneeResponse {
   @ApiProperty() id!: string;
   @ApiProperty() fullName!: string;
   @ApiProperty() email!: string;
-  @ApiProperty({ enum: Role, enumName: 'Role', isArray: true }) roles!: Role[];
+  @ApiProperty({ type: [String], description: 'Коды ролей' })
+  roles!: string[];
 }
 
 export class AssigneeListResponse {

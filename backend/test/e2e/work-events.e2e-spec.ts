@@ -1,5 +1,5 @@
 import { createClientContact } from '../support/factories';
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import { FixedClock } from '../../src/platform/time/clock';
 import { type TestApp, createTestApp } from '../support/app';
 import { type ApiClient, dataOf } from '../support/http';
@@ -161,7 +161,7 @@ describe('Календарь: стратсессии и ограниченные
         startsAt: new Date(schedule.startsAt),
         createdById: (
           await t.prisma.user.findFirstOrThrow({
-            where: { roles: { some: { role: 'CEO' } } },
+            where: { roles: { some: { role: { code: 'CEO' } } } },
           })
         ).id,
         updatedById: f.owner.user.id,

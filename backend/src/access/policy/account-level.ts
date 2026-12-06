@@ -1,39 +1,29 @@
-import { Role } from '@prisma/client';
+import { isSensitiveGrant } from './access-catalog';
+import type { RoleDefinition } from './role-definition';
 
 /** Уровни от обычного к самому строгому. Кто управляет каждым — account-management.ts. */
 export const LEVELS = ['STANDARD', 'MANAGEMENT', 'SERVER'] as const;
 
 export type AccountLevel = (typeof LEVELS)[number];
 
-/** CLOSED — роль нельзя выдать, пока не согласован её доступ; снять можно. */
+/** В списке ролей: CLOSED — роль в архиве, выдать её нельзя, снять можно. */
 export type RoleLevel = AccountLevel | 'CLOSED';
 
-/**
- * Уровень каждой роли (§6.1 плана, §19.1 №27). Задан явно, а не выведен из матрицы:
- * так РОП защищён, хотя видит только свои сделки. account-level.spec.ts не пропустит
- * в STANDARD роль, которая открывает чужие деньги или управление учётными записями.
- */
-export const ROLE_LEVELS: Readonly<Record<Role, RoleLevel>> = {
-  [Role.ADMIN]: 'SERVER',
-  [Role.CEO]: 'SERVER',
-  [Role.OPERATIONS_DIRECTOR]: 'SERVER',
-  [Role.SALES_HEAD]: 'MANAGEMENT',
-  [Role.FINANCIER]: 'MANAGEMENT',
-  [Role.ACCOUNTANT]: 'MANAGEMENT',
-  [Role.TEAM_LEAD]: 'STANDARD',
-  [Role.OPERATIONS_MARKETER]: 'STANDARD',
-  [Role.PERFORMER]: 'STANDARD',
-  [Role.SALES]: 'CLOSED',
-  [Role.LAWYER]: 'CLOSED',
-};
+type LevelSource = Pick<RoleDefinition, 'isSystem' | 'grants'>;
 
-export function isClosedRole(role: Role): boolean {
-  return ROLE_LEVELS[role] === 'CLOSED';
+/**
+ * Уровень роли вычисляется, а не задаётся (§3.5 плана ролей): системная — SERVER; есть
+ * чувствительное право на чужие записи (деньги, маржа, ставки, личные данные, изменения
+ * справочников) — MANAGEMENT; иначе STANDARD. Свои данные (SELF) уровень не повышают.
+ */
+export function roleLevel(role: LevelSource): AccountLevel {
+  if (role.isSystem) return 'SERVER';
+  return role.grants.some(isSensitiveGrant) ? 'MANAGEMENT' : 'STANDARD';
 }
 
-/** Самый строгий уровень из ролей. Без ролей и с одними закрытыми ролями — STANDARD. */
-export function accountLevel(roles: readonly Role[]): AccountLevel {
-  const held = new Set<RoleLevel>(roles.map((role) => ROLE_LEVELS[role]));
+/** Самый строгий уровень из ролей; без ролей — STANDARD. Архивные роли тоже считаются. */
+export function accountLevel(roles: readonly LevelSource[]): AccountLevel {
+  const held = new Set(roles.map(roleLevel));
   return LEVELS.findLast((level) => held.has(level)) ?? 'STANDARD';
 }
 
@@ -42,8 +32,8 @@ export function accountLevel(roles: readonly Role[]): AccountLevel {
  * администратор, а на уровне MANAGEMENT — CEO и опер. директор (SEC-15).
  */
 export function isLevelRaised(
-  before: readonly Role[],
-  after: readonly Role[],
+  before: readonly LevelSource[],
+  after: readonly LevelSource[],
 ): boolean {
   return (
     LEVELS.indexOf(accountLevel(after)) > LEVELS.indexOf(accountLevel(before))

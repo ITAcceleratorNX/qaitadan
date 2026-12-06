@@ -6,10 +6,10 @@ import {
   PaymentScheme,
   Prisma,
   type PrismaClient,
-  Role,
   ServiceType,
 } from '@prisma/client';
 import { assign } from './access';
+import { Role } from './roles';
 
 /**
  * Фабрики тестовых данных (§11.11): каждый тест создаёт то, что ему нужно, а не опирается
@@ -49,7 +49,7 @@ export async function createUser(
       ...overrides,
       roles: {
         create: assign(roles, directions).map((assignment) => ({
-          role: assignment.role,
+          role: { connect: { code: assignment.role } },
           directions: {
             create: assignment.directionIds?.map((directionId) => ({
               directionId,

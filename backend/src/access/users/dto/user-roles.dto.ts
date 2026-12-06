@@ -5,20 +5,28 @@ import {
   ArrayNotEmpty,
   ArrayUnique,
   IsArray,
-  IsEnum,
   IsOptional,
+  IsString,
   IsUUID,
+  Matches,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { Role } from '@prisma/client';
+import { MAX_ROLE_CODE_LENGTH, ROLE_CODE } from '../../policy/role-definition';
 
-const MAX_ROLES = Object.keys(Role).length;
+/** С запасом: у пользователя обычно одна-две роли. */
+const MAX_ROLES = 20;
 const MAX_DIRECTIONS = 50;
 
 export class RoleAssignmentDto {
-  @ApiProperty({ enum: Role, enumName: 'Role', example: Role.TEAM_LEAD })
-  @IsEnum(Role)
-  role!: Role;
+  @ApiProperty({
+    example: 'TEAM_LEAD',
+    description: 'Код роли из GET /meta/roles',
+  })
+  @IsString()
+  @MaxLength(MAX_ROLE_CODE_LENGTH)
+  @Matches(ROLE_CODE)
+  role!: string;
 
   @ApiPropertyOptional({
     type: [String],

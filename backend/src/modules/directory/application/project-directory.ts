@@ -83,8 +83,14 @@ export class ProjectDirectory {
           anonymizedAt: null,
           directions: { some: { directionId } },
         },
+        // Ответственный за проект — держатель роли CRM с тем же кодом, что у роли в
+        // проекте, в направлении проекта. Перевести на право — §4 плана ролей
         roles: {
-          some: { role: roleCode, directions: { some: { directionId } } },
+          some: {
+            // eslint-disable-next-line no-restricted-syntax -- известный долг, §4 плана ролей: нужно решение ПМ, каким правом заменить
+            role: { code: roleCode },
+            directions: { some: { directionId } },
+          },
         },
       },
     });

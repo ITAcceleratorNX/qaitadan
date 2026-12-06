@@ -1,7 +1,7 @@
 import type {
   AccessContext,
   Permission,
-  RoleAssignment,
+  RoleRef,
 } from '../../../access/policy';
 import type { Page, PageRequest } from '../../../platform/http/page';
 import type { ContractKind, VersionStatus } from '../domain/contract-policy';
@@ -100,7 +100,7 @@ export abstract class ContractRepository {
   abstract recordDecision(
     id: string,
     actorId: string,
-    role: RoleAssignment['role'],
+    role: RoleRef,
     decision: ContractDecision,
     at: Date,
   ): Promise<{ id: string }>;

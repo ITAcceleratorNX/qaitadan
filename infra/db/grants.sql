@@ -40,6 +40,10 @@ REVOKE UPDATE, DELETE ON "deal_stage_history", "contract_approvals" FROM app_run
 REVOKE UPDATE, DELETE ON project_scope_items FROM app_runtime;
 REVOKE DELETE ON projects, project_periods, project_assignments FROM app_runtime;
 
+-- Роли только архивируются: у их держателей и в журнале остаются ссылки (ADR-26).
+-- Системные роли не меняются и через UPDATE — это запрещает триггер trg_roles_protected.
+REVOKE DELETE ON roles FROM app_runtime;
+
 -- ─── Бэкап: чтение всего, иначе копия будет неполной ────────────────────────
 
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_backup;

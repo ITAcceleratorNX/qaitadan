@@ -1,3 +1,4 @@
+import { assignmentOf } from '../../../../test/support/access';
 import { AccessContext } from '../../../access/policy';
 import type { ClientRecord } from '../application/client-record';
 import type { DealRecord } from '../application/sales.types';
@@ -8,10 +9,7 @@ const ME = 'me';
 const DIR = 'direction';
 const access = new AccessContext(
   ME,
-  [
-    { role: 'SALES_HEAD', directionIds: [DIR] },
-    { role: 'FINANCIER', directionIds: null },
-  ],
+  [assignmentOf('SALES_HEAD', [DIR]), assignmentOf('FINANCIER', null)],
   null,
 );
 const instant = new Date('2026-12-01T08:00:00Z');
@@ -96,7 +94,7 @@ describe('Presenters продаж: поля проверяются для каж
   it('минимальный набор клиента не раскрывает реквизиты, заметки и version', () => {
     const minimal = new AccessContext(
       'executor',
-      [{ role: 'PERFORMER', directionIds: [DIR] }],
+      [assignmentOf('PERFORMER', [DIR])],
       'employee',
     );
     expect(presentClient(minimal, client)).toEqual({

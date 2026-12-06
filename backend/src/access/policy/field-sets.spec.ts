@@ -1,4 +1,5 @@
-import { Role } from '@prisma/client';
+import { assignmentOf } from '../../../test/support/access';
+import { Role } from '../../../test/support/roles';
 import { AccessContext } from './access-context';
 import { P, type Permission } from './permissions';
 import type { RoleAssignment } from './role-assignment';
@@ -48,8 +49,8 @@ describe('Наборы полей при совмещении ролей (ТЗ �
     );
   }
 
-  const ROP = { role: Role.SALES_HEAD, directionIds: [ADWAVE] };
-  const FINANCIER = { role: Role.FINANCIER, directionIds: null };
+  const ROP = assignmentOf(Role.SALES_HEAD, [ADWAVE]);
+  const FINANCIER = assignmentOf(Role.FINANCIER, null);
   const FULL = 'amount,card,margin';
 
   it('РОП видит целиком только свои сделки: в своём направлении и без направления', () => {
@@ -76,13 +77,13 @@ describe('Наборы полей при совмещении ролей (ТЗ �
   });
 
   it('CEO видит всё, исполнитель и администратор — ничего', () => {
-    const ceo = visibleFields({ role: Role.CEO, directionIds: null });
+    const ceo = visibleFields(assignmentOf(Role.CEO, null));
     expect(new Set(Object.values(ceo))).toEqual(new Set([FULL]));
     expect(Object.keys(ceo)).toHaveLength(DEALS.length);
     expect(
       visibleFields(
-        { role: Role.PERFORMER, directionIds: [ADWAVE, QAITADAN] },
-        { role: Role.ADMIN, directionIds: null },
+        assignmentOf(Role.PERFORMER, [ADWAVE, QAITADAN]),
+        assignmentOf(Role.ADMIN, null),
       ),
     ).toEqual({});
   });

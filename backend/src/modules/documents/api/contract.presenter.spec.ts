@@ -1,3 +1,4 @@
+import { assignmentOf } from '../../../../test/support/access';
 import { AccessContext } from '../../../access/policy';
 import type {
   ContractHead,
@@ -75,8 +76,8 @@ const snapshot: ContractSnapshot = {
 const mixed = new AccessContext(
   'me',
   [
-    { role: 'SALES_HEAD', directionIds: ['adwave'] },
-    { role: 'PERFORMER', directionIds: ['qaitadan'] },
+    assignmentOf('SALES_HEAD', ['adwave']),
+    assignmentOf('PERFORMER', ['qaitadan']),
   ],
   'employee',
 );
@@ -120,7 +121,7 @@ describe('Наборы полей договора и его строк (Т3)', 
   it('финансист читает полный договор, внутренний контекст доступа в ответ не попадает', () => {
     const finance = new AccessContext(
       'financier',
-      [{ role: 'FINANCIER', directionIds: null }],
+      [assignmentOf('FINANCIER', null)],
       null,
     );
     const record: VersionRecord = { ...snapshot, contract: head };

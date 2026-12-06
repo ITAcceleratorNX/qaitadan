@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import { type TestApp, createTestApp } from '../support/app';
 import { createEmployee, createUser } from '../support/factories';
 import { type AuthSession, clientFor, dataOf, loginAs } from '../support/http';

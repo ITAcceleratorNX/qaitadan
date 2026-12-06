@@ -6,7 +6,7 @@ import {
   type AccessContext,
   P,
   type Permission,
-  type RoleAssignment,
+  type RoleRef,
 } from '../../../access/policy';
 import { type PageRequest } from '../../../platform/http/page';
 import { claimVersion } from '../../../platform/records';
@@ -207,7 +207,7 @@ export class PrismaContractRepository extends ContractRepository {
   async recordDecision(
     id: string,
     actorId: string,
-    role: RoleAssignment['role'],
+    role: RoleRef,
     decision: ContractDecision,
     at: Date,
   ) {
@@ -215,7 +215,8 @@ export class PrismaContractRepository extends ContractRepository {
       data: {
         contractVersionId: id,
         approverUserId: actorId,
-        approverRole: role,
+        approverRoleId: role.id,
+        approverRoleName: role.name,
         decision: decision.decision,
         comment: decision.comment,
         decidedAt: at,

@@ -3,7 +3,7 @@ import { PROJECT_ACCESS } from '../support/project-access';
 import { DOCUMENT_ACCESS } from '../support/document-access';
 import { sendRoute as send } from '../support/send-route';
 import { Controller, Get, HttpCode } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import request from 'supertest';
 import { RequirePermission } from '../../src/access/policy';
 import { Public } from '../../src/platform/http/access-rule';
@@ -258,12 +258,12 @@ describe('Доступ к маршрутам (e2e, SEC-1)', () => {
     }
 
     expect(writers).toEqual([
+      'CEO /references/directions',
       'OPERATIONS_DIRECTOR /catalog/services',
       'OPERATIONS_DIRECTOR /employees',
       'OPERATIONS_DIRECTOR /references/work-units',
       'OPERATIONS_DIRECTOR /references/exchange-rates',
       'OPERATIONS_DIRECTOR /references/directions',
-      'CEO /references/directions',
     ]);
   });
 });

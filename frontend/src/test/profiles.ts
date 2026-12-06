@@ -7,8 +7,8 @@ const grant = (scope: Scope, ...permissions: Permission[]): GrantResponse[] =>
   permissions.map((permission) => ({ permission, scope, directionIds: null }));
 
 /**
- * Права демо-профилей seed для проверок меню. Копия матрицы backend
- * (access/policy/role-grants.ts): при её изменении обновить и здесь.
+ * Права демо-профилей seed для проверок меню. Копия прав ролей по умолчанию backend
+ * (backend/test/support/default-role-grants.ts): при их изменении обновить и здесь.
  */
 const BASIC = grant('ALL', 'references.read', 'catalog.read', 'employees.read');
 

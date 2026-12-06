@@ -1,5 +1,5 @@
-import { Role } from '@prisma/client';
-import { accessFor } from '../../../test/support/access';
+import { Role } from '../../../test/support/roles';
+import { accessFor, definitionOf } from '../../../test/support/access';
 import { DomainError } from '../../platform/errors/domain-error';
 import {
   assertCanManageAccount,
@@ -17,9 +17,11 @@ function outcome(action: () => void): string {
   }
 }
 
+const defs = (roles: readonly Role[]) => roles.map(definitionOf);
+
 const inApp = (actor: Role[], before: Role[], after: Role[]) =>
   outcome(() => {
-    assertCanManageAccount(accessFor(actor), before, after);
+    assertCanManageAccount(accessFor(actor), defs(before), defs(after));
   });
 
 const STANDARD = 'STANDARD_ACCOUNT_FORBIDDEN';
@@ -53,17 +55,17 @@ describe('Кто управляет учётной записью (§6.1 пла�
     ['тот же набор', ['ACCOUNTANT'], ['ACCOUNTANT'], MANAGEMENT, 'OK'],
     ['снять серверную', ['ADMIN'], ['PERFORMER'], SERVER, SERVER],
     ['добавить к серверной', ['CEO'], ['CEO', 'FINANCIER'], SERVER, SERVER],
-    ['выдать закрытую', ['PERFORMER'], ['SALES'], 'ROLE_CLOSED', 'ROLE_CLOSED'],
-    ['снять закрытую', ['SALES'], ['PERFORMER'], 'OK', STANDARD],
+    ['выдать архивную', ['PERFORMER'], ['SALES'], 'ROLE_CLOSED', 'ROLE_CLOSED'],
+    ['снять архивную', ['SALES'], ['PERFORMER'], 'OK', STANDARD],
     [
-      'оставить закрытую',
+      'оставить архивную',
       ['LAWYER', 'PERFORMER'],
       ['LAWYER', 'TEAM_LEAD'],
       'OK',
       STANDARD,
     ],
     [
-      'закрытая и защищённая',
+      'архивная и защищённая',
       ['LAWYER', 'FINANCIER'],
       ['FINANCIER'],
       MANAGEMENT,
@@ -115,11 +117,11 @@ describe('Кто управляет учётной записью (§6.1 пла�
       ['FINANCIER'],
       'ACCOUNT_MANAGED_IN_APP',
     ],
-    ['закрытая роль', ['CEO'], ['CEO', 'LAWYER'], 'ROLE_CLOSED'],
+    ['архивная роль', ['CEO'], ['CEO', 'LAWYER'], 'ROLE_CLOSED'],
   ])('команда на сервере: %s', (_name, before, after, expected) => {
     expect(
       outcome(() => {
-        assertServerCanManageAccount(before, after);
+        assertServerCanManageAccount(defs(before), defs(after));
       }),
     ).toBe(expected);
   });

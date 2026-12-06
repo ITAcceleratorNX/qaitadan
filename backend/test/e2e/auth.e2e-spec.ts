@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import request from 'supertest';
 import { type TestApp, createTestApp } from '../support/app';
 import {
@@ -110,9 +110,10 @@ describe('Auth (e2e)', () => {
     const directionIds = Object.values(t.directions).sort();
     expect(me).toMatchObject({
       id: session.user.id,
+      // В порядке ролей (roles.sort_order): РОП раньше финансиста
       roles: [
-        { role: 'FINANCIER', directionIds: null },
         { role: 'SALES_HEAD', directionIds },
+        { role: 'FINANCIER', directionIds: null },
       ],
       employeeId: employee.id,
     });

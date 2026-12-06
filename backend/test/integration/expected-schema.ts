@@ -150,16 +150,24 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'contract_items.ck_contract_items_amounts',
   'contract_items.ck_contract_items_parent',
   'contract_approvals.ck_contract_approvals_decision',
-  'contract_approvals.ck_contract_approvals_role',
   'document_counters.ck_document_counters_value',
   'documents.ck_documents_binding',
   'documents.ck_documents_size',
+  'roles.ck_roles_code',
+  'roles.ck_roles_name',
+  'roles.ck_roles_system',
+  'roles.ck_roles_version',
+  'role_grants.ck_role_grants_not_system',
+  'role_grants.ck_role_grants_codes',
+  'role_directions.ck_role_directions_fixed',
   'users.ck_users_email_normalized',
   'work_units.ck_work_units_code',
 ];
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */
 export const EXPECTED_TRIGGERS: readonly string[] = [
+  'roles.trg_roles_protected',
+
   'economics_calculations.trg_economics_lines_required',
   'economics_fot_lines.trg_economics_lines_count',
   'financial_parameter_sets.trg_fin_params_locked',

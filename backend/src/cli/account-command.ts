@@ -1,5 +1,8 @@
 import { parseArgs } from 'node:util';
-import { Role } from '@prisma/client';
+import {
+  MAX_ROLE_CODE_LENGTH,
+  ROLE_CODE,
+} from '../access/policy/role-definition';
 
 /** Изменить существующую учётную запись можно только этими действиями. */
 const ROLE_ACTIONS = ['grant-role', 'revoke-role'] as const;
@@ -13,14 +16,18 @@ interface Target {
 
 export type AccountCommand = Target &
   (
-    | { readonly action: 'create'; readonly role: Role; readonly name: string }
+    | {
+        readonly action: 'create';
+        readonly role: string;
+        readonly name: string;
+      }
     | {
         readonly action: 'grant-role';
-        readonly role: Role;
-        /** Коды направлений: нужны РОП, тимлиду, маркетологу и исполнителю. */
+        readonly role: string;
+        /** Коды направлений: нужны ролям, у которых их выбирают при выдаче. */
         readonly directions: readonly string[];
       }
-    | { readonly action: 'revoke-role'; readonly role: Role }
+    | { readonly action: 'revoke-role'; readonly role: string }
     | { readonly action: (typeof ACCOUNT_ACTIONS)[number] }
   );
 
@@ -71,15 +78,15 @@ function readTarget(values: Values, usage: string): Target {
   return { email, reason };
 }
 
-function readRole(value: string | undefined, usage: string): Role {
+/** Есть ли такая роль, проверяет база: роли настраивают в CRM (ADR-26). */
+function readRole(value: string | undefined, usage: string): string {
   if (!value) throw new Error(usage);
-  const role = Object.values(Role).find((known) => known === value);
-  if (!role) {
+  if (value.length > MAX_ROLE_CODE_LENGTH || !ROLE_CODE.test(value)) {
     throw new Error(
-      `Unknown role: ${value}. Roles: ${Object.values(Role).join(', ')}`,
+      `Unknown role: ${value}. A role code looks like CEO or TEAM_LEAD`,
     );
   }
-  return role;
+  return value;
 }
 
 function readDirections(value = ''): string[] {

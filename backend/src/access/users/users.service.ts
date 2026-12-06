@@ -4,7 +4,9 @@ import { DomainError } from '../../platform/errors/domain-error';
 import type { AccessContext } from '../policy/access-context';
 import { accountLevel } from '../policy/account-level';
 import { assertCanManageAccount } from '../policy/account-management';
-import { type RoleAssignment, roleCodes } from '../policy/role-assignment';
+import type { HeldRole } from '../policy/role-assignment';
+import { RoleDirectory } from '../roles/role-directory';
+import { ROLE_SELECT, toRoleDefinition } from '../policy/role-rows';
 import {
   AccountChanges,
   type AccountEditor,
@@ -12,7 +14,13 @@ import {
 } from './account-changes.service';
 import type { CreateUserDto } from './dto/create-user.dto';
 import type { RoleAssignmentDto } from './dto/user-roles.dto';
-import { type UserView, WITH_ROLES, rolesOf, toUserView } from './user.view';
+import {
+  type UserView,
+  WITH_ROLES,
+  roleDefinitionsOf,
+  rolesOf,
+  toUserView,
+} from './user.view';
 
 /** Раздел «Пользователи». Кто какой учётной записью управляет — account-management.ts. */
 @Injectable()
@@ -20,6 +28,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounts: AccountChanges,
+    private readonly roles: RoleDirectory,
   ) {}
 
   async findAll() {
@@ -27,7 +36,10 @@ export class UsersService {
       orderBy: { createdAt: 'desc' },
       include: WITH_ROLES,
     });
-    return users.map((user) => withLevel(toUserView(user)));
+    return users.map((user) => ({
+      ...toUserView(user),
+      level: accountLevel(roleDefinitionsOf(user)),
+    }));
   }
 
   async listAssignees() {
@@ -47,16 +59,16 @@ export class UsersService {
   }
 
   async findById(id: string) {
-    return withLevel(await this.accounts.getView(id));
+    return this.withLevel(await this.accounts.getView(id));
   }
 
   async create(access: AccessContext, dto: CreateUserDto) {
-    return withPassword(
+    return this.withPassword(
       await this.accounts.create(editorOf(access), {
         email: dto.email,
         fullName: dto.fullName,
         isActive: dto.isActive,
-        roles: toAssignments(dto.roles),
+        roles: await this.toHeldRoles(dto.roles),
       }),
     );
   }
@@ -72,11 +84,11 @@ export class UsersService {
     if (access.userId === id) {
       throw new DomainError('OWN_ROLES_CHANGE_FORBIDDEN');
     }
-    return withPassword(
+    return this.withPassword(
       await this.accounts.replaceRoles(
         editorOf(access),
         id,
-        toAssignments(roles),
+        await this.toHeldRoles(roles),
       ),
     );
   }
@@ -84,24 +96,44 @@ export class UsersService {
   /** Свой пароль меняют с проверкой текущего: POST /auth/change-password. */
   async resetPassword(access: AccessContext, id: string) {
     assertNotSelf(access, id);
-    return withPassword(
+    return this.withPassword(
       await this.accounts.resetPassword(editorOf(access), id),
     );
   }
 
   async setActive(access: AccessContext, id: string, isActive: boolean) {
     assertNotSelf(access, id);
-    return withLevel(
+    return this.withLevel(
       await this.accounts.setActive(editorOf(access), id, isActive),
     );
   }
-}
 
-function toAssignments(roles: readonly RoleAssignmentDto[]): RoleAssignment[] {
-  return roles.map(({ role, directionIds }) => ({
-    role,
-    directionIds: directionIds ?? null,
-  }));
+  /** Роли по кодам из запроса. Направления без роли с выбором направлений отклонит AccountChanges. */
+  private async toHeldRoles(
+    roles: readonly RoleAssignmentDto[],
+  ): Promise<HeldRole[]> {
+    const definitions = await this.roles.byCodes(roles.map(({ role }) => role));
+    // Коды в запросе не повторяются (UserRolesDto)
+    return definitions.map((role) => ({
+      role,
+      directionIds:
+        roles.find((item) => item.role === role.code)?.directionIds ?? [],
+    }));
+  }
+
+  /** По уровню фронтенд решает, какие действия показать. В журнал уровень не попадает. */
+  private async withLevel(user: UserView) {
+    const held = await this.prisma.userRole.findMany({
+      where: { userId: user.id },
+      select: { role: { select: ROLE_SELECT } },
+    });
+    const roles = held.map(({ role }) => toRoleDefinition(role));
+    return { ...user, level: accountLevel(roles) };
+  }
+
+  private async withPassword({ user, oneTimePassword }: UserWithPassword) {
+    return { user: await this.withLevel(user), oneTimePassword };
+  }
 }
 
 function editorOf(access: AccessContext): AccountEditor {
@@ -117,13 +149,4 @@ function assertNotSelf(access: AccessContext, id: string): void {
   if (access.userId === id) {
     throw new DomainError('OWN_ACCOUNT_CHANGE_FORBIDDEN');
   }
-}
-
-/** По уровню фронтенд решает, какие действия показать. В журнал уровень не попадает. */
-function withLevel(user: UserView) {
-  return { ...user, level: accountLevel(roleCodes(user.roles)) };
-}
-
-function withPassword({ user, oneTimePassword }: UserWithPassword) {
-  return { user: withLevel(user), oneTimePassword };
 }

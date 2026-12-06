@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RolesModule } from '../roles/roles.module';
 import { SessionsModule } from '../sessions/sessions.module';
 import { AccountChanges } from './account-changes.service';
 import { RoleAssignmentStore } from './role-assignment.store';
@@ -7,7 +8,7 @@ import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
 @Module({
-  imports: [SessionsModule],
+  imports: [SessionsModule, RolesModule],
   controllers: [UsersController],
   providers: [
     RoleAssignmentStore,

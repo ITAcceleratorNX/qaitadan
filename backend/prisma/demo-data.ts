@@ -3,7 +3,6 @@ import {
   EmployeeCategory,
   PaymentScheme,
   type PrismaClient,
-  Role,
   type User,
 } from '@prisma/client';
 import { ensureAdwaveCatalog, ensureCatalog } from './demo-catalog';
@@ -31,7 +30,8 @@ async function ensureUser(
   user: {
     email: string;
     fullName: string;
-    role: Role;
+    /** Код роли. */
+    role: string;
     /** Коды направлений, если они нужны этой роли. */
     directions?: readonly string[];
     password: string;
@@ -50,7 +50,7 @@ async function ensureUser(
       passwordHash: await hashPassword(password),
       roles: {
         create: {
-          role,
+          role: { connect: { code: role } },
           directions: {
             create: directions.map((code) => ({
               direction: { connect: { code } },
@@ -168,13 +168,13 @@ export async function seedDemoData(
   const admin = await ensureUser(prisma, {
     email: credentials.adminEmail,
     fullName: credentials.adminFullName,
-    role: Role.ADMIN,
+    role: 'ADMIN',
     password: credentials.adminPassword,
   });
   const demoUser = (
     name: string,
     fullName: string,
-    role: Role,
+    role: string,
     directions?: readonly string[],
   ) =>
     ensureUser(prisma, {
@@ -184,12 +184,12 @@ export async function seedDemoData(
       directions,
       password: credentials.demoPassword,
     });
-  const ops = await demoUser('ops', 'Дана Ермекова', Role.OPERATIONS_DIRECTOR);
-  const sales = await demoUser('sales', 'Нурлан Садыков', Role.SALES_HEAD, [
+  const ops = await demoUser('ops', 'Дана Ермекова', 'OPERATIONS_DIRECTOR');
+  const sales = await demoUser('sales', 'Нурлан Садыков', 'SALES_HEAD', [
     'QAITADAN',
     'ADWAVE',
   ]);
-  const teamLead = await demoUser('lead', 'Мадина Ахметова', Role.TEAM_LEAD, [
+  const teamLead = await demoUser('lead', 'Мадина Ахметова', 'TEAM_LEAD', [
     'ADWAVE',
   ]);
   const accounts = new Map([

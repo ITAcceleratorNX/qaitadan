@@ -1,47 +1,31 @@
-import type { Prisma, Role, User } from '@prisma/client';
+import type { Prisma, User } from '@prisma/client';
+import { needsDirections } from '../policy/role-definition';
+import type { RoleDefinition } from '../policy/role-definition';
 import {
-  type RoleAssignment,
-  needsDirections,
-  roleCodes,
-} from '../policy/role-assignment';
+  USER_ROLES_SELECT,
+  type WithRoles,
+  heldRolesOf,
+} from '../policy/role-rows';
 import { mustChangePassword } from './temporary-password';
-
-/**
- * Роли в порядке enum, направления — по id: одинаковый порядок в ответах API и в журнале.
- */
-export const USER_ROLES_SELECT = {
-  select: {
-    role: true,
-    directions: {
-      select: { directionId: true },
-      orderBy: { directionId: 'asc' },
-    },
-  },
-  orderBy: { role: 'asc' },
-} satisfies Prisma.User$rolesArgs;
 
 export const WITH_ROLES = {
   roles: USER_ROLES_SELECT,
 } satisfies Prisma.UserInclude;
 
-export interface WithRoles {
-  readonly roles: readonly {
-    readonly role: Role;
-    readonly directions: readonly { readonly directionId: string }[];
-  }[];
+export function roleDefinitionsOf(user: WithRoles): RoleDefinition[] {
+  return heldRolesOf(user).map(({ role }) => role);
 }
 
-export function assignmentsOf(user: WithRoles): RoleAssignment[] {
-  return user.roles.map(({ role, directions }) => ({
-    role,
-    directionIds: needsDirections(role)
-      ? directions.map(({ directionId }) => directionId)
-      : null,
-  }));
+/**
+ * Роль в ответах API и журнале. До PR-R4 роли выдают и показывают по коду: он есть у всех
+ * ролей, которые можно выдать. У роли без кода вместо него — id.
+ */
+export function roleKey(role: RoleDefinition): string {
+  return role.code ?? role.id;
 }
 
-export function rolesOf(user: WithRoles): Role[] {
-  return roleCodes(assignmentsOf(user));
+export function rolesOf(user: WithRoles): string[] {
+  return roleDefinitionsOf(user).map(roleKey);
 }
 
 /** Пользователь для ответов API и журнала: только перечисленные поля, без хеша пароля. */
@@ -50,7 +34,10 @@ export function toUserView(user: User & WithRoles) {
     id: user.id,
     email: user.email,
     fullName: user.fullName,
-    roles: assignmentsOf(user),
+    roles: heldRolesOf(user).map(({ role, directionIds }) => ({
+      role: roleKey(role),
+      directionIds: needsDirections(role) ? [...directionIds] : null,
+    })),
     isActive: user.isActive,
     /** Действует одноразовый пароль: пользователь ещё не задал свой. */
     mustChangePassword: mustChangePassword(user),

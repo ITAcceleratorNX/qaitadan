@@ -5,15 +5,13 @@ import {
 } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { AuditAction, type Role, SessionRevokeReason } from '@prisma/client';
+import { AuditAction, SessionRevokeReason } from '@prisma/client';
 import { AuditWriter } from '../../platform/audit/audit-writer';
 import { Clock } from '../../platform/time/clock';
 import { accountLevel, isLevelRaised } from '../policy/account-level';
-import {
-  type RoleAssignment,
-  assertDirectionsFit,
-  roleCodes,
-} from '../policy/role-assignment';
+import { type HeldRole, assertDirectionsFit } from '../policy/role-assignment';
+import type { RoleDefinition } from '../policy/role-definition';
+import { heldRolesOf } from '../policy/role-rows';
 import { SessionService } from '../sessions/session.service';
 import { lockUser } from './lock-user';
 import { normalizeEmail } from './normalize-email';
@@ -34,13 +32,16 @@ export interface AccountEditor {
    * Бросает ошибку, если роли before нельзя заменить на after. Для существующей учётной
    * записи вызывается под блокировкой: между проверкой и изменением роли не изменятся.
    */
-  readonly authorize: (before: readonly Role[], after: readonly Role[]) => void;
+  readonly authorize: (
+    before: readonly RoleDefinition[],
+    after: readonly RoleDefinition[],
+  ) => void;
 }
 
 export interface NewAccount {
   readonly email: string;
   readonly fullName: string;
-  readonly roles: readonly RoleAssignment[];
+  readonly roles: readonly HeldRole[];
   readonly isActive?: boolean;
 }
 
@@ -48,6 +49,12 @@ export interface NewAccount {
 export interface UserWithPassword {
   readonly user: UserView;
   readonly oneTimePassword: string | null;
+}
+
+/** Учётная запись под блокировкой: то, что увидит журнал, и роли с их правами. */
+interface LockedAccount {
+  readonly view: UserView;
+  readonly held: readonly HeldRole[];
 }
 
 /**
@@ -68,7 +75,7 @@ export class AccountChanges {
     editor: AccountEditor,
     account: NewAccount,
   ): Promise<UserWithPassword> {
-    editor.authorize([], roleCodes(account.roles));
+    editor.authorize([], definitionsOf(account.roles));
     assertDirectionsFit(account.roles);
     const email = normalizeEmail(account.email);
     const existing = await this.txHost.tx.user.findUnique({ where: { email } });
@@ -100,7 +107,7 @@ export class AccountChanges {
   replaceRoles(
     editor: AccountEditor,
     id: string,
-    roles: readonly RoleAssignment[],
+    roles: readonly HeldRole[],
   ): Promise<UserWithPassword> {
     return this.changeRoles(editor, id, roles, () => roles);
   }
@@ -109,10 +116,10 @@ export class AccountChanges {
   grantRole(
     editor: AccountEditor,
     id: string,
-    granted: RoleAssignment,
+    granted: HeldRole,
   ): Promise<UserWithPassword> {
     return this.changeRoles(editor, id, [granted], (current) => [
-      ...current.filter(({ role }) => role !== granted.role),
+      ...current.filter(({ role }) => role.id !== granted.role.id),
       granted,
     ]);
   }
@@ -120,10 +127,10 @@ export class AccountChanges {
   revokeRole(
     editor: AccountEditor,
     id: string,
-    role: Role,
+    roleId: string,
   ): Promise<UserWithPassword> {
     return this.changeRoles(editor, id, [], (current) =>
-      current.filter((held) => held.role !== role),
+      current.filter(({ role }) => role.id !== roleId),
     );
   }
 
@@ -133,7 +140,7 @@ export class AccountChanges {
   ): Promise<UserWithPassword> {
     const temporary = await this.issuePassword();
     return this.txHost.withTransaction(async () => {
-      const roles = roleCodes((await this.lock(id)).roles);
+      const roles = definitionsOf((await this.lock(id)).held);
       editor.authorize(roles, roles);
       await this.replacePassword(
         editor,
@@ -155,8 +162,8 @@ export class AccountChanges {
     isActive: boolean,
   ): Promise<UserView> {
     return this.txHost.withTransaction(async () => {
-      const before = await this.lock(id);
-      const roles = roleCodes(before.roles);
+      const { view: before, held } = await this.lock(id);
+      const roles = definitionsOf(held);
       editor.authorize(roles, roles);
       if (before.isActive === isActive) return before;
 
@@ -170,40 +177,47 @@ export class AccountChanges {
 
   /** Вне транзакции txHost.tx — обычный клиент Prisma. */
   async getView(id: string): Promise<UserView> {
+    return toUserView(await this.load(id));
+  }
+
+  private async load(id: string) {
     const user = await this.txHost.tx.user.findUnique({
       where: { id },
       include: WITH_ROLES,
     });
     if (!user) throw new NotFoundException('User not found');
-    return toUserView(user);
+    return user;
   }
 
   /**
    * Если уровень учётной записи повышается, её пароль и сессии сбрасываются (SEC-15):
    * пароль мог знать тот, кто управлял ею раньше. granted — роли, которые могут добавиться.
+   *
+   * Права ролей прочитаны до блокировки: в PR-R2 их меняет только миграция. Когда права
+   * можно будет менять в CRM (PR-R3), роли здесь будут блокироваться и перечитываться.
    */
   private async changeRoles(
     editor: AccountEditor,
     id: string,
-    granted: readonly RoleAssignment[],
-    next: (current: readonly RoleAssignment[]) => readonly RoleAssignment[],
+    granted: readonly HeldRole[],
+    next: (current: readonly HeldRole[]) => readonly HeldRole[],
   ): Promise<UserWithPassword> {
     // Повысится ли уровень, станет известно под блокировкой, а хеш нужен до неё
     const temporary =
-      accountLevel(roleCodes(granted)) === 'STANDARD'
+      accountLevel(definitionsOf(granted)) === 'STANDARD'
         ? null
         : await this.issuePassword();
 
     return this.txHost.withTransaction(async () => {
-      const before = await this.lock(id);
-      const after = next(before.roles);
-      const codes = [roleCodes(before.roles), roleCodes(after)] as const;
-      editor.authorize(...codes);
+      const { view: before, held } = await this.lock(id);
+      const after = next(held);
+      const roles = [definitionsOf(held), definitionsOf(after)] as const;
+      editor.authorize(...roles);
       assertDirectionsFit(granted);
-      await this.roles.assertDirectionsAvailable(before.roles, after);
+      await this.roles.assertDirectionsAvailable(held, after);
       await this.roles.replaceAll(id, after, editor.userId);
 
-      const issued = isLevelRaised(...codes) ? temporary : null;
+      const issued = isLevelRaised(...roles) ? temporary : null;
       if (issued) {
         await this.replacePassword(
           editor,
@@ -217,9 +231,10 @@ export class AccountChanges {
     });
   }
 
-  private async lock(id: string): Promise<UserView> {
+  private async lock(id: string): Promise<LockedAccount> {
     await lockUser(this.txHost.tx, id);
-    return this.getView(id);
+    const user = await this.load(id);
+    return { view: toUserView(user), held: heldRolesOf(user) };
   }
 
   /** Новый одноразовый пароль; все сессии завершаются в той же транзакции. */
@@ -269,4 +284,8 @@ export class AccountChanges {
   private issuePassword(): Promise<TemporaryPassword> {
     return issueTemporaryPassword(this.clock.now());
   }
+}
+
+function definitionsOf(held: readonly HeldRole[]): RoleDefinition[] {
+  return held.map(({ role }) => role);
 }

@@ -1,4 +1,5 @@
-import { type Prisma, PrismaClient, Role } from '@prisma/client';
+import { type Prisma, PrismaClient } from '@prisma/client';
+import { Role } from '../support/roles';
 import {
   type AccessContext,
   P,

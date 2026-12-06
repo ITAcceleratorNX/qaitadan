@@ -1,4 +1,6 @@
-import { Prisma, PrismaClient, Role } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { Role } from '../support/roles';
 import { checkLockedContractRecords } from './contract-lock-checks';
 import { type TestDatabase, createTestDatabase } from '../support/database';
 import {
@@ -191,7 +193,7 @@ describe('Договоры: составные FK, CHECK и неизменяем
     const b = await fixture();
     await checkLockedContractRecords(db, a, b, approverId);
   });
-  it('родитель строки той же версии; решение с ролью руководства, отклонение с причиной', async () => {
+  it('родитель строки той же версии; решение с ролью из справочника ролей, отклонение с причиной', async () => {
     const a = await fixture();
     const b = await fixture();
     await expect(
@@ -200,18 +202,21 @@ describe('Договоры: составные FK, CHECK и неизменяем
         data: { parentItemId: b.version.items[0]?.id },
       }),
     ).rejects.toThrow();
+    const ceo = await db.role.findUniqueOrThrow({ where: { code: Role.CEO } });
     const fields = {
       contractVersionId: a.version.id,
       approverUserId: approverId,
-      approverRole: Role.CEO,
+      approverRoleId: ceo.id,
+      approverRoleName: ceo.name,
       decision: 'APPROVED' as const,
       decidedAt: new Date(),
     };
+    // Согласовать может любая роль с contract.approve (решение ПМ), но только существующая
     await expect(
       db.contractApproval.create({
-        data: { ...fields, approverRole: Role.ACCOUNTANT },
+        data: { ...fields, approverRoleId: randomUUID() },
       }),
-    ).rejects.toThrow('ck_contract_approvals_role');
+    ).rejects.toThrow('fk_contract_approvals_approver_role_id');
     await expect(
       db.contractApproval.create({
         data: { ...fields, decision: 'REJECTED', comment: ' ' },

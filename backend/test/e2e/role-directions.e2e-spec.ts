@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '../support/roles';
 import request from 'supertest';
 import { rolesBody } from '../support/accounts';
 import { type TestApp, createTestApp } from '../support/app';

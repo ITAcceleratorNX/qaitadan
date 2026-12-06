@@ -1,4 +1,5 @@
-import { AuditAction, Role } from '@prisma/client';
+import { AuditAction } from '@prisma/client';
+import { Role } from '../support/roles';
 import request from 'supertest';
 import {
   STRONG,
