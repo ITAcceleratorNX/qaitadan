@@ -8,18 +8,18 @@ async function isWaitingForLock(db: PrismaClient): Promise<boolean> {
 }
 
 /**
- * Воспроизводит гонку каждый раз, а не случайно: блокирует пользователя, запускает request,
- * ждёт, пока тот остановится на блокировке, выполняет change и только потом отпускает.
+ * Воспроизводит гонку каждый раз, а не случайно: транзакция делает hold (берёт блокировку
+ * и, может быть, уже что-то меняет), запускает request, ждёт, пока тот остановится на
+ * блокировке, выполняет change и только потом фиксирует изменения и отпускает его.
  */
-export async function raceOnUserLock<T>(
+export async function raceAfter<T>(
   db: PrismaClient,
-  userId: string,
+  hold: (tx: Prisma.TransactionClient) => Promise<unknown>,
   request: () => PromiseLike<T>,
-  change: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  change: (tx: Prisma.TransactionClient) => Promise<unknown> = async () => {},
 ): Promise<T> {
   const pending = await db.$transaction(async (tx) => {
-    await tx.$queryRaw`
-      SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR NO KEY UPDATE`;
+    await hold(tx);
     // В массиве: транзакция не должна ждать сам запрос, он ждёт её
     const started = [Promise.resolve(request())];
     while (!(await isWaitingForLock(db))) {
@@ -31,4 +31,20 @@ export async function raceOnUserLock<T>(
   const [result] = await Promise.all(pending);
   if (result === undefined) throw new Error('The request returned nothing');
   return result;
+}
+
+/** Гонка с изменением пользователя: request ждёт блокировку его строки. */
+export function raceOnUserLock<T>(
+  db: PrismaClient,
+  userId: string,
+  request: () => PromiseLike<T>,
+  change: (tx: Prisma.TransactionClient) => Promise<unknown>,
+): Promise<T> {
+  return raceAfter(
+    db,
+    (tx) => tx.$queryRaw`
+      SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR NO KEY UPDATE`,
+    request,
+    change,
+  );
 }

@@ -97,7 +97,7 @@ describe('Уровни учётных записей (e2e, ТЗ №2, §19.1 №
 
   it.each(CLOSED)('закрытую роль %s не выдаёт никто', async (role) => {
     for (const session of [admin, ceo, ops]) {
-      await expectCannotGrant(role, session, 422, 'ROLE_CLOSED');
+      await expectCannotGrant(role, session, 422, 'ROLE_ARCHIVED');
     }
   });
 
@@ -202,7 +202,7 @@ describe('Уровни учётных записей (e2e, ТЗ №2, §19.1 №
       admin,
     ).expect(422);
 
-    expect(errorOf(again).code).toBe('ROLE_CLOSED');
+    expect(errorOf(again).code).toBe('ROLE_ARCHIVED');
     expect(await rolesInDb(user.id)).toEqual([Role.PERFORMER]);
   });
 

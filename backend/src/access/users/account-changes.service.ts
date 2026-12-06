@@ -7,6 +7,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { AuditAction, SessionRevokeReason } from '@prisma/client';
 import { AuditWriter } from '../../platform/audit/audit-writer';
+import { DomainError } from '../../platform/errors/domain-error';
 import { Clock } from '../../platform/time/clock';
 import { accountLevel, isLevelRaised } from '../policy/account-level';
 import { type HeldRole, assertDirectionsFit } from '../policy/role-assignment';
@@ -55,6 +56,8 @@ export interface UserWithPassword {
 interface LockedAccount {
   readonly view: UserView;
   readonly held: readonly HeldRole[];
+  /** Выдаваемые роли, перечитанные под блокировкой. */
+  readonly granted: readonly HeldRole[];
 }
 
 /**
@@ -86,7 +89,11 @@ export class AccountChanges {
     // bcrypt медленный, поэтому хеш считается до транзакции
     const temporary = await this.issuePassword();
     const user = await this.txHost.withTransaction(async () => {
-      await this.roles.assertDirectionsAvailable([], account.roles);
+      // Роль могли изменить после проверки выше: под блокировкой — её нынешние права
+      const roles = await this.roles.lockRoles(null, account.roles);
+      editor.authorize([], definitionsOf(roles));
+      assertDirectionsFit(roles);
+      await this.roles.assertDirectionsAvailable([], roles);
       const { id } = await this.txHost.tx.user.create({
         data: {
           email,
@@ -96,7 +103,7 @@ export class AccountChanges {
         },
         select: { id: true },
       });
-      await this.roles.replaceAll(id, account.roles, editor.userId);
+      await this.roles.replaceAll(id, roles, editor.userId);
       const created = await this.getView(id);
       await this.recordChange(editor, null, created);
       return created;
@@ -109,7 +116,7 @@ export class AccountChanges {
     id: string,
     roles: readonly HeldRole[],
   ): Promise<UserWithPassword> {
-    return this.changeRoles(editor, id, roles, () => roles);
+    return this.changeRoles(editor, id, roles, (_, granted) => granted);
   }
 
   /** Если роль уже есть, заменяет её направления. */
@@ -118,9 +125,9 @@ export class AccountChanges {
     id: string,
     granted: HeldRole,
   ): Promise<UserWithPassword> {
-    return this.changeRoles(editor, id, [granted], (current) => [
+    return this.changeRoles(editor, id, [granted], (current, fresh) => [
       ...current.filter(({ role }) => role.id !== granted.role.id),
-      granted,
+      ...fresh,
     ]);
   }
 
@@ -191,16 +198,17 @@ export class AccountChanges {
 
   /**
    * Если уровень учётной записи повышается, её пароль и сессии сбрасываются (SEC-15):
-   * пароль мог знать тот, кто управлял ею раньше. granted — роли, которые могут добавиться.
-   *
-   * Права ролей прочитаны до блокировки: в PR-R2 их меняет только миграция. Когда права
-   * можно будет менять в CRM (PR-R3), роли здесь будут блокироваться и перечитываться.
+   * пароль мог знать тот, кто управлял ею раньше. granted — роли, которые могут добавиться;
+   * next получает их перечитанными под блокировкой (§5.5 плана ролей).
    */
   private async changeRoles(
     editor: AccountEditor,
     id: string,
     granted: readonly HeldRole[],
-    next: (current: readonly HeldRole[]) => readonly HeldRole[],
+    next: (
+      current: readonly HeldRole[],
+      granted: readonly HeldRole[],
+    ) => readonly HeldRole[],
   ): Promise<UserWithPassword> {
     // Повысится ли уровень, станет известно под блокировкой, а хеш нужен до неё
     const temporary =
@@ -209,15 +217,24 @@ export class AccountChanges {
         : await this.issuePassword();
 
     return this.txHost.withTransaction(async () => {
-      const { view: before, held } = await this.lock(id);
-      const after = next(held);
+      const {
+        view: before,
+        held,
+        granted: fresh,
+      } = await this.lock(id, granted);
+      const after = next(held, fresh);
       const roles = [definitionsOf(held), definitionsOf(after)] as const;
       editor.authorize(...roles);
-      assertDirectionsFit(granted);
+      assertDirectionsFit(fresh);
       await this.roles.assertDirectionsAvailable(held, after);
       await this.roles.replaceAll(id, after, editor.userId);
 
-      const issued = isLevelRaised(...roles) ? temporary : null;
+      const raised = isLevelRaised(...roles);
+      // Уровень роли повысили, пока хеш считался: без нового пароля сохранять нельзя
+      if (raised && !temporary) {
+        throw new DomainError('CONCURRENT_MODIFICATION');
+      }
+      const issued = raised ? temporary : null;
       if (issued) {
         await this.replacePassword(
           editor,
@@ -231,10 +248,15 @@ export class AccountChanges {
     });
   }
 
-  private async lock(id: string): Promise<LockedAccount> {
+  /** Сначала пользователь, затем его и выдаваемые роли; права ролей читаются после этого. */
+  private async lock(
+    id: string,
+    granted: readonly HeldRole[] = [],
+  ): Promise<LockedAccount> {
     await lockUser(this.txHost.tx, id);
+    const fresh = await this.roles.lockRoles(id, granted);
     const user = await this.load(id);
-    return { view: toUserView(user), held: heldRolesOf(user) };
+    return { view: toUserView(user), held: heldRolesOf(user), granted: fresh };
   }
 
   /** Новый одноразовый пароль; все сессии завершаются в той же транзакции. */

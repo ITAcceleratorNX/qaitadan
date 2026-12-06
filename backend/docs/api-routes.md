@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 180.
+Всего маршрутов: 189.
 
 ## audit
 
@@ -287,6 +287,20 @@
 |---|---|---|
 | `GET /reporting/periods` | `project.read` | List reporting periods (stub) |
 
+## roles
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /access-catalog` | `roles.read` | Access catalog: what a role can be allowed |
+| `GET /roles` | `roles.read` | Roles with level, direction mode, holders and archive flag |
+| `POST /roles` | `roles.manage` | Create a role |
+| `POST /roles/preview` | `roles.manage` | Preview a new role: level and problems |
+| `GET /roles/:id` | `roles.read` | Role with grants, directions and permissions |
+| `PATCH /roles/:id` | `roles.manage` | Change a role (not a system one) |
+| `POST /roles/:id/preview` | `roles.manage` | Preview role changes: grants, level, holders, problems |
+| `POST /roles/:id/archive` | `roles.manage` | Archive a role: it can no longer be granted |
+| `POST /roles/:id/restore` | `roles.manage` | Restore an archived role |
+
 ## specializations
 
 | Маршрут | Доступ | Назначение |
@@ -330,7 +344,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 144.
+Всего кодов: 152.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -440,10 +454,18 @@
 | `PROPOSAL_LOCKED` | 422 | Эта версия КП зафиксирована. Создайте новую версию |
 | `PROPOSAL_STATE_INVALID` | 422 | Действие недоступно в текущем статусе КП |
 | `REFERENCE_VIOLATION` | 409 | Связанная запись не найдена или используется в других данных |
-| `ROLE_CLOSED` | 422 | Роль в архиве, выдать её нельзя. У кого она уже есть, у тех она остаётся, пока её не снимут |
+| `ROLE_ARCHIVED` | 422 | Роль в архиве, выдать её нельзя. У кого она уже есть, у тех она остаётся, пока её не снимут |
+| `ROLE_DIRECTIONS_INVALID` | 422 | Направления указывают только в режиме «Направления заданы в роли», и тогда — хотя бы одно |
 | `ROLE_DIRECTIONS_NOT_ALLOWED` | 422 | У этой роли направления при выдаче не выбирают: где она действует, задано в самой роли |
 | `ROLE_DIRECTIONS_REQUIRED` | 422 | Укажите хотя бы одно направление: у этой роли их выбирают при выдаче |
+| `ROLE_DIRECTION_MODE_HAS_HOLDERS` | 422 | Режим направлений нельзя сменить, пока роль выдана. Создайте новую роль с нужным режимом |
+| `ROLE_LEVEL_RAISE_HAS_HOLDERS` | 422 | Уровень роли повысится, а она уже выдана. Создайте новую роль и выдайте её по одному человеку |
+| `ROLE_NAME_TAKEN` | 409 | Роль с таким названием уже есть. Выберите другое название |
 | `ROLE_NOT_FOUND` | 422 | Такой роли нет. Выберите роль из списка |
+| `ROLE_REQUIRES_RESOURCE` | 422 | Этому праву нужно ещё одно право роли: добавьте его с теми же записями или со всеми |
+| `ROLE_RESOURCE_UNKNOWN` | 422 | Такого права нет в каталоге доступа. Обновите страницу и выберите право из списка |
+| `ROLE_SCOPE_NOT_ALLOWED` | 422 | Это право нельзя выдать с такими записями. Выберите записи из предложенных |
+| `ROLE_SYSTEM_READONLY` | 422 | Системные роли (администратор, CEO, операционный директор) не меняются. Создайте новую роль |
 | `SERVER_ACCOUNT_FORBIDDEN` | 403 | Учётными записями администратора, CEO и операционного директора управляют только командой на сервере |
 | `SERVICE_NOT_AVAILABLE` | 422 | Такой услуги нет или она в архиве. Выберите действующую услугу |
 | `SERVICE_UNAVAILABLE` | 503 | Сервис временно недоступен. Повторите позже |

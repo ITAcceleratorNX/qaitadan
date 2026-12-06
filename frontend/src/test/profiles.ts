@@ -61,6 +61,8 @@ export const OPERATIONS_DIRECTOR = [
     'access_log.read',
     'users.manage',
     'users.manage.management',
+    'roles.read',
+    'roles.manage',
     'catalog.write',
     'employees.write',
     'references.write',
@@ -71,7 +73,13 @@ export const OPERATIONS_DIRECTOR = [
 /** admin@ — только учётные записи и доступы */
 export const ADMIN = [
   ...BASIC,
-  ...grant('ALL', 'users.manage', 'users.manage.standard', 'access_log.read'),
+  ...grant(
+    'ALL',
+    'users.manage',
+    'users.manage.standard',
+    'roles.read',
+    'access_log.read',
+  ),
 ];
 
 /** sales@ — РОП: свои клиенты и сделки, собственные начисления */

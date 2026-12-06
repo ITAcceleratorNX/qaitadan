@@ -1799,6 +1799,1124 @@
         ]
       }
     },
+    "/api/v1/access-catalog": {
+      "get": {
+        "description": "Разделы, ресурсы, уровни от узкого к широкому, допустимые области, чувствительность и требования. Учётные записи, роли, направления и персональные данные здесь не выдаются: они только у системных ролей.",
+        "operationId": "RolesController_catalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AccessCatalogResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Access catalog: what a role can be allowed",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/api/v1/roles": {
+      "get": {
+        "operationId": "RolesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RoleSummaryResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Roles with level, direction mode, holders and archive flag",
+        "tags": [
+          "roles"
+        ]
+      },
+      "post": {
+        "description": "Основание обязательно и попадает в журнал вместе с правами до и после. Изменение действует со следующего запроса держателей роли. Проверки — те же, что в предпросмотре: первая из problems вернётся ошибкой.",
+        "operationId": "RolesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a role",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/api/v1/roles/preview": {
+      "post": {
+        "description": "Ничего не сохраняет.",
+        "operationId": "RolesController_previewNew",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleFieldsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleDiffResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preview a new role: level and problems",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/api/v1/roles/{id}": {
+      "get": {
+        "operationId": "RolesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Role with grants, directions and permissions",
+        "tags": [
+          "roles"
+        ]
+      },
+      "patch": {
+        "description": "Не указанные поля остаются прежними, grants и directionIds заменяются целиком. Повысить уровень и сменить режим направлений роли, которая уже выдана, нельзя: создайте новую. Основание обязательно и попадает в журнал вместе с правами до и после. Изменение действует со следующего запроса держателей роли. Проверки — те же, что в предпросмотре: первая из problems вернётся ошибкой.",
+        "operationId": "RolesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a role (not a system one)",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/api/v1/roles/{id}/preview": {
+      "post": {
+        "description": "Те же поля, что в PATCH, без version и основания. Ничего не сохраняет.",
+        "operationId": "RolesController_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleChangesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleDiffResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preview role changes: grants, level, holders, problems",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/api/v1/roles/{id}/archive": {
+      "post": {
+        "description": "У кого роль уже есть, у тех она действует, пока её не снимут. Основание — в журнал.",
+        "operationId": "RolesController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a role: it can no longer be granted",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/api/v1/roles/{id}/restore": {
+      "post": {
+        "operationId": "RolesController_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore an archived role",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
     "/api/v1/access-log": {
       "get": {
         "description": "Вход и выход, пароли, роли с направлениями, отключение и связь с карточкой сотрудника. user — чья учётная запись, actor — кто это сделал. Новые события сверху. Чтобы получить более старые, передайте meta.nextAfter в after; null — больше событий нет.",
@@ -24841,6 +25959,8 @@
           "users.manage",
           "users.manage.standard",
           "users.manage.management",
+          "roles.read",
+          "roles.manage",
           "audit.read",
           "access_log.read",
           "personal_data.export",
@@ -25252,6 +26372,798 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "LabelResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "AccessSection": {
+        "type": "string",
+        "enum": [
+          "SALES",
+          "CONTRACTS",
+          "PROJECTS",
+          "WORK",
+          "TEAM",
+          "MONEY",
+          "SYSTEM"
+        ]
+      },
+      "AccessRequirementResponse": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "description": "Уровень не ниже этого"
+          }
+        },
+        "required": [
+          "resource",
+          "level"
+        ]
+      },
+      "AccessLevelResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "READ"
+          },
+          "name": {
+            "type": "string",
+            "example": "Только чтение"
+          },
+          "permissions": {
+            "type": "array",
+            "description": "Разрешения уровня, включая разрешения предыдущих",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            }
+          },
+          "scopes": {
+            "type": "array",
+            "description": "Где уровень выдают",
+            "items": {
+              "$ref": "#/components/schemas/Scope"
+            }
+          },
+          "sensitive": {
+            "type": "boolean",
+            "description": "Открывает чужие деньги, маржу, ставки, личные данные или изменения справочников: роль с ним в любой области, кроме SELF, — уровня MANAGEMENT"
+          },
+          "requires": {
+            "description": "Что ещё должно быть у роли: в той же области или во всех",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessRequirementResponse"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "permissions",
+          "scopes",
+          "sensitive",
+          "requires"
+        ]
+      },
+      "AccessResourceResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "deals"
+          },
+          "section": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccessSection"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Сделки и КП"
+          },
+          "levels": {
+            "description": "От узкого к широкому: каждый включает предыдущий",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessLevelResponse"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "section",
+          "name",
+          "levels"
+        ]
+      },
+      "ScopeLabelResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "RoleDirectionMode": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "FIXED",
+          "ON_ASSIGNMENT"
+        ]
+      },
+      "DirectionModeLabelResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDirectionMode"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "AccessCatalogResponse": {
+        "type": "object",
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelResponse"
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessResourceResponse"
+            }
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScopeLabelResponse"
+            }
+          },
+          "directionModes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectionModeLabelResponse"
+            }
+          }
+        },
+        "required": [
+          "sections",
+          "resources",
+          "scopes",
+          "directionModes"
+        ]
+      },
+      "RoleSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "isSystem": {
+            "type": "boolean",
+            "description": "Администратор, CEO, опер. директор: не меняются, выдаются только командой на сервере"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "false — роль в архиве: выдать её нельзя, у кого она есть — остаётся"
+          },
+          "directionMode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDirectionMode"
+              }
+            ]
+          },
+          "level": {
+            "description": "Вычисляется по правам: STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор, SERVER — только команда на сервере",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountLevel"
+              }
+            ]
+          },
+          "holders": {
+            "type": "number",
+            "description": "У скольких пользователей роль, включая отключённых"
+          },
+          "version": {
+            "type": "number",
+            "description": "Передайте в PATCH /roles/{id}"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "isSystem",
+          "isActive",
+          "directionMode",
+          "level",
+          "holders",
+          "version"
+        ]
+      },
+      "LevelChangeResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "nullable": true,
+            "description": "null — новая роль",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountLevel"
+              }
+            ]
+          },
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountLevel"
+              }
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "RoleGrantResponse": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string",
+            "example": "deals"
+          },
+          "level": {
+            "type": "string",
+            "example": "READ"
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              }
+            ]
+          }
+        },
+        "required": [
+          "resource",
+          "level",
+          "scope"
+        ]
+      },
+      "GrantChangeResponse": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              }
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource",
+          "scope",
+          "from",
+          "to"
+        ]
+      },
+      "GrantsDiffResponse": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleGrantResponse"
+            }
+          },
+          "changed": {
+            "description": "Уровень сменился",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantChangeResponse"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleGrantResponse"
+            }
+          }
+        },
+        "required": [
+          "added",
+          "changed",
+          "removed"
+        ]
+      },
+      "DirectionModeChangeResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDirectionMode"
+              }
+            ]
+          },
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDirectionMode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "DirectionsDiffResponse": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "added",
+          "removed"
+        ]
+      },
+      "RoleProblemResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ROLE_REQUIRES_RESOURCE",
+            "description": "Код ошибки, с которой сохранение откажет"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "details"
+        ]
+      },
+      "RoleDiffResponse": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/LevelChangeResponse"
+          },
+          "holders": {
+            "type": "number",
+            "description": "У скольких пользователей доступ изменится сразу"
+          },
+          "grants": {
+            "$ref": "#/components/schemas/GrantsDiffResponse"
+          },
+          "directionMode": {
+            "$ref": "#/components/schemas/DirectionModeChangeResponse"
+          },
+          "directions": {
+            "$ref": "#/components/schemas/DirectionsDiffResponse"
+          },
+          "problems": {
+            "description": "Пусто — роль можно сохранить",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleProblemResponse"
+            }
+          }
+        },
+        "required": [
+          "level",
+          "holders",
+          "grants",
+          "directionMode",
+          "directions",
+          "problems"
+        ]
+      },
+      "ResourceGrantDto": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string",
+            "example": "deals",
+            "description": "Код ресурса из GET /access-catalog"
+          },
+          "level": {
+            "type": "string",
+            "example": "READ",
+            "description": "Код уровня этого ресурса"
+          },
+          "scope": {
+            "description": "Одна из областей этого уровня (scopes в GET /access-catalog)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              }
+            ]
+          }
+        },
+        "required": [
+          "resource",
+          "level",
+          "scope"
+        ]
+      },
+      "RoleFieldsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Таргетолог Adwave"
+          },
+          "description": {
+            "type": "string",
+            "example": "Ведёт рекламу проектов направления Adwave"
+          },
+          "directionMode": {
+            "description": "ALL — во всех направлениях; FIXED — в directionIds; ON_ASSIGNMENT — направления выбирают при выдаче",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDirectionMode"
+              }
+            ]
+          },
+          "directionIds": {
+            "nullable": true,
+            "description": "Только при directionMode = FIXED, и тогда хотя бы одно: GET /references/directions",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "grants": {
+            "description": "Все права роли. Ресурс в одной области — один раз; пустой список — роль без прав",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceGrantDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "directionMode",
+          "grants"
+        ]
+      },
+      "RolePermissionResponse": {
+        "type": "object",
+        "properties": {
+          "permission": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Permission"
+              }
+            ]
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              }
+            ]
+          }
+        },
+        "required": [
+          "permission",
+          "scope"
+        ]
+      },
+      "RoleResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "isSystem": {
+            "type": "boolean",
+            "description": "Администратор, CEO, опер. директор: не меняются, выдаются только командой на сервере"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "false — роль в архиве: выдать её нельзя, у кого она есть — остаётся"
+          },
+          "directionMode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDirectionMode"
+              }
+            ]
+          },
+          "level": {
+            "description": "Вычисляется по правам: STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор, SERVER — только команда на сервере",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountLevel"
+              }
+            ]
+          },
+          "holders": {
+            "type": "number",
+            "description": "У скольких пользователей роль, включая отключённых"
+          },
+          "version": {
+            "type": "number",
+            "description": "Передайте в PATCH /roles/{id}"
+          },
+          "directionIds": {
+            "description": "Направления роли с режимом FIXED",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grants": {
+            "description": "Уровни ресурсов каталога. У системной роли — пусто",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleGrantResponse"
+            }
+          },
+          "permissions": {
+            "description": "Разрешения, которые роль даёт на самом деле, в том числе у системной",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolePermissionResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "isSystem",
+          "isActive",
+          "directionMode",
+          "level",
+          "holders",
+          "version",
+          "directionIds",
+          "grants",
+          "permissions"
+        ]
+      },
+      "CreateRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Таргетолог Adwave"
+          },
+          "description": {
+            "type": "string",
+            "example": "Ведёт рекламу проектов направления Adwave"
+          },
+          "directionMode": {
+            "description": "ALL — во всех направлениях; FIXED — в directionIds; ON_ASSIGNMENT — направления выбирают при выдаче",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDirectionMode"
+              }
+            ]
+          },
+          "directionIds": {
+            "nullable": true,
+            "description": "Только при directionMode = FIXED, и тогда хотя бы одно: GET /references/directions",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "grants": {
+            "description": "Все права роли. Ресурс в одной области — один раз; пустой список — роль без прав",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceGrantDto"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "example": "Согласовано с ПМ 05.12.2026: таргетологу Adwave нужны задачи",
+            "description": "Основание для журнала. Не указывайте здесь персональные данные: запись останется"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "directionMode",
+          "grants",
+          "reason"
+        ]
+      },
+      "RoleChangesDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Таргетолог Adwave"
+          },
+          "description": {
+            "type": "string",
+            "example": "Ведёт рекламу проектов направления Adwave"
+          },
+          "directionMode": {
+            "description": "ALL — во всех направлениях; FIXED — в directionIds; ON_ASSIGNMENT — направления выбирают при выдаче",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDirectionMode"
+              }
+            ]
+          },
+          "directionIds": {
+            "nullable": true,
+            "description": "Только при directionMode = FIXED, и тогда хотя бы одно: GET /references/directions",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "grants": {
+            "description": "Все права роли. Ресурс в одной области — один раз; пустой список — роль без прав",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceGrantDto"
+            }
+          }
+        }
+      },
+      "UpdateRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Таргетолог Adwave"
+          },
+          "description": {
+            "type": "string",
+            "example": "Ведёт рекламу проектов направления Adwave"
+          },
+          "directionMode": {
+            "description": "ALL — во всех направлениях; FIXED — в directionIds; ON_ASSIGNMENT — направления выбирают при выдаче",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDirectionMode"
+              }
+            ]
+          },
+          "directionIds": {
+            "nullable": true,
+            "description": "Только при directionMode = FIXED, и тогда хотя бы одно: GET /references/directions",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "grants": {
+            "description": "Все права роли. Ресурс в одной области — один раз; пустой список — роль без прав",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceGrantDto"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "example": "Согласовано с ПМ 05.12.2026: таргетологу Adwave нужны задачи",
+            "description": "Основание для журнала. Не указывайте здесь персональные данные: запись останется"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          }
+        },
+        "required": [
+          "reason",
+          "version"
+        ]
+      },
+      "RoleReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Согласовано с ПМ 05.12.2026: таргетологу Adwave нужны задачи",
+            "description": "Основание для журнала. Не указывайте здесь персональные данные: запись останется"
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "AuditAction": {
@@ -31851,6 +33763,7 @@
                   "PROJECT_PERIOD_OVERLAP",
                   "ASSIGNMENT_OVERLAP",
                   "TASK_ACCEPTANCE_IMMUTABLE",
+                  "ROLE_NAME_TAKEN",
                   "EXCHANGE_RATE_EXISTS",
                   "ACCOUNT_ALREADY_LINKED",
                   "PAYMENT_TERMS_EXIST",
@@ -31931,6 +33844,15 @@
                   "EVENT_APPROVAL_REQUIRED",
                   "EVENT_PARTICIPANT_INVALID",
                   "CHANNEL_ADDRESS_REQUIRED",
+                  "ROLE_NOT_FOUND",
+                  "ROLE_ARCHIVED",
+                  "ROLE_SYSTEM_READONLY",
+                  "ROLE_RESOURCE_UNKNOWN",
+                  "ROLE_SCOPE_NOT_ALLOWED",
+                  "ROLE_REQUIRES_RESOURCE",
+                  "ROLE_DIRECTIONS_INVALID",
+                  "ROLE_LEVEL_RAISE_HAS_HOLDERS",
+                  "ROLE_DIRECTION_MODE_HAS_HOLDERS",
                   "CURRENT_PASSWORD_INVALID",
                   "PASSWORD_LENGTH_INVALID",
                   "PASSWORD_TOO_WEAK",
@@ -31940,8 +33862,6 @@
                   "ROLE_DIRECTIONS_REQUIRED",
                   "ROLE_DIRECTIONS_NOT_ALLOWED",
                   "DIRECTION_NOT_AVAILABLE",
-                  "ROLE_CLOSED",
-                  "ROLE_NOT_FOUND",
                   "PROJECT_ROLE_NOT_AVAILABLE",
                   "WORK_UNIT_NOT_AVAILABLE",
                   "SERVICE_NOT_AVAILABLE",

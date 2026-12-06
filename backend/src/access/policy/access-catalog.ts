@@ -1,4 +1,8 @@
-import type { AccessLevel, AccessResource } from './access-levels';
+import type {
+  AccessLevel,
+  AccessRequirement,
+  AccessResource,
+} from './access-levels';
 import { OPERATIONS_RESOURCES } from './access-resources-operations';
 import { SALES_RESOURCES } from './access-resources-sales';
 import { type Grant, P, type Permission, type Scope } from './permissions';
@@ -33,6 +37,8 @@ export const SYSTEM_ONLY_PERMISSIONS: readonly Permission[] = [
   P.USERS_MANAGE,
   P.USERS_MANAGE_STANDARD,
   P.USERS_MANAGE_MANAGEMENT,
+  P.ROLES_READ,
+  P.ROLES_MANAGE,
   P.DIRECTIONS_MANAGE,
   P.PERSONAL_DATA_EXPORT,
   P.PERSONAL_DATA_ERASE,
@@ -69,6 +75,46 @@ export function expandGrants(rows: readonly ResourceGrant[]): Grant[] {
     if (!found?.scopes.includes(scope)) return [];
     return found.permissions.map((permission) => ({ permission, scope }));
   });
+}
+
+/** Уровень held ресурса включает уровень required: уровни вложены по построению. */
+export function levelIncludes(
+  resourceCode: string,
+  held: string,
+  required: string,
+): boolean {
+  const codes = RESOURCES.get(resourceCode)?.levels.map(({ code }) => code);
+  const heldAt = codes?.indexOf(held) ?? -1;
+  const requiredAt = codes?.indexOf(required) ?? -1;
+  return requiredAt >= 0 && heldAt >= requiredAt;
+}
+
+/** Строка прав и требование её уровня, которое роль не выполняет. */
+export interface MissingRequirement {
+  readonly grant: ResourceGrant;
+  readonly required: AccessRequirement;
+}
+
+/**
+ * Невыполненные требования уровней (AccessLevel.requires): нужный ресурс должен быть
+ * не ниже указанного уровня в той же области или во всех.
+ */
+export function missingRequirements(
+  grants: readonly ResourceGrant[],
+): MissingRequirement[] {
+  return grants.flatMap((grant) =>
+    (findLevel(grant.resource, grant.level)?.requires ?? [])
+      .filter(
+        (required) =>
+          !grants.some(
+            (held) =>
+              held.resource === required.resource &&
+              (held.scope === grant.scope || held.scope === 'ALL') &&
+              levelIncludes(held.resource, held.level, required.level),
+          ),
+      )
+      .map((required) => ({ grant, required })),
+  );
 }
 
 /** Чувствительный уровень в области, где видны чужие записи (§3.5 плана ролей). */

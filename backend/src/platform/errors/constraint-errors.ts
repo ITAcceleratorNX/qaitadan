@@ -9,6 +9,12 @@ import type { ErrorCode } from './error-catalog';
  * Если ключа нет в реестре, используется общий код по типу нарушения (UNIQUE_VIOLATION и т.д.).
  */
 export const CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {
+  'Role(name)': 'ROLE_NAME_TAKEN',
+  trg_roles_protected: 'ROLE_SYSTEM_READONLY',
+  ck_role_grants_codes: 'ROLE_RESOURCE_UNKNOWN',
+  ck_role_directions_fixed: 'ROLE_DIRECTIONS_INVALID',
+  fk_role_directions_role: 'ROLE_DIRECTIONS_INVALID',
+  fk_role_directions_direction_id: 'DIRECTION_NOT_AVAILABLE',
   ck_economics_lines_snapshot: 'FINANCIAL_RECORD_IMMUTABLE',
   ck_fin_params_active_nonzero: 'FINANCE_INPUT_INVALID',
   ck_fin_params_values: 'FINANCE_INPUT_INVALID',
@@ -151,7 +157,6 @@ export const CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {
   ck_contract_items_amounts: 'CONTRACT_ITEM_INVALID',
   ck_contract_items_parent: 'CONTRACT_ITEM_INVALID',
   ck_contract_approvals_decision: 'CONTRACT_REJECTION_REASON_REQUIRED',
-  ck_contract_approvals_role: 'FORBIDDEN',
   ck_document_counters_value: 'VALIDATION_FAILED',
   ck_documents_binding: 'DOCUMENT_BINDING_REQUIRED',
   ck_documents_size: 'VALIDATION_FAILED',

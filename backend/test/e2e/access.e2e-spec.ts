@@ -1,6 +1,7 @@
 import { WORK_ACCESS } from '../support/work-access';
 import { PROJECT_ACCESS } from '../support/project-access';
 import { DOCUMENT_ACCESS } from '../support/document-access';
+import { ROLE_ACCESS } from '../support/role-access';
 import { sendRoute as send } from '../support/send-route';
 import { Controller, Get, HttpCode } from '@nestjs/common';
 import { Role } from '../support/roles';
@@ -17,6 +18,7 @@ import { type Route, describeRule, listRoutes } from '../support/routes';
  */
 const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   ...DOCUMENT_ACCESS,
+  ...ROLE_ACCESS,
   'GET /health/live': 'public',
   'GET /health/ready': 'public',
   'POST /auth/login': 'public',

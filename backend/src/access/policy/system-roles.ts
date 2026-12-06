@@ -69,6 +69,8 @@ const MANAGEMENT = [
     P.PERSONAL_DATA_ERASE,
     P.USERS_MANAGE,
     P.USERS_MANAGE_MANAGEMENT,
+    P.ROLES_READ,
+    P.ROLES_MANAGE,
   ),
   ...grant(
     'PARTICIPANT',
@@ -110,7 +112,13 @@ export const SYSTEM_ROLE_GRANTS: Readonly<
   /** Только учётные записи и доступы: без справочников, сделок, проектов и денег. */
   ADMIN: [
     ...BASIC,
-    ...grant('ALL', P.USERS_MANAGE, P.USERS_MANAGE_STANDARD, P.ACCESS_LOG_READ),
+    ...grant(
+      'ALL',
+      P.USERS_MANAGE,
+      P.USERS_MANAGE_STANDARD,
+      P.ROLES_READ,
+      P.ACCESS_LOG_READ,
+    ),
   ],
 };
 
