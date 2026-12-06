@@ -17,7 +17,13 @@ const LEAD = {
   id: '00000000-0000-4000-8000-0000000000a1',
   email: 'lead@qaitadan.local',
   fullName: 'Тимлид Тестовый',
-  roles: [{ role: 'TEAM_LEAD', directionIds: [ADWAVE.id] }],
+  roles: [
+    {
+      roleId: '00000000-0000-4000-8000-0000000000b2',
+      name: 'Тимлид',
+      directionIds: [ADWAVE.id],
+    },
+  ],
   isActive: true,
   mustChangePassword: false,
   lastLoginAt: null,

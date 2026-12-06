@@ -33,7 +33,13 @@ export function sessionWithGrants(grants: GrantResponse[]): SessionResponse {
       id: '00000000-0000-4000-8000-000000000001',
       email: 'tester@qaitadan.local',
       fullName: 'Тестовый Пользователь',
-      roles: [{ role: 'ADMIN', directionIds: null }],
+      roles: [
+        {
+          roleId: '00000000-0000-4000-8000-0000000000b1',
+          name: 'Администратор',
+          directionIds: null,
+        },
+      ],
       isActive: true,
       mustChangePassword: false,
       lastLoginAt: null,
@@ -64,7 +70,6 @@ export function renderWithProviders(
     http.post(`${API}/auth/refresh`, () =>
       session ? ok(session) : fail(401, 'UNAUTHORIZED', 'Сессии нет'),
     ),
-    http.get(`${API}/meta/roles`, () => ok({ items: [] })),
   );
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

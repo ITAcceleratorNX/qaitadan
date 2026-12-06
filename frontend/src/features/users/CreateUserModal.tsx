@@ -7,10 +7,15 @@ import { requiredText } from '../../shared/lib/schema';
 import { Modal } from '../../shared/ui/Modal';
 import { Form, FormActions, TextField } from '../../shared/ui/form';
 import { useAccountLevels } from '../auth/accountLevels';
-import { useAuth } from '../auth/AuthContext';
 import { USERS_KEY, usersApi } from './api';
-import { MANAGEMENT_ROLE_REQUIRED, rolesField } from './roles';
+import {
+  MANAGEMENT_ROLE_REQUIRED,
+  hasManagementRole,
+  rolesField,
+  toRoleAssignments,
+} from './roles';
 import { RolePicker } from './RolePicker';
+import { useRoles } from './useRoles';
 
 const userSchema = (...roles: Parameters<typeof rolesField>) =>
   z.object({
@@ -28,15 +33,15 @@ export function CreateUserModal({
   onClose: () => void;
   onCreated: (result: UserWithPasswordResponse) => void;
 }) {
-  const { roles } = useAuth();
-  const { canManage, hasManagementRole } = useAccountLevels();
+  const roles = useRoles();
+  const { canManage } = useAccountLevels();
   const canManageStandard = canManage('STANDARD');
   const queryClient = useQueryClient();
   const form = useForm<Values>({
     resolver: zodResolver(
       userSchema(
         roles,
-        (selected) => canManageStandard || hasManagementRole(selected),
+        (selected) => canManageStandard || hasManagementRole(selected, roles),
       ),
     ),
     defaultValues: { fullName: '', email: '', roles: [] },
@@ -46,7 +51,11 @@ export function CreateUserModal({
     name: 'roles',
   });
   const create = useMutation({
-    mutationFn: (values: Values) => usersApi.create(values),
+    mutationFn: (values: Values) =>
+      usersApi.create({
+        ...values,
+        roles: toRoleAssignments(values.roles, roles),
+      }),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: USERS_KEY });
       onCreated(result);
@@ -76,6 +85,7 @@ export function CreateUserModal({
           maxLength={254}
         />
         <RolePicker
+          roles={roles}
           selected={field.value}
           onChange={field.onChange}
           error={fieldState.error?.message}

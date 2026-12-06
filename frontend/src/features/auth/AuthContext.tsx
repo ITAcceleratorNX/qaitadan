@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
   useCallback,
@@ -11,7 +11,6 @@ import {
 } from 'react';
 import type {
   GrantResponse,
-  RoleInfoResponse,
   SessionResponse,
   SessionUserResponse,
 } from '../../shared/api/schema';
@@ -22,7 +21,6 @@ import {
   setAccessToken,
 } from '../../shared/api/session';
 import * as auth from './api';
-import { rolesQuery } from './api';
 
 /** Право из /auth/me. Интерфейс по нему прячет недоступное, доступ проверяет backend. */
 export type Permission = GrantResponse['permission'];
@@ -34,14 +32,10 @@ type AuthContextValue = {
   loading: boolean;
   /** Пользователь сам вышел: следующий вход начнётся с Главной, а не с его страницы */
   signedOut: boolean;
-  /** Все роли CRM с названиями; пусто, если список не загрузился. */
-  roles: RoleInfoResponse[];
   /** Право есть хотя бы в одной области; какие записи видны, решает backend. */
   can: (permission: Permission) => boolean;
   /** Области, в которых у пользователя есть право: «все», «своя команда», «свои» и т. д. */
   scopesOf: (permission: Permission) => Scope[];
-  /** Названия ролей через запятую; неизвестная роль показывается кодом. */
-  roleNames: (codes: string[]) => string;
   login: (email: string, password: string) => Promise<void>;
   changePassword: (current: string, next: string) => Promise<void>;
   /** Бросает ошибку, если сервер не подтвердил выход: сессия ещё действует */
@@ -55,10 +49,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUserResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [signedOut, setSignedOut] = useState(false);
-  const { data: roles = [] } = useQuery({
-    ...rolesQuery,
-    enabled: user !== null,
-  });
 
   const startSession = useCallback((session: SessionResponse) => {
     setAccessToken(session.accessToken);
@@ -124,19 +114,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       signedOut,
-      roles,
       can: (permission) =>
         user?.grants.some((grant) => grant.permission === permission) ?? false,
       scopesOf: (permission) =>
         (user?.grants ?? [])
           .filter((grant) => grant.permission === permission)
           .map(({ scope }) => scope),
-      roleNames: (codes) =>
-        codes
-          .map(
-            (code) => roles.find((role) => role.code === code)?.nameRu ?? code,
-          )
-          .join(', '),
       login: async (email, password) => {
         startSession(await auth.login(email, password));
       },
@@ -149,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         endSession();
       },
     }),
-    [user, loading, signedOut, roles, startSession, endSession],
+    [user, loading, signedOut, startSession, endSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

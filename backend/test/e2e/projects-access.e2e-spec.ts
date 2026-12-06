@@ -190,7 +190,10 @@ describe('Проекты: права, свои объёмы и мгновенн�
     await admin
       .put(`/users/${marketer.user.id}/roles`, {
         roles: [
-          { role: 'OPERATIONS_MARKETER', directionIds: [t.directions.ADWAVE] },
+          {
+            roleId: t.roles.OPERATIONS_MARKETER,
+            directionIds: [t.directions.ADWAVE],
+          },
         ],
       })
       .expect(200);

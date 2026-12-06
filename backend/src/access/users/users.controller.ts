@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -16,7 +17,7 @@ import {
   RequirePermission,
 } from '../policy';
 import { CreateUserDto } from './dto/create-user.dto';
-import { UserRolesDto } from './dto/user-roles.dto';
+import { UserRolesDto, UsersQueryDto } from './dto/user-roles.dto';
 import { UsersService } from './users.service';
 import {
   ApiDataResponse,
@@ -41,7 +42,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Create user with one or more roles',
     description:
-      'Пароль создаёт система: oneTimePassword показывается один раз и действует 72 часа. Роли STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор (уровни — в GET /meta/roles). Действует самый строгий уровень из набора.',
+      'Пароль создаёт система: oneTimePassword показывается один раз и действует 72 часа. Роли выбирают из действующих ролей GET /roles. Роли уровня STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор. Действует самый строгий уровень из набора.',
   })
   create(@CurrentAccess() access: AccessContext, @Body() dto: CreateUserDto) {
     return this.usersService.create(access, dto);
@@ -50,9 +51,11 @@ export class UsersController {
   @Get()
   @RequirePermission(P.USERS_MANAGE)
   @ApiDataResponse(ManagedUserResponse, 'list')
-  @ApiOperation({ summary: 'List users' })
-  findAll() {
-    return this.usersService.findAll();
+  @ApiOperation({
+    summary: 'List users, optionally only holders of a role',
+  })
+  findAll(@Query() { roleId }: UsersQueryDto) {
+    return this.usersService.findAll(roleId);
   }
 
   @Get('assignees')

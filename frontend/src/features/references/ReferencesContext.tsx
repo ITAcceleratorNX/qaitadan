@@ -42,7 +42,7 @@ const STORAGE_KEY = 'qaitadan-direction';
  * записи для удобства: что пользователь может видеть, решает backend.
  */
 export function ReferencesProvider({ children }: { children: ReactNode }) {
-  const { user, can, roles } = useAuth();
+  const { user, can } = useAuth();
   const enabled = can('references.read');
   const [selected, setSelected] = useState(localStorage.getItem(STORAGE_KEY));
   const [directionsResult, workUnitsResult, labelsResult] = useQueries({
@@ -57,10 +57,8 @@ export function ReferencesProvider({ children }: { children: ReactNode }) {
     const directions = directionsResult.data ?? [];
     const labels: Partial<EnumLabelsResponse> = labelsResult.data ?? {};
 
-    // Закрытая роль не даёт прав, поэтому не открывает и направления
-    const assignments = (user?.roles ?? []).filter(
-      ({ role }) => roles.find(({ code }) => code === role)?.level !== 'CLOSED',
-    );
+    // Архивная роль действует, пока её не сняли: её направления тоже в переключателе
+    const assignments = user?.roles ?? [];
     const worksEverywhere = assignments.some((a) => a.directionIds === null);
     const ownDirections = directions.filter(
       ({ id, isActive }) =>
@@ -94,7 +92,6 @@ export function ReferencesProvider({ children }: { children: ReactNode }) {
     workUnitsResult.data,
     labelsResult.data,
     user,
-    roles,
     selected,
   ]);
 

@@ -7,9 +7,9 @@ import type {
 import { orNull } from '../../shared/lib/schema';
 import { Modal } from '../../shared/ui/Modal';
 import { Form, FormActions, SelectField } from '../../shared/ui/form';
-import { useAuth } from '../auth/AuthContext';
 import { useToast } from '../../shared/ui/Toast';
 import { EMPLOYEES_KEY, employeesApi } from './api';
+import { roleNames } from '../users/roles';
 
 /** Связь карточки с учётной записью меняет только тот, у кого compensation.write (SEC-15). */
 export function EmployeeAccountModal({
@@ -21,7 +21,6 @@ export function EmployeeAccountModal({
   assignees: AssigneeResponse[];
   onClose: () => void;
 }) {
-  const { roleNames } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { account } = employee;

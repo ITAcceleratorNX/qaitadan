@@ -1,5 +1,5 @@
 import type { Prisma, User } from '@prisma/client';
-import { needsDirections } from '../policy/role-definition';
+import { directionsOf } from '../policy/role-assignment';
 import type { RoleDefinition } from '../policy/role-definition';
 import {
   USER_ROLES_SELECT,
@@ -16,28 +16,28 @@ export function roleDefinitionsOf(user: WithRoles): RoleDefinition[] {
   return heldRolesOf(user).map(({ role }) => role);
 }
 
+/** Роли для ответов, где нужны только их названия. */
+export function roleRefsOf(user: WithRoles) {
+  return roleDefinitionsOf(user).map(({ id, name }) => ({ id, name }));
+}
+
 /**
- * Роль в ответах API и журнале. До PR-R4 роли выдают и показывают по коду: он есть у всех
- * ролей, которые можно выдать. У роли без кода вместо него — id.
+ * Пользователь для ответов API и журнала: только перечисленные поля, без хеша пароля.
+ * Название роли — на момент ответа: в журнале видно, как она называлась тогда.
  */
-export function roleKey(role: RoleDefinition): string {
-  return role.code ?? role.id;
-}
-
-export function rolesOf(user: WithRoles): string[] {
-  return roleDefinitionsOf(user).map(roleKey);
-}
-
-/** Пользователь для ответов API и журнала: только перечисленные поля, без хеша пароля. */
 export function toUserView(user: User & WithRoles) {
   return {
     id: user.id,
     email: user.email,
     fullName: user.fullName,
-    roles: heldRolesOf(user).map(({ role, directionIds }) => ({
-      role: roleKey(role),
-      directionIds: needsDirections(role) ? [...directionIds] : null,
-    })),
+    roles: heldRolesOf(user).map((held) => {
+      const directionIds = directionsOf(held);
+      return {
+        roleId: held.role.id,
+        name: held.role.name,
+        directionIds: directionIds && [...directionIds],
+      };
+    }),
     isActive: user.isActive,
     /** Действует одноразовый пароль: пользователь ещё не задал свой. */
     mustChangePassword: mustChangePassword(user),

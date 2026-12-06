@@ -1,17 +1,16 @@
-import { useAuth } from '../auth/AuthContext';
+import type { RoleAssignmentResponse } from '../../shared/api/schema';
 import { useReferences } from '../references/ReferencesContext';
-import type { RoleAssignment } from './api';
+
+type HeldRole = Pick<RoleAssignmentResponse, 'name' | 'directionIds'>;
 
 /** «Тимлид: Adwave»; роль, которая действует во всех направлениях, — просто название. */
 export function useDescribeRole() {
-  const { roleNames } = useAuth();
   const { directions } = useReferences();
 
-  return ({ role, directionIds }: RoleAssignment) => {
+  return ({ name, directionIds }: HeldRole) => {
     const names = directions
       .filter(({ id }) => directionIds?.includes(id))
-      .map(({ name }) => name);
-    const roleName = roleNames([role]);
-    return names.length > 0 ? `${roleName}: ${names.join(', ')}` : roleName;
+      .map((direction) => direction.name);
+    return names.length > 0 ? `${name}: ${names.join(', ')}` : name;
   };
 }

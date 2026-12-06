@@ -306,7 +306,7 @@ curl -s -X POST http://localhost:3000/api/v1/auth/login -H "Content-Type: applic
 | `/catalog/packages` | Пакеты и их позиции |
 | `/references/*` | Направления, единицы работ, роли в проекте, причины, шкала сложности, курсы валют |
 | `/employees`, `/specializations` | Сотрудники и специализации |
-| `GET /meta/roles` | Список ролей с названиями. Права текущего пользователя — `grants` в `GET /auth/me` |
+| `/roles`, `GET /access-catalog` | Роли и их права: настраивают CEO и опер. директор (ADR-26). Права текущего пользователя — `grants` в `GET /auth/me` |
 
 Полное описание: [`backend/docs/api.md`](backend/docs/api.md) и Swagger.
 

@@ -1,18 +1,11 @@
-import type {
-  ManagedUserResponse,
-  RoleAssignmentResponse,
-  RoleInfoResponse,
-} from '../../shared/api/schema';
+import type { AccountLevel } from '../../shared/api/schema';
 import { useAuth, type Permission } from './AuthContext';
 
-type AccountLevel = ManagedUserResponse['level'];
-
 /** Подсказка вместо недоступного действия: кто может его выполнить. */
-export const LEVEL_HINTS: Record<RoleInfoResponse['level'], string> = {
+export const LEVEL_HINTS: Record<AccountLevel, string> = {
   STANDARD: 'Управляет администратор',
   MANAGEMENT: 'Управляют CEO и операционный директор',
   SERVER: 'Управляют только командой на сервере',
-  CLOSED: 'Роль в архиве: выдать её нельзя',
 };
 
 /** Уровнем SERVER через интерфейс не управляет никто. */
@@ -27,7 +20,7 @@ const LEVEL_PERMISSIONS: Record<AccountLevel, Permission | null> = {
  * действует самый строгий уровень из старых и новых ролей.
  */
 export function useAccountLevels() {
-  const { can, roles } = useAuth();
+  const { can } = useAuth();
 
   const canManage = (level: AccountLevel) => {
     const permission = LEVEL_PERMISSIONS[level];
@@ -39,11 +32,5 @@ export function useAccountLevels() {
     /** Обычной учётной записи роль MANAGEMENT выдаёт и тот, кто сам ею не управляет. */
     canChangeRoles: (level: AccountLevel) =>
       canManage(level) || (level === 'STANDARD' && canManage('MANAGEMENT')),
-    hasManagementRole: (assignments: RoleAssignmentResponse[]) =>
-      roles.some(
-        ({ code, level }) =>
-          level === 'MANAGEMENT' &&
-          assignments.some(({ role }) => role === code),
-      ),
   };
 }

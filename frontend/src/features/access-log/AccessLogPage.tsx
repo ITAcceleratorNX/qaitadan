@@ -1,7 +1,10 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, unwrap } from '../../shared/api/client';
-import type { AccessEventResponse } from '../../shared/api/schema';
+import type {
+  AccessEventResponse,
+  RoleAssignmentResponse,
+} from '../../shared/api/schema';
 import { formatDateTime } from '../../shared/lib/format';
 import { Button } from '../../shared/ui/Button';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
@@ -11,7 +14,7 @@ import { ErrorBanner } from '../../shared/ui/QueryState';
 import { Select } from '../../shared/ui/Select';
 import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
-import { usersQuery, type RoleAssignment } from '../users/api';
+import { usersQuery } from '../users/api';
 import { useDescribeRole } from '../users/useDescribeRole';
 
 /** Этим значением backend заменяет данные обезличенного сотрудника. */
@@ -20,11 +23,11 @@ const ERASED = '[ERASED]';
 /** Изменения, которые понятны без технических подробностей; остальные поля не показываем. */
 function describeChanges(
   { changes }: AccessEventResponse,
-  describeRole: (assignment: RoleAssignment) => string,
+  describeRole: (role: RoleAssignmentResponse) => string,
 ): string[] {
   const { roles, isActive, employeeId } = changes ?? {};
   const roleList = (value: unknown) =>
-    ((value as RoleAssignment[] | null | undefined) ?? [])
+    ((value as RoleAssignmentResponse[] | null | undefined) ?? [])
       .map(describeRole)
       .join('; ') || 'нет';
 

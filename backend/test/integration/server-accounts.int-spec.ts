@@ -79,7 +79,7 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
         }),
       ]);
       const changes = JSON.stringify(entries[0]?.changes);
-      expect(changes).toContain(role);
+      expect(changes).toContain(t.roles[role]);
       expect(changes).not.toContain(password);
       expect(changes).not.toContain('passwordHash');
     },
@@ -195,7 +195,7 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
       });
 
     expect((await grant()).join('\n')).not.toContain('One-time password');
-    expect(await grant()).toContain('Roles:  ADMIN, CEO');
+    expect(await grant()).toContain('Roles:  Администратор, CEO');
 
     await getMe(t.server, session).expect(200);
     const updates = (await auditOf(id)).filter(
@@ -280,11 +280,11 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
       const { id, email } = await createUser(t.prisma, { roles: [Role.CEO] });
 
       expect(await grant(email, Role.TEAM_LEAD, ['ADWAVE'])).toContain(
-        'Roles:  CEO, TEAM_LEAD (ADWAVE)',
+        'Roles:  CEO, Тимлид (ADWAVE)',
       );
       expect(
         await grant(email, Role.TEAM_LEAD, ['ADWAVE', 'QAITADAN']),
-      ).toContain('Roles:  CEO, TEAM_LEAD (QAITADAN, ADWAVE)');
+      ).toContain('Roles:  CEO, Тимлид (QAITADAN, ADWAVE)');
 
       const entries = await auditOf(id);
       expect(entries.map((entry) => entry.reason)).toEqual([REASON, REASON]);

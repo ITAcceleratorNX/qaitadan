@@ -1,14 +1,18 @@
 import { useId } from 'react';
 import type {
   DirectionResponse,
-  RoleInfoResponse,
+  RoleSummaryResponse,
 } from '../../shared/api/schema';
 import { LEVEL_HINTS, useAccountLevels } from '../auth/accountLevels';
-import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
 import type { RoleAssignment } from './api';
+import { needsDirections } from './roles';
+
+type Role = RoleSummaryResponse;
 
 type RolePickerProps = {
+  /** Роли из GET /roles */
+  roles: Role[];
   selected: RoleAssignment[];
   /** Роли, которые уже есть у пользователя */
   current?: RoleAssignment[];
@@ -16,46 +20,40 @@ type RolePickerProps = {
   error?: string;
 };
 
-const find = (assignments: RoleAssignment[], code: string) =>
-  assignments.find(({ role }) => role === code);
+const find = (assignments: RoleAssignment[], roleId: string) =>
+  assignments.find((assignment) => assignment.roleId === roleId);
 
 /** Выбор нескольких ролей и их направлений: права выбранных ролей объединяются. */
 export function RolePicker({
+  roles,
   selected,
   current = [],
   onChange,
   error,
 }: RolePickerProps) {
   const errorId = useId();
-  const { roles } = useAuth();
   const { directions } = useReferences();
   const { canChangeRoles } = useAccountLevels();
 
-  /** SERVER и CLOSED здесь выдать нельзя: видны, только если роль уже есть */
+  /** Системную и архивную роль здесь не выдать: видны, только если роль уже есть */
   const visible = roles.filter(
-    ({ code, level }) =>
-      level === 'STANDARD' || level === 'MANAGEMENT' || find(current, code),
+    ({ id, isActive, level }) =>
+      (isActive && level !== 'SERVER') || find(current, id),
   );
 
-  function isLocked({ level }: RoleInfoResponse) {
-    return level !== 'CLOSED' && !canChangeRoles(level);
-  }
-
-  function toggleRole(
-    { code, needsDirections }: RoleInfoResponse,
-    checked: boolean,
-  ) {
-    const others = selected.filter(({ role }) => role !== code);
+  function toggleRole(role: Role, checked: boolean) {
+    const others = selected.filter(({ roleId }) => roleId !== role.id);
     // Вернули снятую роль — возвращаем и её прежние направления
     const directionIds =
-      find(current, code)?.directionIds ?? (needsDirections ? [] : null);
-    onChange(checked ? [...others, { role: code, directionIds }] : others);
+      find(current, role.id)?.directionIds ??
+      (needsDirections(role) ? [] : null);
+    onChange(checked ? [...others, { roleId: role.id, directionIds }] : others);
   }
 
-  function toggleDirection(code: string, id: string, checked: boolean) {
+  function toggleDirection(roleId: string, id: string, checked: boolean) {
     onChange(
       selected.map((assignment) => {
-        if (assignment.role !== code) return assignment;
+        if (assignment.roleId !== roleId) return assignment;
         const others = (assignment.directionIds ?? []).filter(
           (directionId) => directionId !== id,
         );
@@ -78,10 +76,10 @@ export function RolePicker({
         <p className="hint">Список ролей не загрузился. Обновите страницу.</p>
       )}
       {visible.map((role) => {
-        const locked = isLocked(role);
-        const assignment = find(selected, role.code);
+        const locked = !canChangeRoles(role.level);
+        const assignment = find(selected, role.id);
         return (
-          <div key={role.code}>
+          <div key={role.id}>
             <label className={`role-option ${locked ? 'is-locked' : ''}`}>
               <input
                 type="checkbox"
@@ -92,20 +90,23 @@ export function RolePicker({
                 }}
               />
               <span>
-                <strong>{role.nameRu}</strong>
-                <small>{role.purpose}</small>
+                <strong>{role.name}</strong>
+                {role.description && <small>{role.description}</small>}
+                {!role.isActive && (
+                  <small>В архиве: снять можно, выдать заново нельзя</small>
+                )}
                 {locked && <small>{LEVEL_HINTS[role.level]}</small>}
               </span>
             </label>
-            {assignment && role.needsDirections && (
+            {assignment && needsDirections(role) && (
               <DirectionChoice
-                roleName={role.nameRu}
+                roleName={role.name}
                 directions={directions}
                 selected={assignment.directionIds ?? []}
-                current={find(current, role.code)?.directionIds ?? []}
+                current={find(current, role.id)?.directionIds ?? []}
                 disabled={locked}
                 onToggle={(id, checked) => {
-                  toggleDirection(role.code, id, checked);
+                  toggleDirection(role.id, id, checked);
                 }}
               />
             )}

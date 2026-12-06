@@ -32,7 +32,7 @@ describe('Уровни учётных записей (e2e, ТЗ №2, §19.1 №
 
   const MANAGEMENT = [Role.SALES_HEAD, Role.FINANCIER, Role.ACCOUNTANT];
   const SERVER = [Role.ADMIN, Role.CEO, Role.OPERATIONS_DIRECTOR];
-  const CLOSED = [Role.SALES, Role.LAWYER];
+  const ARCHIVED = [Role.SALES, Role.LAWYER];
 
   const rolesInDb = async (userId: string) =>
     (
@@ -95,7 +95,7 @@ describe('Уровни учётных записей (e2e, ТЗ №2, §19.1 №
     }
   });
 
-  it.each(CLOSED)('закрытую роль %s не выдаёт никто', async (role) => {
+  it.each(ARCHIVED)('архивную роль %s не выдаёт никто', async (role) => {
     for (const session of [admin, ceo, ops]) {
       await expectCannotGrant(role, session, 422, 'ROLE_ARCHIVED');
     }
@@ -206,8 +206,8 @@ describe('Уровни учётных записей (e2e, ТЗ №2, §19.1 №
     expect(await rolesInDb(user.id)).toEqual([Role.PERFORMER]);
   });
 
-  it('учётная запись только с закрытой ролью входит, но ничего не открывает', async () => {
-    for (const role of CLOSED) {
+  it('учётная запись только с архивной ролью входит, но ничего не открывает', async () => {
+    for (const role of ARCHIVED) {
       const session = await loginAs(t.server, t.prisma, role);
 
       const me = await request(t.server)
@@ -260,20 +260,28 @@ describe('Уровни учётных записей (e2e, ТЗ №2, §19.1 №
     },
   );
 
-  it('GET /meta/roles и /users возвращают уровни', async () => {
+  it('GET /roles и /users возвращают уровни', async () => {
     const roles = await request(t.server)
-      .get(`${API}/meta/roles`)
+      .get(`${API}/roles`)
       .set(admin.auth)
       .expect(200);
-    const { items } = dataOf<{ items: { code: Role; level: string }[] }>(roles);
-    const withLevel = (level: string) =>
+    const items =
+      dataOf<{ id: string; level: string; isActive: boolean }[]>(roles);
+    const codeOf = new Map(
+      Object.entries(t.roles).map(([code, id]) => [id, code]),
+    );
+    const codes = (keep: (role: (typeof items)[number]) => boolean) =>
       items
-        .filter((role) => role.level === level)
-        .map(({ code }) => code)
+        .filter(keep)
+        .map(({ id }) => codeOf.get(id))
         .sort();
-    expect(withLevel('SERVER')).toEqual([...SERVER].sort());
-    expect(withLevel('MANAGEMENT')).toEqual([...MANAGEMENT].sort());
-    expect(withLevel('CLOSED')).toEqual([...CLOSED].sort());
+    expect(codes(({ level }) => level === 'SERVER')).toEqual(
+      [...SERVER].sort(),
+    );
+    expect(codes(({ level }) => level === 'MANAGEMENT')).toEqual(
+      [...MANAGEMENT].sort(),
+    );
+    expect(codes(({ isActive }) => !isActive)).toEqual([...ARCHIVED].sort());
 
     const target = await createUser(t.prisma, {
       roles: [Role.PERFORMER, Role.ACCOUNTANT],

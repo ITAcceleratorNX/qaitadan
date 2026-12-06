@@ -3,14 +3,21 @@ import { LEVELS } from '../../policy/account-level';
 import { P, SCOPES } from '../../policy/permissions';
 
 export class RoleAssignmentResponse {
-  @ApiProperty({ example: 'TEAM_LEAD', description: 'Код роли' })
-  role!: string;
+  @ApiProperty({ format: 'uuid' }) roleId!: string;
+  @ApiProperty({ example: 'Тимлид', description: 'Название роли сейчас' })
+  name!: string;
   @ApiProperty({
     type: [String],
     nullable: true,
-    description: 'null — роль действует во всех направлениях',
+    description:
+      'Где действует роль: null — во всех направлениях; у роли с directionMode = FIXED — её направления, у ON_ASSIGNMENT — выбранные при выдаче',
   })
   directionIds!: string[] | null;
+}
+
+export class RoleRefResponse {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ example: 'Тимлид' }) name!: string;
 }
 
 /** Учётная запись без хеша пароля: toUserView. */
@@ -47,8 +54,8 @@ export class AssigneeResponse {
   @ApiProperty() id!: string;
   @ApiProperty() fullName!: string;
   @ApiProperty() email!: string;
-  @ApiProperty({ type: [String], description: 'Коды ролей' })
-  roles!: string[];
+  @ApiProperty({ type: [RoleRefResponse] })
+  roles!: RoleRefResponse[];
 }
 
 export class AssigneeListResponse {

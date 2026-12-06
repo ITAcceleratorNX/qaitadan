@@ -35,19 +35,23 @@ export interface RoleRef {
   readonly name: string;
 }
 
-export function toAssignment({ role, directionIds }: HeldRole): RoleAssignment {
+export function toAssignment(held: HeldRole): RoleAssignment {
   return {
-    roleId: role.id,
-    roleName: role.name,
-    grants: permissionsOf(role),
-    directionIds: directionsOf(role, directionIds),
+    roleId: held.role.id,
+    roleName: held.role.name,
+    grants: permissionsOf(held.role),
+    directionIds: directionsOf(held),
   };
 }
 
-function directionsOf(
-  role: RoleDefinition,
-  assigned: readonly string[],
-): readonly string[] | null {
+/**
+ * Где действует выданная роль: null — во всех направлениях, у FIXED — направления роли,
+ * у ON_ASSIGNMENT — выбранные при выдаче.
+ */
+export function directionsOf({
+  role,
+  directionIds: assigned,
+}: HeldRole): readonly string[] | null {
   switch (role.directionMode) {
     case 'ALL':
       return null;
@@ -61,7 +65,7 @@ function directionsOf(
 /** Направления указывают тем и только тем ролям, у которых их выбирают при выдаче. */
 export function assertDirectionsFit(held: readonly HeldRole[]): void {
   for (const { role, directionIds } of held) {
-    const details = { role: role.code ?? role.name };
+    const details = { roleId: role.id, role: role.name };
     if (needsDirections(role) && directionIds.length === 0) {
       throw new DomainError('ROLE_DIRECTIONS_REQUIRED', details);
     }

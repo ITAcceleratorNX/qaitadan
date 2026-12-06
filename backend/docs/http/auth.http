@@ -39,10 +39,18 @@ Authorization: Bearer {{login.response.body.data.accessToken}}
 POST {{base}}/auth/logout-all
 Authorization: Bearer {{login.response.body.data.accessToken}}
 
-### Directions: some roles need them
+### Directions: roles with directionMode ON_ASSIGNMENT need them
 # @name directions
 GET {{base}}/references/directions
 Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Roles: roles are granted by id
+GET {{base}}/roles
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+# Paste the ids of «Исполнитель» and «Тимлид» from the response above
+@performerRoleId = <id>
+@teamLeadRoleId = <id>
 
 ### Create user (in the response: oneTimePassword, shown once)
 # @name createUser
@@ -53,7 +61,7 @@ Content-Type: application/json
 {
   "email": "performer@qaitadan.local",
   "fullName": "Test Performer",
-  "roles": [{ "role": "PERFORMER", "directionIds": ["{{directions.response.body.data.items[0].id}}"] }]
+  "roles": [{ "roleId": "{{performerRoleId}}", "directionIds": ["{{directions.response.body.data.items[0].id}}"] }]
 }
 
 ### Replace user roles (not your own)
@@ -63,8 +71,8 @@ Content-Type: application/json
 
 {
   "roles": [
-    { "role": "TEAM_LEAD", "directionIds": ["{{directions.response.body.data.items[0].id}}"] },
-    { "role": "PERFORMER", "directionIds": ["{{directions.response.body.data.items[0].id}}"] }
+    { "roleId": "{{teamLeadRoleId}}", "directionIds": ["{{directions.response.body.data.items[0].id}}"] },
+    { "roleId": "{{performerRoleId}}", "directionIds": ["{{directions.response.body.data.items[0].id}}"] }
   ]
 }
 

@@ -17,7 +17,6 @@ import {
   TextAreaField,
   TextField,
 } from '../../shared/ui/form';
-import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
 import { useToast } from '../../shared/ui/Toast';
 import { EMPLOYEES_KEY, employeesApi, specializationsQuery } from './api';
@@ -27,6 +26,7 @@ import {
   employeeValues,
   type EmployeeForm,
 } from './schema';
+import { roleNames } from '../users/roles';
 
 export function EmployeeModal({
   employee,
@@ -37,7 +37,6 @@ export function EmployeeModal({
   assignees: AssigneeResponse[];
   onClose: () => void;
 }) {
-  const { roleNames } = useAuth();
   const { directions, directionId, options } = useReferences();
   const toast = useToast();
   const queryClient = useQueryClient();
