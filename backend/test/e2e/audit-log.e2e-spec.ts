@@ -1,4 +1,5 @@
 import { Role } from '../support/roles';
+import { CLIENTS_READ, REASON, roleBody } from '../support/role-settings';
 import { putRoles } from '../support/accounts';
 import { type TestApp, createTestApp } from '../support/app';
 import { createEmployee, createUser } from '../support/factories';
@@ -16,8 +17,10 @@ interface EventView {
   action: string;
   entityType: string;
   actor: { id: string; fullName: string | null } | null;
-  user?: { id: string; fullName: string | null };
+  user?: { id: string; fullName: string | null } | null;
+  role?: { id: string; name: string | null } | null;
   changes: object | null;
+  reason?: string | null;
 }
 
 interface EventPage {
@@ -118,10 +121,52 @@ describe('Журнал доступов и история изменений (e2
 
     const { items } = await read('/access-log?limit=100');
 
-    expect(new Set(items.map(({ entityType }) => entityType))).toEqual(
-      new Set(['User']),
-    );
+    expect(
+      items.every(({ entityType }) => ['User', 'Role'].includes(entityType)),
+    ).toBe(true);
     expect(JSON.stringify(items)).not.toMatch(/123456\.78|Секрет/);
+  });
+
+  it('изменения ролей — в журнале доступов с основанием, но не в событиях пользователя', async () => {
+    const ceo = clientFor(
+      t.server,
+      await loginAs(t.server, t.prisma, Role.CEO),
+    );
+    const role = dataOf<{ id: string; version: number }>(
+      await ceo
+        .post('/roles', roleBody({ grants: [CLIENTS_READ] }))
+        .expect(201),
+    );
+    await ceo
+      .patch(`/roles/${role.id}`, {
+        version: role.version,
+        reason: REASON,
+        name: 'Переименованная роль',
+      })
+      .expect(200);
+    const user = await createUser(t.prisma);
+
+    const { items } = await read('/access-log?limit=100');
+    const ofUser = await read(`/access-log?userId=${user.id}`);
+
+    expect(items.filter((event) => event.role?.id === role.id)).toEqual([
+      expect.objectContaining({
+        action: 'UPDATE',
+        entityType: 'Role',
+        user: null,
+        role: { id: role.id, name: 'Переименованная роль' },
+        reason: REASON,
+        changes: {
+          name: expect.objectContaining({
+            to: 'Переименованная роль',
+          }) as unknown,
+        },
+      }),
+      expect.objectContaining({ action: 'CREATE', reason: REASON }),
+    ]);
+    expect(ofUser.items.map(({ entityType }) => entityType)).not.toContain(
+      'Role',
+    );
   });
 
   it('читается частями без пропусков и повторов, даже если появились новые события', async () => {

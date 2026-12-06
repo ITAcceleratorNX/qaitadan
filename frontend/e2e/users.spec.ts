@@ -53,7 +53,8 @@ test('пользователь и роли: создать, войти, выда
 }) => {
   const stamp = String(Date.now());
   const fullName = `Исполнитель Smoke ${stamp}`;
-  const email = `performer-${stamp}@smoke.local`;
+  // Демо-домен: seed не примет базу с «чужими» адресами за настоящую (demo-guards.ts)
+  const email = `performer-${stamp}@qaitadan.local`;
 
   // 6. Администратор создаёт исполнителя; роли уровня MANAGEMENT ему недоступны
   const admin = await openAs(browser, PROFILES.admin);

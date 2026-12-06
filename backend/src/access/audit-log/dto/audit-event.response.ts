@@ -41,9 +41,26 @@ export class AuditEventResponse {
   actor!: PersonRefResponse | null;
 }
 
-/** Событие журнала доступов: ещё и чья это учётная запись. */
+export class RoleNameResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ type: String, nullable: true }) name!: string | null;
+}
+
+/** Событие журнала доступов: ещё и чья это учётная запись или какая роль. */
 export class AccessEventResponse extends AuditEventResponse {
-  @ApiProperty({ type: PersonRefResponse }) user!: PersonRefResponse;
+  @ApiProperty({
+    type: PersonRefResponse,
+    nullable: true,
+    description: 'Чья учётная запись (entityType = User); null у события роли',
+  })
+  user!: PersonRefResponse | null;
+  @ApiProperty({
+    type: RoleNameResponse,
+    nullable: true,
+    description:
+      'Какая роль изменилась (entityType = Role), с нынешним названием; иначе null',
+  })
+  role!: RoleNameResponse | null;
 }
 
 class CursorMeta {

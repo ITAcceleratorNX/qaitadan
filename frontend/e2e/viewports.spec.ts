@@ -22,6 +22,8 @@ const PAGES = [
   { name: 'packages', path: '/references/packages', ready: 'Пакеты' },
   { name: 'employees', path: '/team/employees', ready: 'Сотрудники' },
   { name: 'users', path: '/settings/users', ready: 'Пользователи' },
+  // «Права» — заголовок редактора: экран готов, когда загружена выбранная роль
+  { name: 'roles', path: '/settings/roles', ready: 'Права' },
   {
     name: 'access-log',
     path: '/settings/access-log',

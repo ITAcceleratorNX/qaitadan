@@ -183,6 +183,14 @@ export const SECTIONS: readonly Section[] = [
         page: lazy(() => import('../features/users/UsersPage')),
       },
       {
+        slug: 'roles',
+        label: 'Роли',
+        description:
+          'Что разрешает каждая роль: права по разделам и направления.',
+        anyOf: ['roles.read'],
+        page: lazy(() => import('../features/roles/RolesPage')),
+      },
+      {
         slug: 'access-log',
         label: 'Журнал доступов',
         description: 'Вход, пароли, роли и отключение учётных записей.',

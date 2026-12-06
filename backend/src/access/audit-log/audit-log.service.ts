@@ -9,6 +9,9 @@ import {
 
 type AuditPage = Awaited<ReturnType<AuditReader['find']>>;
 
+const USER = 'User';
+const ROLE = 'Role';
+
 /** Чтение журнала. Вместо id пользователей — их имена: так понятно, кто что сделал. */
 @Injectable()
 export class AuditLogService {
@@ -18,22 +21,33 @@ export class AuditLogService {
   ) {}
 
   /**
-   * Журнал доступов (№29): только события учётных записей — вход, пароль, роли с
-   * направлениями, отключение, связь с карточкой сотрудника. Отбор по сущности, а не по
-   * полям: финансовых значений в событиях пользователя не бывает.
+   * Журнал доступов (№29): события учётных записей — вход, пароль, роли с
+   * направлениями, отключение, связь с карточкой сотрудника — и изменения самих ролей
+   * (§2 плана ролей). Отбор по сущности, а не по полям: финансовых значений в этих
+   * событиях не бывает. С userId — только события этой учётной записи.
    */
   async findAccessEvents(userId: string | undefined, cursor: AuditCursor) {
     const { items, meta } = await this.reader.find(
-      { entityType: 'User', entityId: userId },
+      userId === undefined
+        ? { entityType: [USER, ROLE] }
+        : { entityType: USER, entityId: userId },
       cursor,
     );
+    const subjects = (type: string) =>
+      items.filter((event) => event.entityType === type);
     const person = await this.loadNames(
-      items.flatMap(({ actorUserId, entityId }) => [actorUserId, entityId]),
+      items
+        .map(({ actorUserId }) => actorUserId)
+        .concat(subjects(USER).map(({ entityId }) => entityId)),
+    );
+    const role = await this.loadRoles(
+      subjects(ROLE).map(({ entityId }) => entityId),
     );
     return {
       items: items.map((event) => ({
         ...toEvent(event, person),
-        user: person(event.entityId),
+        user: event.entityType === USER ? person(event.entityId) : null,
+        role: event.entityType === ROLE ? role(event.entityId) : null,
       })),
       meta,
     };
@@ -46,6 +60,16 @@ export class AuditLogService {
       items.map(({ actorUserId }) => actorUserId),
     );
     return { items: items.map((event) => toEvent(event, person)), meta };
+  }
+
+  /** Название роли — нынешнее: прежние видны в изменениях события. */
+  private async loadRoles(ids: readonly string[]) {
+    const roles = await this.txHost.tx.role.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, name: true },
+    });
+    const byId = new Map(roles.map((role) => [role.id, role]));
+    return (id: string) => byId.get(id) ?? { id, name: null };
   }
 
   private async loadNames(ids: readonly (string | null)[]) {

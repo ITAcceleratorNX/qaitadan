@@ -423,7 +423,7 @@ export interface paths {
         };
         /**
          * Access log: account events without financial values
-         * @description Вход и выход, пароли, роли с направлениями, отключение и связь с карточкой сотрудника. user — чья учётная запись, actor — кто это сделал. Новые события сверху. Чтобы получить более старые, передайте meta.nextAfter в after; null — больше событий нет.
+         * @description Вход и выход, пароли, роли с направлениями, отключение и связь с карточкой сотрудника; создание, изменение, архив и восстановление ролей с основанием. user — чья учётная запись, role — какая роль, actor — кто это сделал. С userId — только события этой учётной записи. Новые события сверху. Чтобы получить более старые, передайте meta.nextAfter в after; null — больше событий нет.
          */
         get: operations["AuditLogController_findAccessEvents"];
         put?: never;
@@ -3059,6 +3059,10 @@ export interface components {
             /** @description null — учётной записи уже нет */
             fullName: string | null;
         };
+        RoleNameResponse: {
+            id: string;
+            name: string | null;
+        };
         AccessEventResponse: {
             id: string;
             /** Format: date-time */
@@ -3078,7 +3082,10 @@ export interface components {
             reason: string | null;
             /** @description Кто это сделал; null — система или команда на сервере */
             actor: components["schemas"]["PersonRefResponse"] | null;
-            user: components["schemas"]["PersonRefResponse"];
+            /** @description Чья учётная запись (entityType = User); null у события роли */
+            user: components["schemas"]["PersonRefResponse"] | null;
+            /** @description Какая роль изменилась (entityType = Role), с нынешним названием; иначе null */
+            role: components["schemas"]["RoleNameResponse"] | null;
         };
         CursorMeta: {
             limit: number;
@@ -5170,6 +5177,7 @@ export type UpdateRoleDto = components['schemas']['UpdateRoleDto'];
 export type RoleReasonDto = components['schemas']['RoleReasonDto'];
 export type AuditAction = components['schemas']['AuditAction'];
 export type PersonRefResponse = components['schemas']['PersonRefResponse'];
+export type RoleNameResponse = components['schemas']['RoleNameResponse'];
 export type AccessEventResponse = components['schemas']['AccessEventResponse'];
 export type CursorMeta = components['schemas']['CursorMeta'];
 export type AccessEventPageResponse = components['schemas']['AccessEventPageResponse'];

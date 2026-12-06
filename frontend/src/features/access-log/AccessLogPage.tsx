@@ -16,6 +16,8 @@ import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
 import { usersQuery } from '../users/api';
 import { useDescribeRole } from '../users/useDescribeRole';
+import { catalogQuery } from '../roles/api';
+import { describeRoleChanges } from './roleChanges';
 
 /** Этим значением backend заменяет данные обезличенного сотрудника. */
 const ERASED = '[ERASED]';
@@ -50,11 +52,27 @@ function describeChanges(
   return lines;
 }
 
-/** Журнал доступов: вход, пароли, роли, отключение. Финансовых данных здесь нет. */
+/**
+ * Журнал доступов: вход, пароли, роли пользователей, отключение и изменения самих ролей.
+ * Финансовых данных здесь нет.
+ */
 export default function AccessLogPage() {
   const { can } = useAuth();
-  const { label } = useReferences();
+  const { label, directions } = useReferences();
   const describeRole = useDescribeRole();
+  const { data: catalog } = useQuery({
+    ...catalogQuery,
+    enabled: can('roles.read'),
+  });
+  const directionName = (id: string) =>
+    directions.find((direction) => direction.id === id)?.name ?? id;
+  const describe = (event: AccessEventResponse) =>
+    event.entityType === 'Role'
+      ? describeRoleChanges(event.changes ?? {}, {
+          catalog,
+          direction: directionName,
+        })
+      : describeChanges(event, describeRole);
   const [userId, setUserId] = useState('');
   const { data: users = [] } = useQuery({
     ...usersQuery,
@@ -84,8 +102,11 @@ export default function AccessLogPage() {
     },
     {
       key: 'user',
-      header: 'Учётная запись',
-      render: (event) => event.user.fullName ?? event.user.id,
+      header: 'Учётная запись или роль',
+      render: (event) =>
+        event.role
+          ? `Роль «${event.role.name ?? event.role.id}»`
+          : (event.user?.fullName ?? event.user?.id ?? '—'),
     },
     {
       key: 'action',
@@ -93,7 +114,7 @@ export default function AccessLogPage() {
       render: (event) => (
         <>
           {label('auditAction', event.action)}
-          {describeChanges(event, describeRole).map((line) => (
+          {describe(event).map((line) => (
             <div className="muted-line" key={line}>
               {line}
             </div>

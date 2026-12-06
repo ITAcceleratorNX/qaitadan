@@ -7,6 +7,7 @@ import '@fontsource/sora/700.css';
 import './app/styles/tokens.css';
 import './app/styles/components.css';
 import './app/styles/app.css';
+import './app/styles/roles.css';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

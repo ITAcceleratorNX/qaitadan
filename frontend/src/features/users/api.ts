@@ -13,9 +13,6 @@ export type RoleAssignment = {
 /** Ключ кэша учётных записей; ответственные (assignees) тоже под ним. */
 export const USERS_KEY = ['users'] as const;
 
-/** Ключ кэша ролей: изменение роли в настройках обновляет и форму пользователя. */
-export const ROLES_KEY = ['roles'] as const;
-
 const byId = (id: string) => ({ params: { path: { id } } });
 
 export const usersApi = {
@@ -39,11 +36,4 @@ export const usersQuery = {
   queryKey: [...USERS_KEY, 'list'],
   queryFn: ({ signal }: { signal: AbortSignal }) =>
     unwrap(api.GET('/api/v1/users', { signal })),
-} as const;
-
-/** Роли CRM с уровнями и режимами направлений: из них выбирают в форме пользователя. */
-export const rolesQuery = {
-  queryKey: [...ROLES_KEY, 'list'],
-  queryFn: ({ signal }: { signal: AbortSignal }) =>
-    unwrap(api.GET('/api/v1/roles', { signal })),
 } as const;

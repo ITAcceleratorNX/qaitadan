@@ -51,6 +51,7 @@ npm run dev -w frontend
 | | `/references/rates` | `compensation.read` с областью `ALL` | в разработке |
 | | `/references/norms` | `workload.read` | в разработке |
 | Настройки | `/settings/users` | `users.manage` | `features/users/UsersPage` |
+| | `/settings/roles` | `roles.read` | `features/roles/RolesPage`: менять роли — `roles.manage` |
 | | `/settings/access-log` | `access_log.read` | `features/access-log/AccessLogPage` |
 
 Команда и Справочники тоже показывают выбор направления. Вне каркаса — `/login` и `/change-password`.
@@ -115,7 +116,8 @@ src/
 │   ├── references/ направления, единицы работ, подписи значений; выбор направления
 │   ├── catalog/    услуги и пакеты
 │   ├── employees/  сотрудники, условия оплаты, учётная запись, обезличивание
-│   ├── users/      учётные записи и роли
+│   ├── users/      учётные записи и выдача ролей
+│   ├── roles/      роли: права по разделам каталога, направления, «Что изменится», архив
 │   └── access-log/ журнал доступов
 ├── shared/
 │   ├── api/        сгенерированные типы, клиент, сессия, ошибки, страницы списков

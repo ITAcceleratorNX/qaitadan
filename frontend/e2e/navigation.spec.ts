@@ -35,7 +35,7 @@ const SECTIONS: SectionCheck[] = [
   {
     label: 'Настройки',
     path: '/settings/users',
-    tabs: ['Пользователи', 'Журнал доступов'],
+    tabs: ['Пользователи', 'Роли', 'Журнал доступов'],
   },
 ];
 
@@ -88,7 +88,7 @@ test('все 11 разделов и вкладки, обновление стр�
   // История браузера: назад — на прежнюю вкладку, вперёд — обратно
   await page.goBack();
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Пользователи' }),
+    page.getByRole('heading', { level: 2, name: 'Роли' }),
   ).toBeVisible();
   await page.goForward();
   await expect(

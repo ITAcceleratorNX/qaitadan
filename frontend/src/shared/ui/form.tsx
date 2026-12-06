@@ -89,8 +89,8 @@ export function TextAreaField<T extends FieldValues>({
   name,
   label,
   required,
-  maxLength,
-}: Bound<T> & { maxLength?: number }) {
+  ...textarea
+}: Bound<T> & Pick<InputProps, 'maxLength' | 'disabled'>) {
   const id = useId();
   const { field, fieldState } = useController({ control, name });
   const error = fieldState.error?.message;
@@ -98,10 +98,10 @@ export function TextAreaField<T extends FieldValues>({
     <div className="field">
       <label htmlFor={id}>{labelText(label, required)}</label>
       <textarea
+        {...textarea}
         {...field}
         id={id}
         value={field.value ?? ''}
-        maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
       />

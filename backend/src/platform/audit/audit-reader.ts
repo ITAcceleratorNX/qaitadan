@@ -3,7 +3,8 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 
 export interface AuditFilter {
-  readonly entityType: string;
+  /** Несколько типов — события всех этих сущностей вместе. */
+  readonly entityType: string | readonly string[];
   readonly entityId?: string;
 }
 
@@ -25,7 +26,10 @@ export class AuditReader {
     // Одно лишнее событие показывает, есть ли продолжение
     const rows = await this.txHost.tx.auditLog.findMany({
       where: {
-        entityType: filter.entityType,
+        entityType:
+          typeof filter.entityType === 'string'
+            ? filter.entityType
+            : { in: [...filter.entityType] },
         entityId: filter.entityId,
         id: after === undefined ? undefined : { lt: BigInt(after) },
       },

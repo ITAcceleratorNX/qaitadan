@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { RoleSummaryResponse } from '../../shared/api/schema';
 import { useAuth } from '../auth/AuthContext';
-import { rolesQuery } from './api';
+import { rolesQuery } from '../roles/api';
 
 const NONE: RoleSummaryResponse[] = [];
 
