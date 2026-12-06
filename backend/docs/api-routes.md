@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 189.
+Всего маршрутов: 188.
 
 ## audit
 
@@ -173,12 +173,6 @@
 | `GET /health/live` | `public` | Liveness: процесс отвечает (перезапуск контейнера) |
 | `GET /health/ready` | `public` | Readiness: БД доступна, миграции применены, экземпляр не останавливается; иначе 503 |
 
-## meta
-
-| Маршрут | Доступ | Назначение |
-|---|---|---|
-| `GET /meta/roles` | `authenticated` | Роли CRM: код, название, назначение, уровень (level) и нужны ли направления (needsDirections) |
-
 ## preliminary-team
 
 | Маршрут | Доступ | Назначение |
@@ -331,7 +325,7 @@
 
 | Маршрут | Доступ | Назначение |
 |---|---|---|
-| `GET /users` | `users.manage` | List users |
+| `GET /users` | `users.manage` | List users, optionally only holders of a role |
 | `POST /users` | `users.manage` | Create user with one or more roles |
 | `GET /users/assignees` | `employees.write` | Active users for responsible/manager assignment |
 | `GET /users/:id` | `users.manage` | Get user by id |

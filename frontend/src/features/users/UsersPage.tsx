@@ -33,7 +33,7 @@ import { OneTimePasswordModal } from './OneTimePasswordModal';
 type User = ManagedUserResponse;
 
 export default function UsersPage() {
-  const { user: currentUser, roleNames } = useAuth();
+  const { user: currentUser } = useAuth();
   const { directions } = useReferences();
   const { canManage, canChangeRoles } = useAccountLevels();
   const confirm = useConfirm();
@@ -149,9 +149,9 @@ export default function UsersPage() {
       // Роль и метки её направлений; без меток роль действует во всех направлениях
       render: (item) => (
         <div className="role-list">
-          {item.roles.map(({ role, directionIds }) => (
-            <div className="role-line" key={role}>
-              <span className="chip">{roleNames([role])}</span>
+          {item.roles.map(({ roleId, name, directionIds }) => (
+            <div className="role-line" key={roleId}>
+              <span className="chip">{name}</span>
               {directions
                 .filter(({ id }) => directionIds?.includes(id))
                 .map(({ id, name, color }) => (

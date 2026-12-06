@@ -67,17 +67,17 @@ describe('API conventions (e2e)', () => {
   });
 
   it('заворачивает успешный ответ в { success: true, data }', async () => {
-    const session = await loginAs(t.server, t.prisma, Role.PERFORMER);
+    const session = await loginAs(t.server, t.prisma, Role.CEO);
 
     const response = await request(t.server)
-      .get(`${API}/meta/roles`)
+      .get(`${API}/roles`)
       .set(session.auth)
       .expect(200);
 
     expect(response.body).toMatchObject({ success: true });
-    const { items } = dataOf<{ items: { code: string }[] }>(response);
-    expect(items.map(({ code }) => code).sort()).toEqual(
-      Object.values(Role).sort(),
+    const roles = dataOf<{ id: string }[]>(response);
+    expect(roles.map(({ id }) => id).sort()).toEqual(
+      expect.arrayContaining(Object.values(t.roles).sort()),
     );
   });
 

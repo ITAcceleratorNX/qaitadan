@@ -26,14 +26,6 @@ export class RoleDirectory {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
   ) {}
 
-  async list(): Promise<RoleDefinition[]> {
-    const rows = await this.txHost.tx.role.findMany({
-      select: ROLE_SELECT,
-      orderBy: ROLE_ORDER,
-    });
-    return rows.map(toRoleDefinition);
-  }
-
   /** Роли с версией и числом держателей, в порядке ролей. */
   async records(): Promise<RoleRecord[]> {
     const rows = await this.txHost.tx.role.findMany({
@@ -61,7 +53,7 @@ export class RoleDirectory {
     return toRoleDefinition(row);
   }
 
-  /** Роль по коду. До PR-R4 роли выдают по коду. */
+  /** Роль по коду: для команд на сервере, они принимают --role CEO. */
   async byCode(code: string): Promise<RoleDefinition> {
     const row = await this.txHost.tx.role.findUnique({
       where: { code },
@@ -71,18 +63,15 @@ export class RoleDirectory {
     return toRoleDefinition(row);
   }
 
-  /**
-   * Роли по кодам, в порядке кодов. До PR-R4 роли выдают по коду: он есть у системных
-   * ролей и ролей по умолчанию.
-   */
-  async byCodes(codes: readonly string[]): Promise<RoleDefinition[]> {
+  /** Роли по id, в порядке id запроса. Неизвестная роль — ROLE_NOT_FOUND. */
+  async byIds(ids: readonly string[]): Promise<RoleDefinition[]> {
     const rows = await this.txHost.tx.role.findMany({
-      where: { code: { in: [...codes] } },
+      where: { id: { in: [...ids] } },
       select: ROLE_SELECT,
     });
-    return codes.map((code) => {
-      const row = rows.find((role) => role.code === code);
-      if (!row) throw new DomainError('ROLE_NOT_FOUND', { role: code });
+    return ids.map((id) => {
+      const row = rows.find((role) => role.id === id);
+      if (!row) throw new DomainError('ROLE_NOT_FOUND', { roleId: id });
       return toRoleDefinition(row);
     });
   }

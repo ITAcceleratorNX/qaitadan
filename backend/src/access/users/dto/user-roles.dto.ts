@@ -1,18 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { Omittable } from '../../../platform/http/omittable.decorator';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
   ArrayUnique,
   IsArray,
   IsOptional,
-  IsString,
   IsUUID,
-  Matches,
-  MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { MAX_ROLE_CODE_LENGTH, ROLE_CODE } from '../../policy/role-definition';
 
 /** С запасом: у пользователя обычно одна-две роли. */
 const MAX_ROLES = 20;
@@ -20,20 +17,18 @@ const MAX_DIRECTIONS = 50;
 
 export class RoleAssignmentDto {
   @ApiProperty({
-    example: 'TEAM_LEAD',
-    description: 'Код роли из GET /meta/roles',
+    format: 'uuid',
+    description: 'Действующая роль из GET /roles',
   })
-  @IsString()
-  @MaxLength(MAX_ROLE_CODE_LENGTH)
-  @Matches(ROLE_CODE)
-  role!: string;
+  @IsUUID()
+  roleId!: string;
 
   @ApiPropertyOptional({
     type: [String],
     format: 'uuid',
     nullable: true,
     description:
-      'Направления из GET /references/directions. Обязательны, если у роли needsDirections = true (GET /meta/roles), остальным ролям их не указывают',
+      'Направления из GET /references/directions. Обязательны у роли с directionMode = ON_ASSIGNMENT (GET /roles), остальным ролям их не указывают: где они действуют, задано в самой роли',
   })
   @IsOptional()
   @IsArray()
@@ -52,8 +47,18 @@ export class UserRolesDto {
   @ArrayNotEmpty()
   @ArrayMaxSize(MAX_ROLES)
   // Элемент может оказаться null: тогда ошибку вернёт проверка ниже
-  @ArrayUnique((assignment?: RoleAssignmentDto | null) => assignment?.role)
+  @ArrayUnique((assignment?: RoleAssignmentDto | null) => assignment?.roleId)
   @ValidateNested({ each: true })
   @Type(() => RoleAssignmentDto)
   roles!: RoleAssignmentDto[];
+}
+
+export class UsersQueryDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Только те, у кого есть эта роль, включая отключённых',
+  })
+  @Omittable()
+  @IsUUID()
+  roleId?: string;
 }

@@ -11,8 +11,8 @@ Content-Type: application/json
   "password": "{{demoPassword}}"
 }
 
-### Roles meta
-GET {{base}}/meta/roles
+### Roles: level, direction mode, holders
+GET {{base}}/roles
 Authorization: Bearer {{login.response.body.data.accessToken}}
 
 ### Create service

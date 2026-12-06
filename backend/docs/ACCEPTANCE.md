@@ -49,7 +49,7 @@
 | ERD соответствует миграциям | ✅ | [erd.md](erd.md), [db-constraints.md](db-constraints.md) (его сверяет тест `db-schema`), `prisma/schema.prisma` |
 | Вход, выход, текущий пользователь | ✅ | `/auth/*`, `auth.e2e-spec.ts`, `sessions.e2e-spec.ts` |
 | Неверный логин — отказ; без токена — 401 | ✅ | `auth.e2e-spec.ts`, `access.e2e-spec.ts`, `docs/http/auth.http` |
-| Администратор создаёт пользователя и выдаёт одну или несколько ролей своего уровня | ✅ | `/users`, `PUT /users/:id/roles`, `/meta/roles`. Тесты: `users.e2e-spec.ts` и `account-levels.e2e-spec.ts` |
+| Администратор создаёт пользователя и выдаёт одну или несколько ролей своего уровня | ✅ | `/users`, `PUT /users/:id/roles`, `GET /roles`. Тесты: `users.e2e-spec.ts`, `account-levels.e2e-spec.ts`, `roles-assignment.e2e-spec.ts` |
 | Исполнитель — не обязательно пользователь | ✅ | `employees` без учётной записи: `employees.e2e-spec.ts` — «создаёт сотрудника без учётной записи…» |
 | Назначение на проекты в модели | ✅ | `project_assignments` с датами и историей замен; ставки — в `payment_terms` |
 | Модули | ✅ | Продажи, документы, проекты, работа, финансы. Отчётность — каркас для следующего ТЗ |

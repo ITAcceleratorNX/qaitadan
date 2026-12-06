@@ -18,7 +18,7 @@ import {
   type UserView,
   WITH_ROLES,
   roleDefinitionsOf,
-  rolesOf,
+  roleRefsOf,
   toUserView,
 } from './user.view';
 
@@ -31,8 +31,10 @@ export class UsersService {
     private readonly roles: RoleDirectory,
   ) {}
 
-  async findAll() {
+  /** roleId — только те, у кого есть роль: кого затронет её изменение. */
+  async findAll(roleId?: string) {
     const users = await this.prisma.user.findMany({
+      where: roleId === undefined ? {} : { roles: { some: { roleId } } },
       orderBy: { createdAt: 'desc' },
       include: WITH_ROLES,
     });
@@ -53,7 +55,7 @@ export class UsersService {
         id: user.id,
         fullName: user.fullName,
         email: user.email,
-        roles: rolesOf(user),
+        roles: roleRefsOf(user),
       })),
     };
   }
@@ -108,16 +110,18 @@ export class UsersService {
     );
   }
 
-  /** Роли по кодам из запроса. Направления без роли с выбором направлений отклонит AccountChanges. */
+  /** Роли по id из запроса. Направления без роли с выбором направлений отклонит AccountChanges. */
   private async toHeldRoles(
     roles: readonly RoleAssignmentDto[],
   ): Promise<HeldRole[]> {
-    const definitions = await this.roles.byCodes(roles.map(({ role }) => role));
-    // Коды в запросе не повторяются (UserRolesDto)
+    const definitions = await this.roles.byIds(
+      roles.map(({ roleId }) => roleId),
+    );
+    // id в запросе не повторяются (UserRolesDto)
     return definitions.map((role) => ({
       role,
       directionIds:
-        roles.find((item) => item.role === role.code)?.directionIds ?? [],
+        roles.find(({ roleId }) => roleId === role.id)?.directionIds ?? [],
     }));
   }
 

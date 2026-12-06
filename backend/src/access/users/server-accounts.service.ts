@@ -83,18 +83,18 @@ export class ServerAccounts {
     return this.accounts.setActive(editorFor(reason), id, isActive);
   }
 
-  /** Роли для вывода команды: «CEO, TEAM_LEAD (ADWAVE)». */
+  /** Роли для вывода команды: «CEO, Тимлид (ADWAVE)». */
   async describeRoles(roles: UserView['roles']): Promise<string> {
     const directions = await this.prisma.direction.findMany({
       orderBy: { sortOrder: 'asc' },
       select: { id: true, code: true },
     });
     return roles
-      .map(({ role, directionIds }) => {
+      .map(({ name, directionIds }) => {
         const codes = directions
           .filter(({ id }) => directionIds?.includes(id))
           .map(({ code }) => code);
-        return codes.length > 0 ? `${role} (${codes.join(', ')})` : role;
+        return codes.length > 0 ? `${name} (${codes.join(', ')})` : name;
       })
       .join(', ');
   }

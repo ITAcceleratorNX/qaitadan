@@ -30,24 +30,29 @@ Auth: `Authorization: Bearer <token>`
 | POST | `/auth/logout` | JWT | Завершить текущую сессию (204), действует сразу |
 | POST | `/auth/logout-all` | JWT | Завершить все сессии пользователя (204) |
 | POST | `/auth/change-password` | JWT | `{ currentPassword, newPassword }`. Завершает остальные сессии и открывает новую. 422: `CURRENT_PASSWORD_INVALID`, `PASSWORD_LENGTH_INVALID`, `PASSWORD_TOO_WEAK`, `PASSWORD_REUSED` |
-| GET | `/auth/me` | JWT | Текущий пользователь: `roles[]` (`{ role, directionIds }`), `employeeId`, `grants[]` (`{ permission, scope, directionIds }`, одно право может быть в нескольких областях; `directionIds: null` — во всех направлениях), `mustChangePassword`. Пока он `true`, `grants` пуст, а маршруты с разрешениями отвечают 403 `PASSWORD_CHANGE_REQUIRED` |
-| POST/GET | `/users`, `/users/:id` | `users.manage` | Пользователи с уровнем `level` (см. ниже); при создании — `email`, `fullName`, `roles[]` (как в `PUT /users/:id/roles`), ответ `{ user, oneTimePassword }`: пароль создаёт система, показывает один раз, он действует 72 часа |
-| PUT | `/users/:id/roles` | `users.manage` | Заменить весь набор ролей вместе с направлениями: `{ "roles": [{ "role": "TEAM_LEAD", "directionIds": ["<uuid>"] }] }`, ответ `{ user, oneTimePassword }`. Если уровень учётной записи повышается, пароль и сессии сбрасываются, иначе `oneTimePassword` — `null`. Свои роли менять нельзя (422 `OWN_ROLES_CHANGE_FORBIDDEN`) |
+| GET | `/auth/me` | JWT | Текущий пользователь: `roles[]` (`{ roleId, name, directionIds }`: где роль действует на самом деле, `null` — во всех направлениях), `employeeId`, `grants[]` (`{ permission, scope, directionIds }`, одно право может быть в нескольких областях; `directionIds: null` — во всех направлениях), `mustChangePassword`. Пока он `true`, `grants` пуст, а маршруты с разрешениями отвечают 403 `PASSWORD_CHANGE_REQUIRED` |
+| POST/GET | `/users`, `/users/:id` | `users.manage` | Пользователи с уровнем `level` (см. ниже); `GET /users?roleId=` — держатели роли, включая отключённых; при создании — `email`, `fullName`, `roles[]` (как в `PUT /users/:id/roles`), ответ `{ user, oneTimePassword }`: пароль создаёт система, показывает один раз, он действует 72 часа |
+| PUT | `/users/:id/roles` | `users.manage` | Заменить весь набор ролей вместе с направлениями: `{ "roles": [{ "roleId": "<id из GET /roles>", "directionIds": ["<uuid>"] }] }`, ответ `{ user, oneTimePassword }`. Если уровень учётной записи повышается, пароль и сессии сбрасываются, иначе `oneTimePassword` — `null`. Свои роли менять нельзя (422 `OWN_ROLES_CHANGE_FORBIDDEN`) |
 | POST | `/users/:id/reset-password` | `users.manage` | Новый одноразовый пароль, все сессии завершаются. Не для себя (422 `OWN_ACCOUNT_CHANGE_FORBIDDEN`) |
 | POST | `/users/:id/deactivate`, `/users/:id/activate` | `users.manage` | Отключить (доступ пропадает сразу) или включить. Не для себя |
-| GET | `/users/assignees` | `employees.write` | Активные CRM-пользователи для назначения менеджера |
-| GET | `/meta/roles` | JWT | Все роли: `code`, `nameRu`, `purpose`, `level`, `needsDirections` |
+| GET | `/users/assignees` | `employees.write` | Активные CRM-пользователи для назначения менеджера, роли — `{ id, name }` |
+| GET | `/access-catalog` | `roles.read` | Каталог доступа: разделы, ресурсы, уровни, области, чувствительность |
+| GET | `/roles`, `/roles/:id` | `roles.read` | Роли с уровнем, режимом направлений, числом держателей и архивом; роль целиком — с правами и разрешениями, которые она даёт. Из этого списка выбирают роли в форме пользователя |
+| POST | `/roles`, `/roles/preview`, `/roles/:id/preview` | `roles.manage` | Создать роль с основанием `reason`; предпросмотр — уровень, держатели, изменения прав и список запретов `problems` |
+| PATCH | `/roles/:id` | `roles.manage` | Изменить: `version` и `reason` обязательны. Системную роль не изменить (`ROLE_SYSTEM_READONLY`), уровень роли с держателями не повысить (`ROLE_LEVEL_RAISE_HAS_HOLDERS`) |
+| POST | `/roles/:id/archive`, `/roles/:id/restore` | `roles.manage` | Архив и восстановление с основанием. Роли не удаляются |
 
-**Уровни учётных записей** (`src/access/policy/account-level.ts`). Действует самый строгий уровень из старых и новых ролей:
+**Уровни учётных записей** (`src/access/policy/account-level.ts`). Уровень роли вычисляется по её правам (`level` в `GET /roles`), у учётной записи действует самый строгий уровень из старых и новых ролей:
 
 | `level` | Роли | Кто управляет | Отказ |
 |---|---|---|---|
-| `STANDARD` | `TEAM_LEAD`, `OPERATIONS_MARKETER`, `PERFORMER` или нет ролей | `users.manage.standard` (`ADMIN`) | 403 `STANDARD_ACCOUNT_FORBIDDEN` |
-| `MANAGEMENT` | `SALES_HEAD`, `FINANCIER`, `ACCOUNTANT` | `users.manage.management` (`CEO`, `OPERATIONS_DIRECTOR`) | 403 `MANAGEMENT_ACCOUNT_FORBIDDEN` |
-| `SERVER` | `ADMIN`, `CEO`, `OPERATIONS_DIRECTOR` | только команды `create-user` и `manage-user` на сервере | 403 `SERVER_ACCOUNT_FORBIDDEN` |
-| `CLOSED` (только у роли) | `SALES`, `LAWYER` | роль можно только снять, прав она не даёт | 422 `ROLE_CLOSED` при выдаче |
+| `STANDARD` | Без чувствительных прав; по умолчанию тимлид, опер. маркетолог, исполнитель; или нет ролей | `users.manage.standard` (администратор) | 403 `STANDARD_ACCOUNT_FORBIDDEN` |
+| `MANAGEMENT` | Есть чувствительное право не только о себе (деньги, маржа, ставки, личные данные, изменения справочников); по умолчанию РОП, финансист, бухгалтер | `users.manage.management` (CEO, опер. директор) | 403 `MANAGEMENT_ACCOUNT_FORBIDDEN` |
+| `SERVER` | Системные: администратор, CEO, опер. директор | только команды `create-user` и `manage-user` на сервере | 403 `SERVER_ACCOUNT_FORBIDDEN` |
 
-**Направления роли** (`needsDirections: true`: `SALES_HEAD`, `TEAM_LEAD`, `OPERATIONS_MARKETER`, `PERFORMER`). Этим ролям нужно хотя бы одно направление (иначе 422 `ROLE_DIRECTIONS_REQUIRED`), остальным их не указывают (422 `ROLE_DIRECTIONS_NOT_ALLOWED`). Выдать можно только действующее направление (422 `DIRECTION_NOT_AVAILABLE`). Если роль уже выдана с направлением, а его потом отправили в архив, оно у неё останется. Области `PARTICIPANT` и `SELF` от направлений не зависят.
+Роль в архиве (`isActive: false`; по умолчанию МОП и Юрист) выдать нельзя — 422 `ROLE_ARCHIVED`. У кого она есть, у того остаётся вместе с правами, пока её не снимут.
+
+**Направления роли** (`directionMode` в `GET /roles`): `ALL` — во всех направлениях, `FIXED` — в направлениях самой роли, `ON_ASSIGNMENT` — в выбранных при выдаче (по умолчанию РОП, тимлид, опер. маркетолог, исполнитель). Роли `ON_ASSIGNMENT` нужно хотя бы одно направление (иначе 422 `ROLE_DIRECTIONS_REQUIRED`), остальным их не указывают (422 `ROLE_DIRECTIONS_NOT_ALLOWED`). Выдать можно только действующее направление (422 `DIRECTION_NOT_AVAILABLE`). Если роль уже выдана с направлением, а его потом отправили в архив, оно у неё останется. Области `PARTICIPANT` и `SELF` от направлений не зависят.
 
 ---
 

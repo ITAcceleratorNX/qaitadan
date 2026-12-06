@@ -136,7 +136,7 @@ describe('Направления и шкала сложности (e2e)', () => 
         .put(`${API}/users/${lead.user.id}/roles`)
         .set(admin.auth)
         .send({
-          roles: [{ role: Role.TEAM_LEAD, directionIds: [direction.id] }],
+          roles: [{ roleId: t.roles.TEAM_LEAD, directionIds: [direction.id] }],
         })
         .expect(200);
       expect(await grantDirections()).toEqual([direction.id]);

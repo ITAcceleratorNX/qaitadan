@@ -139,7 +139,7 @@ describe('Изменение и архив ролей (e2e)', () => {
     const other = await createUser(t.prisma, { roles: [Role.PERFORMER] });
     const grant = () =>
       ceo.put(`/users/${other.id}/roles`, {
-        roles: [{ role: Role.ACCOUNTANT }],
+        roles: [{ roleId: id }],
       });
 
     const archived = dataOf<RoleView>(

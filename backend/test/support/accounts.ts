@@ -24,13 +24,16 @@ export function postAs(
   return request(t.server).post(`${API}${path}`).set(auth).send(body);
 }
 
-/** Роли для запроса: тем, кому нужны направления, — все или только указанные. */
+/** Роли для запроса по id: тем, кому нужны направления, — все или только указанные. */
 export function rolesBody(
   t: TestApp,
   roles: readonly Role[],
   directionIds: readonly string[] = Object.values(t.directions),
 ) {
-  return assign(roles, directionIds);
+  return assign(roles, directionIds).map(({ role, directionIds: ids }) => ({
+    roleId: t.roles[role],
+    directionIds: ids,
+  }));
 }
 
 export function putRoles(

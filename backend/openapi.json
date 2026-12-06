@@ -723,7 +723,7 @@
     },
     "/api/v1/users": {
       "post": {
-        "description": "Пароль создаёт система: oneTimePassword показывается один раз и действует 72 часа. Роли STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор (уровни — в GET /meta/roles). Действует самый строгий уровень из набора.",
+        "description": "Пароль создаёт система: oneTimePassword показывается один раз и действует 72 часа. Роли выбирают из действующих ролей GET /roles. Роли уровня STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор. Действует самый строгий уровень из набора.",
         "operationId": "UsersController_create",
         "parameters": [],
         "requestBody": {
@@ -845,7 +845,18 @@
       },
       "get": {
         "operationId": "UsersController_findAll",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "roleId",
+            "required": false,
+            "in": "query",
+            "description": "Только те, у кого есть эта роль, включая отключённых",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -951,7 +962,7 @@
             "bearer": []
           }
         ],
-        "summary": "List users",
+        "summary": "List users, optionally only holders of a role",
         "tags": [
           "users"
         ]
@@ -1683,119 +1694,6 @@
         "summary": "Unblock a user",
         "tags": [
           "users"
-        ]
-      }
-    },
-    "/api/v1/meta/roles": {
-      "get": {
-        "description": "Уровень — кто выдаёт роль: STANDARD — администратор, MANAGEMENT — CEO и опер. директор, SERVER — только команда на сервере, CLOSED — роль в архиве, выдать её нельзя. Права текущего пользователя — в grants из GET /auth/me.",
-        "operationId": "MetaController_roles",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/RoleListResponse"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError400"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError401"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError403"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError404"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError409"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError422"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError429"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Роли CRM: код, название, назначение, уровень (level) и нужны ли направления (needsDirections)",
-        "tags": [
-          "meta"
         ]
       }
     },
@@ -25872,14 +25770,18 @@
       "RoleAssignmentResponse": {
         "type": "object",
         "properties": {
-          "role": {
+          "roleId": {
             "type": "string",
-            "example": "TEAM_LEAD",
-            "description": "Код роли"
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Тимлид",
+            "description": "Название роли сейчас"
           },
           "directionIds": {
             "nullable": true,
-            "description": "null — роль действует во всех направлениях",
+            "description": "Где действует роль: null — во всех направлениях; у роли с directionMode = FIXED — её направления, у ON_ASSIGNMENT — выбранные при выдаче",
             "type": "array",
             "items": {
               "type": "string"
@@ -25887,7 +25789,8 @@
           }
         },
         "required": [
-          "role",
+          "roleId",
+          "name",
           "directionIds"
         ]
       },
@@ -26213,14 +26116,14 @@
       "RoleAssignmentDto": {
         "type": "object",
         "properties": {
-          "role": {
+          "roleId": {
             "type": "string",
-            "example": "TEAM_LEAD",
-            "description": "Код роли из GET /meta/roles"
+            "format": "uuid",
+            "description": "Действующая роль из GET /roles"
           },
           "directionIds": {
             "nullable": true,
-            "description": "Направления из GET /references/directions. Обязательны, если у роли needsDirections = true (GET /meta/roles), остальным ролям их не указывают",
+            "description": "Направления из GET /references/directions. Обязательны у роли с directionMode = ON_ASSIGNMENT (GET /roles), остальным ролям их не указывают: где они действуют, задано в самой роли",
             "type": "array",
             "items": {
               "type": "string",
@@ -26229,7 +26132,7 @@
           }
         },
         "required": [
-          "role"
+          "roleId"
         ]
       },
       "CreateUserDto": {
@@ -26261,6 +26164,23 @@
           "fullName"
         ]
       },
+      "RoleRefResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Тимлид"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "AssigneeResponse": {
         "type": "object",
         "properties": {
@@ -26274,10 +26194,9 @@
             "type": "string"
           },
           "roles": {
-            "description": "Коды ролей",
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/RoleRefResponse"
             }
           }
         },
@@ -26315,63 +26234,6 @@
         },
         "required": [
           "roles"
-        ]
-      },
-      "RoleLevel": {
-        "type": "string",
-        "enum": [
-          "STANDARD",
-          "MANAGEMENT",
-          "SERVER",
-          "CLOSED"
-        ]
-      },
-      "RoleInfoResponse": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "TEAM_LEAD",
-            "description": "По коду роль выдают в POST /users и PUT /users/{id}/roles"
-          },
-          "nameRu": {
-            "type": "string"
-          },
-          "purpose": {
-            "type": "string"
-          },
-          "level": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RoleLevel"
-              }
-            ]
-          },
-          "needsDirections": {
-            "type": "boolean",
-            "description": "При выдаче роли нужно указать направления"
-          }
-        },
-        "required": [
-          "code",
-          "nameRu",
-          "purpose",
-          "level",
-          "needsDirections"
-        ]
-      },
-      "RoleListResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RoleInfoResponse"
-            }
-          }
-        },
-        "required": [
-          "items"
         ]
       },
       "LabelResponse": {

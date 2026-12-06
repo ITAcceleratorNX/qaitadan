@@ -6,9 +6,6 @@ export const LEVELS = ['STANDARD', 'MANAGEMENT', 'SERVER'] as const;
 
 export type AccountLevel = (typeof LEVELS)[number];
 
-/** В списке ролей: CLOSED — роль в архиве, выдать её нельзя, снять можно. */
-export type RoleLevel = AccountLevel | 'CLOSED';
-
 type LevelSource = Pick<RoleDefinition, 'isSystem' | 'grants'>;
 
 /**

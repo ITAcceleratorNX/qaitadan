@@ -12,6 +12,7 @@ import {
 } from '../../src/platform/http/configure-app';
 import { contractCheck } from './contract';
 import { createTestDatabase } from './database';
+import { ROLES, type Role } from './roles';
 
 export interface TestApp {
   readonly app: NestExpressApplication;
@@ -19,6 +20,8 @@ export interface TestApp {
   readonly prisma: PrismaService;
   /** id направлений, которые создаёт миграция. */
   readonly directions: { readonly QAITADAN: string; readonly ADWAVE: string };
+  /** id системных ролей и ролей по умолчанию: API выдаёт роли по id. */
+  readonly roles: Readonly<Record<Role, string>>;
   close(): Promise<void>;
 }
 
@@ -73,10 +76,19 @@ export async function createTestApp(
   const directionId = async (code: string) =>
     (await prisma.direction.findUniqueOrThrow({ where: { code } })).id;
 
+  const roleRows = await prisma.role.findMany({
+    where: { code: { in: [...ROLES] } },
+    select: { id: true, code: true },
+  });
+  const roles = Object.fromEntries(
+    roleRows.map(({ id, code }) => [code, id]),
+  ) as Record<Role, string>;
+
   return {
     app,
     server: app.getHttpServer(),
     prisma,
+    roles,
     directions: {
       QAITADAN: await directionId('QAITADAN'),
       ADWAVE: await directionId('ADWAVE'),

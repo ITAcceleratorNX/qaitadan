@@ -1,6 +1,5 @@
 import { Role } from '../support/roles';
 import request from 'supertest';
-import { assign } from '../support/access';
 import { rolesBody } from '../support/accounts';
 import { type TestApp, createTestApp } from '../support/app';
 import { createUser } from '../support/factories';
@@ -14,6 +13,8 @@ import {
 
 const ANY_ID = '00000000-0000-4000-8000-000000000000';
 const OTHER_ID = '00000000-0000-4000-8000-000000000001';
+
+type Held = { roleId: string; directionIds: string[] | null };
 
 describe('Users (e2e)', () => {
   let t: TestApp;
@@ -36,8 +37,8 @@ describe('Users (e2e)', () => {
         email: 'New.Manager@Test.Local',
         fullName: 'Новый менеджер',
         roles: [
-          { role: Role.TEAM_LEAD, directionIds: [t.directions.ADWAVE] },
-          { role: Role.PERFORMER, directionIds: [t.directions.QAITADAN] },
+          { roleId: t.roles.TEAM_LEAD, directionIds: [t.directions.ADWAVE] },
+          { roleId: t.roles.PERFORMER, directionIds: [t.directions.QAITADAN] },
         ],
       })
       .expect(201);
@@ -52,8 +53,16 @@ describe('Users (e2e)', () => {
       lastLoginAt: null,
       email: 'new.manager@test.local',
       roles: [
-        { role: 'TEAM_LEAD', directionIds: [t.directions.ADWAVE] },
-        { role: 'PERFORMER', directionIds: [t.directions.QAITADAN] },
+        {
+          roleId: t.roles.TEAM_LEAD,
+          name: 'Тимлид',
+          directionIds: [t.directions.ADWAVE],
+        },
+        {
+          roleId: t.roles.PERFORMER,
+          name: 'Исполнитель',
+          directionIds: [t.directions.QAITADAN],
+        },
       ],
       level: 'STANDARD',
       isActive: true,
@@ -96,7 +105,9 @@ describe('Users (e2e)', () => {
     }).expect(200);
 
     expect(dataOf<unknown>(response)).toMatchObject({
-      user: { roles: [{ role: 'TEAM_LEAD' }, { role: 'PERFORMER' }] },
+      user: {
+        roles: [{ roleId: t.roles.TEAM_LEAD }, { roleId: t.roles.PERFORMER }],
+      },
       oneTimePassword: null,
     });
     expect(
@@ -150,29 +161,29 @@ describe('Users (e2e)', () => {
       'повтор роли',
       {
         roles: [
-          { role: 'PERFORMER', directionIds: [ANY_ID] },
-          { role: 'PERFORMER', directionIds: [OTHER_ID] },
+          { roleId: ANY_ID, directionIds: [ANY_ID] },
+          { roleId: ANY_ID, directionIds: [OTHER_ID] },
         ],
       },
     ],
-    ['код роли не по формату', { roles: [{ role: 'super user' }] }],
-    ['роль строкой', { roles: ['PERFORMER'] }],
+    ['id роли не UUID', { roles: [{ roleId: 'PERFORMER' }] }],
+    ['роль строкой', { roles: [ANY_ID] }],
     ['null вместо роли', { roles: [null] }],
-    ['лишнее поле', { roles: [{ role: 'CEO', level: 'STANDARD' }] }],
+    ['лишнее поле', { roles: [{ roleId: ANY_ID, level: 'STANDARD' }] }],
     [
       'направление не UUID',
-      { roles: [{ role: 'PERFORMER', directionIds: ['ADWAVE'] }] },
+      { roles: [{ roleId: ANY_ID, directionIds: ['ADWAVE'] }] },
     ],
     [
       'направление дважды',
-      { roles: [{ role: 'PERFORMER', directionIds: [ANY_ID, ANY_ID] }] },
+      { roles: [{ roleId: ANY_ID, directionIds: [ANY_ID, ANY_ID] }] },
     ],
     [
       'направления не списком',
-      { roles: [{ role: 'PERFORMER', directionIds: ANY_ID }] },
+      { roles: [{ roleId: ANY_ID, directionIds: ANY_ID }] },
     ],
     ['null', { roles: null }],
-    ['старое поле role', { role: 'PERFORMER' }],
+    ['код роли вместо id', { roles: [{ role: 'PERFORMER' }] }],
   ])('отклоняет некорректные роли: %s', async (_name, body) => {
     const user = await createUser(t.prisma);
 
@@ -185,12 +196,12 @@ describe('Users (e2e)', () => {
     const user = await createUser(t.prisma);
 
     const response = await putRoles(user.id, {
-      roles: [{ role: 'SUPERUSER' }],
+      roles: [{ roleId: ANY_ID }],
     }).expect(422);
 
     expect(errorOf(response)).toMatchObject({
       code: 'ROLE_NOT_FOUND',
-      details: { role: 'SUPERUSER' },
+      details: { roleId: ANY_ID },
     });
     expect(await t.prisma.userRole.count({ where: { userId: user.id } })).toBe(
       1,
@@ -228,17 +239,27 @@ describe('Users (e2e)', () => {
     });
     const steps = entries.map(
       (entry) =>
-        (entry.changes as { roles: { from: unknown[]; to: unknown[] } }).roles,
+        (entry.changes as unknown as { roles: { from: Held[]; to: Held[] } })
+          .roles,
     );
     expect(steps).toHaveLength(4);
     // «Стало» каждой записи — «было» следующей, а последняя совпадает с базой
     expect(steps.map((step) => step.from)).toEqual([
-      assign(
+      expect.anything(),
+      ...steps.slice(0, -1).map((step) => step.to),
+    ]);
+    expect(
+      steps[0]?.from.map(({ roleId, directionIds }) => ({
+        roleId,
+        directionIds,
+      })),
+    ).toEqual(
+      rolesBody(
+        t,
         [Role.TEAM_LEAD, Role.PERFORMER],
         Object.values(t.directions).sort(),
       ),
-      ...steps.slice(0, -1).map((step) => step.to),
-    ]);
+    );
     const current = await request(t.server)
       .get(`${API}/users/${user.id}`)
       .set(admin.auth)
@@ -297,8 +318,12 @@ describe('Users (e2e)', () => {
       .set(ops.auth)
       .expect(200);
 
-    const { items } = dataOf<{ items: { id: string }[] }>(response);
-    expect(items.map((u) => u.id)).toContain(ops.user.id);
+    const { items } = dataOf<{
+      items: { id: string; roles: { id: string; name: string }[] }[];
+    }>(response);
+    expect(items.find(({ id }) => id === ops.user.id)?.roles).toEqual([
+      { id: t.roles.OPERATIONS_DIRECTOR, name: 'Операционный директор' },
+    ]);
   });
 
   it('возвращает 404 для несуществующего пользователя', async () => {

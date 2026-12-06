@@ -39,6 +39,11 @@ describe('Журнал изменений audit_log (§5.6)', () => {
       .expect(200);
 
     const directionIds = Object.values(t.directions).sort();
+    const performer = {
+      roleId: t.roles.PERFORMER,
+      name: 'Исполнитель',
+      directionIds,
+    };
     expect(await entriesFor(user.id)).toEqual([
       expect.objectContaining({
         action: AuditAction.UPDATE,
@@ -47,10 +52,10 @@ describe('Журнал изменений audit_log (§5.6)', () => {
         ip: expect.stringMatching(/127\.0\.0\.1|::1/) as string,
         changes: {
           roles: {
-            from: [{ role: 'PERFORMER', directionIds }],
+            from: [performer],
             to: [
-              { role: 'TEAM_LEAD', directionIds },
-              { role: 'PERFORMER', directionIds },
+              { roleId: t.roles.TEAM_LEAD, name: 'Тимлид', directionIds },
+              performer,
             ],
           },
         },

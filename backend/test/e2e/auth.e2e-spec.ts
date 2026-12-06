@@ -37,7 +37,9 @@ describe('Auth (e2e)', () => {
     expect(body.accessToken.split('.')).toHaveLength(3);
     expect(body.user).toMatchObject({
       id: user.id,
-      roles: [{ role: 'ADMIN', directionIds: null }],
+      roles: [
+        { roleId: t.roles.ADMIN, name: 'Администратор', directionIds: null },
+      ],
       employeeId: null,
     });
     expect(body.user.grants).toContainEqual({
@@ -112,8 +114,8 @@ describe('Auth (e2e)', () => {
       id: session.user.id,
       // В порядке ролей (roles.sort_order): РОП раньше финансиста
       roles: [
-        { role: 'SALES_HEAD', directionIds },
-        { role: 'FINANCIER', directionIds: null },
+        { roleId: t.roles.SALES_HEAD, directionIds },
+        { roleId: t.roles.FINANCIER, directionIds: null },
       ],
       employeeId: employee.id,
     });

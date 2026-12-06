@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
+import { roleNames } from '../features/users/roles';
 import { errorMessage } from '../shared/api/errors';
 import { Button, buttonClass } from '../shared/ui/Button';
 import { Icon } from '../shared/ui/Icon';
@@ -11,7 +12,7 @@ import { MemberAvatar } from '../shared/ui/MemberBadge';
  * Панель закрывается по Escape и щелчку мимо неё.
  */
 export function ProfileMenu() {
-  const { user, logout, roleNames } = useAuth();
+  const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const root = useRef<HTMLDivElement>(null);
@@ -70,7 +71,7 @@ export function ProfileMenu() {
         <div className="profile-summary">
           <strong>{user.fullName}</strong>
           <span>{user.email}</span>
-          <span>{roleNames(user.roles.map(({ role }) => role))}</span>
+          <span>{roleNames(user.roles)}</span>
         </div>
         {error && (
           <div className="error-banner" role="alert">

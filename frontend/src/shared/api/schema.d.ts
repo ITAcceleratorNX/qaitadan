@@ -153,12 +153,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List users */
+        /** List users, optionally only holders of a role */
         get: operations["UsersController_findAll"];
         put?: never;
         /**
          * Create user with one or more roles
-         * @description Пароль создаёт система: oneTimePassword показывается один раз и действует 72 часа. Роли STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор (уровни — в GET /meta/roles). Действует самый строгий уровень из набора.
+         * @description Пароль создаёт система: oneTimePassword показывается один раз и действует 72 часа. Роли выбирают из действующих ролей GET /roles. Роли уровня STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор. Действует самый строгий уровень из набора.
          */
         post: operations["UsersController_create"];
         delete?: never;
@@ -269,26 +269,6 @@ export interface paths {
         put?: never;
         /** Unblock a user */
         post: operations["UsersController_activate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meta/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Роли CRM: код, название, назначение, уровень (level) и нужны ли направления (needsDirections)
-         * @description Уровень — кто выдаёт роль: STANDARD — администратор, MANAGEMENT — CEO и опер. директор, SERVER — только команда на сервере, CLOSED — роль в архиве, выдать её нельзя. Права текущего пользователя — в grants из GET /auth/me.
-         */
-        get: operations["MetaController_roles"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2728,12 +2708,14 @@ export interface components {
             };
         };
         RoleAssignmentResponse: {
+            /** Format: uuid */
+            roleId: string;
             /**
-             * @description Код роли
-             * @example TEAM_LEAD
+             * @description Название роли сейчас
+             * @example Тимлид
              */
-            role: string;
-            /** @description null — роль действует во всех направлениях */
+            name: string;
+            /** @description Где действует роль: null — во всех направлениях; у роли с directionMode = FIXED — её направления, у ON_ASSIGNMENT — выбранные при выдаче */
             directionIds: string[] | null;
         };
         /** @enum {string} */
@@ -2805,11 +2787,11 @@ export interface components {
         };
         RoleAssignmentDto: {
             /**
-             * @description Код роли из GET /meta/roles
-             * @example TEAM_LEAD
+             * Format: uuid
+             * @description Действующая роль из GET /roles
              */
-            role: string;
-            /** @description Направления из GET /references/directions. Обязательны, если у роли needsDirections = true (GET /meta/roles), остальным ролям их не указывают */
+            roleId: string;
+            /** @description Направления из GET /references/directions. Обязательны у роли с directionMode = ON_ASSIGNMENT (GET /roles), остальным ролям их не указывают: где они действуют, задано в самой роли */
             directionIds?: string[] | null;
         };
         CreateUserDto: {
@@ -2822,12 +2804,17 @@ export interface components {
             /** @default true */
             isActive?: boolean;
         };
+        RoleRefResponse: {
+            /** Format: uuid */
+            id: string;
+            /** @example Тимлид */
+            name: string;
+        };
         AssigneeResponse: {
             id: string;
             fullName: string;
             email: string;
-            /** @description Коды ролей */
-            roles: string[];
+            roles: components["schemas"]["RoleRefResponse"][];
         };
         AssigneeListResponse: {
             items: components["schemas"]["AssigneeResponse"][];
@@ -2835,23 +2822,6 @@ export interface components {
         UserRolesDto: {
             /** @description Полный набор ролей: права ролей объединяются */
             roles: components["schemas"]["RoleAssignmentDto"][];
-        };
-        /** @enum {string} */
-        RoleLevel: "STANDARD" | "MANAGEMENT" | "SERVER" | "CLOSED";
-        RoleInfoResponse: {
-            /**
-             * @description По коду роль выдают в POST /users и PUT /users/{id}/roles
-             * @example TEAM_LEAD
-             */
-            code: string;
-            nameRu: string;
-            purpose: string;
-            level: components["schemas"]["RoleLevel"];
-            /** @description При выдаче роли нужно указать направления */
-            needsDirections: boolean;
-        };
-        RoleListResponse: {
-            items: components["schemas"]["RoleInfoResponse"][];
         };
         LabelResponse: {
             code: string;
@@ -5168,12 +5138,10 @@ export type ManagedUserResponse = components['schemas']['ManagedUserResponse'];
 export type UserWithPasswordResponse = components['schemas']['UserWithPasswordResponse'];
 export type RoleAssignmentDto = components['schemas']['RoleAssignmentDto'];
 export type CreateUserDto = components['schemas']['CreateUserDto'];
+export type RoleRefResponse = components['schemas']['RoleRefResponse'];
 export type AssigneeResponse = components['schemas']['AssigneeResponse'];
 export type AssigneeListResponse = components['schemas']['AssigneeListResponse'];
 export type UserRolesDto = components['schemas']['UserRolesDto'];
-export type RoleLevel = components['schemas']['RoleLevel'];
-export type RoleInfoResponse = components['schemas']['RoleInfoResponse'];
-export type RoleListResponse = components['schemas']['RoleListResponse'];
 export type LabelResponse = components['schemas']['LabelResponse'];
 export type AccessSection = components['schemas']['AccessSection'];
 export type AccessRequirementResponse = components['schemas']['AccessRequirementResponse'];
@@ -5869,7 +5837,10 @@ export interface operations {
     };
     UsersController_findAll: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Только те, у кого есть эта роль, включая отключённых */
+                roleId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6456,85 +6427,6 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["ManagedUserResponse"];
-                    };
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError400"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError401"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError403"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError404"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError409"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError422"];
-                };
-            };
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError429"];
-                };
-            };
-        };
-    };
-    MetaController_roles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["RoleListResponse"];
                     };
                 };
             };

@@ -51,20 +51,28 @@ describe('Направления роли (e2e, ТЗ №2, №28)', () => {
     const before = await granted();
 
     await putRoles(user.id, {
-      roles: [{ role: Role.TEAM_LEAD, directionIds: [ADWAVE] }],
+      roles: [{ roleId: t.roles.TEAM_LEAD, directionIds: [ADWAVE] }],
     }).expect(200);
 
     expect(await granted()).toEqual(before);
     expect(await rolesOf(user.id)).toEqual([
-      { role: 'TEAM_LEAD', directionIds: [ADWAVE] },
+      { roleId: t.roles.TEAM_LEAD, name: 'Тимлид', directionIds: [ADWAVE] },
     ]);
     const [entry] = await t.prisma.auditLog.findMany({
       where: { entityType: 'User', entityId: user.id },
     });
     expect(entry?.changes).toEqual({
       roles: {
-        from: [{ role: 'TEAM_LEAD', directionIds: [QAITADAN] }],
-        to: [{ role: 'TEAM_LEAD', directionIds: [ADWAVE] }],
+        from: [
+          {
+            roleId: t.roles.TEAM_LEAD,
+            name: 'Тимлид',
+            directionIds: [QAITADAN],
+          },
+        ],
+        to: [
+          { roleId: t.roles.TEAM_LEAD, name: 'Тимлид', directionIds: [ADWAVE] },
+        ],
       },
     });
   });
@@ -88,53 +96,60 @@ describe('Направления роли (e2e, ТЗ №2, №28)', () => {
     );
 
     await putRoles(session.user.id, {
-      roles: [{ role: Role.TEAM_LEAD, directionIds: [ADWAVE] }],
+      roles: [{ roleId: t.roles.TEAM_LEAD, directionIds: [ADWAVE] }],
     }).expect(200);
 
     expect(await directionsOf('workload.read')).toEqual([ADWAVE]);
   });
 
-  it.each<[string, object, string]>([
-    ['не указаны', { role: 'TEAM_LEAD' }, 'ROLE_DIRECTIONS_REQUIRED'],
+  it.each<[string, Role, object, string]>([
+    ['не указаны', Role.TEAM_LEAD, {}, 'ROLE_DIRECTIONS_REQUIRED'],
     [
       'пустой список',
-      { role: 'TEAM_LEAD', directionIds: [] },
+      Role.TEAM_LEAD,
+      { directionIds: [] },
       'ROLE_DIRECTIONS_REQUIRED',
     ],
     [
       'null',
-      { role: 'PERFORMER', directionIds: null },
+      Role.PERFORMER,
+      { directionIds: null },
       'ROLE_DIRECTIONS_REQUIRED',
     ],
     [
       'несуществующее',
-      { role: 'PERFORMER', directionIds: [ANY_ID] },
+      Role.PERFORMER,
+      { directionIds: [ANY_ID] },
       'DIRECTION_NOT_AVAILABLE',
     ],
-  ])('нельзя выдать роль, если направления: %s', async (_name, role, code) => {
-    const user = await createUser(t.prisma);
-    const before = await rolesOf(user.id);
+  ])(
+    'нельзя выдать роль, если направления: %s',
+    async (_name, roleCode, directions, code) => {
+      const role = { roleId: t.roles[roleCode], ...directions };
+      const user = await createUser(t.prisma);
+      const before = await rolesOf(user.id);
 
-    const changed = await putRoles(user.id, { roles: [role] }).expect(422);
-    const created = await request(t.server)
-      .post(`${API}/users`)
-      .set(admin.auth)
-      .send({
-        email: 'no-directions@test.local',
-        fullName: 'Без направлений',
-        roles: [role],
-      })
-      .expect(422);
+      const changed = await putRoles(user.id, { roles: [role] }).expect(422);
+      const created = await request(t.server)
+        .post(`${API}/users`)
+        .set(admin.auth)
+        .send({
+          email: 'no-directions@test.local',
+          fullName: 'Без направлений',
+          roles: [role],
+        })
+        .expect(422);
 
-    expect(errorOf(changed).code).toBe(code);
-    expect(errorOf(created).code).toBe(code);
-    expect(await rolesOf(user.id)).toEqual(before);
-    expect(
-      await t.prisma.user.count({
-        where: { email: 'no-directions@test.local' },
-      }),
-    ).toBe(0);
-  });
+      expect(errorOf(changed).code).toBe(code);
+      expect(errorOf(created).code).toBe(code);
+      expect(await rolesOf(user.id)).toEqual(before);
+      expect(
+        await t.prisma.user.count({
+          where: { email: 'no-directions@test.local' },
+        }),
+      ).toBe(0);
+    },
+  );
 
   it('роли, которая работает везде, направления не указывают', async () => {
     const ceo = await loginAs(t.server, t.prisma, Role.CEO);
@@ -143,7 +158,9 @@ describe('Направления роли (e2e, ТЗ №2, №28)', () => {
     const response = await putRoles(
       user.id,
       {
-        roles: [{ role: Role.FINANCIER, directionIds: [t.directions.ADWAVE] }],
+        roles: [
+          { roleId: t.roles.FINANCIER, directionIds: [t.directions.ADWAVE] },
+        ],
       },
       ceo,
     ).expect(422);
@@ -159,7 +176,7 @@ describe('Направления роли (e2e, ТЗ №2, №28)', () => {
       directionIds: [QAITADAN],
     });
     const body = {
-      roles: [{ role: Role.SALES_HEAD, directionIds: [QAITADAN, ADWAVE] }],
+      roles: [{ roleId: t.roles.SALES_HEAD, directionIds: [QAITADAN, ADWAVE] }],
     };
 
     const denied = await putRoles(user.id, body).expect(403);
@@ -188,7 +205,9 @@ describe('Направления роли (e2e, ТЗ №2, №28)', () => {
     try {
       // Прежнее направление не мешает добавить ещё одно
       await putRoles(holder.id, {
-        roles: [{ role: Role.TEAM_LEAD, directionIds: [ADWAVE, QAITADAN] }],
+        roles: [
+          { roleId: t.roles.TEAM_LEAD, directionIds: [ADWAVE, QAITADAN] },
+        ],
       }).expect(200);
       // То же направление для другой роли — новая выдача
       for (const [id, roles] of [
