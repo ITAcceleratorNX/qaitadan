@@ -100,8 +100,8 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
   it.each([
     [Role.FINANCIER, 'ACCOUNT_MANAGED_IN_APP'],
     [Role.PERFORMER, 'ACCOUNT_MANAGED_IN_APP'],
-    [Role.SALES, 'ROLE_CLOSED'],
-    [Role.LAWYER, 'ROLE_CLOSED'],
+    [Role.SALES, 'ROLE_ARCHIVED'],
+    [Role.LAWYER, 'ROLE_ARCHIVED'],
   ])('не создаёт %s', async (role, code) => {
     const before = await t.prisma.user.count();
 
@@ -241,7 +241,7 @@ describe('Команды на сервере: create-user и manage-user (ТЗ �
         email: user.email,
         reason: REASON,
       }),
-    ).rejects.toMatchObject({ code: 'ROLE_CLOSED' });
+    ).rejects.toMatchObject({ code: 'ROLE_ARCHIVED' });
   });
 
   it('срочно отключает и включает CEO, сбрасывает пароль; основание есть в каждой записи', async () => {

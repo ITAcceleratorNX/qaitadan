@@ -7,6 +7,12 @@ export const DIRECTION_MODES = ['ALL', 'FIXED', 'ON_ASSIGNMENT'] as const;
 
 export type DirectionMode = (typeof DIRECTION_MODES)[number];
 
+export const DIRECTION_MODE_LABELS: Readonly<Record<DirectionMode, string>> = {
+  ALL: 'Во всех направлениях',
+  FIXED: 'Направления заданы в роли',
+  ON_ASSIGNMENT: 'Направления выбирают при выдаче',
+};
+
 /** Код роли: как CHECK ck_roles_code и колонка roles.code. */
 export const ROLE_CODE = /^[A-Z][A-Z0-9_]*$/;
 export const MAX_ROLE_CODE_LENGTH = 50;

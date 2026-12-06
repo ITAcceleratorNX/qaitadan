@@ -80,6 +80,8 @@ const MANAGEMENT = [
     P.PERSONAL_DATA_ERASE,
     P.USERS_MANAGE,
     P.USERS_MANAGE_MANAGEMENT,
+    P.ROLES_READ,
+    P.ROLES_MANAGE,
   ),
 ];
 
@@ -146,7 +148,13 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   /** Только учётные записи и доступы: без справочников, сделок, проектов и денег. */
   [Role.ADMIN]: [
     ...BASIC,
-    ...grant('ALL', P.USERS_MANAGE, P.USERS_MANAGE_STANDARD, P.ACCESS_LOG_READ),
+    ...grant(
+      'ALL',
+      P.USERS_MANAGE,
+      P.USERS_MANAGE_STANDARD,
+      P.ROLES_READ,
+      P.ACCESS_LOG_READ,
+    ),
   ],
   [Role.SALES_HEAD]: [
     ...BUSINESS,

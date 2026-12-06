@@ -3,6 +3,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { DomainError } from '../../platform/errors/domain-error';
 import type { HeldRole } from '../policy/role-assignment';
+import { ROLE_SELECT, toRoleDefinition } from '../policy/role-rows';
 
 /** Роли пользователя и их направления. Работает внутри текущей транзакции. */
 @Injectable()
@@ -10,6 +11,35 @@ export class RoleAssignmentStore {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
   ) {}
+
+  /**
+   * Роли пользователя и выдаваемые роли не меняются до конца транзакции (§5.5 плана ролей):
+   * FOR SHARE в порядке id, после блокировки пользователя. Изменение роли ждёт, пока выдача
+   * завершится; выдача ждёт изменение роли и получает её уже новой.
+   *
+   * Возвращает выдаваемые роли, перечитанные под блокировкой. userId = null — учётная запись
+   * ещё не создана.
+   */
+  async lockRoles(
+    userId: string | null,
+    granted: readonly HeldRole[],
+  ): Promise<HeldRole[]> {
+    const ids = granted.map(({ role }) => role.id);
+    await this.txHost.tx.$queryRaw`
+      SELECT 1 FROM "roles"
+      WHERE "id" = ANY(${ids}::uuid[])
+         OR "id" IN (SELECT "role_id" FROM "user_roles" WHERE "user_id" = ${userId}::uuid)
+      ORDER BY "id"
+      FOR SHARE`;
+    const rows = await this.txHost.tx.role.findMany({
+      where: { id: { in: ids } },
+      select: ROLE_SELECT,
+    });
+    return granted.flatMap(({ role, directionIds }) => {
+      const row = rows.find(({ id }) => id === role.id);
+      return row ? [{ role: toRoleDefinition(row), directionIds }] : [];
+    });
+  }
 
   /** Архивное направление остаётся у роли, но выдать его заново нельзя. */
   async assertDirectionsAvailable(

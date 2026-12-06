@@ -3,6 +3,7 @@ import { WORK_ERRORS } from './work-errors';
 import { PROJECT_ERRORS } from './project-errors';
 import { DOCUMENT_ERRORS } from './document-errors';
 import { SALES_ERRORS } from './sales-errors';
+import { ROLE_ERRORS } from './role-errors';
 /**
  * Единый каталог кодов ошибок API (§11.3 плана).
  *
@@ -22,6 +23,7 @@ export const ERRORS = {
   ...FINANCE_ERRORS,
   ...PROJECT_ERRORS,
   ...WORK_ERRORS,
+  ...ROLE_ERRORS,
   INTERNAL_ERROR: {
     status: 500,
     message: 'Внутренняя ошибка сервера. Сообщите requestId в поддержку',
@@ -107,15 +109,6 @@ export const ERRORS = {
     status: 422,
     message:
       'Такого направления нет или оно в архиве. Выберите действующее направление',
-  },
-  ROLE_CLOSED: {
-    status: 422,
-    message:
-      'Роль в архиве, выдать её нельзя. У кого она уже есть, у тех она остаётся, пока её не снимут',
-  },
-  ROLE_NOT_FOUND: {
-    status: 422,
-    message: 'Такой роли нет. Выберите роль из списка',
   },
   EXCHANGE_RATE_EXISTS: {
     status: 409,

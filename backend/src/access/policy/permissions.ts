@@ -1,5 +1,6 @@
 /**
- * Каталог разрешений (§6.1 плана, ADR-7). Какая роль что получает — role-grants.ts.
+ * Каталог разрешений (§6.1 плана, ADR-7). Что можно выдать роли — access-catalog.ts, права
+ * системных ролей — system-roles.ts, остальных ролей — таблица role_grants.
  * Права разных ресурсов не пересекаются: deal.finance.read не даёт project.finance.read.
  *
  * На полную карточку и на её часть — разные разрешения (ТЗ №2, §3): иначе при совмещении
@@ -99,6 +100,10 @@ export const P = {
   USERS_MANAGE: 'users.manage',
   USERS_MANAGE_STANDARD: 'users.manage.standard',
   USERS_MANAGE_MANAGEMENT: 'users.manage.management',
+  /** Роли и каталог доступа: что они разрешают. Нужно тем, кто выдаёт роли. */
+  ROLES_READ: 'roles.read',
+  /** Создать, изменить, отправить в архив и восстановить роль (решение ПМ №34). */
+  ROLES_MANAGE: 'roles.manage',
   /** Общий журнал: в нём есть старые и новые значения, в том числе финансовые. */
   AUDIT_READ: 'audit.read',
   /** Журнал доступов: учётные записи и роли, без финансовых значений. */
@@ -125,6 +130,16 @@ export const SCOPES = [
 ] as const;
 
 export type Scope = (typeof SCOPES)[number];
+
+/** Подписи областей в настройке ролей. */
+export const SCOPE_LABELS: Readonly<Record<Scope, string>> = {
+  ALL: 'Все записи',
+  RESPONSIBLE: 'Где ответственный',
+  TEAM: 'Своей команды',
+  ASSIGNED: 'Проекты, куда назначен',
+  PARTICIPANT: 'Где постановщик, исполнитель или участник',
+  SELF: 'Только о себе',
+};
 
 /** Области, для которых нужно условие: какие записи в них входят. */
 export type LimitedScope = Exclude<Scope, 'ALL'>;

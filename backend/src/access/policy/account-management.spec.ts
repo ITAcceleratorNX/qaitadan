@@ -55,7 +55,13 @@ describe('Кто управляет учётной записью (§6.1 пла�
     ['тот же набор', ['ACCOUNTANT'], ['ACCOUNTANT'], MANAGEMENT, 'OK'],
     ['снять серверную', ['ADMIN'], ['PERFORMER'], SERVER, SERVER],
     ['добавить к серверной', ['CEO'], ['CEO', 'FINANCIER'], SERVER, SERVER],
-    ['выдать архивную', ['PERFORMER'], ['SALES'], 'ROLE_CLOSED', 'ROLE_CLOSED'],
+    [
+      'выдать архивную',
+      ['PERFORMER'],
+      ['SALES'],
+      'ROLE_ARCHIVED',
+      'ROLE_ARCHIVED',
+    ],
     ['снять архивную', ['SALES'], ['PERFORMER'], 'OK', STANDARD],
     [
       'оставить архивную',
@@ -117,7 +123,7 @@ describe('Кто управляет учётной записью (§6.1 пла�
       ['FINANCIER'],
       'ACCOUNT_MANAGED_IN_APP',
     ],
-    ['архивная роль', ['CEO'], ['CEO', 'LAWYER'], 'ROLE_CLOSED'],
+    ['архивная роль', ['CEO'], ['CEO', 'LAWYER'], 'ROLE_ARCHIVED'],
   ])('команда на сервере: %s', (_name, before, after, expected) => {
     expect(
       outcome(() => {

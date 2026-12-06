@@ -295,6 +295,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Access catalog: what a role can be allowed
+         * @description Разделы, ресурсы, уровни от узкого к широкому, допустимые области, чувствительность и требования. Учётные записи, роли, направления и персональные данные здесь не выдаются: они только у системных ролей.
+         */
+        get: operations["RolesController_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Roles with level, direction mode, holders and archive flag */
+        get: operations["RolesController_list"];
+        put?: never;
+        /**
+         * Create a role
+         * @description Основание обязательно и попадает в журнал вместе с правами до и после. Изменение действует со следующего запроса держателей роли. Проверки — те же, что в предпросмотре: первая из problems вернётся ошибкой.
+         */
+        post: operations["RolesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a new role: level and problems
+         * @description Ничего не сохраняет.
+         */
+        post: operations["RolesController_previewNew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Role with grants, directions and permissions */
+        get: operations["RolesController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a role (not a system one)
+         * @description Не указанные поля остаются прежними, grants и directionIds заменяются целиком. Повысить уровень и сменить режим направлений роли, которая уже выдана, нельзя: создайте новую. Основание обязательно и попадает в журнал вместе с правами до и после. Изменение действует со следующего запроса держателей роли. Проверки — те же, что в предпросмотре: первая из problems вернётся ошибкой.
+         */
+        patch: operations["RolesController_update"];
+        trace?: never;
+    };
+    "/api/v1/roles/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview role changes: grants, level, holders, problems
+         * @description Те же поля, что в PATCH, без version и основания. Ничего не сохраняет.
+         */
+        post: operations["RolesController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a role: it can no longer be granted
+         * @description У кого роль уже есть, у тех она действует, пока её не снимут. Основание — в журнал.
+         */
+        post: operations["RolesController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore an archived role */
+        post: operations["RolesController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/access-log": {
         parameters: {
             query?: never;
@@ -2598,7 +2737,7 @@ export interface components {
             directionIds: string[] | null;
         };
         /** @enum {string} */
-        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "accrual.read" | "accrual.basis.read" | "finance.parameters.read" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
+        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "accrual.read" | "accrual.basis.read" | "finance.parameters.read" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "roles.read" | "roles.manage" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
         /** @enum {string} */
         Scope: "ALL" | "RESPONSIBLE" | "TEAM" | "ASSIGNED" | "PARTICIPANT" | "SELF";
         GrantResponse: {
@@ -2713,6 +2852,235 @@ export interface components {
         };
         RoleListResponse: {
             items: components["schemas"]["RoleInfoResponse"][];
+        };
+        LabelResponse: {
+            code: string;
+            name: string;
+        };
+        /** @enum {string} */
+        AccessSection: "SALES" | "CONTRACTS" | "PROJECTS" | "WORK" | "TEAM" | "MONEY" | "SYSTEM";
+        AccessRequirementResponse: {
+            resource: string;
+            /** @description Уровень не ниже этого */
+            level: string;
+        };
+        AccessLevelResponse: {
+            /** @example READ */
+            code: string;
+            /** @example Только чтение */
+            name: string;
+            /** @description Разрешения уровня, включая разрешения предыдущих */
+            permissions: components["schemas"]["Permission"][];
+            /** @description Где уровень выдают */
+            scopes: components["schemas"]["Scope"][];
+            /** @description Открывает чужие деньги, маржу, ставки, личные данные или изменения справочников: роль с ним в любой области, кроме SELF, — уровня MANAGEMENT */
+            sensitive: boolean;
+            /** @description Что ещё должно быть у роли: в той же области или во всех */
+            requires: components["schemas"]["AccessRequirementResponse"][];
+        };
+        AccessResourceResponse: {
+            /** @example deals */
+            code: string;
+            section: components["schemas"]["AccessSection"];
+            /** @example Сделки и КП */
+            name: string;
+            /** @description От узкого к широкому: каждый включает предыдущий */
+            levels: components["schemas"]["AccessLevelResponse"][];
+        };
+        ScopeLabelResponse: {
+            code: components["schemas"]["Scope"];
+            name: string;
+        };
+        /** @enum {string} */
+        RoleDirectionMode: "ALL" | "FIXED" | "ON_ASSIGNMENT";
+        DirectionModeLabelResponse: {
+            code: components["schemas"]["RoleDirectionMode"];
+            name: string;
+        };
+        AccessCatalogResponse: {
+            sections: components["schemas"]["LabelResponse"][];
+            resources: components["schemas"]["AccessResourceResponse"][];
+            scopes: components["schemas"]["ScopeLabelResponse"][];
+            directionModes: components["schemas"]["DirectionModeLabelResponse"][];
+        };
+        RoleSummaryResponse: {
+            id: string;
+            name: string;
+            description: string;
+            /** @description Администратор, CEO, опер. директор: не меняются, выдаются только командой на сервере */
+            isSystem: boolean;
+            /** @description false — роль в архиве: выдать её нельзя, у кого она есть — остаётся */
+            isActive: boolean;
+            directionMode: components["schemas"]["RoleDirectionMode"];
+            /** @description Вычисляется по правам: STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор, SERVER — только команда на сервере */
+            level: components["schemas"]["AccountLevel"];
+            /** @description У скольких пользователей роль, включая отключённых */
+            holders: number;
+            /** @description Передайте в PATCH /roles/{id} */
+            version: number;
+        };
+        LevelChangeResponse: {
+            /** @description null — новая роль */
+            from: components["schemas"]["AccountLevel"] | null;
+            to: components["schemas"]["AccountLevel"];
+        };
+        RoleGrantResponse: {
+            /** @example deals */
+            resource: string;
+            /** @example READ */
+            level: string;
+            scope: components["schemas"]["Scope"];
+        };
+        GrantChangeResponse: {
+            resource: string;
+            scope: components["schemas"]["Scope"];
+            from: string;
+            to: string;
+        };
+        GrantsDiffResponse: {
+            added: components["schemas"]["RoleGrantResponse"][];
+            /** @description Уровень сменился */
+            changed: components["schemas"]["GrantChangeResponse"][];
+            removed: components["schemas"]["RoleGrantResponse"][];
+        };
+        DirectionModeChangeResponse: {
+            from: components["schemas"]["RoleDirectionMode"] | null;
+            to: components["schemas"]["RoleDirectionMode"];
+        };
+        DirectionsDiffResponse: {
+            added: string[];
+            removed: string[];
+        };
+        RoleProblemResponse: {
+            /**
+             * @description Код ошибки, с которой сохранение откажет
+             * @example ROLE_REQUIRES_RESOURCE
+             */
+            code: string;
+            message: string;
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        RoleDiffResponse: {
+            level: components["schemas"]["LevelChangeResponse"];
+            /** @description У скольких пользователей доступ изменится сразу */
+            holders: number;
+            grants: components["schemas"]["GrantsDiffResponse"];
+            directionMode: components["schemas"]["DirectionModeChangeResponse"];
+            directions: components["schemas"]["DirectionsDiffResponse"];
+            /** @description Пусто — роль можно сохранить */
+            problems: components["schemas"]["RoleProblemResponse"][];
+        };
+        ResourceGrantDto: {
+            /**
+             * @description Код ресурса из GET /access-catalog
+             * @example deals
+             */
+            resource: string;
+            /**
+             * @description Код уровня этого ресурса
+             * @example READ
+             */
+            level: string;
+            /** @description Одна из областей этого уровня (scopes в GET /access-catalog) */
+            scope: components["schemas"]["Scope"];
+        };
+        RoleFieldsDto: {
+            /** @example Таргетолог Adwave */
+            name: string;
+            /** @example Ведёт рекламу проектов направления Adwave */
+            description: string;
+            /** @description ALL — во всех направлениях; FIXED — в directionIds; ON_ASSIGNMENT — направления выбирают при выдаче */
+            directionMode: components["schemas"]["RoleDirectionMode"];
+            /** @description Только при directionMode = FIXED, и тогда хотя бы одно: GET /references/directions */
+            directionIds?: string[] | null;
+            /** @description Все права роли. Ресурс в одной области — один раз; пустой список — роль без прав */
+            grants: components["schemas"]["ResourceGrantDto"][];
+        };
+        RolePermissionResponse: {
+            permission: components["schemas"]["Permission"];
+            scope: components["schemas"]["Scope"];
+        };
+        RoleResponse: {
+            id: string;
+            name: string;
+            description: string;
+            /** @description Администратор, CEO, опер. директор: не меняются, выдаются только командой на сервере */
+            isSystem: boolean;
+            /** @description false — роль в архиве: выдать её нельзя, у кого она есть — остаётся */
+            isActive: boolean;
+            directionMode: components["schemas"]["RoleDirectionMode"];
+            /** @description Вычисляется по правам: STANDARD выдаёт администратор, MANAGEMENT — CEO и опер. директор, SERVER — только команда на сервере */
+            level: components["schemas"]["AccountLevel"];
+            /** @description У скольких пользователей роль, включая отключённых */
+            holders: number;
+            /** @description Передайте в PATCH /roles/{id} */
+            version: number;
+            /** @description Направления роли с режимом FIXED */
+            directionIds: string[];
+            /** @description Уровни ресурсов каталога. У системной роли — пусто */
+            grants: components["schemas"]["RoleGrantResponse"][];
+            /** @description Разрешения, которые роль даёт на самом деле, в том числе у системной */
+            permissions: components["schemas"]["RolePermissionResponse"][];
+        };
+        CreateRoleDto: {
+            /** @example Таргетолог Adwave */
+            name: string;
+            /** @example Ведёт рекламу проектов направления Adwave */
+            description: string;
+            /** @description ALL — во всех направлениях; FIXED — в directionIds; ON_ASSIGNMENT — направления выбирают при выдаче */
+            directionMode: components["schemas"]["RoleDirectionMode"];
+            /** @description Только при directionMode = FIXED, и тогда хотя бы одно: GET /references/directions */
+            directionIds?: string[] | null;
+            /** @description Все права роли. Ресурс в одной области — один раз; пустой список — роль без прав */
+            grants: components["schemas"]["ResourceGrantDto"][];
+            /**
+             * @description Основание для журнала. Не указывайте здесь персональные данные: запись останется
+             * @example Согласовано с ПМ 05.12.2026: таргетологу Adwave нужны задачи
+             */
+            reason: string;
+        };
+        RoleChangesDto: {
+            /** @example Таргетолог Adwave */
+            name?: string;
+            /** @example Ведёт рекламу проектов направления Adwave */
+            description?: string;
+            /** @description ALL — во всех направлениях; FIXED — в directionIds; ON_ASSIGNMENT — направления выбирают при выдаче */
+            directionMode?: components["schemas"]["RoleDirectionMode"];
+            /** @description Только при directionMode = FIXED, и тогда хотя бы одно: GET /references/directions */
+            directionIds?: string[] | null;
+            /** @description Все права роли. Ресурс в одной области — один раз; пустой список — роль без прав */
+            grants?: components["schemas"]["ResourceGrantDto"][];
+        };
+        UpdateRoleDto: {
+            /** @example Таргетолог Adwave */
+            name?: string;
+            /** @example Ведёт рекламу проектов направления Adwave */
+            description?: string;
+            /** @description ALL — во всех направлениях; FIXED — в directionIds; ON_ASSIGNMENT — направления выбирают при выдаче */
+            directionMode?: components["schemas"]["RoleDirectionMode"];
+            /** @description Только при directionMode = FIXED, и тогда хотя бы одно: GET /references/directions */
+            directionIds?: string[] | null;
+            /** @description Все права роли. Ресурс в одной области — один раз; пустой список — роль без прав */
+            grants?: components["schemas"]["ResourceGrantDto"][];
+            /**
+             * @description Основание для журнала. Не указывайте здесь персональные данные: запись останется
+             * @example Согласовано с ПМ 05.12.2026: таргетологу Adwave нужны задачи
+             */
+            reason: string;
+            /**
+             * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
+             * @example 1
+             */
+            version: number;
+        };
+        RoleReasonDto: {
+            /**
+             * @description Основание для журнала. Не указывайте здесь персональные данные: запись останется
+             * @example Согласовано с ПМ 05.12.2026: таргетологу Adwave нужны задачи
+             */
+            reason: string;
         };
         /** @enum {string} */
         AuditAction: "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "SESSION_REUSE_DETECTED" | "PASSWORD_CHANGE" | "PASSWORD_RESET";
@@ -4751,7 +5119,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "ROLE_NAME_TAKEN" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -4762,7 +5130,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "ROLE_CLOSED" | "ROLE_NOT_FOUND" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -4806,6 +5174,32 @@ export type UserRolesDto = components['schemas']['UserRolesDto'];
 export type RoleLevel = components['schemas']['RoleLevel'];
 export type RoleInfoResponse = components['schemas']['RoleInfoResponse'];
 export type RoleListResponse = components['schemas']['RoleListResponse'];
+export type LabelResponse = components['schemas']['LabelResponse'];
+export type AccessSection = components['schemas']['AccessSection'];
+export type AccessRequirementResponse = components['schemas']['AccessRequirementResponse'];
+export type AccessLevelResponse = components['schemas']['AccessLevelResponse'];
+export type AccessResourceResponse = components['schemas']['AccessResourceResponse'];
+export type ScopeLabelResponse = components['schemas']['ScopeLabelResponse'];
+export type RoleDirectionMode = components['schemas']['RoleDirectionMode'];
+export type DirectionModeLabelResponse = components['schemas']['DirectionModeLabelResponse'];
+export type AccessCatalogResponse = components['schemas']['AccessCatalogResponse'];
+export type RoleSummaryResponse = components['schemas']['RoleSummaryResponse'];
+export type LevelChangeResponse = components['schemas']['LevelChangeResponse'];
+export type RoleGrantResponse = components['schemas']['RoleGrantResponse'];
+export type GrantChangeResponse = components['schemas']['GrantChangeResponse'];
+export type GrantsDiffResponse = components['schemas']['GrantsDiffResponse'];
+export type DirectionModeChangeResponse = components['schemas']['DirectionModeChangeResponse'];
+export type DirectionsDiffResponse = components['schemas']['DirectionsDiffResponse'];
+export type RoleProblemResponse = components['schemas']['RoleProblemResponse'];
+export type RoleDiffResponse = components['schemas']['RoleDiffResponse'];
+export type ResourceGrantDto = components['schemas']['ResourceGrantDto'];
+export type RoleFieldsDto = components['schemas']['RoleFieldsDto'];
+export type RolePermissionResponse = components['schemas']['RolePermissionResponse'];
+export type RoleResponse = components['schemas']['RoleResponse'];
+export type CreateRoleDto = components['schemas']['CreateRoleDto'];
+export type RoleChangesDto = components['schemas']['RoleChangesDto'];
+export type UpdateRoleDto = components['schemas']['UpdateRoleDto'];
+export type RoleReasonDto = components['schemas']['RoleReasonDto'];
 export type AuditAction = components['schemas']['AuditAction'];
 export type PersonRefResponse = components['schemas']['PersonRefResponse'];
 export type AccessEventResponse = components['schemas']['AccessEventResponse'];
@@ -6141,6 +6535,751 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["RoleListResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    RolesController_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AccessCatalogResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    RolesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RoleSummaryResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    RolesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RoleResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    RolesController_previewNew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleFieldsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RoleDiffResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    RolesController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RoleResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    RolesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RoleResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    RolesController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleChangesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RoleDiffResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    RolesController_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RoleResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    RolesController_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["RoleResponse"];
                     };
                 };
             };

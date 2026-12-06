@@ -1,5 +1,8 @@
 import { PrismaClient } from '@prisma/client';
-import { findLevel } from '../../src/access/policy/access-catalog';
+import {
+  findLevel,
+  missingRequirements,
+} from '../../src/access/policy/access-catalog';
 import { roleLevel } from '../../src/access/policy/account-level';
 import type { Grant } from '../../src/access/policy/permissions';
 import {
@@ -118,34 +121,9 @@ describe('Роли по умолчанию в базе', () => {
 
   it('требования уровней выполнены: уровень не ниже, в той же области или во всех', () => {
     const missing = roles.flatMap(({ code, grants }) =>
-      grants.flatMap(({ resource, level, scope }) =>
-        (findLevel(resource, level)?.requires ?? [])
-          .filter(
-            (required) =>
-              !grants.some(
-                (held) =>
-                  held.resource === required.resource &&
-                  (held.scope === scope || held.scope === 'ALL') &&
-                  isAtLeast(held.resource, held.level, required.level),
-              ),
-          )
-          .map((required) => ({ code, resource, scope, required })),
-      ),
+      missingRequirements(grants).map((problem) => ({ code, ...problem })),
     );
 
     expect(missing).toEqual([]);
   });
 });
-
-/** Уровни ресурса вложены: более широкий включает более узкий. */
-function isAtLeast(resource: string, held: string, required: string): boolean {
-  const heldLevel = findLevel(resource, held);
-  const requiredLevel = findLevel(resource, required);
-  return Boolean(
-    heldLevel &&
-    requiredLevel &&
-    requiredLevel.permissions.every((permission) =>
-      heldLevel.permissions.includes(permission),
-    ),
-  );
-}

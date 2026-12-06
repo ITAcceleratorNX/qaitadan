@@ -149,6 +149,9 @@ const ACTIONS: readonly (readonly [
   [P.USERS_MANAGE, ['ADMIN', ...MANAGEMENT], A],
   [P.USERS_MANAGE_STANDARD, ['ADMIN'], A],
   [P.USERS_MANAGE_MANAGEMENT, MANAGEMENT, A],
+  // Решение ПМ №34: настраивают роли CEO и опер. директор, администратор только смотрит
+  [P.ROLES_READ, ['ADMIN', ...MANAGEMENT], A],
+  [P.ROLES_MANAGE, MANAGEMENT, A],
   [P.ACCESS_LOG_READ, ['ADMIN', ...MANAGEMENT], A],
   [P.AUDIT_READ, MANAGEMENT, A],
   [P.PERSONAL_DATA_EXPORT, MANAGEMENT, A],

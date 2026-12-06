@@ -95,6 +95,8 @@ describe('Каталог доступа (§3.1 плана ролей)', () => {
         P.USERS_MANAGE,
         P.USERS_MANAGE_STANDARD,
         P.USERS_MANAGE_MANAGEMENT,
+        P.ROLES_READ,
+        P.ROLES_MANAGE,
         P.DIRECTIONS_MANAGE,
         P.PERSONAL_DATA_EXPORT,
         P.PERSONAL_DATA_ERASE,

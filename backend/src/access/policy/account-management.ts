@@ -44,7 +44,7 @@ function assertNoArchivedRoleGranted(
 ): void {
   const held = new Set(before.map(({ id }) => id));
   if (after.some((role) => !role.isActive && !held.has(role.id))) {
-    throw new DomainError('ROLE_CLOSED');
+    throw new DomainError('ROLE_ARCHIVED');
   }
 }
 
