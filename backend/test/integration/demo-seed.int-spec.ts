@@ -38,10 +38,46 @@ describe('Демо-seed (SEC-9)', () => {
     await seedDemoData(prisma, ENV);
     const before = await counts();
     await prisma.service.updateMany({ data: { unitPrice: '777.00' } });
+    const role = await prisma.role.findUniqueOrThrow({
+      where: { name: 'Координатор клиентского сервиса (демо)' },
+      include: { grants: true },
+    });
+    expect(role).toMatchObject({
+      isSystem: false,
+      code: null,
+      directionMode: 'ALL',
+    });
+    expect(role.grants).toHaveLength(2);
+    const name = 'Координатор клиентского сервиса (переименован)';
+    await prisma.role.update({ where: { id: role.id }, data: { name } });
 
     await seedDemoData(prisma, { ...ENV, ADMIN_PASSWORD: 'another-password' });
 
     expect(await counts()).toEqual(before);
+    expect(
+      await prisma.role.findUnique({ where: { name: role.name } }),
+    ).toBeNull();
+    expect(
+      await prisma.role.findUnique({ where: { id: role.id } }),
+    ).toMatchObject({ name });
+    const events = await prisma.auditLog.findMany({
+      where: { entityType: 'Role', entityId: role.id },
+    });
+    expect(events).toMatchObject([
+      {
+        action: 'CREATE',
+        reason: 'Демо-данные для приёмки настраиваемых ролей (PR-R6)',
+        changes: {
+          grants: {
+            from: null,
+            to: [
+              { resource: 'clients', level: 'READ', scope: 'ALL' },
+              { resource: 'catalog', level: 'READ', scope: 'ALL' },
+            ],
+          },
+        },
+      },
+    ]);
     const admin = await prisma.user.findUniqueOrThrow({
       where: { email: 'admin@qaitadan.local' },
     });

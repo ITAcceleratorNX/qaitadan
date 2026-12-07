@@ -1,10 +1,10 @@
-import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   PROFILES,
   menu,
   signIn,
-  title,
+  setInitialPassword,
+  takePassword,
   watchConsole,
   type Profile,
 } from './support';
@@ -34,18 +34,6 @@ async function pickRole(form: ReturnType<Page['getByRole']>, role: string) {
     .getByRole('group', { name: `Направления роли «${role}»` })
     .getByRole('checkbox', { name: 'Qaitadan' })
     .check();
-}
-
-/** Пароль показывается один раз, в окне, которое закрывается только кнопкой. */
-async function takePassword(page: Page) {
-  const dialog = page.getByRole('dialog', { name: 'Одноразовый пароль' });
-  const password = (await dialog.locator('code').textContent()) ?? '';
-  await dialog
-    .getByRole('button', { name: 'Пароль сохранён, закрыть' })
-    .click();
-  await expect(dialog).toBeHidden();
-  expect(password).not.toBe('');
-  return password;
 }
 
 test('пользователь и роли: создать, войти, выдать роль уровня MANAGEMENT, журнал', async ({
@@ -79,19 +67,7 @@ test('пользователь и роли: создать, войти, выда
 
   // Исполнитель входит с одноразовым паролем и задаёт свой
   const performer = await (await browser.newContext()).newPage();
-  await performer.goto('/login');
-  await performer.getByLabel('Email').fill(email);
-  await performer.getByLabel('Пароль').fill(temporary);
-  await performer.getByRole('button', { name: 'Войти' }).click();
-  await expect(
-    performer.getByRole('heading', { name: 'Задайте свой пароль' }),
-  ).toBeVisible();
-  const own = `${randomUUID()} smoke phrase`;
-  await performer.getByLabel('Одноразовый пароль').fill(temporary);
-  await performer.getByLabel('Новый пароль', { exact: true }).fill(own);
-  await performer.getByLabel('Новый пароль ещё раз').fill(own);
-  await performer.getByRole('button', { name: 'Сменить пароль' }).click();
-  await expect(title(performer)).toHaveText('Главная');
+  await setInitialPassword(performer, email, temporary);
   await expect(
     menu(performer).getByRole('link', { name: 'Задачи' }),
   ).toBeVisible();

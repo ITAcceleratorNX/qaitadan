@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 
 /**
@@ -61,6 +62,39 @@ export async function signIn(page: Page, { email, password }: Profile) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Пароль').fill(password);
   await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(title(page)).toHaveText('Главная');
+}
+
+/** Пароль показывается один раз, в окне, которое закрывается только кнопкой. */
+export async function takePassword(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Одноразовый пароль' });
+  const password = (await dialog.locator('code').textContent()) ?? '';
+  await dialog
+    .getByRole('button', { name: 'Пароль сохранён, закрыть' })
+    .click();
+  await expect(dialog).toBeHidden();
+  expect(password).not.toBe('');
+  return password;
+}
+
+/** Первый вход с одноразовым паролем и переход на Главную после смены. */
+export async function setInitialPassword(
+  page: Page,
+  email: string,
+  temporary: string,
+) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Пароль').fill(temporary);
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Задайте свой пароль' }),
+  ).toBeVisible();
+  const own = `${randomUUID()} smoke phrase`;
+  await page.getByLabel('Одноразовый пароль').fill(temporary);
+  await page.getByLabel('Новый пароль', { exact: true }).fill(own);
+  await page.getByLabel('Новый пароль ещё раз').fill(own);
+  await page.getByRole('button', { name: 'Сменить пароль' }).click();
   await expect(title(page)).toHaveText('Главная');
 }
 

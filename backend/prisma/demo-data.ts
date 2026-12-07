@@ -7,6 +7,7 @@ import {
 } from '@prisma/client';
 import { ensureAdwaveCatalog, ensureCatalog } from './demo-catalog';
 import { ensureDemoCatalogExtras } from './demo-catalog-extras';
+import { ensureDemoRole } from './demo-role';
 import { DEMO_ACCOUNTS, DEMO_TEAM, type DemoTeamMember } from './demo-team';
 import { hashPassword } from '../src/platform/security/password';
 import {
@@ -164,6 +165,7 @@ export async function seedDemoData(
   assertDemoSeedAllowed(env);
   const credentials = readDemoCredentials(env);
   await assertDemoDatabase(prisma, credentials.adminEmail, env);
+  await ensureDemoRole(prisma);
 
   const admin = await ensureUser(prisma, {
     email: credentials.adminEmail,
