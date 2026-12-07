@@ -143,6 +143,7 @@ export class PrismaProposalRepository extends ProposalRepository {
         workUnitIds: before.items.map((i) => i.workUnitId),
       },
     );
+    await this.catalog.assertQuantities(fields.items, before?.items);
   }
 
   exchangeRate(currency: string, on: string | null | undefined) {

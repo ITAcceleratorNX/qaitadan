@@ -10,12 +10,6 @@ const ACCESS = {
 /** Новый простой справочник — таблица в миграции и одна запись здесь (§4.4 плана). */
 export const SIMPLE_REFERENCES: readonly ReferenceConfig[] = [
   {
-    resource: 'work-units',
-    entity: 'WorkUnit',
-    table: (db) => db.workUnit,
-    ...ACCESS,
-  },
-  {
     resource: 'project-roles',
     entity: 'ProjectRole',
     table: (db) => db.projectRole,

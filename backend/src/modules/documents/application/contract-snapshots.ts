@@ -36,6 +36,7 @@ export class ContractSnapshots {
         workUnitIds: before.items.map((i) => i.workUnitId),
       },
     );
+    await this.catalog.assertQuantities(fields.items, before.items);
     const fxRate =
       fields.currency === before.currency &&
       (fields.fxRateDate ?? null) === before.fxRateDate

@@ -124,6 +124,10 @@ export const ERRORS = {
     message:
       'Такой единицы работ нет или она в архиве. Выберите действующую единицу',
   },
+  WORK_QUANTITY_PRECISION_INVALID: {
+    status: 422,
+    message: 'Объём превышает допустимую точность единицы работ',
+  },
   SERVICE_NOT_AVAILABLE: {
     status: 422,
     message: 'Такой услуги нет или она в архиве. Выберите действующую услугу',

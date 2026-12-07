@@ -49,6 +49,7 @@ export class CreateTaskUseCase {
           throw new DomainError('TASK_SOURCE_INVALID');
         if (unit && !item) await this.directory.unit(unit);
         assertTaskVolume(fields.plannedVolume, unit);
+        await this.directory.assertQuantity(unit, fields.plannedVolume);
         assertTaskKind(fields.type, parent, fields.projectPeriodId);
         const task = await this.tasks.create(access, parent, {
           ...fields,

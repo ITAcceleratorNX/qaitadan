@@ -65,7 +65,7 @@ describe('Миграции на пустой базе (§8.3)', () => {
         where: { code: 'OTHER' },
       }),
     ).toBe(1);
-    expect(await prisma.workUnit.count()).toBe(7);
+    expect(await prisma.workUnit.count()).toBe(11);
     expect(await prisma.user.count()).toBe(0);
     expect(await prisma.employee.count()).toBe(0);
   });
@@ -90,5 +90,61 @@ describe('Миграции на пустой базе (§8.3)', () => {
         'WEB_DEVELOPER',
       ]),
     );
+  });
+});
+
+describe('Миграция единиц работ и специализаций', () => {
+  it('сохраняет дробные объёмы и ссылки существующих записей', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'work_units_specializations' });
+      const unit = await prisma.workUnit.findUniqueOrThrow({
+        where: { code: 'REELS' },
+        select: { id: true },
+      });
+      const smm = await prisma.specialization.findUniqueOrThrow({
+        where: { code: 'SMM' },
+        select: { id: true },
+      });
+      const service = await prisma.service.create({
+        data: {
+          name: 'Старая услуга',
+          unitPrice: '2',
+          workUnitId: unit.id,
+          baseVolume: '0.125',
+        },
+      });
+      const employee = await prisma.employee.create({
+        data: {
+          fullName: 'Тестовый сотрудник',
+          specializations: { create: { specializationId: smm.id } },
+        },
+      });
+
+      applyMigrations(database.url);
+
+      expect(
+        await prisma.workUnit.findUniqueOrThrow({ where: { id: unit.id } }),
+      ).toMatchObject({ code: 'REELS', quantityPrecision: 3 });
+      const migratedService = await prisma.service.findUniqueOrThrow({
+        where: { id: service.id },
+      });
+      expect(migratedService.workUnitId).toBe(unit.id);
+      expect(migratedService.baseVolume?.toString()).toBe('0.125');
+      expect(
+        await prisma.specialization.findUniqueOrThrow({
+          where: { id: smm.id },
+          include: { directions: true, employees: true },
+        }),
+      ).toMatchObject({
+        isSystem: true,
+        directions: [],
+        employees: [{ employeeId: employee.id }],
+      });
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
   });
 });

@@ -16,12 +16,15 @@ import {
 } from '../../../platform/http/api-data-response.decorator';
 import { SpecializationResponse } from './dto/directory-response.dto';
 import { P, RequirePermission } from '../../../access/policy';
-import { StatusPageQueryDto } from '../../../platform/http/page';
 import { SpecializationsService } from '../application/specializations.service';
-import { RenameSpecializationDto } from './dto/specialization.dto';
+import {
+  CreateSpecializationDto,
+  SpecializationQueryDto,
+  UpdateSpecializationDto,
+} from './dto/specialization.dto';
 
 const SYSTEM_NOTE =
-  'Специализацию с кодом изменить нельзя: 422 SYSTEM_SPECIALIZATION_PROTECTED.';
+  'Название и активность системной специализации защищены: 422 SYSTEM_SPECIALIZATION_PROTECTED.';
 
 @ApiTags('specializations')
 @ApiBearerAuth()
@@ -35,22 +38,30 @@ export class SpecializationsController {
   @ApiOperation({
     summary: 'List specializations',
     description:
-      'По умолчанию только действующие. Новые создаются вместе с карточкой сотрудника.',
+      'По умолчанию только действующие. Фильтр направления включает общие специализации.',
   })
   @ApiDataResponse(SpecializationResponse, 'page')
-  findAll(@Query() query: StatusPageQueryDto) {
+  findAll(@Query() query: SpecializationQueryDto) {
     return this.specializations.findAll(query);
+  }
+
+  @Post()
+  @RequirePermission(P.REFERENCES_WRITE)
+  @ApiOperation({ summary: 'Create a specialization' })
+  @ApiDataResponse(SpecializationResponse, 'one', 201)
+  create(@Body() dto: CreateSpecializationDto) {
+    return this.specializations.createEntry(dto);
   }
 
   @Patch(':id')
   @RequirePermission(P.REFERENCES_WRITE)
-  @ApiOperation({ summary: 'Rename specialization', description: SYSTEM_NOTE })
+  @ApiOperation({ summary: 'Update specialization', description: SYSTEM_NOTE })
   @ApiDataResponse(SpecializationResponse)
-  rename(
+  update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() { name }: RenameSpecializationDto,
+    @Body() dto: UpdateSpecializationDto,
   ) {
-    return this.specializations.rename(id, name);
+    return this.specializations.update(id, dto);
   }
 
   @Post(':id/archive')

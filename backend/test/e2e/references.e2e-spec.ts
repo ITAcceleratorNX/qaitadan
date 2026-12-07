@@ -69,7 +69,7 @@ describe('Справочники (e2e)', () => {
     }));
 
   describe.each([
-    ['work-units', 'WorkUnit', 'POST', 7],
+    ['work-units', 'WorkUnit', 'POST', 11],
     ['project-roles', 'ProjectRole', 'SMM', 8],
     ['deal-loss-reasons', 'DealLossReason', 'OTHER', 7],
     ['prolongation-refusal-reasons', 'ProlongationRefusalReason', 'OTHER', 7],
@@ -88,6 +88,7 @@ describe('Справочники (e2e)', () => {
         'id',
         'isActive',
         'name',
+        ...(entity === 'WorkUnit' ? ['quantityPrecision', 'quantityType'] : []),
         'sortOrder',
       ]);
     });
@@ -183,6 +184,11 @@ describe('Справочники (e2e)', () => {
       ['порядок null', { code: 'VALID', name: 'X', sortOrder: null }],
       ['порядок дробный', { code: 'VALID', name: 'X', sortOrder: 1.5 }],
       ['лишнее поле', { code: 'VALID', name: 'X', isActive: false }],
+      [
+        'точность вне диапазона',
+        { code: 'VALID', name: 'X', quantityPrecision: 4 },
+      ],
+      ['точность null', { code: 'VALID', name: 'X', quantityPrecision: null }],
     ])('создание: %s — 400', async (_name, body) => {
       const response = await post('work-units', body).expect(400);
 

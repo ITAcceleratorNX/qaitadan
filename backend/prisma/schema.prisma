@@ -1038,17 +1038,18 @@ model Direction {
   createdAt               DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt               DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  prolongationOwnerRole ProjectRole              @relation(fields: [prolongationOwnerRoleId], references: [id], onDelete: Restrict, map: "fk_directions_prolongation_owner_project_role_id")
-  complexityLevels      ProjectComplexityLevel[]
-  roleDirections        UserRoleDirection[]
-  fixedRoles            RoleDirection[]
-  services              Service[]
-  packages              Package[]
-  employees             EmployeeDirection[]
-  capacityNorms         CapacityNorm[]
-  rateCards             RoleRateCard[]
-  deals                 Deal[]
-  documentCounters      DocumentCounter[]
+  prolongationOwnerRole    ProjectRole               @relation(fields: [prolongationOwnerRoleId], references: [id], onDelete: Restrict, map: "fk_directions_prolongation_owner_project_role_id")
+  complexityLevels         ProjectComplexityLevel[]
+  roleDirections           UserRoleDirection[]
+  fixedRoles               RoleDirection[]
+  services                 Service[]
+  packages                 Package[]
+  specializationDirections SpecializationDirection[]
+  employees                EmployeeDirection[]
+  capacityNorms            CapacityNorm[]
+  rateCards                RoleRateCard[]
+  deals                    Deal[]
+  documentCounters         DocumentCounter[]
 
   @@index([prolongationOwnerRoleId], map: "ix_directions_prolongation_owner_project_role_id")
   @@map("directions")
@@ -1086,6 +1087,8 @@ model WorkUnit {
   code              String             @unique(map: "uq_work_units_code") @db.VarChar(50)
   name              String             @unique(map: "uq_work_units_name") @db.VarChar(100)
   isActive          Boolean            @default(true) @map("is_active")
+  /// 0 — только целое количество, 1–3 — число знаков после запятой
+  quantityPrecision Int                @default(3) @map("quantity_precision")
   sortOrder         Int                @default(1000) @map("sort_order")
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1178,13 +1181,27 @@ model Specialization {
   id        String   @id @default(uuid()) @db.Uuid
   code      String?  @unique(map: "uq_specializations_code") @db.VarChar(50)
   name      String   @unique @db.VarChar(100)
+  isSystem  Boolean  @default(false) @map("is_system")
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  directions   SpecializationDirection[]
   employees    EmployeeSpecialization[]
   projectRoles ProjectRole[]
 
   @@map("specializations")
+}
+
+model SpecializationDirection {
+  specializationId String @map("specialization_id") @db.Uuid
+  directionId      String @map("direction_id") @db.Uuid
+
+  specialization Specialization @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_specialization_directions_specialization_id")
+  direction      Direction      @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_specialization_directions_direction_id")
+
+  @@id([specializationId, directionId])
+  @@index([directionId], map: "ix_specialization_directions_direction_id")
+  @@map("specialization_directions")
 }
 
 /// Основание согласия на обработку персональных данных (§12.4 плана)

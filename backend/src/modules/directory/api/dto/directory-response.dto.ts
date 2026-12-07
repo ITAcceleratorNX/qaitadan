@@ -132,6 +132,9 @@ export class SpecializationResponse {
   @ApiProperty(NULLABLE_TEXT) code!: string | null;
   @ApiProperty() name!: string;
   @ApiProperty() isActive!: boolean;
+  @ApiProperty() isSystem!: boolean;
+  @ApiProperty({ type: 'array', items: { type: 'string', format: 'uuid' } })
+  directionIds!: string[];
 }
 
 export class SpecializationRefResponse {

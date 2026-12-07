@@ -4,15 +4,15 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 61.
+Таблиц с ограничениями: 62.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 147 |
+| CHECK | 148 |
 | EXCLUDE | 7 |
 | UNIQUE | 0 |
 | UNIQUE (индекс) | 56 |
-| FK | 189 |
+| FK | 191 |
 | Триггер | 23 |
 
 ## accruals
@@ -653,12 +653,19 @@
 | `fk_services_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `services_responsible_employee_id_fkey` | FK | `FOREIGN KEY (responsible_employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 
+## specialization_directions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `fk_specialization_directions_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_specialization_directions_specialization_id` | FK | `FOREIGN KEY (specialization_id) REFERENCES specializations(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
 ## specializations
 
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_specializations_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
-| `ck_specializations_system_active` | CHECK | `CHECK (((code IS NULL) OR is_active))` |
+| `ck_specializations_system_active` | CHECK | `CHECK (((NOT is_system) OR (is_active AND (code IS NOT NULL))))` |
 | `specializations_name_key` | UNIQUE (индекс) | `(name)` |
 | `uq_specializations_code` | UNIQUE (индекс) | `(code)` |
 
@@ -739,5 +746,6 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_work_units_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
+| `ck_work_units_quantity_precision` | CHECK | `CHECK (((quantity_precision >= 0) AND (quantity_precision <= 3)))` |
 | `uq_work_units_code` | UNIQUE (индекс) | `(code)` |
 | `uq_work_units_name` | UNIQUE (индекс) | `(name)` |

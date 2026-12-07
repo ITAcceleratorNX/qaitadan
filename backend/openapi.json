@@ -10659,7 +10659,7 @@
     },
     "/api/v1/specializations": {
       "get": {
-        "description": "По умолчанию только действующие. Новые создаются вместе с карточкой сотрудника.",
+        "description": "По умолчанию только действующие. Фильтр направления включает общие специализации.",
         "operationId": "SpecializationsController_findAll",
         "parameters": [
           {
@@ -10704,6 +10704,16 @@
               "maximum": 100,
               "default": 20,
               "type": "number"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Показывает специализации этого направления и общие.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -10844,12 +10854,132 @@
         "tags": [
           "specializations"
         ]
+      },
+      "post": {
+        "operationId": "SpecializationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSpecializationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpecializationResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a specialization",
+        "tags": [
+          "specializations"
+        ]
       }
     },
     "/api/v1/specializations/{id}": {
       "patch": {
-        "description": "Специализацию с кодом изменить нельзя: 422 SYSTEM_SPECIALIZATION_PROTECTED.",
-        "operationId": "SpecializationsController_rename",
+        "description": "Название и активность системной специализации защищены: 422 SYSTEM_SPECIALIZATION_PROTECTED.",
+        "operationId": "SpecializationsController_update",
         "parameters": [
           {
             "name": "id",
@@ -10865,7 +10995,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RenameSpecializationDto"
+                "$ref": "#/components/schemas/UpdateSpecializationDto"
               }
             }
           }
@@ -10972,7 +11102,7 @@
             "bearer": []
           }
         ],
-        "summary": "Rename specialization",
+        "summary": "Update specialization",
         "tags": [
           "specializations"
         ]
@@ -10980,7 +11110,7 @@
     },
     "/api/v1/specializations/{id}/archive": {
       "post": {
-        "description": "У сотрудников она остаётся, но указать её заново нельзя. Специализацию с кодом изменить нельзя: 422 SYSTEM_SPECIALIZATION_PROTECTED.",
+        "description": "У сотрудников она остаётся, но указать её заново нельзя. Название и активность системной специализации защищены: 422 SYSTEM_SPECIALIZATION_PROTECTED.",
         "operationId": "SpecializationsController_archive",
         "parameters": [
           {
@@ -11702,7 +11832,6 @@
     },
     "/api/v1/references/work-units": {
       "get": {
-        "description": "По умолчанию только действующие. Поиск q — по названию и коду.",
         "operationId": "WorkUnitController_findAll",
         "parameters": [
           {
@@ -11778,7 +11907,7 @@
                         "items": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/ReferenceResponse"
+                            "$ref": "#/components/schemas/WorkUnitResponse"
                           }
                         },
                         "meta": {
@@ -11883,7 +12012,7 @@
             "bearer": []
           }
         ],
-        "summary": "List work-units",
+        "summary": "List work units",
         "tags": [
           "references"
         ]
@@ -11896,7 +12025,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateReferenceDto"
+                "$ref": "#/components/schemas/CreateWorkUnitDto"
               }
             }
           }
@@ -11920,7 +12049,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/ReferenceResponse"
+                      "$ref": "#/components/schemas/WorkUnitResponse"
                     }
                   }
                 }
@@ -12003,7 +12132,7 @@
             "bearer": []
           }
         ],
-        "summary": "Add to work-units",
+        "summary": "Create a work unit",
         "tags": [
           "references"
         ]
@@ -12041,7 +12170,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/ReferenceResponse"
+                      "$ref": "#/components/schemas/WorkUnitResponse"
                     }
                   }
                 }
@@ -12124,12 +12253,13 @@
             "bearer": []
           }
         ],
-        "summary": "Get one of work-units",
+        "summary": "Get a work unit",
         "tags": [
           "references"
         ]
       },
       "patch": {
+        "description": "Точность применяется к новым и изменённым объёмам. Сохранённые объёмы остаются в истории.",
         "operationId": "WorkUnitController_update",
         "parameters": [
           {
@@ -12146,7 +12276,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateReferenceDto"
+                "$ref": "#/components/schemas/UpdateWorkUnitDto"
               }
             }
           }
@@ -12170,7 +12300,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/ReferenceResponse"
+                      "$ref": "#/components/schemas/WorkUnitResponse"
                     }
                   }
                 }
@@ -12253,7 +12383,7 @@
             "bearer": []
           }
         ],
-        "summary": "Rename or reorder (work-units)",
+        "summary": "Update a work unit",
         "tags": [
           "references"
         ]
@@ -12261,7 +12391,6 @@
     },
     "/api/v1/references/work-units/{id}/archive": {
       "post": {
-        "description": "Запись остаётся в документах и истории. Системную нельзя: 422 SYSTEM_REFERENCE_PROTECTED.",
         "operationId": "WorkUnitController_archive",
         "parameters": [
           {
@@ -12292,7 +12421,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/ReferenceResponse"
+                      "$ref": "#/components/schemas/WorkUnitResponse"
                     }
                   }
                 }
@@ -12375,7 +12504,7 @@
             "bearer": []
           }
         ],
-        "summary": "Archive (work-units)",
+        "summary": "Archive a work unit",
         "tags": [
           "references"
         ]
@@ -12413,7 +12542,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/ReferenceResponse"
+                      "$ref": "#/components/schemas/WorkUnitResponse"
                     }
                   }
                 }
@@ -12496,7 +12625,7 @@
             "bearer": []
           }
         ],
-        "summary": "Restore from archive (work-units)",
+        "summary": "Restore a work unit",
         "tags": [
           "references"
         ]
@@ -30685,26 +30814,69 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "isSystem": {
+            "type": "boolean"
+          },
+          "directionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
           "id",
           "code",
           "name",
-          "isActive"
+          "isActive",
+          "isSystem",
+          "directionIds"
         ]
       },
-      "RenameSpecializationDto": {
+      "CreateSpecializationDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CAROUSEL",
+            "description": "Латинские буквы, цифры и _. Потом изменить нельзя"
+          },
+          "name": {
+            "type": "string",
+            "example": "Карусель"
+          },
+          "directionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Пустой список — общая специализация."
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "UpdateSpecializationDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "example": "Копирайтер"
+            "example": "Карусель"
+          },
+          "directionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Пустой список — общая специализация."
           }
-        },
-        "required": [
-          "name"
-        ]
+        }
       },
       "EmployeeRefResponse": {
         "type": "object",
@@ -30898,6 +31070,100 @@
           "validFrom",
           "validTo"
         ]
+      },
+      "WorkUnitResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "quantityPrecision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "quantityType": {
+            "type": "string",
+            "enum": [
+              "INTEGER",
+              "DECIMAL"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "isActive",
+          "sortOrder",
+          "quantityPrecision",
+          "quantityType"
+        ]
+      },
+      "CreateWorkUnitDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CAROUSEL",
+            "description": "Латинские буквы, цифры и _. Потом изменить нельзя"
+          },
+          "name": {
+            "type": "string",
+            "example": "Карусель"
+          },
+          "sortOrder": {
+            "type": "number",
+            "example": 80,
+            "default": 1000,
+            "description": "Порядок в списках. По умолчанию — в конце"
+          },
+          "quantityPrecision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "default": 3,
+            "description": "Разрядность объёма. 0 — целые количества, 1–3 — дробные."
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "UpdateWorkUnitDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Карусель"
+          },
+          "sortOrder": {
+            "type": "number",
+            "example": 80,
+            "default": 1000,
+            "description": "Порядок в списках. По умолчанию — в конце"
+          },
+          "quantityPrecision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "default": 3,
+            "description": "Разрядность объёма. 0 — целые количества, 1–3 — дробные."
+          }
+        }
       },
       "ReferenceResponse": {
         "type": "object",
@@ -33760,6 +34026,7 @@
                   "DIRECTION_NOT_AVAILABLE",
                   "PROJECT_ROLE_NOT_AVAILABLE",
                   "WORK_UNIT_NOT_AVAILABLE",
+                  "WORK_QUANTITY_PRECISION_INVALID",
                   "SERVICE_NOT_AVAILABLE",
                   "EMPLOYEE_NOT_AVAILABLE",
                   "USER_NOT_AVAILABLE",

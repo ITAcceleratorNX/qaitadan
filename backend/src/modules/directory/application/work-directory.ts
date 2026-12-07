@@ -11,6 +11,7 @@ import {
 } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { assertSelectable } from '../../../platform/records';
+import { assertWorkQuantities } from './work-quantities';
 export interface WorkEmployee {
   readonly id: string;
   readonly userId: string | null;
@@ -47,7 +48,11 @@ function employeeSelect(projectId: string | null) {
     isActive: true,
     anonymizedAt: true,
     specializations: {
-      select: { specialization: { select: { code: true, isActive: true } } },
+      select: {
+        specialization: {
+          select: { code: true, isActive: true, isSystem: true },
+        },
+      },
     },
     assignments: {
       where: {
@@ -91,11 +96,16 @@ export class WorkDirectory {
       projectMember,
       hadMembership: row.assignments.length > 0,
       codes: row.specializations.flatMap((s) =>
-        s.specialization.isActive && s.specialization.code
+        s.specialization.isSystem &&
+        s.specialization.isActive &&
+        s.specialization.code
           ? [s.specialization.code]
           : [],
       ),
     };
+  }
+  assertQuantity(workUnitId: string | null, volume?: string | null) {
+    return assertWorkQuantities(this.txHost.tx, [{ workUnitId, volume }]);
   }
   async unit(id: string) {
     await assertSelectable(this.txHost.tx.workUnit, 'TASK_SOURCE_INVALID', [

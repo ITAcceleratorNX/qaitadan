@@ -1,6 +1,6 @@
 # Qaitadan CRM — ERD
 
-Схема соответствует миграциям Prisma (`prisma/schema.prisma`). На диаграмме нет причин отказа и непродления (`deal_loss_reasons`, `prolongation_refusal_reasons`) и связей с `work_units`: единица работ есть у услуги, позиции пакета, условий оплаты и норматива.
+Схема соответствует миграциям Prisma (`prisma/schema.prisma`). На диаграмме нет причин отказа и непродления (`deal_loss_reasons`, `prolongation_refusal_reasons`).
 
 Диаграммы — логические, по модулям. Физическая схема — все внешние ключи, `CHECK`, `EXCLUDE`, UNIQUE-индексы и триггеры с определениями — генерируется из базы после миграций: [db-constraints.md](db-constraints.md). Термины — [glossary.md](glossary.md).
 
@@ -10,6 +10,10 @@
 erDiagram
   Service ||--o{ PackageItem : optional_link
   Package ||--o{ PackageItem : contains
+  WorkUnit |o--o{ Service : volume_unit
+  WorkUnit |o--o{ PackageItem : volume_unit
+  WorkUnit |o--o{ PaymentTerm : rate_unit
+  WorkUnit |o--o{ CapacityNorm : volume_unit
 
   User ||--o{ UserRole : has
   UserRole ||--o{ UserRoleDirection : limited_to
@@ -21,6 +25,8 @@ erDiagram
   User |o--o| Employee : account
   Employee ||--o{ EmployeeSpecialization : has
   Specialization ||--o{ EmployeeSpecialization : tagged
+  Specialization ||--o{ SpecializationDirection : available_in
+  Direction ||--o{ SpecializationDirection : allows
   Specialization |o--o{ ProjectRole : required_skill
   Employee ||--o{ EmployeeDirection : works_in
   Direction ||--o{ EmployeeDirection : includes
@@ -52,6 +58,14 @@ erDiagram
   Specialization {
     string code UK "null or fixed"
     string name UK
+    bool isActive
+    bool isSystem
+  }
+
+  WorkUnit {
+    string code UK
+    string name UK
+    int quantityPrecision
     bool isActive
   }
 
@@ -368,7 +382,7 @@ erDiagram
 | Каталог | `services`, `packages`, `package_items` | Справочники; архив через `is_active` |
 | Продажи | `deals`, `deal_stage_history`, `proposals`, `proposal_items` | Воронка и неизменяемые версии КП |
 | Проекты | `projects`, `project_periods`, `project_scope_items`, `project_scope_item_assignments` | Периоды, неизменяемые снимки и распределение объёма |
-| Команда | `employees`, `employee_directions`, `specializations`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; история предподбора, конвертации и замен |
+| Команда | `employees`, `employee_directions`, `specializations`, `specialization_directions`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; история предподбора, конвертации и замен |
 | Условия оплаты | `payment_terms`, `payment_term_tiers` | История условий по датам; тарифные интервалы — после финансового ТЗ |
 | Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards` | Загрузка по ролям и людям; ставки ролей для калькулятора |
 | Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
@@ -385,3 +399,6 @@ erDiagram
 5. Цена пакета (`packages.price`) ≠ ориентировочная сумма позиций (`estimatedItemsTotal`).
 6. Архив = `is_active = false`; физическое удаление не используется.
 7. Проверка инварианта #2: `npm run test:e2e` (тест `price-snapshots`).
+
+8. Точность единицы работ задаёт число знаков после запятой от 0 до 3. Настройка применяется к новым и изменённым объёмам. Исторические значения сохраняются.
+9. Специализация без связей в `specialization_directions` доступна в любом направлении. Эти связи описывают справочник и не предоставляют прав доступа.
