@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 198.
+Всего маршрутов: 204.
 
 ## audit
 
@@ -35,7 +35,13 @@
 | `POST /capacity-norms/:id/versions` | `references.write` | Create a new capacity norm version |
 | `POST /capacity-norms/:id/archive` | `references.write` | Archive capacity norm version |
 | `POST /capacity-norms/:id/restore` | `references.write` | Restore capacity norm version |
-| `GET /role-rate-cards` | `compensation.read` | List base rates of project roles |
+| `GET /role-rate-cards` | `base_rates.read` | List base rates of project roles |
+| `POST /role-rate-cards` | `base_rates.write` |  |
+| `GET /role-rate-cards/:id` | `base_rates.read` |  |
+| `GET /role-rate-cards/:id/history` | `base_rates.read` |  |
+| `POST /role-rate-cards/:id/versions` | `base_rates.write` |  |
+| `POST /role-rate-cards/:id/archive` | `base_rates.write` |  |
+| `POST /role-rate-cards/:id/restore` | `base_rates.write` |  |
 
 ## catalog-packages
 
@@ -348,7 +354,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 158.
+Всего кодов: 163.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -360,6 +366,11 @@
 | `ASSIGNMENT_OVERLAP` | 409 | У сотрудника уже есть назначение на эту роль в указанный срок |
 | `ASSIGNMENT_PERIOD_INVALID` | 422 | Проверьте срок назначения |
 | `BAD_REQUEST` | 400 | Некорректный запрос |
+| `BASE_RATE_EXISTS` | 409 | Базовая ставка с этой даты уже существует в этой области |
+| `BASE_RATE_FIELDS_INVALID` | 422 | Суммы и плановое число проектов не соответствуют выбранной схеме |
+| `BASE_RATE_SCOPE_INVALID` | 422 | У старой ставки не указана специализация |
+| `BASE_RATE_TIERS_INVALID` | 422 | Тарифные интервалы допускаются только для сдельной схемы |
+| `BASE_RATE_TIERS_REQUIRED` | 422 | Для сдельной ставки задайте тарифные интервалы |
 | `BUSINESS_RULE_VIOLATION` | 422 | Действие нарушает правило системы |
 | `CAPACITY_NORM_CONTEXT_INVALID` | 422 | Проверьте контекст, уровень и период норматива |
 | `CAPACITY_NORM_EXISTS` | 409 | Такой норматив с этой даты уже есть. Укажите другую дату |

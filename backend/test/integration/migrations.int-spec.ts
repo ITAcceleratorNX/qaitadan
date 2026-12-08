@@ -263,3 +263,43 @@ describe('Миграция контекстов нормативов', () => {
     }
   });
 });
+
+describe('Миграция базовых ставок', () => {
+  it('сохраняет ID, область роли, суммы и даты дореформенной записи', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'base_rate_versions' });
+      const role = await prisma.projectRole.findUniqueOrThrow({
+        where: { code: 'SMM' },
+        select: { id: true, specializationId: true },
+      });
+      const before = await prisma.$queryRaw<{ id: string }[]>`
+        INSERT INTO role_rate_cards
+          (id, project_role_id, base_salary, planned_projects_per_person, rate_per_project, valid_from, valid_to, updated_at)
+        VALUES (gen_random_uuid(), ${role.id}::uuid, 250000, 5, 50000, DATE '2026-01-01', DATE '2026-12-31', now())
+        RETURNING id
+      `;
+      const inserted = before[0];
+      if (!inserted) throw new Error('pre-migration row was not inserted');
+      applyMigrations(database.url);
+      const after = await prisma.roleRateCard.findUniqueOrThrow({
+        where: { id: inserted.id },
+      });
+      expect(after).toMatchObject({
+        id: inserted.id,
+        projectRoleId: role.id,
+        specializationId: role.specializationId,
+        plannedProjectsPerPerson: 5,
+      });
+      expect(after.baseSalary?.toString()).toBe('250000');
+      expect(after.ratePerProject?.toString()).toBe('50000');
+      expect(after.validFrom.toISOString().slice(0, 10)).toBe('2026-01-01');
+      expect(after.validTo?.toISOString().slice(0, 10)).toBe('2026-12-31');
+      expect(after.reason).toBe('Миграция существующей базовой ставки');
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

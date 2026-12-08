@@ -31,6 +31,12 @@ import {
   CreateCapacityNormDto,
   CreateCapacityNormVersionDto,
 } from './dto/capacity-norm.dto';
+import {
+  ArchiveRoleRateCardDto,
+  CreateRoleRateCardDto,
+  CreateRoleRateCardVersionDto,
+  RoleRateCardQueryDto,
+} from './dto/role-rate-card.dto';
 
 @ApiTags('capacity')
 @ApiBearerAuth()
@@ -131,17 +137,81 @@ export class RoleRateCardsController {
   constructor(private readonly rateCards: RoleRateCardsService) {}
 
   @Get()
-  @RequirePermission(P.COMPENSATION_READ)
+  @RequirePermission(P.BASE_RATES_READ)
   @ApiOperation({
     summary: 'List base rates of project roles',
     description:
-      'Видят CEO и опер. директор. До финансового ТЗ только просмотр.',
+      'Справочник базовых ставок по специализациям. Чтение отдельно от личной компенсации.',
   })
   @ApiDataResponse(RoleRateCardResponse, 'page')
   findAll(
     @CurrentAccess() access: AccessContext,
-    @Query() query: PageQueryDto,
+    @Query() query: RoleRateCardQueryDto,
   ) {
     return this.rateCards.findAll(access, query);
+  }
+
+  @Get(':id')
+  @RequirePermission(P.BASE_RATES_READ)
+  @ApiDataResponse(RoleRateCardResponse)
+  findOne(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.rateCards.findOne(access, id);
+  }
+
+  @Get(':id/history')
+  @RequirePermission(P.BASE_RATES_READ)
+  @ApiDataResponse(RoleRateCardResponse, 'page')
+  history(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() page: PageQueryDto,
+  ) {
+    return this.rateCards.history(access, id, page);
+  }
+
+  @Post()
+  @RequirePermission(P.BASE_RATES_WRITE)
+  @ApiDataResponse(RoleRateCardResponse, 'one', 201)
+  create(
+    @CurrentAccess() access: AccessContext,
+    @Body() dto: CreateRoleRateCardDto,
+  ) {
+    return this.rateCards.create(access, dto);
+  }
+
+  @Post(':id/versions')
+  @RequirePermission(P.BASE_RATES_WRITE)
+  @ApiDataResponse(RoleRateCardResponse, 'one', 201)
+  newVersion(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateRoleRateCardVersionDto,
+  ) {
+    return this.rateCards.newVersion(access, id, dto);
+  }
+
+  @Post(':id/archive')
+  @HttpCode(200)
+  @RequirePermission(P.BASE_RATES_WRITE)
+  @ApiDataResponse(RoleRateCardResponse)
+  archive(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ArchiveRoleRateCardDto,
+  ) {
+    return this.rateCards.setActive(id, false, dto.reason);
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  @RequirePermission(P.BASE_RATES_WRITE)
+  @ApiDataResponse(RoleRateCardResponse)
+  restore(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ArchiveRoleRateCardDto,
+  ) {
+    return this.rateCards.setActive(id, true, dto.reason);
   }
 }

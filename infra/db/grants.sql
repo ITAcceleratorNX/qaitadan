@@ -41,6 +41,10 @@ GRANT UPDATE (valid_to) ON catalog_price_versions TO app_runtime;
 REVOKE UPDATE, DELETE ON capacity_norms FROM app_runtime;
 GRANT UPDATE (valid_to, is_active, version, updated_at) ON capacity_norms TO app_runtime;
 
+-- Базовые ставки являются неизменяемыми версиями; меняются только граница и архив.
+REVOKE UPDATE, DELETE ON role_rate_cards, role_rate_card_tiers FROM app_runtime;
+GRANT UPDATE (valid_to, is_active, version, updated_at) ON role_rate_cards TO app_runtime;
+
 -- История этапов неизменяема: исправления — новым событием.
 REVOKE UPDATE, DELETE ON "deal_stage_history", "contract_approvals" FROM app_runtime;
 

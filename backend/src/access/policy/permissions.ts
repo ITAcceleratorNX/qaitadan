@@ -77,6 +77,8 @@ export const P = {
   /** Оклады, ставки и условия оплаты. */
   COMPENSATION_READ: 'compensation.read',
   COMPENSATION_WRITE: 'compensation.write',
+  BASE_RATES_READ: 'base_rates.read',
+  BASE_RATES_WRITE: 'base_rates.write',
   ACCRUAL_READ: 'accrual.read',
   ACCRUAL_BASIS_READ: 'accrual.basis.read',
   FINANCE_PARAMETERS_READ: 'finance.parameters.read',

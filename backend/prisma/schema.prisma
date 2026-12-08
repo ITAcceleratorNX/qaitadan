@@ -162,10 +162,11 @@ model User {
   updatedContractVersions ContractVersion[]  @relation("ContractVersionUpdatedBy")
   contractApprovals       ContractApproval[]
 
-  anonymizedEmployees Employee[]            @relation("EmployeeAnonymizedBy")
-  createdPaymentTerms PaymentTerm[]
-  createdNorms        CapacityNorm[]
-  catalogPrices       CatalogPriceVersion[]
+  anonymizedEmployees  Employee[]            @relation("EmployeeAnonymizedBy")
+  createdPaymentTerms  PaymentTerm[]
+  createdNorms         CapacityNorm[]
+  catalogPrices        CatalogPriceVersion[]
+  createdRoleRateCards RoleRateCard[]
 
   @@map("users")
 }
@@ -1102,6 +1103,7 @@ model WorkUnit {
   packageItems  PackageItem[]
   paymentTerms  PaymentTerm[]
   capacityNorms CapacityNorm[]
+  roleRateCards RoleRateCard[]
 
   proposalItems ProposalItem[]
 
@@ -1191,6 +1193,7 @@ model Specialization {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   capacityNorms CapacityNorm[]
+  roleRateCards RoleRateCard[]
   services      ServiceSpecialization[]
   directions    SpecializationDirection[]
   employees     EmployeeSpecialization[]
@@ -1433,23 +1436,50 @@ model CapacityNorm {
 
 /// Базовые ставки ролей для калькулятора, в KZT. До финансового ТЗ меняются только миграцией
 model RoleRateCard {
-  id                       String    @id @default(uuid()) @db.Uuid
-  projectRoleId            String    @map("project_role_id") @db.Uuid
-  directionId              String?   @map("direction_id") @db.Uuid
-  baseSalary               Decimal   @map("base_salary") @db.Decimal(14, 2)
-  plannedProjectsPerPerson Decimal   @map("planned_projects_per_person") @db.Decimal(12, 3)
-  ratePerProject           Decimal   @map("rate_per_project") @db.Decimal(14, 2)
-  validFrom                DateTime  @map("valid_from") @db.Date
-  validTo                  DateTime? @map("valid_to") @db.Date
-  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                       String        @id @default(uuid()) @db.Uuid
+  projectRoleId            String?       @map("project_role_id") @db.Uuid
+  specializationId         String?       @map("specialization_id") @db.Uuid
+  directionId              String?       @map("direction_id") @db.Uuid
+  scheme                   PaymentScheme @default(FIXED_PLUS_PER_PROJECT)
+  baseSalary               Decimal?      @map("base_salary") @db.Decimal(14, 2)
+  plannedProjectsPerPerson Int?          @map("planned_projects_per_person")
+  ratePerProject           Decimal?      @map("rate_per_project") @db.Decimal(14, 2)
+  workUnitId               String?       @map("work_unit_id") @db.Uuid
+  validFrom                DateTime      @map("valid_from") @db.Date
+  validTo                  DateTime?     @map("valid_to") @db.Date
+  reason                   String        @db.VarChar(1000)
+  isActive                 Boolean       @default(true) @map("is_active")
+  version                  Int           @default(1)
+  createdById              String?       @map("created_by_id") @db.Uuid
+  createdAt                DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  projectRole ProjectRole @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_role_rate_cards_project_role_id")
-  direction   Direction?  @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_role_rate_cards_direction_id")
+  projectRole    ProjectRole?       @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_role_rate_cards_project_role_id")
+  specialization Specialization?    @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_role_rate_cards_specialization_id")
+  direction      Direction?         @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_role_rate_cards_direction_id")
+  workUnit       WorkUnit?          @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_role_rate_cards_work_unit_id")
+  createdBy      User?              @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_role_rate_cards_created_by_id")
+  tiers          RoleRateCardTier[]
 
   @@index([projectRoleId], map: "ix_role_rate_cards_project_role_id")
   @@index([directionId], map: "ix_role_rate_cards_direction_id")
+  @@index([specializationId], map: "ix_role_rate_cards_specialization_id")
+  @@index([workUnitId], map: "ix_role_rate_cards_work_unit_id")
+  @@index([createdById], map: "ix_role_rate_cards_created_by_id")
   @@map("role_rate_cards")
+}
+
+model RoleRateCardTier {
+  id             String       @id @default(uuid()) @db.Uuid
+  roleRateCardId String       @map("role_rate_card_id") @db.Uuid
+  fromVolume     Decimal      @map("from_volume") @db.Decimal(12, 3)
+  toVolume       Decimal?     @map("to_volume") @db.Decimal(12, 3)
+  fromInclusive  Boolean      @map("from_inclusive")
+  toInclusive    Boolean      @map("to_inclusive")
+  rate           Decimal      @db.Decimal(14, 2)
+  roleRateCard   RoleRateCard @relation(fields: [roleRateCardId], references: [id], onDelete: Cascade, map: "fk_role_rate_card_tiers_rate_card_id")
+
+  @@map("role_rate_card_tiers")
 }
 
 /// История назначений: срок [valid_from, valid_to), закрытие не удаляет запись. EXCLUDE пересечений.

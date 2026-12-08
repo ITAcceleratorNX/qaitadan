@@ -242,6 +242,26 @@ export const ERRORS = {
     message:
       'Задайте положительный ориентир, полный диапазон или только комментарий; число проектов должно быть целым',
   },
+  BASE_RATE_EXISTS: {
+    status: 409,
+    message: 'Базовая ставка с этой даты уже существует в этой области',
+  },
+  BASE_RATE_SCOPE_INVALID: {
+    status: 422,
+    message: 'У старой ставки не указана специализация',
+  },
+  BASE_RATE_TIERS_REQUIRED: {
+    status: 422,
+    message: 'Для сдельной ставки задайте тарифные интервалы',
+  },
+  BASE_RATE_TIERS_INVALID: {
+    status: 422,
+    message: 'Тарифные интервалы допускаются только для сдельной схемы',
+  },
+  BASE_RATE_FIELDS_INVALID: {
+    status: 422,
+    message: 'Суммы и плановое число проектов не соответствуют выбранной схеме',
+  },
   ...SALES_ERRORS,
   ...DOCUMENT_ERRORS,
   NOT_FOUND: { status: 404, message: 'Запись не найдена' },

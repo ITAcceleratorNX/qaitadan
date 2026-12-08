@@ -62,6 +62,7 @@ const MANAGEMENT = [
     P.TEAM_READ,
     P.WORKLOAD_READ,
     P.COMPENSATION_READ,
+    P.BASE_RATES_READ,
     P.ACCRUAL_READ,
     P.ACCRUAL_BASIS_READ,
     P.INVOICE_READ,
@@ -108,6 +109,7 @@ const CLOSED: readonly Grant[] = [];
 export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   [Role.CEO]: [
     ...MANAGEMENT,
+    ...grant('ALL', P.BASE_RATES_WRITE),
     ...grant('ALL', P.TASK_CREATE, P.STRATEGY_SESSION_WRITE),
     ...grant(
       'PARTICIPANT',
