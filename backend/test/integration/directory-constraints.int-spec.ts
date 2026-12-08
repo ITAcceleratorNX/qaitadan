@@ -112,7 +112,7 @@ describe('Каталог, сотрудники и условия оплаты: �
 
       await expect(
         createPaymentTerm(prisma, id, { validFrom: new Date('2026-06-30') }),
-      ).rejects.toThrow('ex_payment_terms_base_no_overlap');
+      ).rejects.toThrow('ex_payment_terms_salary_no_overlap');
       await createPaymentTerm(prisma, id, {
         validFrom: new Date('2026-07-01'),
       });

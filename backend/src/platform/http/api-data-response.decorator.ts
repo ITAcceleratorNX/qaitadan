@@ -17,9 +17,16 @@ type SchemaObject = NonNullable<
  */
 type Shape = 'one' | 'list' | 'page' | 'cursor';
 
-function dataSchema(type: Type<unknown>, shape: Shape): SchemaObject {
+function dataSchema(
+  type: Type<unknown>,
+  shape: Shape,
+  nullableOne = false,
+): SchemaObject {
   const item = { $ref: getSchemaPath(type) };
-  if (shape === 'one') return item;
+  if (shape === 'one')
+    return nullableOne
+      ? { anyOf: [item, { type: 'object', nullable: true, enum: [null] }] }
+      : item;
   if (shape === 'list') return { type: 'array', items: item };
   return {
     type: 'object',
@@ -48,6 +55,7 @@ export function ApiDataResponse(
   type: Type<unknown>,
   shape: Shape = 'one',
   status = 200,
+  nullableOne = false,
 ) {
   return applyDecorators(
     ApiExtraModels(type),
@@ -58,7 +66,7 @@ export function ApiDataResponse(
         required: ['success', 'data'],
         properties: {
           success: { type: 'boolean', enum: [true] },
-          data: dataSchema(type, shape),
+          data: dataSchema(type, shape, nullableOne),
         },
       },
     }),

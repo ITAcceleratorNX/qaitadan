@@ -179,6 +179,8 @@ export const paymentTermSchema = z
     workUnitId: z.string(),
     currency: z.string().length(3),
     comment: optionalText(500),
+    reason: z.string().trim().min(1, 'Укажите основание').max(1000),
+    hasTiers: z.boolean(),
     validFrom: z.string().min(1, 'Укажите дату'),
   })
   .superRefine((term, context) => {
@@ -186,7 +188,7 @@ export const paymentTermSchema = z
     // У MANUAL сумма справочная и необязательная, зато нужен комментарий
     if (!manual) {
       for (const field of AMOUNTS[term.scheme]) {
-        if (!term[field]) {
+        if (!term[field] && !(field === 'unitRate' && term.hasTiers)) {
           context.addIssue({
             code: 'custom',
             path: [field],
@@ -224,6 +226,8 @@ export function paymentTermValues(
     workUnitId: term?.workUnit?.id ?? '',
     currency: term?.currency ?? 'KZT',
     comment: term?.comment ?? '',
+    reason: '',
+    hasTiers: Boolean(term?.tiers.length),
     validFrom: term?.validFrom ?? today(),
   };
 }
@@ -241,5 +245,6 @@ export function paymentTermBody(values: PaymentTermForm) {
     workUnitId: values.scheme === 'PER_UNIT' ? orNull(values.workUnitId) : null,
     currency: values.currency,
     comment: orNull(values.comment),
+    reason: values.reason,
   };
 }

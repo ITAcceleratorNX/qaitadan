@@ -107,11 +107,14 @@ describe('Журнал доступов и история изменений (e2
   });
 
   it('в журнале доступов нет финансовых и других событий', async () => {
-    const employee = await createEmployee(t.prisma);
+    const employee = await createEmployee(t.prisma, {
+      isProjectPerformer: false,
+    });
     await ops
       .post(`/employees/${employee.id}/payment-terms`, {
         scheme: 'FIXED',
         fixedAmount: '123456.78',
+        reason: 'Согласованы условия оплаты',
         validFrom: '2026-01-01',
       })
       .expect(201);
@@ -199,8 +202,11 @@ describe('Журнал доступов и история изменений (e2
   });
 
   it('история записи — по её типу и id, с прежними и новыми значениями', async () => {
-    const employee = await createEmployee(t.prisma, { position: 'Дизайнер' });
-    const other = await createEmployee(t.prisma);
+    const employee = await createEmployee(t.prisma, {
+      position: 'Дизайнер',
+      isProjectPerformer: false,
+    });
+    const other = await createEmployee(t.prisma, { isProjectPerformer: false });
     for (const { id } of [employee, other]) {
       await ops
         .patch(`/employees/${id}`, { position: 'SMM', version: 1 })

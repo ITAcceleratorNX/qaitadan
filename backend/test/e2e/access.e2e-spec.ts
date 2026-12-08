@@ -126,8 +126,13 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'PUT /employees/:id/account': 'compensation.write',
   'POST /employees/:id/anonymize': 'personal_data.erase',
   'GET /employees/:employeeId/payment-terms': 'compensation.read',
+  'GET /employees/:employeeId/payment-terms/applicable': 'compensation.read',
+  'GET /employees/:employeeId/payment-terms/:id': 'compensation.read',
+  'GET /employees/:employeeId/payment-terms/:id/history': 'compensation.read',
   'POST /employees/:employeeId/payment-terms': 'compensation.write',
   'PUT /employees/:employeeId/payment-terms/:id': 'compensation.write',
+  'POST /employees/:employeeId/payment-terms/:id/versions':
+    'compensation.write',
   'GET /specializations': 'employees.read',
   'POST /specializations': 'references.write',
   'PATCH /specializations/:id': 'references.write',
@@ -155,6 +160,12 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'GET /finance/accruals': 'accrual.read',
   'GET /finance/accruals/:id': 'accrual.read',
   'GET /finance/parameter-sets': 'finance.parameters.read',
+  'GET /finance/parameter-sets/:id': 'finance.parameters.read',
+  'GET /finance/parameter-sets/:id/history': 'finance.parameters.read',
+  'GET /finance/parameter-sets/on-date': 'finance.parameters.read',
+  'POST /finance/parameter-sets': 'finance.parameters.write',
+  'PATCH /finance/parameter-sets/:id': 'finance.parameters.write',
+  'POST /finance/parameter-sets/:id/activate': 'finance.parameters.activate',
   'GET /documents': 'contract.read',
 };
 

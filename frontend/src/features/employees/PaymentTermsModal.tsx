@@ -47,7 +47,7 @@ export function PaymentTermsModal({
 }) {
   const { can } = useAuth();
   const { label } = useReferences();
-  const canWrite = can('compensation.write') && !employee.anonymizedAt;
+  const canWrite = can('compensation.write') && employee.isActive;
   /** undefined — форма закрыта, null — новые условия, иначе исправление */
   const [editing, setEditing] = useState<PaymentTermResponse | null>();
   const { items, total, isPending, error, loadMore } = usePagedQuery(
@@ -69,8 +69,8 @@ export function PaymentTermsModal({
         <>
           {canWrite && (
             <p className="hint">
-              Новые условия действуют с выбранной даты, прежние заканчиваются
-              накануне и остаются в истории. Уже созданные проекты не изменятся.
+              Новые условия действуют с выбранной даты. Прежние версии остаются
+              в истории.
             </p>
           )}
           <ErrorBanner error={error} />
@@ -96,7 +96,7 @@ export function PaymentTermsModal({
                   : 'без даты окончания'}
               </div>
               {term.comment && <div>{term.comment}</div>}
-              {canWrite && (
+              {canWrite && (!term.validTo || term.validTo > today()) && (
                 <div>
                   <Button
                     variant="ghost"

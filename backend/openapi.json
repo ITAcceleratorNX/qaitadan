@@ -12568,7 +12568,18 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/CapacityNormResponse"
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/CapacityNormResponse"
+                        },
+                        {
+                          "type": "object",
+                          "nullable": true,
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
                     }
                   }
                 }
@@ -23878,6 +23889,54 @@
               "default": 20,
               "type": "number"
             }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "specializationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheme",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FIXED",
+                "PER_PROJECT",
+                "FIXED_PLUS_PER_PROJECT",
+                "PER_UNIT",
+                "MANUAL"
+              ]
+            }
+          },
+          {
+            "name": "workUnitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -24149,9 +24208,323 @@
         ]
       }
     },
+    "/api/v1/employees/{employeeId}/payment-terms/applicable": {
+      "get": {
+        "description": "Выбирает один тариф по специализации, направлению и дате, от наиболее точной области к общей. Для диапазонного тарифа передайте volume; без подходящего тарифа data=null.",
+        "operationId": "PaymentTermsController_findApplicable",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheme",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PER_PROJECT",
+                "PER_UNIT",
+                "MANUAL"
+              ]
+            }
+          },
+          {
+            "name": "specializationId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workUnitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "volume",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "45.000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-08",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/ApplicablePaymentTermResponse"
+                        },
+                        {
+                          "type": "object",
+                          "nullable": true,
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolve the applicable variable payment term",
+        "tags": [
+          "employees"
+        ]
+      }
+    },
     "/api/v1/employees/{employeeId}/payment-terms/{id}": {
+      "get": {
+        "operationId": "PaymentTermsController_findOne",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaymentTermResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "employees"
+        ]
+      },
       "put": {
-        "description": "Заменяет схему и суммы целиком, даты не меняются. Прежние значения остаются в журнале.",
+        "description": "Сохраняет прежние условия в истории и создаёт исправленную версию с текущего бизнес-дня, но не ранее следующего дня после начала исходной версии.",
         "operationId": "PaymentTermsController_correct",
         "parameters": [
           {
@@ -24283,7 +24656,327 @@
             "bearer": []
           }
         ],
-        "summary": "Correct a mistake in payment terms",
+        "summary": "Correct a payment term with a new version",
+        "tags": [
+          "employees"
+        ]
+      }
+    },
+    "/api/v1/employees/{employeeId}/payment-terms/{id}/history": {
+      "get": {
+        "operationId": "PaymentTermsController_history",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PaymentTermResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "employees"
+        ]
+      }
+    },
+    "/api/v1/employees/{employeeId}/payment-terms/{id}/versions": {
+      "post": {
+        "description": "Сохраняет новый период той же области оплаты, завершая предыдущую версию накануне. Исходные суммы и снимки начислений сохраняются.",
+        "operationId": "PaymentTermsController_newVersion",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentTermVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaymentTermResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a new payment term version",
         "tags": [
           "employees"
         ]
@@ -36507,6 +37200,53 @@
           "paidAt"
         ]
       },
+      "PaymentTermSpecializationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PaymentTermTierResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fromVolume": {
+            "type": "string"
+          },
+          "toVolume": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromInclusive": {
+            "type": "boolean"
+          },
+          "toInclusive": {
+            "type": "boolean"
+          },
+          "rate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fromVolume",
+          "toVolume",
+          "fromInclusive",
+          "toInclusive",
+          "rate"
+        ]
+      },
       "PaymentTermResponse": {
         "type": "object",
         "properties": {
@@ -36515,6 +37255,42 @@
           },
           "employeeId": {
             "type": "string"
+          },
+          "specialization": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentTermSpecializationResponse"
+              }
+            ]
+          },
+          "direction": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "baseRateCardId": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedProjectsPerPerson": {
+            "type": "number",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdById": {
+            "type": "string",
+            "nullable": true
           },
           "scheme": {
             "type": "string",
@@ -36548,6 +37324,21 @@
               }
             ]
           },
+          "tierUnit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentTermTierResponse"
+            }
+          },
           "currency": {
             "type": "string",
             "example": "KZT"
@@ -36577,11 +37368,20 @@
         "required": [
           "id",
           "employeeId",
+          "specialization",
+          "direction",
+          "baseRateCardId",
+          "plannedProjectsPerPerson",
+          "reason",
+          "version",
+          "createdById",
           "scheme",
           "fixedAmount",
           "perProjectAmount",
           "unitRate",
           "workUnit",
+          "tierUnit",
+          "tiers",
           "currency",
           "validFrom",
           "validTo",
@@ -36590,9 +37390,223 @@
           "updatedAt"
         ]
       },
+      "ApplicablePaymentTermResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "specialization": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentTermSpecializationResponse"
+              }
+            ]
+          },
+          "direction": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "baseRateCardId": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedProjectsPerPerson": {
+            "type": "number",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdById": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PER_PROJECT",
+              "FIXED_PLUS_PER_PROJECT",
+              "PER_UNIT",
+              "MANUAL"
+            ]
+          },
+          "fixedAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": "400000.00"
+          },
+          "perProjectAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitRate": {
+            "type": "string",
+            "nullable": true
+          },
+          "workUnit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "tierUnit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentTermTierResponse"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "example": "KZT"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "applicableTier": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentTermTierResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "specialization",
+          "direction",
+          "baseRateCardId",
+          "plannedProjectsPerPerson",
+          "reason",
+          "version",
+          "createdById",
+          "scheme",
+          "fixedAmount",
+          "perProjectAmount",
+          "unitRate",
+          "workUnit",
+          "tierUnit",
+          "tiers",
+          "currency",
+          "validFrom",
+          "validTo",
+          "comment",
+          "createdAt",
+          "updatedAt",
+          "applicableTier"
+        ]
+      },
+      "PaymentTermTierDto": {
+        "type": "object",
+        "properties": {
+          "fromVolume": {
+            "type": "string",
+            "example": "0"
+          },
+          "toVolume": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromInclusive": {
+            "type": "boolean"
+          },
+          "toInclusive": {
+            "type": "boolean"
+          },
+          "rate": {
+            "type": "string",
+            "example": "5000.00"
+          }
+        },
+        "required": [
+          "fromVolume",
+          "fromInclusive",
+          "toInclusive",
+          "rate"
+        ]
+      },
       "CreatePaymentTermDto": {
         "type": "object",
         "properties": {
+          "specializationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "directionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "baseRateCardId": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedProjectsPerPerson": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentTermTierDto"
+            }
+          },
+          "tierUnitId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Единица измерения диапазона. По умолчанию — единица работы."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
           "scheme": {
             "type": "string",
             "enum": [
@@ -36603,7 +37617,7 @@
               "MANUAL"
             ],
             "example": "FIXED_PLUS_PER_PROJECT",
-            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — unitRate и workUnitId; MANUAL — comment и, если нужно, справочная fixedAmount"
+            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount"
           },
           "fixedAmount": {
             "type": "string",
@@ -36644,6 +37658,7 @@
           }
         },
         "required": [
+          "reason",
           "scheme",
           "validFrom"
         ]
@@ -36651,6 +37666,38 @@
       "PaymentTermDto": {
         "type": "object",
         "properties": {
+          "specializationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "directionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "baseRateCardId": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedProjectsPerPerson": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentTermTierDto"
+            }
+          },
+          "tierUnitId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Единица измерения диапазона. По умолчанию — единица работы."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
           "scheme": {
             "type": "string",
             "enum": [
@@ -36661,7 +37708,7 @@
               "MANUAL"
             ],
             "example": "FIXED_PLUS_PER_PROJECT",
-            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — unitRate и workUnitId; MANUAL — comment и, если нужно, справочная fixedAmount"
+            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount"
           },
           "fixedAmount": {
             "type": "string",
@@ -36697,7 +37744,91 @@
           }
         },
         "required": [
+          "reason",
           "scheme"
+        ]
+      },
+      "CreatePaymentTermVersionDto": {
+        "type": "object",
+        "properties": {
+          "baseRateCardId": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedProjectsPerPerson": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentTermTierDto"
+            }
+          },
+          "tierUnitId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Единица измерения диапазона. По умолчанию — единица работы."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PER_PROJECT",
+              "FIXED_PLUS_PER_PROJECT",
+              "PER_UNIT",
+              "MANUAL"
+            ],
+            "example": "FIXED_PLUS_PER_PROJECT",
+            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount"
+          },
+          "fixedAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": "250000.00",
+            "description": "Оклад в месяц, строкой"
+          },
+          "perProjectAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": "50000.00",
+            "description": "Сумма за проект, строкой"
+          },
+          "unitRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "7000.00",
+            "description": "Сумма за единицу работы, строкой"
+          },
+          "workUnitId": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "default": "KZT",
+            "description": "Код ISO 4217"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true,
+            "description": "Обязателен для MANUAL"
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-12-01",
+            "description": "Прежние условия закончатся накануне"
+          }
+        },
+        "required": [
+          "reason",
+          "scheme",
+          "validFrom"
         ]
       },
       "AccrualBasisResponse": {

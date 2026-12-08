@@ -54,6 +54,7 @@ describe('Обезличивание сотрудника (e2e, §12.4)', () => 
         fullName: `${PERSONAL.fullName} (прежняя)`,
         category: 'STAFF',
         position: 'Дизайнер',
+        directionIds: [t.directions.QAITADAN],
         specializations: ['Дизайнер'],
         consent: { givenOn: '2026-01-01', basis: 'WRITTEN', documentRef },
       })
@@ -73,7 +74,11 @@ describe('Обезличивание сотрудника (e2e, §12.4)', () => 
         version: 1,
       })
       .expect(200);
-    await ops.post(`/employees/${id}/archive`).expect(200);
+    const archivist = clientFor(
+      t.server,
+      await loginAs(t.server, t.prisma, Role.OPERATIONS_DIRECTOR, Role.ADMIN),
+    );
+    await archivist.post(`/employees/${id}/archive`).expect(200);
     return { id, userId: user.id };
   }
 
@@ -209,11 +214,14 @@ describe('Обезличивание сотрудника (e2e, §12.4)', () => 
       await ops.post(`${card}/payment-terms`, {
         scheme: 'MANUAL',
         comment: 'Имя в комментарии',
+        reason: 'Проверка обезличивания',
         validFrom: '2026-12-01',
       }),
-      await ops.put(`${card}/payment-terms/${term.id}`, {
-        scheme: 'MANUAL',
-        comment: 'Имя в комментарии',
+      await ops.post(`${card}/payment-terms/${term.id}/versions`, {
+        scheme: 'FIXED',
+        fixedAmount: '250000',
+        reason: 'Проверка обезличивания',
+        validFrom: '2026-12-01',
       }),
     ]) {
       expect([response.status, errorOf(response).code]).toEqual([

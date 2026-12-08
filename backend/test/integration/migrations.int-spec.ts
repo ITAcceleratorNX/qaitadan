@@ -115,12 +115,16 @@ describe('Миграция единиц работ и специализаций
           baseVolume: '0.125',
         },
       });
-      const employee = await prisma.employee.create({
-        data: {
-          fullName: 'Тестовый сотрудник',
-          specializations: { create: { specializationId: smm.id } },
-        },
-      });
+      const [employee] = await prisma.$queryRaw<{ id: string }[]>`
+        WITH employee AS (
+          INSERT INTO employees (id, full_name, category, updated_at)
+          VALUES (gen_random_uuid(), 'Тестовый сотрудник', 'STAFF', now()) RETURNING id
+        )
+        INSERT INTO employee_specializations (employee_id, specialization_id)
+        SELECT id, ${smm.id}::uuid FROM employee
+        RETURNING employee_id AS id
+      `;
+      if (!employee) throw new Error('pre-migration employee was not inserted');
 
       applyMigrations(database.url);
 
@@ -297,6 +301,51 @@ describe('Миграция базовых ставок', () => {
       expect(after.validFrom.toISOString().slice(0, 10)).toBe('2026-01-01');
       expect(after.validTo?.toISOString().slice(0, 10)).toBe('2026-12-31');
       expect(after.reason).toBe('Миграция существующей базовой ставки');
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция индивидуальной оплаты', () => {
+  it('сохраняет прежние ID, суммы, единицу работы, даты и диапазоны', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'individual_payment_terms' });
+      const [legacy] = await prisma.$queryRaw<
+        { id: string; workUnitId: string }[]
+      >`
+        WITH employee AS (
+          INSERT INTO employees (id, full_name, category, updated_at)
+          VALUES (gen_random_uuid(), 'Тестовый исполнитель', 'STAFF', now()) RETURNING id
+        )
+        INSERT INTO payment_terms
+          (id, employee_id, scheme, unit_rate, work_unit_id, valid_from, valid_to, updated_at)
+        SELECT gen_random_uuid(), employee.id, 'PER_UNIT', 3500, work_units.id,
+          DATE '2026-01-01', DATE '2026-03-31', now()
+        FROM employee CROSS JOIN work_units WHERE work_units.code = 'REELS'
+        RETURNING id, work_unit_id AS "workUnitId"
+      `;
+      if (!legacy) throw new Error('pre-migration term was not inserted');
+      const [tier] = await prisma.$queryRaw<{ id: string }[]>`
+        INSERT INTO payment_term_tiers (id, payment_term_id, from_volume, to_volume, rate)
+        VALUES (gen_random_uuid(), ${legacy.id}::uuid, 0, 45, 3500) RETURNING id
+      `;
+      applyMigrations(database.url);
+      const term = await prisma.paymentTerm.findUniqueOrThrow({
+        where: { id: legacy.id },
+        include: { tiers: true },
+      });
+      expect(term).toMatchObject({
+        id: legacy.id,
+        workUnitId: legacy.workUnitId,
+        validFrom: new Date('2026-01-01'),
+        validTo: new Date('2026-03-31'),
+        tiers: [{ id: tier?.id, fromInclusive: true, toInclusive: false }],
+      });
+      expect(term.unitRate?.toFixed(2)).toBe('3500.00');
     } finally {
       await prisma.$disconnect();
       await database.drop();

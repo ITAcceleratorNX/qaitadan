@@ -1,7 +1,7 @@
 import { Role } from '../support/roles';
 import { type TestApp, createTestApp } from '../support/app';
 import { createSnapshotProject } from '../support/factories';
-import { clientFor, loginAs } from '../support/http';
+import { clientFor, dataOf, loginAs } from '../support/http';
 
 /**
  * Критерий ТЗ: изменение справочных цен и ставок не меняет уже согласованные значения проекта.
@@ -55,13 +55,15 @@ describe('Снимки условий и объёмов в проекте (e2e)'
       .post(terms, {
         scheme: 'PER_PROJECT',
         perProjectAmount: '777777',
+        reason: 'Согласована проектная ставка',
         validFrom: '2026-06-01',
       })
       .expect(201);
-    await ops
+    const correction = await ops
       .put(`${terms}/${paymentTerm.id}`, {
         scheme: 'FIXED',
         fixedAmount: '666666',
+        reason: 'Согласована корректировка оклада',
       })
       .expect(200);
 
@@ -73,7 +75,8 @@ describe('Снимки условий и объёмов в проекте (e2e)'
     const corrected = await t.prisma.paymentTerm.findUniqueOrThrow({
       where: { id: paymentTerm.id },
     });
-    expect(corrected.fixedAmount?.toFixed(2)).toBe('666666.00');
+    expect(corrected.fixedAmount).toEqual(paymentTerm.fixedAmount);
+    expect(dataOf(correction)).toMatchObject({ fixedAmount: '666666.00' });
     expect(await readSnapshots()).toEqual(before);
   });
 });

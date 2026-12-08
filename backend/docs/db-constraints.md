@@ -8,12 +8,12 @@
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 157 |
-| EXCLUDE | 10 |
+| CHECK | 162 |
+| EXCLUDE | 12 |
 | UNIQUE | 0 |
 | UNIQUE (индекс) | 57 |
-| FK | 201 |
-| Триггер | 23 |
+| FK | 205 |
+| Триггер | 25 |
 
 ## accruals
 
@@ -429,10 +429,13 @@
 
 | Имя | Вид | Определение |
 |---|---|---|
+| `ck_payment_term_tiers_infinite_end` | CHECK | `CHECK (((to_volume IS NOT NULL) OR (NOT to_inclusive)))` |
 | `ck_payment_term_tiers_rate_non_negative` | CHECK | `CHECK ((rate >= (0)::numeric))` |
 | `ck_payment_term_tiers_volume` | CHECK | `CHECK (((from_volume >= (0)::numeric) AND (from_volume < to_volume)))` |
+| `ex_payment_term_tiers_no_overlap` | EXCLUDE | `EXCLUDE USING gist (payment_term_id WITH =, numrange(from_volume, to_volume, ( CASE WHEN from_inclusive THEN '['::text ELSE '('::text END \|\| CASE WHEN to_inclusive THEN ']'::text ELSE ')'::text END)) WITH &&)` |
 | `uq_payment_term_tiers_from_volume` | UNIQUE (индекс) | `(payment_term_id, from_volume)` |
 | `fk_payment_term_tiers_payment_term_id` | FK | `FOREIGN KEY (payment_term_id) REFERENCES payment_terms(id) ON UPDATE CASCADE ON DELETE CASCADE` |
+| `ck_payment_term_tiers_scheme` | Триггер | `AFTER INSERT OR DELETE OR UPDATE DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION validate_payment_term_tiers()` |
 
 ## payment_terms
 
@@ -440,14 +443,24 @@
 |---|---|---|
 | `ck_payment_terms_amounts_non_negative` | CHECK | `CHECK (((fixed_amount >= (0)::numeric) AND (per_project_amount >= (0)::numeric) AND (unit_rate >= (0)::numeric)))` |
 | `ck_payment_terms_currency` | CHECK | `CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))` |
-| `ck_payment_terms_scheme_fields` | CHECK | `CHECK ( CASE scheme WHEN 'FIXED'::"PaymentScheme" THEN ((fixed_amount IS NOT NULL) AND (num_nonnulls(per_project_amount, unit_rate, work_unit_id) = 0)) WHEN 'PER_PROJECT'::"PaymentScheme" THEN ((per_project_amount IS NOT NULL) AND (num_nonnulls(fixed_amount, unit_rate, work_unit_id) = 0)) WHEN 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme" THEN ((num_nulls(fixed_amount, per_project_amount) = 0) AND (num_nonnulls(unit_rate, work_unit_id) = 0)) WHEN 'PER_UNIT'::"PaymentScheme" THEN ((num_nulls(unit_rate, work_unit_id) = 0) AND (num_nonnulls(fixed_amount, per_project_amount) = 0)) WHEN 'MANUAL'::"PaymentScheme" THEN ((comment IS NOT NULL) AND (num_nonnulls(per_project_amount, unit_rate, work_unit_id) = 0)) ELSE false END)` |
+| `ck_payment_terms_plan` | CHECK | `CHECK (((planned_projects_per_person IS NULL) OR ((planned_projects_per_person > 0) AND (fixed_amount IS NOT NULL) AND (scheme = ANY (ARRAY['FIXED'::"PaymentScheme", 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme"])))))` |
+| `ck_payment_terms_reason` | CHECK | `CHECK ((length(btrim((reason)::text)) > 0))` |
+| `ck_payment_terms_scheme_fields` | CHECK | `CHECK ( CASE scheme WHEN 'FIXED'::"PaymentScheme" THEN ((fixed_amount IS NOT NULL) AND (num_nonnulls(per_project_amount, unit_rate, work_unit_id) = 0)) WHEN 'PER_PROJECT'::"PaymentScheme" THEN ((per_project_amount IS NOT NULL) AND (num_nonnulls(fixed_amount, unit_rate, work_unit_id) = 0)) WHEN 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme" THEN ((num_nulls(fixed_amount, per_project_amount) = 0) AND (num_nonnulls(unit_rate, work_unit_id) = 0)) WHEN 'PER_UNIT'::"PaymentScheme" THEN ((work_unit_id IS NOT NULL) AND (num_nonnulls(fixed_amount, per_project_amount) = 0)) WHEN 'MANUAL'::"PaymentScheme" THEN ((comment IS NOT NULL) AND (num_nonnulls(per_project_amount, unit_rate, work_unit_id) = 0)) ELSE false END)` |
+| `ck_payment_terms_scope` | CHECK | `CHECK (((scheme <> ALL (ARRAY['FIXED'::"PaymentScheme", 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme"])) OR ((specialization_id IS NULL) AND (direction_id IS NULL))))` |
 | `ck_payment_terms_valid_period` | CHECK | `CHECK ((valid_from <= valid_to))` |
-| `ex_payment_terms_base_no_overlap` | EXCLUDE | `EXCLUDE USING gist (employee_id WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&) WHERE ((assignment_id IS NULL))` |
+| `ck_payment_terms_version` | CHECK | `CHECK ((version > 0))` |
 | `ex_payment_terms_individual_no_overlap` | EXCLUDE | `EXCLUDE USING gist (assignment_id WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&) WHERE ((assignment_id IS NOT NULL))` |
+| `ex_payment_terms_salary_no_overlap` | EXCLUDE | `EXCLUDE USING gist (employee_id WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&) WHERE (((assignment_id IS NULL) AND (scheme = ANY (ARRAY['FIXED'::"PaymentScheme", 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme"]))))` |
+| `ex_payment_terms_variable_no_overlap` | EXCLUDE | `EXCLUDE USING gist (employee_id WITH =, ( CASE WHEN (scheme = 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme") THEN 'PER_PROJECT'::"PaymentScheme" ELSE scheme END) WITH =, COALESCE(specialization_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(work_unit_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&) WHERE (((assignment_id IS NULL) AND (scheme = ANY (ARRAY['PER_PROJECT'::"PaymentScheme", 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme", 'PER_UNIT'::"PaymentScheme", 'MANUAL'::"PaymentScheme"]))))` |
 | `fk_payment_terms_assignment_employee` | FK | `FOREIGN KEY (assignment_id, employee_id) REFERENCES project_assignments(id, employee_id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payment_terms_base_rate_card_id` | FK | `FOREIGN KEY (base_rate_card_id) REFERENCES role_rate_cards(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_payment_terms_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_payment_terms_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_payment_terms_employee_id` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payment_terms_specialization_id` | FK | `FOREIGN KEY (specialization_id) REFERENCES specializations(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payment_terms_tier_unit_id` | FK | `FOREIGN KEY (tier_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_payment_terms_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `ck_payment_terms_tiers_scheme` | Триггер | `AFTER INSERT OR UPDATE OF scheme, unit_rate, tier_unit_id DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION validate_payment_term_tiers()` |
 
 ## payments
 

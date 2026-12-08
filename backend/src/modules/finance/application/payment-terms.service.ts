@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
@@ -16,11 +17,17 @@ import {
 } from '../../../platform/records';
 import {
   type BusinessDate,
+  addDays,
   businessDateToUtc,
+  toBusinessDate,
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
 import { startPeriod } from '../../../platform/time/validity-period';
-import { EmployeesFacade, type EnumCode } from '../../directory';
+import {
+  assertWorkQuantities,
+  EmployeesFacade,
+  type EnumCode,
+} from '../../directory';
 
 /**
  * Какие поля нужны каждой схеме, проверяет БД: ck_payment_terms_scheme_fields.
@@ -28,6 +35,13 @@ import { EmployeesFacade, type EnumCode } from '../../directory';
  */
 export interface PaymentTermFields {
   readonly scheme: EnumCode<'paymentScheme'>;
+  readonly specializationId?: string | null;
+  readonly directionId?: string | null;
+  readonly baseRateCardId?: string | null;
+  readonly plannedProjectsPerPerson?: number | null;
+  readonly tiers?: readonly PaymentTermTierInput[];
+  readonly reason: string;
+  readonly tierUnitId?: string | null;
   /** Суммы строкой, чтобы не терять точность. */
   readonly fixedAmount?: string | null;
   readonly perProjectAmount?: string | null;
@@ -37,18 +51,62 @@ export interface PaymentTermFields {
   readonly comment?: string | null;
 }
 
+export interface PaymentTermTierInput {
+  readonly fromVolume: string;
+  readonly toVolume?: string | null;
+  readonly fromInclusive: boolean;
+  readonly toInclusive: boolean;
+  readonly rate: string;
+}
+
 export interface NewPaymentTerm extends PaymentTermFields {
   readonly validFrom: BusinessDate;
+}
+
+export interface PaymentTermFilter extends PageRequest {
+  readonly date?: BusinessDate;
+  readonly specializationId?: string;
+  readonly directionId?: string;
+  readonly scheme?: EnumCode<'paymentScheme'>;
+  readonly workUnitId?: string;
+}
+
+export interface ApplicablePaymentTermQuery {
+  readonly scheme: 'PER_PROJECT' | 'PER_UNIT' | 'MANUAL';
+  readonly specializationId: string;
+  readonly directionId: string;
+  readonly workUnitId?: string;
+  readonly volume?: string;
+  readonly date: BusinessDate;
 }
 
 const SELECT = {
   id: true,
   employeeId: true,
+  specialization: { select: { id: true, name: true } },
+  direction: { select: { id: true, code: true, name: true } },
+  baseRateCardId: true,
+  plannedProjectsPerPerson: true,
+  reason: true,
+  version: true,
+  createdById: true,
   scheme: true,
   fixedAmount: true,
   perProjectAmount: true,
   unitRate: true,
   workUnit: { select: { id: true, code: true, name: true } },
+  tierUnit: { select: { id: true, code: true, name: true } },
+  tiers: {
+    orderBy: { fromVolume: 'asc' as const },
+    select: {
+      id: true,
+      fromVolume: true,
+      toVolume: true,
+      fromInclusive: true,
+      toInclusive: true,
+      rate: true,
+    },
+  },
   currency: true,
   validFrom: true,
   validTo: true,
@@ -57,18 +115,73 @@ const SELECT = {
   updatedAt: true,
 } as const;
 
-/** Условия без назначения; индивидуальные условия на проекте появятся в PR-5. */
+/** Пока храним базовые условия сотрудника; назначение зарезервировано для интеграции. */
 const base = (employeeId: string) => ({ employeeId, assignmentId: null });
 
-const findTerms = (db: DatabaseClient, employeeId: string) =>
-  db.paymentTerm.findMany({ where: base(employeeId), select: SELECT });
+const findTerms = (
+  db: DatabaseClient,
+  employeeId: string,
+  scope: Pick<
+    PaymentTermFields,
+    'scheme' | 'specializationId' | 'directionId' | 'workUnitId'
+  >,
+) =>
+  db.paymentTerm.findMany({
+    where: termScopeWhere(employeeId, scope),
+    select: SELECT,
+  });
+
+function termScopeWhere(
+  employeeId: string,
+  scope: Pick<
+    PaymentTermFields,
+    'scheme' | 'specializationId' | 'directionId' | 'workUnitId'
+  >,
+) {
+  const salary = ['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(scope.scheme);
+  return {
+    ...base(employeeId),
+    specializationId: scope.specializationId,
+    directionId: scope.directionId,
+    workUnitId: scope.workUnitId,
+    scheme: salary
+      ? {
+          in: [
+            'FIXED',
+            'FIXED_PLUS_PER_PROJECT',
+          ] as EnumCode<'paymentScheme'>[],
+        }
+      : scope.scheme,
+  };
+}
+
+function sameScope(
+  term: {
+    scheme: EnumCode<'paymentScheme'>;
+    specialization: { id: string } | null;
+    direction: { id: string } | null;
+    workUnit: { id: string } | null;
+  },
+  scope: Pick<
+    PaymentTermFields,
+    'scheme' | 'specializationId' | 'directionId' | 'workUnitId'
+  >,
+) {
+  const family = (scheme: EnumCode<'paymentScheme'>) =>
+    ['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(scheme) ? 'SALARY' : scheme;
+  return (
+    family(term.scheme) === family(scope.scheme) &&
+    (term.specialization?.id ?? null) === (scope.specializationId ?? null) &&
+    (term.direction?.id ?? null) === (scope.directionId ?? null) &&
+    (term.workUnit?.id ?? null) === (scope.workUnitId ?? null)
+  );
+}
 
 type TermRecord = Awaited<ReturnType<typeof findTerms>>[number];
 
 /**
- * Базовые условия оплаты сотрудника. Новые условия действуют с указанной даты, прежние
- * заканчиваются накануне и остаются в истории. Ошибку в суммах исправляет correct():
- * прежние значения остаются в журнале. Снимки в проектах при этом не меняются.
+ * Версии оплаты сотрудника. Каждая запись фиксирует собственные суммы и ссылку-источник;
+ * новые периоды закрывают прежние внутри того же компонента и области.
  */
 @Injectable()
 export class PaymentTermsService {
@@ -78,15 +191,38 @@ export class PaymentTermsService {
     private readonly audit: AuditWriter,
   ) {}
 
-  async findAll(access: AccessContext, employeeId: string, page: PageRequest) {
+  async findAll(
+    access: AccessContext,
+    employeeId: string,
+    {
+      date,
+      specializationId,
+      directionId,
+      scheme,
+      workUnitId,
+      ...page
+    }: PaymentTermFilter,
+  ) {
     await this.employees.assertInScope(access, P.COMPENSATION_READ, employeeId);
-    const where = base(employeeId);
+    const day = date && businessDateToUtc(date);
+    const where = {
+      AND: [
+        base(employeeId),
+        { specializationId, directionId, scheme, workUnitId },
+        day
+          ? {
+              validFrom: { lte: day },
+              OR: [{ validTo: null }, { validTo: { gte: day } }],
+            }
+          : {},
+      ],
+    };
     const { paymentTerm } = this.txHost.tx;
     const [items, total] = await Promise.all([
       paymentTerm.findMany({
         where,
         select: SELECT,
-        orderBy: { validFrom: 'desc' },
+        orderBy: [{ validFrom: 'desc' }, { id: 'asc' }],
         ...pageWindow(page),
       }),
       paymentTerm.count({ where }),
@@ -94,82 +230,461 @@ export class PaymentTermsService {
     return toPage(items.map(toView), total, page);
   }
 
-  create(
-    { userId }: AccessContext,
+  async findOne(access: AccessContext, employeeId: string, id: string) {
+    await this.employees.assertInScope(access, P.COMPENSATION_READ, employeeId);
+    const row = await this.txHost.tx.paymentTerm.findFirst({
+      where: { id, ...base(employeeId) },
+      select: SELECT,
+    });
+    if (!row) throw new DomainError('NOT_FOUND');
+    return toView(row);
+  }
+
+  async history(
+    access: AccessContext,
     employeeId: string,
-    { validFrom, ...fields }: NewPaymentTerm,
+    id: string,
+    page: PageRequest,
+  ) {
+    const item = await this.findOne(access, employeeId, id);
+    const where = termScopeWhere(employeeId, {
+      scheme: item.scheme,
+      specializationId: item.specialization?.id ?? null,
+      directionId: item.direction?.id ?? null,
+      workUnitId: item.workUnit?.id ?? null,
+    });
+    const db = this.txHost.tx.paymentTerm;
+    const [items, total] = await Promise.all([
+      db.findMany({
+        where,
+        select: SELECT,
+        orderBy: [{ validFrom: 'desc' }, { id: 'asc' }],
+        ...pageWindow(page),
+      }),
+      db.count({ where }),
+    ]);
+    return toPage(items.map(toView), total, page);
+  }
+
+  async findApplicable(
+    access: AccessContext,
+    employeeId: string,
+    query: ApplicablePaymentTermQuery,
+  ) {
+    await this.employees.assertInScope(access, P.COMPENSATION_READ, employeeId);
+    const specializationId = query.specializationId.toLowerCase();
+    const directionId = query.directionId.toLowerCase();
+    const workUnitId = query.workUnitId?.toLowerCase() ?? null;
+    if (
+      (query.scheme === 'PER_UNIT' && !workUnitId) ||
+      (query.scheme !== 'PER_UNIT' && (workUnitId || query.volume))
+    )
+      throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    const employee = await this.txHost.tx.employee.findUnique({
+      where: { id: employeeId },
+      select: {
+        isActive: true,
+        isProjectPerformer: true,
+        directions: { select: { directionId: true } },
+        specializations: { select: { specializationId: true } },
+      },
+    });
+    if (
+      !employee?.isActive ||
+      !employee.isProjectPerformer ||
+      !employee.directions.some((row) => row.directionId === directionId) ||
+      !employee.specializations.some(
+        (row) => row.specializationId === specializationId,
+      )
+    )
+      return null;
+    const incompatible = await this.txHost.tx.specialization.count({
+      where: {
+        id: specializationId,
+        directions: { some: {} },
+        NOT: { directions: { some: { directionId } } },
+      },
+    });
+    if (incompatible) return null;
+
+    const day = businessDateToUtc(query.date);
+    const rows = await this.txHost.tx.paymentTerm.findMany({
+      where: {
+        AND: [
+          base(employeeId),
+          {
+            scheme:
+              query.scheme === 'PER_PROJECT'
+                ? { in: ['PER_PROJECT', 'FIXED_PLUS_PER_PROJECT'] }
+                : query.scheme,
+            workUnitId,
+            validFrom: { lte: day },
+            OR: [{ validTo: null }, { validTo: { gte: day } }],
+          },
+          { OR: [{ specializationId }, { specializationId: null }] },
+          { OR: [{ directionId }, { directionId: null }] },
+        ],
+      },
+      select: SELECT,
+    });
+    const ordered = rows.sort((a, b) => {
+      if (Boolean(a.specialization) !== Boolean(b.specialization))
+        return b.specialization ? 1 : -1;
+      if (Boolean(a.direction) !== Boolean(b.direction))
+        return b.direction ? 1 : -1;
+      return a.id.localeCompare(b.id);
+    });
+    const selected = ordered[0];
+    if (!selected) return null;
+    const term = toView(selected);
+    if (!term.tiers.length) return { ...term, applicableTier: null };
+    if (!query.volume) return null;
+    const volume = new Decimal(query.volume);
+    const applicableTier = term.tiers.find((tier) => {
+      const from = new Decimal(tier.fromVolume);
+      const to = tier.toVolume && new Decimal(tier.toVolume);
+      return (
+        (volume.gt(from) || (tier.fromInclusive && volume.eq(from))) &&
+        (!to || volume.lt(to) || (tier.toInclusive && volume.eq(to)))
+      );
+    });
+    return applicableTier ? { ...term, applicableTier } : null;
+  }
+
+  create(access: AccessContext, employeeId: string, fields: NewPaymentTerm) {
+    return this.write(access, employeeId, fields);
+  }
+
+  async newVersion(
+    access: AccessContext,
+    employeeId: string,
+    id: string,
+    fields: Omit<NewPaymentTerm, 'specializationId' | 'directionId'>,
+  ) {
+    await this.employees.assertInScope(
+      access,
+      P.COMPENSATION_WRITE,
+      employeeId,
+    );
+    const before = await this.txHost.tx.paymentTerm.findFirst({
+      where: { id, ...base(employeeId) },
+      select: SELECT,
+    });
+    if (!before) throw new DomainError('NOT_FOUND');
+    if (fields.validFrom <= utcToBusinessDate(before.validFrom))
+      throw new DomainError('PAYMENT_TERMS_EXIST');
+    if (
+      fields.scheme !== before.scheme &&
+      !(
+        ['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(before.scheme) &&
+        ['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(fields.scheme)
+      )
+    )
+      throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    if (
+      fields.workUnitId !== undefined &&
+      (fields.workUnitId?.toLowerCase() ?? null) !==
+        (before.workUnit?.id ?? null)
+    )
+      throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    return this.write(access, employeeId, {
+      ...fields,
+      specializationId: before.specialization?.id ?? null,
+      directionId: before.direction?.id ?? null,
+      workUnitId: fields.workUnitId ?? before.workUnit?.id ?? null,
+    });
+  }
+
+  async correct(
+    access: AccessContext,
+    employeeId: string,
+    id: string,
+    fields: PaymentTermFields,
+  ) {
+    await this.employees.assertInScope(
+      access,
+      P.COMPENSATION_WRITE,
+      employeeId,
+    );
+    const before = await this.txHost.tx.paymentTerm.findFirst({
+      where: { id, ...base(employeeId) },
+      select: SELECT,
+    });
+    if (!before) throw new DomainError('NOT_FOUND');
+    const today = access.businessDate ?? toBusinessDate(new Date());
+    const oldStart = utcToBusinessDate(before.validFrom);
+    const validFrom = oldStart >= today ? addDays(oldStart, 1) : today;
+    return this.write(
+      access,
+      employeeId,
+      {
+        ...fields,
+        specializationId: before.specialization?.id ?? null,
+        directionId: before.direction?.id ?? null,
+        workUnitId:
+          fields.workUnitId === undefined && fields.scheme === 'PER_UNIT'
+            ? (before.workUnit?.id ?? null)
+            : fields.workUnitId,
+        validFrom,
+      },
+      id,
+    );
+  }
+
+  private write(
+    access: AccessContext,
+    employeeId: string,
+    { validFrom, tiers = [], ...input }: NewPaymentTerm,
+    replacesId?: string,
   ) {
     return this.txHost.withTransaction(async () => {
       const db = this.txHost.tx;
+      const { userId } = access;
+      // Сериализуем версии разных компонентов и изменения карточки сотрудника.
+      await db.$queryRaw`SELECT id FROM employees WHERE id = ${employeeId}::uuid FOR NO KEY UPDATE`;
+      await this.employees.assertInScope(
+        access,
+        P.COMPENSATION_WRITE,
+        employeeId,
+      );
       await this.employees.assertEditable(employeeId);
-      const data = await this.toData(fields);
-
-      const terms = (await findTerms(db, employeeId)).map(toView);
-      const { interrupted, validTo } = startPeriod(terms, validFrom);
-      if (interrupted) {
-        await this.change(interrupted.period, {
-          validTo: businessDateToUtc(interrupted.endsOn),
-        });
+      const fields = {
+        ...input,
+        tierUnitId: input.tierUnitId?.toLowerCase() ?? null,
+        specializationId: input.specializationId?.toLowerCase() ?? null,
+        directionId: input.directionId?.toLowerCase() ?? null,
+        baseRateCardId: input.baseRateCardId?.toLowerCase() ?? null,
+        workUnitId: input.workUnitId?.toLowerCase() ?? null,
+      };
+      const scope = {
+        scheme: fields.scheme,
+        specializationId: fields.specializationId,
+        directionId: fields.directionId,
+        workUnitId: fields.workUnitId,
+      };
+      const replaced = replacesId
+        ? await db.paymentTerm.findFirst({
+            where: { id: replacesId, ...base(employeeId) },
+            select: SELECT,
+          })
+        : null;
+      if (replacesId && !replaced) throw new DomainError('NOT_FOUND');
+      if (replaced) {
+        const endsOn = addDays(validFrom, -1);
+        if (
+          endsOn < utcToBusinessDate(replaced.validFrom) ||
+          (replaced.validTo && replaced.validTo < businessDateToUtc(validFrom))
+        )
+          throw new DomainError('PAYMENT_TERMS_EXIST');
+        if (!sameScope(replaced, scope))
+          await this.end(toView(replaced), endsOn, fields.reason);
       }
+      await this.assertScope(employeeId, fields, validFrom);
+      const data = await this.toData(fields, tiers);
+
+      const terms = (await findTerms(db, employeeId, scope)).map(toView);
+      const { interrupted, validTo } = startPeriod(terms, validFrom);
+      if (interrupted)
+        await this.end(interrupted.period, interrupted.endsOn, fields.reason);
 
       const created = toView(
         await db.paymentTerm.create({
           data: {
             ...base(employeeId),
+            ...scope,
             ...data,
             validFrom: businessDateToUtc(validFrom),
-            validTo: validTo && businessDateToUtc(validTo),
+            validTo: validTo ? businessDateToUtc(validTo) : null,
             createdById: userId,
+            tiers: { create: tiers.map((tier) => ({ ...tier })) },
           },
           select: SELECT,
         }),
       );
-      await this.recordChange(null, created);
+      await this.recordChange(null, created, fields.reason);
       return created;
     });
   }
 
-  /** Заменяет схему и суммы целиком. Даты не меняются: для другой даты нужны новые условия. */
-  correct(employeeId: string, id: string, fields: PaymentTermFields) {
-    return this.txHost.withTransaction(async () => {
-      await this.employees.assertEditable(employeeId);
-      const before = await this.txHost.tx.paymentTerm.findFirst({
-        where: { id, ...base(employeeId) },
-        select: SELECT,
-      });
-      if (!before) throw new DomainError('NOT_FOUND');
-      return this.change(
-        toView(before),
-        await this.toData(fields, before.workUnit?.id),
-      );
-    });
-  }
-
-  private async change(
-    before: TermView,
-    data: Partial<Awaited<ReturnType<PaymentTermsService['toData']>>> & {
-      validTo?: Date;
-    },
-  ): Promise<TermView> {
+  private async end(before: TermView, endsOn: BusinessDate, reason: string) {
     const after = toView(
       await this.txHost.tx.paymentTerm.update({
         where: { id: before.id },
-        data,
+        data: { validTo: businessDateToUtc(endsOn), version: { increment: 1 } },
         select: SELECT,
       }),
     );
-    await this.recordChange(before, after);
+    await this.recordChange(before, after, reason);
     return after;
   }
 
-  private async toData(fields: PaymentTermFields, currentWorkUnitId?: string) {
-    await assertSelectable(
-      this.txHost.tx.workUnit,
-      'WORK_UNIT_NOT_AVAILABLE',
-      [fields.workUnitId],
-      [currentWorkUnitId],
-    );
+  private async assertScope(
+    employeeId: string,
+    fields: PaymentTermFields,
+    validFrom: BusinessDate,
+  ) {
+    const db = this.txHost.tx;
+    const variable =
+      fields.scheme !== 'FIXED' && fields.scheme !== 'FIXED_PLUS_PER_PROJECT';
+    if (!variable && (fields.specializationId || fields.directionId))
+      throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    await assertSelectable(db.specialization, 'SPECIALIZATION_NOT_AVAILABLE', [
+      fields.specializationId,
+    ]);
+    await assertSelectable(db.direction, 'DIRECTION_NOT_AVAILABLE', [
+      fields.directionId,
+    ]);
+    await assertSelectable(db.workUnit, 'WORK_UNIT_NOT_AVAILABLE', [
+      fields.workUnitId,
+    ]);
+    const employee = await db.employee.findUnique({
+      where: { id: employeeId },
+      select: {
+        isActive: true,
+        isProjectPerformer: true,
+        directions: { select: { directionId: true } },
+        specializations: { select: { specializationId: true } },
+      },
+    });
+    if (
+      !employee?.isActive ||
+      (variable && !employee.isProjectPerformer) ||
+      (fields.specializationId &&
+        !employee.specializations.some(
+          ({ specializationId }) =>
+            specializationId === fields.specializationId,
+        )) ||
+      (fields.directionId &&
+        !employee.directions.some(
+          ({ directionId }) => directionId === fields.directionId,
+        ))
+    )
+      throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    if (fields.specializationId && fields.directionId) {
+      const incompatible = await db.specialization.count({
+        where: {
+          id: fields.specializationId,
+          directions: { some: {} },
+          NOT: {
+            directions: { some: { directionId: fields.directionId } },
+          },
+        },
+      });
+      if (incompatible) throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    }
+    if (fields.baseRateCardId) {
+      const source = await db.roleRateCard.findUnique({
+        where: { id: fields.baseRateCardId },
+        select: {
+          scheme: true,
+          validFrom: true,
+          validTo: true,
+          isActive: true,
+          specializationId: true,
+          directionId: true,
+          workUnitId: true,
+        },
+      });
+      if (
+        !source ||
+        !source.isActive ||
+        source.scheme !== fields.scheme ||
+        source.workUnitId !== fields.workUnitId ||
+        (source.specializationId &&
+          !employee.specializations.some(
+            ({ specializationId }) =>
+              specializationId === source.specializationId,
+          )) ||
+        (source.directionId &&
+          !employee.directions.some(
+            ({ directionId }) => directionId === source.directionId,
+          )) ||
+        (fields.specializationId &&
+          source.specializationId !== fields.specializationId) ||
+        (fields.directionId &&
+          source.directionId &&
+          source.directionId !== fields.directionId) ||
+        businessDateToUtc(validFrom) < source.validFrom ||
+        (source.validTo && businessDateToUtc(validFrom) > source.validTo)
+      )
+        throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    }
+  }
+
+  private async toData(
+    fields: PaymentTermFields,
+    tiers: readonly PaymentTermTierInput[],
+  ) {
+    const hasFixed = fields.fixedAmount != null;
+    const hasProject = fields.perProjectAmount != null;
+    const hasUnitRate = fields.unitRate != null;
+    const hasUnit = fields.workUnitId != null;
+    const hasPlan = fields.plannedProjectsPerPerson != null;
+    const valid =
+      (fields.scheme === 'FIXED' &&
+        hasFixed &&
+        !hasProject &&
+        !hasUnitRate &&
+        !hasUnit &&
+        !tiers.length) ||
+      (fields.scheme === 'PER_PROJECT' &&
+        !hasFixed &&
+        hasProject &&
+        !hasUnitRate &&
+        !hasUnit &&
+        !tiers.length) ||
+      (fields.scheme === 'FIXED_PLUS_PER_PROJECT' &&
+        hasFixed &&
+        hasProject &&
+        !hasUnitRate &&
+        !hasUnit &&
+        !tiers.length) ||
+      (fields.scheme === 'PER_UNIT' &&
+        !hasFixed &&
+        !hasProject &&
+        hasUnit &&
+        hasUnitRate !== tiers.length > 0) ||
+      (fields.scheme === 'MANUAL' &&
+        Boolean(fields.comment?.trim()) &&
+        !hasProject &&
+        !hasUnitRate &&
+        !hasUnit &&
+        !tiers.length);
+    if (
+      !valid ||
+      (fields.tierUnitId != null && !tiers.length) ||
+      (hasPlan &&
+        (!hasFixed ||
+          !['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(fields.scheme) ||
+          fields.plannedProjectsPerPerson <= 0))
+    )
+      throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    const db = this.txHost.tx;
+    const tierUnitId = fields.tierUnitId ?? fields.workUnitId;
+    if (tiers.length) {
+      await assertSelectable(db.workUnit, 'WORK_UNIT_NOT_AVAILABLE', [
+        tierUnitId,
+      ]);
+      await assertWorkQuantities(
+        db,
+        tiers.flatMap((tier) => [
+          { workUnitId: tierUnitId, volume: tier.fromVolume },
+          { workUnitId: tierUnitId, volume: tier.toVolume },
+        ]),
+      );
+      for (const tier of tiers) {
+        const invalidEnd =
+          tier.toVolume == null
+            ? tier.toInclusive
+            : new Decimal(tier.fromVolume).gte(tier.toVolume);
+        if (invalidEnd) throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+      }
+    }
     return {
+      baseRateCardId: fields.baseRateCardId ?? null,
+      plannedProjectsPerPerson: fields.plannedProjectsPerPerson ?? null,
+      reason: fields.reason,
+      tierUnitId: tiers.length ? tierUnitId : null,
       scheme: fields.scheme,
       fixedAmount: fields.fixedAmount ?? null,
       perProjectAmount: fields.perProjectAmount ?? null,
@@ -180,12 +695,17 @@ export class PaymentTermsService {
     };
   }
 
-  private recordChange(before: TermView | null, after: TermView) {
+  private recordChange(
+    before: TermView | null,
+    after: TermView,
+    reason: string,
+  ) {
     return this.audit.recordChange({
       entityType: 'PaymentTerm',
       entityId: after.id,
       before,
       after,
+      reason,
     });
   }
 }
@@ -196,6 +716,12 @@ function toView(term: TermRecord) {
     fixedAmount: term.fixedAmount?.toFixed(2) ?? null,
     perProjectAmount: term.perProjectAmount?.toFixed(2) ?? null,
     unitRate: term.unitRate?.toFixed(2) ?? null,
+    tiers: term.tiers.map((tier) => ({
+      ...tier,
+      fromVolume: tier.fromVolume.toFixed(3),
+      toVolume: tier.toVolume?.toFixed(3) ?? null,
+      rate: tier.rate.toFixed(2),
+    })),
     validFrom: utcToBusinessDate(term.validFrom),
     validTo: term.validTo && utcToBusinessDate(term.validTo),
   };

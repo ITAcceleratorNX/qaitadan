@@ -89,9 +89,34 @@ export class ScheduleResponse {
 }
 
 /** Условие оплаты сотрудника; суммы — строками (§11.7). */
+export class PaymentTermTierResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() fromVolume!: string;
+  @ApiProperty({ type: String, nullable: true }) toVolume!: string | null;
+  @ApiProperty() fromInclusive!: boolean;
+  @ApiProperty() toInclusive!: boolean;
+  @ApiProperty() rate!: string;
+}
+
+export class PaymentTermSpecializationResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+}
+
 export class PaymentTermResponse {
   @ApiProperty() id!: string;
   @ApiProperty() employeeId!: string;
+  @ApiProperty({ type: PaymentTermSpecializationResponse, nullable: true })
+  specialization!: PaymentTermSpecializationResponse | null;
+  @ApiProperty({ type: ReferenceRefResponse, nullable: true })
+  direction!: ReferenceRefResponse | null;
+  @ApiProperty({ type: String, nullable: true })
+  baseRateCardId!: string | null;
+  @ApiProperty({ type: Number, nullable: true })
+  plannedProjectsPerPerson!: number | null;
+  @ApiProperty() reason!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty({ type: String, nullable: true }) createdById!: string | null;
   @ApiProperty({ enum: enumCodes('paymentScheme') }) scheme!: string;
   @ApiProperty({ type: String, nullable: true, example: '400000.00' })
   fixedAmount!: string | null;
@@ -100,6 +125,10 @@ export class PaymentTermResponse {
   @ApiProperty({ type: String, nullable: true }) unitRate!: string | null;
   @ApiProperty({ type: ReferenceRefResponse, nullable: true })
   workUnit!: ReferenceRefResponse | null;
+  @ApiProperty({ type: ReferenceRefResponse, nullable: true })
+  tierUnit!: ReferenceRefResponse | null;
+  @ApiProperty({ type: [PaymentTermTierResponse] })
+  tiers!: PaymentTermTierResponse[];
   @ApiProperty({ example: 'KZT' }) currency!: string;
   @ApiProperty({ type: String, format: 'date' }) validFrom!: string;
   @ApiProperty({ type: String, format: 'date', nullable: true })
@@ -107,4 +136,9 @@ export class PaymentTermResponse {
   @ApiProperty({ type: String, nullable: true }) comment!: string | null;
   @ApiProperty() createdAt!: Date;
   @ApiProperty() updatedAt!: Date;
+}
+
+export class ApplicablePaymentTermResponse extends PaymentTermResponse {
+  @ApiProperty({ type: PaymentTermTierResponse, nullable: true })
+  applicableTier!: PaymentTermTierResponse | null;
 }

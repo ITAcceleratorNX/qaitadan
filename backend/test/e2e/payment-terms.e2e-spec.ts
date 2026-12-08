@@ -24,7 +24,11 @@ interface TermView {
 }
 
 const ANY_ID = '00000000-0000-4000-8000-000000000000';
-const FIXED = { scheme: 'FIXED', fixedAmount: '300000.50' };
+const FIXED = {
+  scheme: 'FIXED',
+  fixedAmount: '300000.50',
+  reason: 'Согласованы условия оплаты',
+};
 
 describe('Условия оплаты сотрудника (e2e)', () => {
   let t: TestApp;
@@ -218,18 +222,20 @@ describe('Условия оплаты сотрудника (e2e)', () => {
     }
   });
 
-  it('исправление заменяет схему и суммы, но не даты; прежние значения — в журнале', async () => {
+  it('разные компоненты не дублируют оклад', async () => {
     const { id } = await createEmployee(t.prisma);
     const term = await add(id, '2026-01-01');
 
     const response = await ops
-      .put(`${path(id)}/${term.id}`, {
+      .post(path(id), {
         scheme: 'PER_UNIT',
         unitRate: '7000',
         workUnitId,
         currency: 'USD',
+        reason: 'Согласована ставка за единицу',
+        validFrom: '2026-12-01',
       })
-      .expect(200);
+      .expect(201);
 
     expect(dataOf<TermView>(response)).toMatchObject({
       scheme: 'PER_UNIT',
@@ -237,19 +243,16 @@ describe('Условия оплаты сотрудника (e2e)', () => {
       unitRate: '7000.00',
       workUnit: { code: 'REELS' },
       currency: 'USD',
-      validFrom: '2026-01-01',
+      validFrom: '2026-12-01',
       validTo: null,
     });
-    expect(await auditChanges(t, 'PaymentTerm', term.id)).toEqual([
-      expect.objectContaining({
-        scheme: { from: 'FIXED', to: 'PER_UNIT' },
-        fixedAmount: { from: '300000.50', to: null },
-        currency: { from: 'KZT', to: 'USD' },
-      }),
-    ]);
-    await ops
-      .put(`${path(id)}/${term.id}`, { ...FIXED, validFrom: '2026-02-01' })
-      .expect(400);
+    expect(
+      dataOf(await ops.get(`${path(id)}/${term.id}`).expect(200)),
+    ).toMatchObject({
+      scheme: 'FIXED',
+      fixedAmount: '300000.50',
+      validTo: null,
+    });
   });
 
   it('чужие условия нельзя исправить через карточку другого сотрудника', async () => {
@@ -257,8 +260,11 @@ describe('Условия оплаты сотрудника (e2e)', () => {
     const other = await createEmployee(t.prisma);
     const term = await add(id, '2026-01-01');
 
-    await ops.put(`${path(other.id)}/${term.id}`, FIXED).expect(404);
-    await ops.put(`${path(id)}/${ANY_ID}`, FIXED).expect(404);
+    const version = { ...FIXED, validFrom: '2026-02-01' };
+    await ops
+      .post(`${path(other.id)}/${term.id}/versions`, version)
+      .expect(404);
+    await ops.post(`${path(id)}/${ANY_ID}/versions`, version).expect(404);
   });
 
   describe('поля зависят от схемы', () => {
@@ -279,7 +285,12 @@ describe('Условия оплаты сотрудника (e2e)', () => {
       const { id } = await createEmployee(t.prisma);
 
       await ops
-        .post(path(id), { scheme, ...fields(), validFrom: '2026-01-01' })
+        .post(path(id), {
+          scheme,
+          ...fields(),
+          reason: 'Согласованы условия оплаты',
+          validFrom: '2026-01-01',
+        })
         .expect(201);
     });
 
@@ -296,7 +307,12 @@ describe('Условия оплаты сотрудника (e2e)', () => {
       const { id } = await createEmployee(t.prisma);
 
       const response = await ops
-        .post(path(id), { scheme, ...fields(), validFrom: '2026-01-01' })
+        .post(path(id), {
+          scheme,
+          ...fields(),
+          reason: 'Согласованы условия оплаты',
+          validFrom: '2026-01-01',
+        })
         .expect(422);
 
       expect(errorOf(response).code).toBe('PAYMENT_TERMS_FIELDS_INVALID');
@@ -331,6 +347,7 @@ describe('Условия оплаты сотрудника (e2e)', () => {
           scheme: 'PER_UNIT',
           unitRate: AMOUNT,
           workUnitId: ANY_ID,
+          reason: FIXED.reason,
           validFrom: '2026-01-01',
         })
         .expect(422);

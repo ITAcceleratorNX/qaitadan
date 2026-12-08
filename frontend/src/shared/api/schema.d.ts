@@ -2497,6 +2497,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employees/{employeeId}/payment-terms/applicable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve the applicable variable payment term
+         * @description Выбирает один тариф по специализации, направлению и дате, от наиболее точной области к общей. Для диапазонного тарифа передайте volume; без подходящего тарифа data=null.
+         */
+        get: operations["PaymentTermsController_findApplicable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employees/{employeeId}/payment-terms/{id}": {
         parameters: {
             query?: never;
@@ -2504,13 +2524,49 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["PaymentTermsController_findOne"];
         /**
-         * Correct a mistake in payment terms
-         * @description Заменяет схему и суммы целиком, даты не меняются. Прежние значения остаются в журнале.
+         * Correct a payment term with a new version
+         * @description Сохраняет прежние условия в истории и создаёт исправленную версию с текущего бизнес-дня, но не ранее следующего дня после начала исходной версии.
          */
         put: operations["PaymentTermsController_correct"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{employeeId}/payment-terms/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PaymentTermsController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{employeeId}/payment-terms/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a new payment term version
+         * @description Сохраняет новый период той же области оплаты, завершая предыдущую версию накануне. Исходные суммы и снимки начислений сохраняются.
+         */
+        post: operations["PaymentTermsController_newVersion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5269,9 +5325,28 @@ export interface components {
             /** Format: date-time */
             paidAt: string | null;
         };
+        PaymentTermSpecializationResponse: {
+            id: string;
+            name: string;
+        };
+        PaymentTermTierResponse: {
+            id: string;
+            fromVolume: string;
+            toVolume: string | null;
+            fromInclusive: boolean;
+            toInclusive: boolean;
+            rate: string;
+        };
         PaymentTermResponse: {
             id: string;
             employeeId: string;
+            specialization: components["schemas"]["PaymentTermSpecializationResponse"] | null;
+            direction: components["schemas"]["ReferenceRefResponse"] | null;
+            baseRateCardId: string | null;
+            plannedProjectsPerPerson: number | null;
+            reason: string;
+            version: number;
+            createdById: string | null;
             /** @enum {string} */
             scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
             /** @example 400000.00 */
@@ -5279,6 +5354,8 @@ export interface components {
             perProjectAmount: string | null;
             unitRate: string | null;
             workUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            tierUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            tiers: components["schemas"]["PaymentTermTierResponse"][];
             /** @example KZT */
             currency: string;
             /** Format: date */
@@ -5291,9 +5368,58 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        ApplicablePaymentTermResponse: {
+            id: string;
+            employeeId: string;
+            specialization: components["schemas"]["PaymentTermSpecializationResponse"] | null;
+            direction: components["schemas"]["ReferenceRefResponse"] | null;
+            baseRateCardId: string | null;
+            plannedProjectsPerPerson: number | null;
+            reason: string;
+            version: number;
+            createdById: string | null;
+            /** @enum {string} */
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            /** @example 400000.00 */
+            fixedAmount: string | null;
+            perProjectAmount: string | null;
+            unitRate: string | null;
+            workUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            tierUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            tiers: components["schemas"]["PaymentTermTierResponse"][];
+            /** @example KZT */
+            currency: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string | null;
+            comment: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            applicableTier: components["schemas"]["PaymentTermTierResponse"] | null;
+        };
+        PaymentTermTierDto: {
+            /** @example 0 */
+            fromVolume: string;
+            toVolume?: string | null;
+            fromInclusive: boolean;
+            toInclusive: boolean;
+            /** @example 5000.00 */
+            rate: string;
+        };
         CreatePaymentTermDto: {
+            specializationId?: string | null;
+            directionId?: string | null;
+            baseRateCardId?: string | null;
+            plannedProjectsPerPerson?: number | null;
+            tiers?: components["schemas"]["PaymentTermTierDto"][];
+            /** @description Единица измерения диапазона. По умолчанию — единица работы. */
+            tierUnitId?: string | null;
+            reason: string;
             /**
-             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — unitRate и workUnitId; MANUAL — comment и, если нужно, справочная fixedAmount
+             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount
              * @example FIXED_PLUS_PER_PROJECT
              * @enum {string}
              */
@@ -5328,8 +5454,16 @@ export interface components {
             validFrom: string;
         };
         PaymentTermDto: {
+            specializationId?: string | null;
+            directionId?: string | null;
+            baseRateCardId?: string | null;
+            plannedProjectsPerPerson?: number | null;
+            tiers?: components["schemas"]["PaymentTermTierDto"][];
+            /** @description Единица измерения диапазона. По умолчанию — единица работы. */
+            tierUnitId?: string | null;
+            reason: string;
             /**
-             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — unitRate и workUnitId; MANUAL — comment и, если нужно, справочная fixedAmount
+             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount
              * @example FIXED_PLUS_PER_PROJECT
              * @enum {string}
              */
@@ -5357,6 +5491,48 @@ export interface components {
             currency?: string;
             /** @description Обязателен для MANUAL */
             comment?: string | null;
+        };
+        CreatePaymentTermVersionDto: {
+            baseRateCardId?: string | null;
+            plannedProjectsPerPerson?: number | null;
+            tiers?: components["schemas"]["PaymentTermTierDto"][];
+            /** @description Единица измерения диапазона. По умолчанию — единица работы. */
+            tierUnitId?: string | null;
+            reason: string;
+            /**
+             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount
+             * @example FIXED_PLUS_PER_PROJECT
+             * @enum {string}
+             */
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            /**
+             * @description Оклад в месяц, строкой
+             * @example 250000.00
+             */
+            fixedAmount?: string | null;
+            /**
+             * @description Сумма за проект, строкой
+             * @example 50000.00
+             */
+            perProjectAmount?: string | null;
+            /**
+             * @description Сумма за единицу работы, строкой
+             * @example 7000.00
+             */
+            unitRate?: string | null;
+            workUnitId?: string | null;
+            /**
+             * @description Код ISO 4217
+             * @default KZT
+             */
+            currency?: string;
+            /** @description Обязателен для MANUAL */
+            comment?: string | null;
+            /**
+             * @description Прежние условия закончатся накануне
+             * @example 2026-12-01
+             */
+            validFrom: string;
         };
         AccrualBasisResponse: {
             scheme: string | null;
@@ -5884,9 +6060,14 @@ export type ReportingPeriodsResponse = components['schemas']['ReportingPeriodsRe
 export type InvoiceResponse = components['schemas']['InvoiceResponse'];
 export type PaymentResponse = components['schemas']['PaymentResponse'];
 export type ScheduleResponse = components['schemas']['ScheduleResponse'];
+export type PaymentTermSpecializationResponse = components['schemas']['PaymentTermSpecializationResponse'];
+export type PaymentTermTierResponse = components['schemas']['PaymentTermTierResponse'];
 export type PaymentTermResponse = components['schemas']['PaymentTermResponse'];
+export type ApplicablePaymentTermResponse = components['schemas']['ApplicablePaymentTermResponse'];
+export type PaymentTermTierDto = components['schemas']['PaymentTermTierDto'];
 export type CreatePaymentTermDto = components['schemas']['CreatePaymentTermDto'];
 export type PaymentTermDto = components['schemas']['PaymentTermDto'];
+export type CreatePaymentTermVersionDto = components['schemas']['CreatePaymentTermVersionDto'];
 export type AccrualBasisResponse = components['schemas']['AccrualBasisResponse'];
 export type AccrualResponse = components['schemas']['AccrualResponse'];
 export type FinancialParametersResponse = components['schemas']['FinancialParametersResponse'];
@@ -13681,7 +13862,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["CapacityNormResponse"];
+                        data: components["schemas"]["CapacityNormResponse"] | (never | null);
                     };
                 };
             };
@@ -20579,6 +20760,11 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
+                date?: string;
+                specializationId?: string;
+                directionId?: string;
+                scheme?: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+                workUnitId?: string;
             };
             header?: never;
             path: {
@@ -20750,6 +20936,176 @@ export interface operations {
             };
         };
     };
+    PaymentTermsController_findApplicable: {
+        parameters: {
+            query: {
+                scheme: "PER_PROJECT" | "PER_UNIT" | "MANUAL";
+                specializationId: string;
+                directionId: string;
+                workUnitId?: string;
+                volume?: string;
+                date: string;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ApplicablePaymentTermResponse"] | (never | null);
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    PaymentTermsController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PaymentTermResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     PaymentTermsController_correct: {
         parameters: {
             query?: never;
@@ -20767,6 +21123,184 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PaymentTermResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    PaymentTermsController_history: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["PaymentTermResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    PaymentTermsController_newVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaymentTermVersionDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

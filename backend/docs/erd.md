@@ -18,6 +18,7 @@ erDiagram
   WorkUnit |o--o{ Service : volume_unit
   WorkUnit |o--o{ PackageItem : volume_unit
   WorkUnit |o--o{ PaymentTerm : rate_unit
+  WorkUnit |o--o{ PaymentTerm : tier_unit
   WorkUnit |o--o{ RoleRateCard : rate_unit
   WorkUnit |o--o{ CapacityNorm : volume_unit
 
@@ -39,6 +40,9 @@ erDiagram
   Direction |o--o{ Service : "null = all"
   Direction |o--o{ Package : "null = all"
   Employee ||--o{ PaymentTerm : paid_by
+  Specialization |o--o{ PaymentTerm : variable_scope
+  Direction |o--o{ PaymentTerm : variable_scope
+  RoleRateCard |o--o{ PaymentTerm : source_version
   ProjectAssignment |o--o{ PaymentTerm : "null = base terms"
   PaymentTerm ||--o{ PaymentTermTier : has
   Specialization |o--o{ CapacityNorm : specialization_norm
@@ -86,7 +90,14 @@ erDiagram
   }
 
   PaymentTerm {
-    uuid assignmentId "null = base"
+    uuid assignmentId "null = employee terms"
+    uuid specializationId FK
+    uuid directionId FK
+    uuid baseRateCardId FK
+    uuid tierUnitId FK
+    int plannedProjectsPerPerson
+    string reason
+    uuid createdById FK
     enum scheme
     decimal fixedAmount
     decimal perProjectAmount
@@ -99,6 +110,8 @@ erDiagram
   PaymentTermTier {
     decimal fromVolume
     decimal toVolume
+    bool fromInclusive
+    bool toInclusive
     decimal rate
   }
 
@@ -428,7 +441,7 @@ erDiagram
 | Продажи | `deals`, `deal_stage_history`, `proposals`, `proposal_items` | Воронка и неизменяемые версии КП |
 | Проекты | `projects`, `project_periods`, `project_scope_items`, `project_scope_item_assignments` | Периоды, неизменяемые снимки и распределение объёма |
 | Команда | `employees`, `employee_directions`, `specializations`, `specialization_directions`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; история предподбора, конвертации и замен |
-| Условия оплаты | `payment_terms`, `payment_term_tiers` | История условий по датам; тарифные интервалы — после финансового ТЗ |
+| Условия оплаты | `payment_terms`, `payment_term_tiers` | Версии оклада и переменных тарифов с областями, диапазонами и ссылкой на базовую ставку |
 | Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards`, `role_rate_card_tiers` | Контекстные нормативы и версионируемые базовые ставки по специализации и направлению |
 | Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
 | Работа | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | Задачи, неизменяемый факт, календарь и ссылки чатов |

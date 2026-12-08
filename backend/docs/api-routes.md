@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 211.
+Всего маршрутов: 215.
 
 ## audit
 
@@ -155,7 +155,11 @@
 | `POST /employees/:id/anonymize` | `personal_data.erase` | Erase personal data of an archived employee (irreversible) |
 | `GET /employees/:employeeId/payment-terms` | `compensation.read` | List payment terms of an employee |
 | `POST /employees/:employeeId/payment-terms` | `compensation.write` | Set payment terms from a date |
-| `PUT /employees/:employeeId/payment-terms/:id` | `compensation.write` | Correct a mistake in payment terms |
+| `GET /employees/:employeeId/payment-terms/applicable` | `compensation.read` | Resolve the applicable variable payment term |
+| `GET /employees/:employeeId/payment-terms/:id` | `compensation.read` |  |
+| `PUT /employees/:employeeId/payment-terms/:id` | `compensation.write` | Correct a payment term with a new version |
+| `GET /employees/:employeeId/payment-terms/:id/history` | `compensation.read` |  |
+| `POST /employees/:employeeId/payment-terms/:id/versions` | `compensation.write` | Create a new payment term version |
 
 ## events
 
@@ -460,7 +464,7 @@
 | `PASSWORD_TOO_WEAK` | 422 | Пароль слишком простой. Придумайте фразу из нескольких случайных слов, не связанных с вами и компанией |
 | `PAYLOAD_TOO_LARGE` | 413 | Слишком большой запрос |
 | `PAYMENT_SCHEME_NOT_SUPPORTED` | 422 | Схема оплаты пока не поддерживается |
-| `PAYMENT_TERMS_EXIST` | 409 | Условия оплаты с этой даты уже есть. Исправьте их или укажите другую дату |
+| `PAYMENT_TERMS_EXIST` | 409 | Оклад или тариф этой области уже действует в указанном периоде. Выберите другую дату или область |
 | `PAYMENT_TERMS_FIELDS_INVALID` | 422 | Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий |
 | `PROJECT_ALREADY_EXISTS_FOR_DEAL` | 409 | По этой сделке проект уже создан |
 | `PROJECT_CLOSED` | 422 | Проект завершён: изменения недоступны |

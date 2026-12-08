@@ -1054,6 +1054,7 @@ model Direction {
   employees                EmployeeDirection[]
   capacityNorms            CapacityNorm[]
   rateCards                RoleRateCard[]
+  paymentTerms             PaymentTerm[]
   deals                    Deal[]
   documentCounters         DocumentCounter[]
 
@@ -1099,11 +1100,12 @@ model WorkUnit {
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  services      Service[]
-  packageItems  PackageItem[]
-  paymentTerms  PaymentTerm[]
-  capacityNorms CapacityNorm[]
-  roleRateCards RoleRateCard[]
+  services         Service[]
+  packageItems     PackageItem[]
+  paymentTerms     PaymentTerm[]
+  paymentTierTerms PaymentTerm[]  @relation("PaymentTierUnit")
+  capacityNorms    CapacityNorm[]
+  roleRateCards    RoleRateCard[]
 
   proposalItems ProposalItem[]
 
@@ -1194,6 +1196,7 @@ model Specialization {
 
   capacityNorms CapacityNorm[]
   roleRateCards RoleRateCard[]
+  paymentTerms  PaymentTerm[]
   services      ServiceSpecialization[]
   directions    SpecializationDirection[]
   employees     EmployeeSpecialization[]
@@ -1319,49 +1322,66 @@ enum PaymentScheme {
   MANUAL
 }
 
-/// Условия оплаты с датами действия: новые условия — новая запись, прежние остаются.
-/// Какие поля нужны схеме, проверяет ck_payment_terms_scheme_fields, а пересечение
-/// периодов запрещают ex_payment_terms_*_no_overlap
+/// Компонент оплаты и его версия. Переменные условия задаются по области и направлению;
+/// оклад не привязывается к специализации, чтобы не дублировать его.
 model PaymentTerm {
-  accruals         Accrual[]
-  id               String        @id @default(uuid()) @db.Uuid
-  employeeId       String        @map("employee_id") @db.Uuid
+  accruals                 Accrual[]
+  id                       String        @id @default(uuid()) @db.Uuid
+  employeeId               String        @map("employee_id") @db.Uuid
   /// NULL — базовые условия, иначе индивидуальные для назначения этого сотрудника
-  assignmentId     String?       @map("assignment_id") @db.Uuid
-  scheme           PaymentScheme
-  fixedAmount      Decimal?      @map("fixed_amount") @db.Decimal(14, 2)
-  perProjectAmount Decimal?      @map("per_project_amount") @db.Decimal(14, 2)
-  unitRate         Decimal?      @map("unit_rate") @db.Decimal(14, 2)
-  workUnitId       String?       @map("work_unit_id") @db.Uuid
-  currency         String        @default("KZT") @db.VarChar(3)
-  validFrom        DateTime      @map("valid_from") @db.Date
+  assignmentId             String?       @map("assignment_id") @db.Uuid
+  specializationId         String?       @map("specialization_id") @db.Uuid
+  directionId              String?       @map("direction_id") @db.Uuid
+  baseRateCardId           String?       @map("base_rate_card_id") @db.Uuid
+  tierUnitId               String?       @map("tier_unit_id") @db.Uuid
+  plannedProjectsPerPerson Int?          @map("planned_projects_per_person")
+  scheme                   PaymentScheme
+  fixedAmount              Decimal?      @map("fixed_amount") @db.Decimal(14, 2)
+  perProjectAmount         Decimal?      @map("per_project_amount") @db.Decimal(14, 2)
+  unitRate                 Decimal?      @map("unit_rate") @db.Decimal(14, 2)
+  workUnitId               String?       @map("work_unit_id") @db.Uuid
+  currency                 String        @default("KZT") @db.VarChar(3)
+  validFrom                DateTime      @map("valid_from") @db.Date
   /// Последний день действия; NULL — бессрочно
-  validTo          DateTime?     @map("valid_to") @db.Date
-  comment          String?       @db.VarChar(500)
-  createdById      String?       @map("created_by_id") @db.Uuid
-  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  validTo                  DateTime?     @map("valid_to") @db.Date
+  comment                  String?       @db.VarChar(500)
+  reason                   String        @default("Условия перенесены из предыдущей схемы") @db.VarChar(1000)
+  version                  Int           @default(1)
+  createdById              String?       @map("created_by_id") @db.Uuid
+  createdAt                DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  employee   Employee           @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_payment_terms_employee_id")
-  assignment ProjectAssignment? @relation(fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, map: "fk_payment_terms_assignment_employee")
-  workUnit   WorkUnit?          @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_work_unit_id")
-  createdBy  User?              @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_payment_terms_created_by_id")
-  tiers      PaymentTermTier[]
+  employee       Employee           @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_payment_terms_employee_id")
+  assignment     ProjectAssignment? @relation(fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, map: "fk_payment_terms_assignment_employee")
+  specialization Specialization?    @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_payment_terms_specialization_id")
+  direction      Direction?         @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_payment_terms_direction_id")
+  tierUnit       WorkUnit?          @relation("PaymentTierUnit", fields: [tierUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_tier_unit_id")
+  baseRateCard   RoleRateCard?      @relation(fields: [baseRateCardId], references: [id], onDelete: Restrict, map: "fk_payment_terms_base_rate_card_id")
+  workUnit       WorkUnit?          @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_work_unit_id")
+  createdBy      User?              @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_payment_terms_created_by_id")
+  tiers          PaymentTermTier[]
 
   @@unique([id, employeeId], map: "uq_payment_terms_id_employee")
   @@index([employeeId, validFrom], map: "ix_payment_terms_employee_id_valid_from")
+  @@index([employeeId, specializationId, directionId, validFrom], map: "ix_payment_terms_employee_scope_valid_from")
   @@index([assignmentId, employeeId], map: "ix_payment_terms_assignment_employee")
+  @@index([specializationId], map: "ix_payment_terms_specialization_id")
+  @@index([directionId], map: "ix_payment_terms_direction_id")
+  @@index([baseRateCardId], map: "ix_payment_terms_base_rate_card_id")
+  @@index([tierUnitId], map: "ix_payment_terms_tier_unit_id")
   @@index([workUnitId], map: "ix_payment_terms_work_unit_id")
   @@index([createdById], map: "ix_payment_terms_created_by_id")
   @@map("payment_terms")
 }
 
-/// Тарифные интервалы. Как их применять, определит финансовое ТЗ, до него таблица пустая
+/// Диапазоны ставок за единицу работы. Окончания диапазонов задаются явно.
 model PaymentTermTier {
   id            String   @id @default(uuid()) @db.Uuid
   paymentTermId String   @map("payment_term_id") @db.Uuid
   fromVolume    Decimal  @map("from_volume") @db.Decimal(12, 3)
   toVolume      Decimal? @map("to_volume") @db.Decimal(12, 3)
+  fromInclusive Boolean  @default(true) @map("from_inclusive")
+  toInclusive   Boolean  @default(false) @map("to_inclusive")
   rate          Decimal  @db.Decimal(14, 2)
 
   paymentTerm PaymentTerm @relation(fields: [paymentTermId], references: [id], onDelete: Cascade, map: "fk_payment_term_tiers_payment_term_id")
@@ -1463,6 +1483,7 @@ model RoleRateCard {
   workUnit       WorkUnit?          @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_role_rate_cards_work_unit_id")
   createdBy      User?              @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_role_rate_cards_created_by_id")
   tiers          RoleRateCardTier[]
+  paymentTerms   PaymentTerm[]
 
   @@index([projectRoleId], map: "ix_role_rate_cards_project_role_id")
   @@index([directionId], map: "ix_role_rate_cards_direction_id")

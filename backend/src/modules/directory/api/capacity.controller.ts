@@ -68,7 +68,7 @@ export class CapacityNormsController {
     description:
       'Приоритет: личный для направления, личный общий, базовый для направления, общий базовый. Неактивный или несовместимый норматив не рассматривается; если подходящего нет, data=null.',
   })
-  @ApiDataResponse(CapacityNormResponse)
+  @ApiDataResponse(CapacityNormResponse, 'one', 200, true)
   findApplicable(
     @CurrentAccess() access: AccessContext,
     @Query() query: ApplicableCapacityNormQueryDto,

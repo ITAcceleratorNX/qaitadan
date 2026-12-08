@@ -12,6 +12,8 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   catalog_price_versions: ['SELECT', 'INSERT'],
   capacity_norms: ['SELECT', 'INSERT'],
   role_rate_cards: ['SELECT', 'INSERT'],
+  payment_terms: ['SELECT', 'INSERT'],
+  payment_term_tiers: ['SELECT', 'INSERT'],
   role_rate_card_tiers: ['SELECT', 'INSERT'],
   economics_calculations: ['SELECT', 'INSERT'],
   economics_fot_lines: ['SELECT', 'INSERT'],
