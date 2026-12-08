@@ -168,8 +168,26 @@ export class AccountChanges {
     id: string,
     isActive: boolean,
   ): Promise<UserView> {
+    return this.changeActivity(editor, id, isActive);
+  }
+
+  async revokeForEmployeeArchive(
+    editor: AccountEditor,
+    id: string,
+  ): Promise<void> {
+    await this.changeActivity(editor, id, false, true);
+  }
+
+  private changeActivity(
+    editor: AccountEditor,
+    id: string,
+    isActive: boolean,
+    allowAlreadyInactive = false,
+  ): Promise<UserView> {
     return this.txHost.withTransaction(async () => {
       const { view: before, held } = await this.lock(id);
+      // Архив карточки уже отключённого сотрудника не меняет его учётную запись.
+      if (allowAlreadyInactive && !before.isActive) return before;
       const roles = definitionsOf(held);
       editor.authorize(roles, roles);
       if (before.isActive === isActive) return before;

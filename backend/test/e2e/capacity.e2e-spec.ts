@@ -213,7 +213,7 @@ describe('Нормативы загрузки и базовые ставки р�
       expect(await ids(lead)).toEqual(visible.map(({ id }) => id).sort());
     });
 
-    it('нормативы видят CEO, опер. директор и тимлид, меняет опер. директор', async () => {
+    it('нормативы читаются по области, меняет опер. директор', async () => {
       const readers: Role[] = [];
       for (const role of Object.values(Role)) {
         const client = clientFor(
@@ -232,6 +232,7 @@ describe('Нормативы загрузки и базовые ставки р�
       expect(readers.sort()).toEqual([
         'CEO',
         'OPERATIONS_DIRECTOR',
+        'PERFORMER',
         'TEAM_LEAD',
       ]);
     });

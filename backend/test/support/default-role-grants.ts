@@ -238,7 +238,7 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
     ...grant('ASSIGNED', P.PROJECT_LINK_READ, P.PROJECT_SCOPE_READ),
     ...grant('ASSIGNED', P.CONTRACT_SCOPE_READ),
     ...grant('ASSIGNED', P.CLIENT_MINIMAL_READ, P.PROJECT_READ, P.TEAM_READ),
-    ...grant('SELF', P.ACCRUAL_READ),
+    ...grant('SELF', P.ACCRUAL_READ, P.WORKLOAD_READ),
   ],
   [Role.SALES]: CLOSED,
   [Role.LAWYER]: CLOSED,

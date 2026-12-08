@@ -235,7 +235,8 @@ export class FinancialParametersService {
   }
 
   private async lock() {
-    await this.txHost.tx.$queryRaw`SELECT pg_advisory_xact_lock(71492031, 3)`;
+    await this.txHost.tx
+      .$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(71492031, 3)`;
   }
 
   private assertValues(fields: FinancialParameterFields) {

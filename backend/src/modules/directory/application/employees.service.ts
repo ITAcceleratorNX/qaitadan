@@ -173,7 +173,7 @@ export class EmployeesService {
       // Keep employee archive and access revocation atomic. AccountChanges applies
       // the normal account-level policy and invalidates active sessions.
       if (before.user)
-        await this.users.setActive(access, before.user.id, false);
+        await this.users.revokeForEmployeeArchive(access, before.user.id);
 
       if (!before.isActive) return toEmployeeView(access, before);
       const after = await db.employee.update({

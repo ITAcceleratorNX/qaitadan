@@ -112,7 +112,10 @@ describe('Связь карточки сотрудника с учётной з�
   it('у внешнего исполнителя учётной записи быть не может', async () => {
     const user = await createUser(t.prisma);
     const external = await createEmployee(t.prisma, { category: 'FREELANCER' });
-    const staff = await createEmployee(t.prisma, { userId: user.id });
+    const staff = await createEmployee(t.prisma, {
+      userId: user.id,
+      isProjectPerformer: false,
+    });
     const free = await createUser(t.prisma);
 
     const responses = [

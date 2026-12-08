@@ -89,6 +89,53 @@ describe('Сотрудники: карточка и список (e2e)', () => {
     ).toBe(1);
   });
 
+  it('фильтрует квалификации по уровню той же специализации', async () => {
+    const qualifications = [
+      { name: 'SMM', level: 'MIDDLE' },
+      { name: 'Дизайнер', level: 'SENIOR' },
+    ];
+    const directionIds = [t.directions.ADWAVE, t.directions.QAITADAN];
+    const created = dataOf<EmployeeView>(
+      await post({
+        ...NEW_EMPLOYEE,
+        category: 'FREELANCER',
+        directionIds,
+        specializations: qualifications,
+      }).expect(201),
+    );
+    expect(created).toMatchObject({
+      account: null,
+      specializations: qualifications.map(
+        (entry) => expect.objectContaining(entry) as unknown,
+      ),
+    });
+    const smm = await t.prisma.specialization.findUniqueOrThrow({
+      where: { code: 'SMM' },
+    });
+    const query = `specializationId=${smm.id}&directionId=${t.directions.QAITADAN}`;
+    expect((await list(`${query}&level=MIDDLE`)).map(({ id }) => id)).toContain(
+      created.id,
+    );
+    expect(
+      (await list(`${query}&level=SENIOR`)).map(({ id }) => id),
+    ).not.toContain(created.id);
+
+    const restricted = await t.prisma.specialization.create({
+      data: {
+        name: 'Только Adwave',
+        directions: { create: { directionId: t.directions.ADWAVE } },
+      },
+    });
+    const rejected = await patch(created.id, {
+      version: 1,
+      directionIds: [t.directions.QAITADAN],
+      specializations: [{ name: restricted.name, level: 'JUNIOR' }],
+    }).expect(422);
+    expect(errorOf(rejected).code).toBe(
+      'EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID',
+    );
+  });
+
   it('список отдаётся страницами, фильтрует по категории, статусу и менеджеру', async () => {
     const manager = await createUser(t.prisma);
     const own = { managerUserId: manager.id };
@@ -169,6 +216,12 @@ describe('Сотрудники: карточка и список (e2e)', () => {
       version: 2,
     }).expect(200);
 
+    const specializations = await t.prisma.specialization.findMany({
+      where: { code: { in: ['SMM', 'DESIGNER'] } },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true },
+    });
+    expect(specializations).toHaveLength(2);
     const changes = await auditChanges(t, 'Employee', employee.id);
     expect(changes).toEqual([
       {
@@ -176,7 +229,7 @@ describe('Сотрудники: карточка и список (e2e)', () => {
         managerUserId: { from: null, to: manager.id },
         specializations: {
           from: [],
-          to: expect.arrayContaining(['SMM', 'Дизайнер']) as string[],
+          to: specializations.map((entry) => ({ ...entry, level: null })),
         },
         directions: { from: [], to: ['ADWAVE', 'QAITADAN'] },
       },
@@ -184,7 +237,9 @@ describe('Сотрудники: карточка и список (e2e)', () => {
   });
 
   it('из двух одновременных правок сохраняется одна, вторая получает 409 (DATA-5)', async () => {
-    const employee = await createEmployee(t.prisma);
+    const employee = await createEmployee(t.prisma, {
+      isProjectPerformer: false,
+    });
 
     const responses = await Promise.all(
       ['Первая', 'Вторая'].map((position) =>
@@ -203,7 +258,6 @@ describe('Сотрудники: карточка и список (e2e)', () => {
       { fullName: null },
       { category: null },
       { specializations: null },
-      { specializations: [] },
       { specializations: ['  '] },
       { specializations: [null] },
       { directionIds: null },
@@ -229,6 +283,7 @@ describe('Сотрудники: карточка и список (e2e)', () => {
       data: { name: 'Архивная', isActive: false },
     });
     const employee = await createEmployee(t.prisma, {
+      directions: { create: { directionId: t.directions.QAITADAN } },
       managerUserId: inactive.id,
       specializations: { create: { specializationId: archived.id } },
     });
@@ -251,7 +306,11 @@ describe('Сотрудники: карточка и список (e2e)', () => {
   });
 
   it('организация может быть только внешним исполнителем', async () => {
-    const organization = { ...NEW_EMPLOYEE, isOrganization: true };
+    const organization = {
+      ...NEW_EMPLOYEE,
+      isOrganization: true,
+      directionIds: [t.directions.ADWAVE],
+    };
 
     const rejected = await post(organization).expect(422);
     const created = await post({
@@ -266,6 +325,7 @@ describe('Сотрудники: карточка и список (e2e)', () => {
 
   it('отметку о согласии можно убрать', async () => {
     const employee = await createEmployee(t.prisma, {
+      isProjectPerformer: false,
       consentGivenOn: new Date('2026-12-01'),
       consentBasis: 'WRITTEN',
       consentDocumentRef: 'Скан',

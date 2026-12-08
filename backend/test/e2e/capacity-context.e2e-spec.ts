@@ -253,6 +253,133 @@ describe('ТЗ03-03: контекстные нормативы', () => {
     });
   });
 
+  it('выбирает личный норматив на дату по четырём ступеням и учитывает область сотрудника', async () => {
+    const worker = await loginAs(t.server, t.prisma, Role.PERFORMER);
+    const specializationId = await spec();
+    const directionId = t.directions.QAITADAN;
+    const employeeFields = {
+      directions: { create: { directionId } },
+      specializations: {
+        create: { specializationId, level: 'MIDDLE' as const },
+      },
+    };
+    const own = await createEmployee(t.prisma, {
+      ...employeeFields,
+      userId: worker.user.id,
+    });
+    const other = await createEmployee(t.prisma, employeeFields);
+    const shape = {
+      specializationId,
+      context: 'PROJECT',
+      metric: 'WORK_UNITS',
+      workUnitId: unitId,
+    };
+    const resolve = async (employeeId: string, date: string, client = ops) =>
+      dataOf<Norm | null>(
+        await client
+          .get(
+            `/capacity-norms/applicable?${new URLSearchParams({
+              ...shape,
+              employeeId,
+              directionId,
+              date,
+            })}`,
+          )
+          .expect(200),
+      );
+    const ownApi = clientFor(t.server, worker);
+    const global = await add({
+      ...shape,
+      value: '10',
+      validFrom: '2026-01-01',
+    });
+    const regional = await add({
+      ...shape,
+      directionId,
+      value: '20',
+      validFrom: '2026-02-01',
+    });
+    const personal = await add({
+      ...shape,
+      employeeId: own.id,
+      value: '30',
+      validFrom: '2026-03-01',
+    });
+    const personalRegional = await add({
+      ...shape,
+      employeeId: own.id,
+      directionId,
+      level: 'MIDDLE',
+      value: '40',
+      validFrom: '2026-04-01',
+    });
+
+    await add({
+      ...shape,
+      employeeId: own.id,
+      directionId,
+      level: 'SENIOR',
+      value: '99',
+      validFrom: '2026-04-01',
+    });
+    await add({
+      projectRoleId: (
+        await t.prisma.projectRole.findUniqueOrThrow({
+          where: { code: 'TEAM_LEAD' },
+        })
+      ).id,
+      context: 'PROJECT',
+      metric: 'WORK_UNITS',
+      workUnitId: unitId,
+      employeeId: own.id,
+      directionId,
+      level: 'MIDDLE',
+      value: '98',
+      validFrom: '2026-01-01',
+    });
+
+    expect(await resolve(own.id, '2025-12-31')).toBeNull();
+    for (const [date, expected] of [
+      ['2026-01-31', global],
+      ['2026-02-28', regional],
+      ['2026-03-31', personal],
+      ['2026-04-01', personalRegional],
+    ] as const) {
+      expect(await resolve(own.id, date)).toMatchObject({
+        id: expected.id,
+        value: expected.value,
+      });
+    }
+
+    const newVersion = dataOf<Norm>(
+      await ops
+        .post(`/capacity-norms/${personalRegional.id}/versions`, {
+          validFrom: '2026-05-01',
+          comment: 'По сложности проекта',
+        })
+        .expect(201),
+    );
+    expect(await resolve(own.id, '2026-04-30', ownApi)).toMatchObject({
+      id: personalRegional.id,
+      validTo: '2026-04-30',
+    });
+    expect(await resolve(own.id, '2026-05-01', ownApi)).toMatchObject({
+      id: newVersion.id,
+      value: null,
+    });
+    expect(await resolve(other.id, '2026-05-01', ownApi)).toBeNull();
+    expect(await resolve(other.id, '2026-05-01')).toMatchObject({
+      id: regional.id,
+    });
+
+    await ops
+      .patch(`/specializations/${specializationId}`, {
+        directionIds: [t.directions.ADWAVE],
+      })
+      .expect(200);
+    expect(await resolve(own.id, '2026-05-01')).toBeNull();
+  });
+
   it('настраиваемая роль читает только свою команду, прямой ID и история не обходят область', async () => {
     const role = await createRole(ops, {
       grants: [{ resource: 'workload', level: 'READ', scope: 'TEAM' }],

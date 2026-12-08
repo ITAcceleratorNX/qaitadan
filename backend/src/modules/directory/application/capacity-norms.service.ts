@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { type AccessContext } from '../../../access/policy';
+import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { claimVersion } from '../../../platform/records';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
@@ -153,24 +153,39 @@ export class CapacityNormsService {
     const employeeId = query.employeeId.toLowerCase();
     const specializationId = query.specializationId.toLowerCase();
     const directionId = query.directionId.toLowerCase();
-    const employee = await db.employee.findUnique({
-      where: { id: employeeId },
-      select: {
+    const employee = await db.employee.findFirst({
+      where: {
+        id: employeeId,
         isActive: true,
         isProjectPerformer: true,
-        directions: { select: { directionId: true } },
-        specializations: { select: { specializationId: true, level: true } },
+        directions: { some: { directionId, direction: { isActive: true } } },
+      },
+      select: {
+        managerUserId: true,
+        specializations: {
+          where: {
+            specializationId,
+            specialization: {
+              isActive: true,
+              OR: [
+                { directions: { none: {} } },
+                { directions: { some: { directionId } } },
+              ],
+            },
+          },
+          select: { level: true },
+        },
       },
     });
-    const qualification = employee?.specializations.find(
-      (item) => item.specializationId === specializationId,
-    );
+    const qualification = employee?.specializations[0];
     if (
-      !employee?.isActive ||
-      !employee.isProjectPerformer ||
+      !employee ||
       !qualification ||
-      !employee.directions.some((item) => item.directionId === directionId) ||
-      (query.level !== undefined && qualification.level !== query.level)
+      (query.level !== undefined && qualification.level !== query.level) ||
+      !access.allows(P.WORKLOAD_READ, directionId, {
+        SELF: access.employeeId === employeeId,
+        TEAM: employee.managerUserId === access.userId,
+      })
     )
       return null;
 
@@ -195,7 +210,12 @@ export class CapacityNormsService {
           },
           { OR: [{ employeeId }, { employeeId: null }] },
           { OR: [{ directionId }, { directionId: null }] },
-          { OR: [{ specializationId }, { specializationId: null }] },
+          {
+            OR: [
+              { specializationId },
+              { specializationId: null, projectRoleId: null },
+            ],
+          },
           qualification.level
             ? { OR: [{ level: qualification.level }, { level: null }] }
             : { level: null },
@@ -203,10 +223,9 @@ export class CapacityNormsService {
       },
       select: SELECT,
     });
-    const compatible = rows;
     for (const personal of [true, false]) {
       for (const directional of [true, false]) {
-        const candidates = compatible.filter(
+        const candidates = rows.filter(
           (row) =>
             (row.employee?.id === employeeId) === personal &&
             (row.direction?.id === directionId) === directional,

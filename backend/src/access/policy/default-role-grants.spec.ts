@@ -40,7 +40,7 @@ const READ: readonly (readonly [Permission, ...Cell[]])[] = [
   [P.PROJECT_READ, [A], [], [], [S], [S], [S]],
   [P.PROJECT_FINANCE_READ, [A], [], [], [], [], []],
   [P.TEAM_READ, [A], [], [], [T], [S], [S]],
-  [P.WORKLOAD_READ, [A], [], [], [T], [], []],
+  [P.WORKLOAD_READ, [A], [], [], [T], [], [ME]],
   [P.DEAL_TASK_READ, [A], [U], [U], [U], [U], [U]],
   [P.TASK_READ, [A], [U], [U], [S, U], [S, U], [U]],
   [P.EVENT_READ, [A], [], [], [S], [S], [U]],
