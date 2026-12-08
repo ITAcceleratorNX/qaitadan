@@ -162,6 +162,55 @@ export class CapacityNormQueryDto
   date?: string;
 }
 
+/** Input for resolving an employee's applicable capacity norm on a date. */
+export class ApplicableCapacityNormQueryDto {
+  @ApiProperty()
+  @IsUUID()
+  employeeId!: string;
+
+  @ApiProperty()
+  @IsUUID()
+  specializationId!: string;
+
+  @ApiProperty()
+  @IsUUID()
+  directionId!: string;
+
+  @ApiProperty({ enum: METRICS })
+  @IsIn(METRICS)
+  metric!: EnumCode<'capacityMetric'>;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsUUID()
+  workUnitId?: string;
+
+  @ApiPropertyOptional({ enum: enumCodes('capacityLevel'), nullable: true })
+  @IsOptional()
+  @IsIn(enumCodes('capacityLevel'))
+  level?: EnumCode<'capacityLevel'>;
+
+  @ApiProperty({ enum: enumCodes('capacityContext') })
+  @IsIn(enumCodes('capacityContext'))
+  context!: EnumCode<'capacityContext'>;
+
+  @ApiPropertyOptional({ minimum: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  periodCount?: number;
+
+  @ApiPropertyOptional({ enum: enumCodes('capacityPeriodUnit') })
+  @IsOptional()
+  @IsIn(enumCodes('capacityPeriodUnit'))
+  periodUnit?: EnumCode<'capacityPeriodUnit'>;
+
+  @ApiProperty({ example: '2026-12-08' })
+  @IsBusinessDate()
+  date!: string;
+}
+
 export class CreateCapacityNormVersionDto extends PickType(
   CreateCapacityNormDto,
   ['value', 'minValue', 'maxValue', 'comment', 'validFrom'] as const,

@@ -134,6 +134,7 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /specializations/:id/archive': 'references.write',
   'POST /specializations/:id/restore': 'references.write',
   'GET /capacity-norms': 'workload.read',
+  'GET /capacity-norms/applicable': 'workload.read',
   'GET /capacity-norms/:id': 'workload.read',
   'GET /capacity-norms/:id/history': 'workload.read',
   'POST /capacity-norms/:id/versions': 'references.write',

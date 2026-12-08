@@ -12439,6 +12439,224 @@
         ]
       }
     },
+    "/api/v1/capacity-norms/applicable": {
+      "get": {
+        "description": "Приоритет: личный для направления, личный общий, базовый для направления, общий базовый. Неактивный или несовместимый норматив не рассматривается; если подходящего нет, data=null.",
+        "operationId": "CapacityNormsController_findApplicable",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "specializationId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "metric",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WORK_UNITS",
+                "MAX_ACTIVE_PROJECTS",
+                "UNITS_PER_MONTH"
+              ]
+            }
+          },
+          {
+            "name": "workUnitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "nullable": true,
+              "type": "string",
+              "enum": [
+                "JUNIOR",
+                "MIDDLE",
+                "SENIOR"
+              ]
+            }
+          },
+          {
+            "name": "context",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "EMPLOYEE",
+                "PROJECT"
+              ]
+            }
+          },
+          {
+            "name": "periodCount",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "periodUnit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DAY",
+                "WEEK",
+                "MONTH",
+                "YEAR"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-08",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CapacityNormResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolve applicable capacity norm",
+        "tags": [
+          "capacity"
+        ]
+      }
+    },
     "/api/v1/capacity-norms/{id}": {
       "get": {
         "operationId": "CapacityNormsController_findOne",
@@ -37713,8 +37931,8 @@
                   "ASSIGNMENT_OVERLAP",
                   "TASK_ACCEPTANCE_IMMUTABLE",
                   "ROLE_NAME_TAKEN",
-                  "EXCHANGE_RATE_EXISTS",
                   "EMPLOYEE_HAS_ASSIGNMENTS",
+                  "EXCHANGE_RATE_EXISTS",
                   "ACCOUNT_ALREADY_LINKED",
                   "PAYMENT_TERMS_EXIST",
                   "CAPACITY_NORM_EXISTS",
@@ -37804,6 +38022,9 @@
                   "ROLE_DIRECTIONS_INVALID",
                   "ROLE_LEVEL_RAISE_HAS_HOLDERS",
                   "ROLE_DIRECTION_MODE_HAS_HOLDERS",
+                  "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED",
+                  "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID",
+                  "EMPLOYEE_SPECIALIZATION_DUPLICATE",
                   "CURRENT_PASSWORD_INVALID",
                   "PASSWORD_LENGTH_INVALID",
                   "PASSWORD_TOO_WEAK",
@@ -37818,9 +38039,6 @@
                   "WORK_QUANTITY_PRECISION_INVALID",
                   "SERVICE_NOT_AVAILABLE",
                   "EMPLOYEE_NOT_AVAILABLE",
-                  "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID",
-                  "EMPLOYEE_SPECIALIZATION_DUPLICATE",
-                  "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED",
                   "USER_NOT_AVAILABLE",
                   "SPECIALIZATION_NOT_AVAILABLE",
                   "VALID_PERIOD_INVALID",

@@ -120,7 +120,7 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
   single('workload', 'TEAM', 'Загрузка', {
     name: READ,
     adds: [P.WORKLOAD_READ],
-    scopes: ['ALL', 'TEAM'],
+    scopes: ['ALL', 'TEAM', 'SELF'],
   }),
 
   // ─── Деньги ────────────────────────────────────────────────────────────────

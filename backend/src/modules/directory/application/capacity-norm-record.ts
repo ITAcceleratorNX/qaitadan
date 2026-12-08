@@ -55,6 +55,7 @@ type NormFilter =
   | { directionId: null }
   | { employeeId: null }
   | { employee: { managerUserId: string } }
+  | { employeeId: string }
   | { OR: NormFilter[] };
 
 /** Нормативы ролей видны всем, у кого есть право на загрузку, личные — по его области. */
@@ -64,6 +65,8 @@ export function visibleNorms(access: AccessContext) {
       OR: [{ directionId: null }, { directionId: { in: directionIds } }],
     }),
     scopes: {
+      SELF: ({ employeeId }) =>
+        employeeId ? { OR: [{ employeeId }, { employeeId: null }] } : null,
       TEAM: ({ userId }) => ({
         OR: [{ employeeId: null }, { employee: { managerUserId: userId } }],
       }),

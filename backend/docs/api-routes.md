@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 210.
+Всего маршрутов: 211.
 
 ## audit
 
@@ -30,6 +30,7 @@
 |---|---|---|
 | `GET /capacity-norms` | `workload.read` | List capacity norms |
 | `POST /capacity-norms` | `references.write` | Set capacity norm from a date |
+| `GET /capacity-norms/applicable` | `workload.read` | Resolve applicable capacity norm |
 | `GET /capacity-norms/:id` | `workload.read` | Get capacity norm version by ID |
 | `GET /capacity-norms/:id/history` | `workload.read` | List versions of the same capacity scope |
 | `POST /capacity-norms/:id/versions` | `references.write` | Create a new capacity norm version |

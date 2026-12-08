@@ -28,6 +28,7 @@ import { CapacityNormsService } from '../application/capacity-norms.service';
 import { RoleRateCardsService } from '../application/role-rate-cards.service';
 import {
   CapacityNormQueryDto,
+  ApplicableCapacityNormQueryDto,
   CreateCapacityNormDto,
   CreateCapacityNormVersionDto,
 } from './dto/capacity-norm.dto';
@@ -58,6 +59,21 @@ export class CapacityNormsController {
     @Query() query: CapacityNormQueryDto,
   ) {
     return this.norms.findAll(access, query);
+  }
+
+  @Get('applicable')
+  @RequirePermission(P.WORKLOAD_READ)
+  @ApiOperation({
+    summary: 'Resolve applicable capacity norm',
+    description:
+      'Приоритет: личный для направления, личный общий, базовый для направления, общий базовый. Неактивный или несовместимый норматив не рассматривается; если подходящего нет, data=null.',
+  })
+  @ApiDataResponse(CapacityNormResponse)
+  findApplicable(
+    @CurrentAccess() access: AccessContext,
+    @Query() query: ApplicableCapacityNormQueryDto,
+  ) {
+    return this.norms.findApplicable(access, query);
   }
 
   @ApiOperation({ summary: 'Get capacity norm version by ID' })

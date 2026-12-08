@@ -57,6 +57,19 @@ export interface CapacityNormFilter extends PageRequest {
   readonly date?: BusinessDate;
 }
 
+export interface ApplicableCapacityNormQuery {
+  readonly employeeId: string;
+  readonly specializationId: string;
+  readonly directionId: string;
+  readonly metric: EnumCode<'capacityMetric'>;
+  readonly workUnitId?: string;
+  readonly level?: EnumCode<'capacityLevel'>;
+  readonly context: EnumCode<'capacityContext'>;
+  readonly periodCount?: number;
+  readonly periodUnit?: EnumCode<'capacityPeriodUnit'>;
+  readonly date: BusinessDate;
+}
+
 /**
  * Версии нормативов загрузки. Значения задаёт компания, в коде их нет.
  * Новый норматив сменяет прежний в той же области с указанной даты.
@@ -129,6 +142,89 @@ export class CapacityNormsService {
       capacityNorm.count({ where }),
     ]);
     return toPage(items.map(toView), total, page);
+  }
+
+  /** Selects the first compatible norm from individual/direction to base/global. */
+  async findApplicable(
+    access: AccessContext,
+    query: ApplicableCapacityNormQuery,
+  ) {
+    const db = this.txHost.tx;
+    const employeeId = query.employeeId.toLowerCase();
+    const specializationId = query.specializationId.toLowerCase();
+    const directionId = query.directionId.toLowerCase();
+    const employee = await db.employee.findUnique({
+      where: { id: employeeId },
+      select: {
+        isActive: true,
+        isProjectPerformer: true,
+        directions: { select: { directionId: true } },
+        specializations: { select: { specializationId: true, level: true } },
+      },
+    });
+    const qualification = employee?.specializations.find(
+      (item) => item.specializationId === specializationId,
+    );
+    if (
+      !employee?.isActive ||
+      !employee.isProjectPerformer ||
+      !qualification ||
+      !employee.directions.some((item) => item.directionId === directionId) ||
+      (query.level !== undefined && qualification.level !== query.level)
+    )
+      return null;
+
+    const day = businessDateToUtc(query.date);
+    const periodCount =
+      query.periodCount ?? (query.metric === 'UNITS_PER_MONTH' ? 1 : null);
+    const periodUnit =
+      query.periodUnit ?? (query.metric === 'UNITS_PER_MONTH' ? 'MONTH' : null);
+    const rows = await db.capacityNorm.findMany({
+      where: {
+        AND: [
+          visibleNorms(access),
+          {
+            context: query.context,
+            metric: query.metric,
+            workUnitId: query.workUnitId ?? null,
+            periodCount,
+            periodUnit,
+            isActive: true,
+            validFrom: { lte: day },
+            OR: [{ validTo: null }, { validTo: { gte: day } }],
+          },
+          { OR: [{ employeeId }, { employeeId: null }] },
+          { OR: [{ directionId }, { directionId: null }] },
+          { OR: [{ specializationId }, { specializationId: null }] },
+          qualification.level
+            ? { OR: [{ level: qualification.level }, { level: null }] }
+            : { level: null },
+        ],
+      },
+      select: SELECT,
+    });
+    const compatible = rows;
+    for (const personal of [true, false]) {
+      for (const directional of [true, false]) {
+        const candidates = compatible.filter(
+          (row) =>
+            (row.employee?.id === employeeId) === personal &&
+            (row.direction?.id === directionId) === directional,
+        );
+        if (candidates.length > 0) {
+          candidates.sort(
+            (a, b) =>
+              Number(Boolean(b.specialization)) -
+                Number(Boolean(a.specialization)) ||
+              Number(Boolean(b.level)) - Number(Boolean(a.level)) ||
+              a.id.localeCompare(b.id),
+          );
+          const selected = candidates[0];
+          if (selected) return toView(selected);
+        }
+      }
+    }
+    return null;
   }
 
   /** Действует до начала следующего такого же норматива, прежний заканчивается накануне. */
