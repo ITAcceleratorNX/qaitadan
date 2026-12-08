@@ -88,7 +88,15 @@ describe('Точность единиц работ (ТЗ03-01)', () => {
 
     const packageWithVolume = (volume: string) => ({
       ...NEW_PACKAGE,
-      items: [{ ...MANUAL_ITEM, workUnitId: id, volume }],
+      items: [
+        {
+          ...MANUAL_ITEM,
+          source: 'CATALOG',
+          serviceId: before.id,
+          workUnitId: id,
+          volume,
+        },
+      ],
     });
     expect(
       errorOf(

@@ -130,6 +130,12 @@ function PackageForm({
         изменятся.
       </p>
       <TextField control={control} name="name" label="Название" required />
+      <TextField
+        control={control}
+        name="priceValidFrom"
+        label="Новая цена действует с"
+        type="date"
+      />
       <TextAreaField
         control={control}
         name="description"
@@ -137,12 +143,7 @@ function PackageForm({
         maxLength={2000}
       />
       <FieldRow>
-        <DecimalField
-          control={control}
-          name="price"
-          label="Цена пакета, ₸"
-          required
-        />
+        <DecimalField control={control} name="price" label="Цена пакета, ₸" />
         <div className="field">
           <span className="field-label">Сумма позиций, для справки</span>
           <output className="field-output">{estimate(watched)}</output>

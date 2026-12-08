@@ -44,6 +44,14 @@ describe('Каталог: общие правила услуг и пакетов
 
   beforeAll(async () => {
     t = await createTestApp();
+    const service = await createService(t.prisma, { directionId: null });
+    NEW_PACKAGE.items = [
+      {
+        ...MANUAL_ITEM,
+        source: 'CATALOG',
+        serviceId: service.id,
+      } as typeof MANUAL_ITEM,
+    ];
     ops = clientFor(
       t.server,
       await loginAs(t.server, t.prisma, Role.OPERATIONS_DIRECTOR),
@@ -189,7 +197,6 @@ describe('Каталог: общие правила услуг и пакетов
         { name: null },
         { name: '   ' },
         { name: 'я'.repeat(201) },
-        { [price]: null },
         { [price]: 150000 },
         { [price]: '-1' },
         { [price]: '1.234' },

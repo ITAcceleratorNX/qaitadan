@@ -16,7 +16,9 @@ export default function PackagesTab() {
       setActive={packagesApi.setActive}
       renderDetails={(pkg) => (
         <>
-          <CardRow label="Цена пакета">{formatMoney(pkg.price)}</CardRow>
+          <CardRow label="Цена пакета">
+            {pkg.price === null ? 'Не задана' : formatMoney(pkg.price)}
+          </CardRow>
           <CardRow label="Позиции">{pkg.itemsCount}</CardRow>
           <CardRow label="Сумма позиций">
             {formatMoney(pkg.estimatedItemsTotal)}

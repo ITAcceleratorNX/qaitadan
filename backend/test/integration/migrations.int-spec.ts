@@ -148,3 +148,118 @@ describe('Миграция единиц работ и специализаций
     }
   });
 });
+
+describe('Миграция версий каталожных цен', () => {
+  it('переносит нулевые и дробные цены, сохраняет ручной пакет в архиве', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'catalog_prices_packages' });
+      const service = await prisma.service.create({
+        data: {
+          name: 'До миграции',
+          type: 'MONTHLY',
+          billingUnit: 'месяц',
+          unitPrice: '0',
+        },
+      });
+      const pkg = await prisma.package.create({
+        data: {
+          name: 'Ручной до миграции',
+          price: '123.45',
+          items: {
+            create: {
+              source: 'MANUAL',
+              name: 'Историческая строка',
+              quantity: '1',
+              unitPrice: '123.45',
+              sortOrder: 0,
+            },
+          },
+        },
+      });
+      applyMigrations(database.url);
+      const price = await prisma.catalogPriceVersion.findFirstOrThrow({
+        where: { serviceId: service.id },
+      });
+      expect(price.amount?.toFixed(2)).toBe('0.00');
+      const packagePrice = await prisma.catalogPriceVersion.findFirstOrThrow({
+        where: { packageId: pkg.id },
+      });
+      expect(packagePrice.amount?.toFixed(2)).toBe('123.45');
+      const restored = await prisma.package.findUniqueOrThrow({
+        where: { id: pkg.id },
+        include: { items: true },
+      });
+      expect(restored).toMatchObject({
+        isActive: false,
+        items: [{ name: 'Историческая строка' }],
+      });
+      await expect(
+        prisma.catalogPriceVersion.create({
+          data: {
+            serviceId: service.id,
+            amount: '1',
+            validFrom: price.validFrom,
+          },
+        }),
+      ).rejects.toThrow();
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция контекстов нормативов', () => {
+  it('сохраняет ID, суммы, периоды и ссылки прежних нормативов', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'capacity_norms_context' });
+      const role = await prisma.projectRole.findUniqueOrThrow({
+        where: { code: 'SMM' },
+      });
+      const unit = await prisma.workUnit.findUniqueOrThrow({
+        where: { code: 'REELS' },
+      });
+      const id = '20261208-0000-4000-8000-000000000003';
+      await prisma.$executeRaw`INSERT INTO capacity_norms (id, project_role_id, metric, work_unit_id, value, valid_from, valid_to, updated_at)
+        VALUES (${id}::uuid, ${role.id}::uuid, 'UNITS_PER_MONTH', ${unit.id}::uuid, 30.125, '2020-01-01', '2020-12-31', CURRENT_TIMESTAMP)`;
+      applyMigrations(database.url);
+      const norm = await prisma.capacityNorm.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(norm).toMatchObject({
+        projectRoleId: role.id,
+        specializationId: role.specializationId,
+        workUnitId: unit.id,
+        context: 'EMPLOYEE',
+        periodCount: 1,
+        periodUnit: 'MONTH',
+        minValue: null,
+        maxValue: null,
+        isActive: true,
+      });
+      expect(norm.value?.toString()).toBe('30.125');
+      expect(norm.validFrom.toISOString().slice(0, 10)).toBe('2020-01-01');
+      expect(norm.validTo?.toISOString().slice(0, 10)).toBe('2020-12-31');
+      await expect(
+        prisma.capacityNorm.create({
+          data: {
+            specializationId: role.specializationId,
+            metric: 'UNITS_PER_MONTH',
+            workUnitId: unit.id,
+            value: '1',
+            periodCount: 1,
+            periodUnit: 'MONTH',
+            validFrom: new Date('2020-01-01'),
+          },
+        }),
+      ).rejects.toThrow();
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

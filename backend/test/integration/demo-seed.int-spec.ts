@@ -85,7 +85,7 @@ describe('Демо-seed (SEC-9)', () => {
       true,
     );
     const service = await prisma.service.findFirstOrThrow();
-    expect(service.unitPrice.toFixed(2)).toBe('777.00');
+    expect(service.unitPrice?.toFixed(2)).toBe('777.00');
   });
 
   it('не возвращает пароли в результате (он печатается в лог)', async () => {

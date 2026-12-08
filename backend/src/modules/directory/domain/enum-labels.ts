@@ -190,7 +190,16 @@ export const ENUM_LABELS = {
     PASSWORD_CHANGE: 'Смена пароля',
     PASSWORD_RESET: 'Сброс пароля',
   },
+  capacityLevel: { JUNIOR: 'Junior', MIDDLE: 'Middle', SENIOR: 'Senior' },
+  capacityContext: { EMPLOYEE: 'На сотрудника', PROJECT: 'На проект' },
+  capacityPeriodUnit: {
+    DAY: 'День',
+    WEEK: 'Неделя',
+    MONTH: 'Месяц',
+    YEAR: 'Год',
+  },
   capacityMetric: {
+    WORK_UNITS: 'Объём работ',
     MAX_ACTIVE_PROJECTS: 'Проектов одновременно',
     UNITS_PER_MONTH: 'Единиц работ в месяц',
   },

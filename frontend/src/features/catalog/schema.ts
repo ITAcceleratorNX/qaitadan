@@ -87,7 +87,8 @@ export const serviceSchema = z
   .object({
     ...catalogShape,
     type: z.enum(SERVICE_TYPES),
-    unitPrice: money(),
+    unitPrice: optional(money()),
+    priceValidFrom: z.string(),
     billingUnit: requiredText(50),
     workScope: optionalText(500),
     volume: optional(volume()),
@@ -107,6 +108,7 @@ export function serviceValues(
   return {
     ...catalogValues(service, directionId),
     type: service?.type ?? 'MONTHLY',
+    priceValidFrom: '',
     unitPrice: service?.unitPrice ?? '',
     billingUnit: service?.billingUnit ?? 'месяц',
     workScope: service?.workScope ?? '',
@@ -119,7 +121,8 @@ export function serviceBody(values: ServiceForm) {
   return {
     ...catalogBody(values),
     type: values.type,
-    unitPrice: toDecimal(values.unitPrice),
+    ...(values.priceValidFrom ? { priceValidFrom: values.priceValidFrom } : {}),
+    unitPrice: decimalOrNull(values.unitPrice),
     billingUnit: values.billingUnit.trim(),
     workScope: orNull(values.workScope),
     workUnitId: orNull(values.workUnitId),
@@ -161,10 +164,31 @@ export type PackageItemForm = z.infer<typeof itemSchema>;
 export const packageSchema = z
   .object({
     ...catalogShape,
-    price: money(),
+    price: optional(money()),
+    priceValidFrom: z.string(),
     items: z.array(itemSchema).min(1, 'Добавьте хотя бы одну позицию'),
   })
-  .superRefine(checkPeriod);
+  .superRefine(checkPeriod)
+  .superRefine((value, context) => {
+    const catalog = value.items.filter((item) => item.source === 'CATALOG');
+    if (!catalog.length)
+      context.addIssue({
+        code: 'custom',
+        path: ['items'],
+        message: 'Добавьте хотя бы одну услугу из каталога',
+      });
+    const ids = new Set<string>();
+    value.items.forEach((item, i) => {
+      if (item.source !== 'CATALOG' || !item.serviceId) return;
+      if (ids.has(item.serviceId))
+        context.addIssue({
+          code: 'custom',
+          path: ['items', i, 'serviceId'],
+          message: 'Услуга уже добавлена',
+        });
+      ids.add(item.serviceId);
+    });
+  });
 
 export type PackageForm = z.infer<typeof packageSchema>;
 
@@ -204,6 +228,7 @@ export function packageValues(
   return {
     ...catalogValues(pkg, directionId),
     price: pkg?.price ?? '',
+    priceValidFrom: '',
     items: pkg ? pkg.items.map(itemValues) : [emptyItem('CATALOG')],
   };
 }
@@ -211,7 +236,8 @@ export function packageValues(
 export function packageBody(values: PackageForm) {
   return {
     ...catalogBody(values),
-    price: toDecimal(values.price),
+    price: decimalOrNull(values.price),
+    ...(values.priceValidFrom ? { priceValidFrom: values.priceValidFrom } : {}),
     items: values.items.map((item) => ({
       source: item.source,
       serviceId: item.source === 'CATALOG' ? orNull(item.serviceId) : null,
@@ -229,7 +255,7 @@ export function packageBody(values: PackageForm) {
 export const fromService = (service: ServiceResponse) => ({
   name: service.name,
   workScope: service.workScope ?? '',
-  unitPrice: service.unitPrice,
+  unitPrice: service.unitPrice ?? '',
   volume: service.baseVolume ?? '',
   workUnitId: service.workUnit?.id ?? '',
 });

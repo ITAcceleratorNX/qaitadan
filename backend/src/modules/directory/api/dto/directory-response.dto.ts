@@ -92,10 +92,12 @@ class CatalogItemResponse {
 }
 
 export class ServiceResponse extends CatalogItemResponse {
+  @ApiProperty({ type: [String] }) specializationIds!: string[];
   @ApiProperty({ enum: enumCodes('serviceType') }) type!: string;
   @ApiProperty() billingUnit!: string;
   @ApiProperty(NULLABLE_TEXT) workScope!: string | null;
-  @ApiProperty({ example: '150000.00' }) unitPrice!: string;
+  @ApiProperty({ type: String, nullable: true, example: '150000.00' })
+  unitPrice!: string | null;
   @ApiProperty(NULLABLE_REF) workUnit!: ReferenceRefResponse | null;
   @ApiProperty({ ...NULLABLE_TEXT, description: 'В единицах workUnit' })
   baseVolume!: string | null;
@@ -103,7 +105,9 @@ export class ServiceResponse extends CatalogItemResponse {
 
 /** Пакет в списке: без позиций, только их число и сумма. */
 export class PackageSummaryResponse extends CatalogItemResponse {
-  @ApiProperty({ example: '450000.00' }) price!: string;
+  @ApiProperty({ type: String, nullable: true, example: '450000.00' }) price!:
+    string | null;
+  @ApiProperty() isSelectable!: boolean;
   @ApiProperty({ type: 'integer' }) itemsCount!: number;
   @ApiProperty({
     example: '480000.00',
@@ -189,6 +193,20 @@ export class EmployeeResponse {
 }
 
 export class CapacityNormResponse {
+  @ApiProperty({ type: SpecializationRefResponse, nullable: true })
+  specialization!: SpecializationRefResponse | null;
+  @ApiProperty({ type: String, nullable: true }) level!: string | null;
+  @ApiProperty() context!: string;
+  @ApiProperty({ type: Number, nullable: true }) periodCount!: number | null;
+  @ApiProperty({ type: String, nullable: true }) periodUnit!: string | null;
+  @ApiProperty({ type: String, nullable: true }) minValue!: string | null;
+  @ApiProperty({ type: String, nullable: true }) maxValue!: string | null;
+  @ApiProperty({ type: String, nullable: true }) comment!: string | null;
+  @ApiProperty() isActive!: boolean;
+  @ApiProperty({ type: 'integer' }) version!: number;
+  @ApiProperty({ type: String, nullable: true }) createdById!: string | null;
+  @ApiProperty() createdAt!: Date;
+
   @ApiProperty() id!: string;
   @ApiProperty(NULLABLE_REF) projectRole!: ReferenceRefResponse | null;
   @ApiProperty({ type: EmployeeRefResponse, nullable: true })
@@ -196,7 +214,8 @@ export class CapacityNormResponse {
   @ApiProperty(NULLABLE_REF) direction!: ReferenceRefResponse | null;
   @ApiProperty({ enum: enumCodes('capacityMetric') }) metric!: string;
   @ApiProperty(NULLABLE_REF) workUnit!: ReferenceRefResponse | null;
-  @ApiProperty({ example: '4' }) value!: string;
+  @ApiProperty({ type: String, nullable: true, example: '4' }) value!:
+    string | null;
   @ApiProperty(DATE) validFrom!: string;
   @ApiProperty(NULLABLE_DATE) validTo!: string | null;
 }
@@ -211,4 +230,15 @@ export class RoleRateCardResponse {
   @ApiProperty({ example: '100000.00' }) ratePerProject!: string;
   @ApiProperty(DATE) validFrom!: string;
   @ApiProperty(NULLABLE_DATE) validTo!: string | null;
+}
+
+export class CatalogPriceResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty(NULLABLE_TEXT) serviceId!: string | null;
+  @ApiProperty(NULLABLE_TEXT) packageId!: string | null;
+  @ApiProperty(NULLABLE_TEXT) amount!: string | null;
+  @ApiProperty(DATE) validFrom!: string;
+  @ApiProperty(NULLABLE_DATE) validTo!: string | null;
+  @ApiProperty(NULLABLE_TEXT) createdById!: string | null;
+  @ApiProperty() createdAt!: Date;
 }

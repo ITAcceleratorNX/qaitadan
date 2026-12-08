@@ -1,3 +1,10 @@
+import {
+  CatalogPrices,
+  currentPriceSelect,
+  currentAmount,
+} from './catalog-prices';
+import { Clock } from '../../../platform/time/clock';
+import { toBusinessDate } from '../../../platform/time/business-date';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
@@ -27,7 +34,9 @@ import {
 export interface ServiceFields extends CatalogFields {
   readonly type: EnumCode<'serviceType'>;
   /** Сумма строкой, чтобы не терять точность. */
-  readonly unitPrice: string;
+  readonly unitPrice?: string | null;
+  readonly priceValidFrom?: string;
+  readonly specializationIds?: readonly string[];
   readonly billingUnit: string;
   readonly workScope?: string | null;
   readonly workUnitId?: string | null;
@@ -41,12 +50,21 @@ const SELECT = {
   billingUnit: true,
   workScope: true,
   unitPrice: true,
+  requiredSpecializations: { select: { specializationId: true } },
   workUnit: REFERENCE_SELECT,
   baseVolume: true,
 } as const;
 
-const findService = (db: DatabaseClient, id: string) =>
-  db.service.findUnique({ where: { id }, select: SELECT });
+const selection = (clock: Clock) => ({
+  ...SELECT,
+  ...currentPriceSelect(clock),
+});
+
+const findService = (
+  db: DatabaseClient,
+  id: string,
+  select: ReturnType<typeof selection>,
+) => db.service.findUnique({ where: { id }, select });
 
 type ServiceRecord = NonNullable<Awaited<ReturnType<typeof findService>>>;
 
@@ -59,7 +77,13 @@ export class ServicesService {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly audit: AuditWriter,
+    private readonly prices: CatalogPrices,
+    private readonly clock: Clock,
   ) {}
+
+  private get select() {
+    return selection(this.clock);
+  }
 
   async findAll(filter: CatalogFilter) {
     const where = catalogWhere(filter);
@@ -67,7 +91,7 @@ export class ServicesService {
     const [items, total] = await Promise.all([
       service.findMany({
         where,
-        select: SELECT,
+        select: this.select,
         orderBy: [...CATALOG_ORDER],
         ...pageWindow(filter),
       }),
@@ -80,17 +104,29 @@ export class ServicesService {
     return toView(await this.load(id));
   }
 
-  create(fields: ServiceFields) {
+  create({ priceValidFrom, specializationIds = [], ...fields }: ServiceFields) {
     return this.txHost.withTransaction(async () => {
-      await this.assertLinks(fields);
+      await this.assertLinks({ ...fields, specializationIds });
       const created = toView(
         await this.txHost.tx.service.create({
-          data: toCatalogData(fields),
-          select: SELECT,
+          data: {
+            ...toCatalogData(fields),
+            requiredSpecializations: {
+              create: specializationIds.map((specializationId) => ({
+                specializationId,
+              })),
+            },
+          },
+          select: this.select,
         }),
       );
+      await this.prices.create(
+        { serviceId: created.id },
+        fields.unitPrice ?? null,
+        priceValidFrom ?? toBusinessDate(this.clock.now()),
+      );
       await this.recordChange(null, created);
-      return created;
+      return this.findOne(created.id);
     });
   }
 
@@ -113,21 +149,37 @@ export class ServicesService {
     return this.txHost.withTransaction(async () => {
       await claimVersion(this.txHost.tx.service, id, version);
       const before = await this.load(id);
+      const { priceValidFrom, specializationIds, ...data } = fields;
       await this.assertLinks(fields, before);
       const after = toView(
         await this.txHost.tx.service.update({
           where: { id },
-          data: toCatalogData(fields),
-          select: SELECT,
+          data: {
+            ...toCatalogData(data),
+            requiredSpecializations: specializationIds && {
+              deleteMany: {},
+              create: specializationIds.map((specializationId) => ({
+                specializationId,
+              })),
+            },
+          },
+          select: this.select,
         }),
       );
+      if (fields.unitPrice !== undefined) {
+        await this.prices.change(
+          { serviceId: id },
+          fields.unitPrice,
+          priceValidFrom ?? toBusinessDate(this.clock.now()),
+        );
+      }
       await this.recordChange(toView(before), after);
-      return after;
+      return this.findOne(id);
     });
   }
 
   private async load(id: string): Promise<ServiceRecord> {
-    const service = await findService(this.txHost.tx, id);
+    const service = await findService(this.txHost.tx, id, this.select);
     if (!service) throw new DomainError('NOT_FOUND');
     return service;
   }
@@ -137,6 +189,31 @@ export class ServicesService {
     before?: ServiceRecord,
   ): Promise<void> {
     await assertCatalogLinks(this.txHost.tx, fields, before);
+    const specializationIds =
+      fields.specializationIds ??
+      before?.requiredSpecializations.map((s) => s.specializationId) ??
+      [];
+    await assertSelectable(
+      this.txHost.tx.specialization,
+      'SPECIALIZATION_NOT_AVAILABLE',
+      specializationIds,
+      before?.requiredSpecializations.map((s) => s.specializationId),
+    );
+    const directionId =
+      fields.directionId === undefined
+        ? before?.direction?.id
+        : fields.directionId;
+    const incompatible = await this.txHost.tx.specialization.count({
+      where: {
+        id: { in: [...specializationIds] },
+        directions: { some: {} },
+        ...(directionId
+          ? { NOT: { directions: { some: { directionId } } } }
+          : {}),
+      },
+    });
+    if (incompatible) throw new DomainError('CATALOG_DIRECTION_MISMATCH');
+
     await assertSelectable(
       this.txHost.tx.workUnit,
       'WORK_UNIT_NOT_AVAILABLE',
@@ -175,11 +252,17 @@ export class ServicesService {
   }
 }
 
-function toView(service: ServiceRecord) {
+function toView({
+  requiredSpecializations,
+  prices,
+  _count,
+  ...service
+}: ServiceRecord) {
   return {
     ...service,
     ...toPeriodView(service),
-    unitPrice: service.unitPrice.toFixed(2),
+    unitPrice: currentAmount({ prices, _count }, service.unitPrice),
+    specializationIds: requiredSpecializations.map((s) => s.specializationId),
     baseVolume: service.baseVolume?.toString() ?? null,
   };
 }

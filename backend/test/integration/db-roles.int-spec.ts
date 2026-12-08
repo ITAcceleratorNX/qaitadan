@@ -9,6 +9,8 @@ const DATA = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
 
 /** Таблицы, где у приложения меньше прав: новая таблица истории добавляется и сюда. */
 const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
+  catalog_price_versions: ['SELECT', 'INSERT'],
+  capacity_norms: ['SELECT', 'INSERT'],
   economics_calculations: ['SELECT', 'INSERT'],
   economics_fot_lines: ['SELECT', 'INSERT'],
   accruals: ['SELECT', 'INSERT', 'UPDATE'],
@@ -177,6 +179,63 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
         },
       }),
     ).resolves.toMatchObject({ employeeId: id });
+  });
+
+  it('историю цен нельзя переписать или удалить; можно закрыть период', async () => {
+    const service = await admin.service.create({
+      data: { name: 'История прав', type: 'MONTHLY', billingUnit: 'месяц' },
+    });
+    const price = await runtime.catalogPriceVersion.create({
+      data: {
+        serviceId: service.id,
+        amount: '10.01',
+        validFrom: new Date('2020-01-01'),
+      },
+    });
+    await expect(
+      runtime.catalogPriceVersion.update({
+        where: { id: price.id },
+        data: { amount: '20' },
+      }),
+    ).rejects.toThrow('permission denied');
+    await expect(
+      runtime.catalogPriceVersion.delete({ where: { id: price.id } }),
+    ).rejects.toThrow('permission denied');
+    await expect(
+      runtime.catalogPriceVersion.update({
+        where: { id: price.id },
+        data: { validTo: new Date('2020-12-31') },
+      }),
+    ).resolves.toMatchObject({ amount: price.amount });
+  });
+
+  it('нормативы нельзя переписывать или удалять, период можно закрыть', async () => {
+    const role = await admin.projectRole.findUniqueOrThrow({
+      where: { code: 'SMM' },
+    });
+    const norm = await runtime.capacityNorm.create({
+      data: {
+        projectRoleId: role.id,
+        metric: 'MAX_ACTIVE_PROJECTS',
+        value: '5',
+        validFrom: new Date('2020-01-01'),
+      },
+    });
+    await expect(
+      runtime.capacityNorm.update({
+        where: { id: norm.id },
+        data: { value: '9' },
+      }),
+    ).rejects.toThrow('permission denied');
+    await expect(
+      runtime.capacityNorm.delete({ where: { id: norm.id } }),
+    ).rejects.toThrow('permission denied');
+    await expect(
+      runtime.capacityNorm.update({
+        where: { id: norm.id },
+        data: { validTo: new Date('2020-12-31') },
+      }),
+    ).resolves.toMatchObject({ value: norm.value });
   });
 
   it('после миграции права выдаются заново: новая таблица доступна, ручные правки сняты', async () => {

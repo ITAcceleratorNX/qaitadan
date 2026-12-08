@@ -20,6 +20,19 @@ export interface ErrorDefinition {
 }
 
 export const ERRORS = {
+  PACKAGE_CATALOG_ITEM_REQUIRED: {
+    status: 400,
+    message: 'Добавьте хотя бы одну услугу из каталога',
+  },
+  PACKAGE_SERVICE_DUPLICATE: {
+    status: 409,
+    message: 'Услуга повторяется в составе пакета',
+  },
+  CATALOG_PRICE_PERIOD_EXISTS: {
+    status: 409,
+    message: 'На эту дату уже задана версия цены',
+  },
+
   ...FINANCE_ERRORS,
   ...PROJECT_ERRORS,
   ...WORK_ERRORS,
@@ -208,16 +221,26 @@ export const ERRORS = {
   },
   CAPACITY_NORM_SUBJECT_REQUIRED: {
     status: 422,
-    message: 'Укажите роль в проекте, сотрудника или обоих',
+    message: 'Укажите специализацию, роль в проекте или сотрудника',
   },
   CAPACITY_NORM_UNIT_INVALID: {
     status: 422,
     message:
-      'Единица работ обязательна для норматива «единиц в месяц», а для числа проектов её быть не может',
+      'Для числового объёма нужна единица работ; для количества проектов она не указывается',
+  },
+  CAPACITY_NORM_SCOPE_INVALID: {
+    status: 422,
+    message:
+      'Специализация норматива должна соответствовать роли и выбранному направлению',
+  },
+  CAPACITY_NORM_CONTEXT_INVALID: {
+    status: 422,
+    message: 'Проверьте контекст, уровень и период норматива',
   },
   CAPACITY_NORM_VALUE_INVALID: {
     status: 422,
-    message: 'Число проектов должно быть целым',
+    message:
+      'Задайте положительный ориентир, полный диапазон или только комментарий; число проектов должно быть целым',
   },
   ...SALES_ERRORS,
   ...DOCUMENT_ERRORS,

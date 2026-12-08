@@ -21,7 +21,10 @@ export default function ServicesTab() {
         <>
           <CardRow label="Тип">{label('serviceType', service.type)}</CardRow>
           <CardRow label="Стоимость">
-            {formatMoney(service.unitPrice)} / {service.billingUnit}
+            {service.unitPrice === null
+              ? 'Не задана'
+              : formatMoney(service.unitPrice)}{' '}
+            / {service.billingUnit}
           </CardRow>
           {service.workUnit && service.baseVolume && (
             <CardRow label={service.workUnit.name}>

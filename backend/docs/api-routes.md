@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 189.
+Всего маршрутов: 198.
 
 ## audit
 
@@ -30,6 +30,11 @@
 |---|---|---|
 | `GET /capacity-norms` | `workload.read` | List capacity norms |
 | `POST /capacity-norms` | `references.write` | Set capacity norm from a date |
+| `GET /capacity-norms/:id` | `workload.read` | Get capacity norm version by ID |
+| `GET /capacity-norms/:id/history` | `workload.read` | List versions of the same capacity scope |
+| `POST /capacity-norms/:id/versions` | `references.write` | Create a new capacity norm version |
+| `POST /capacity-norms/:id/archive` | `references.write` | Archive capacity norm version |
+| `POST /capacity-norms/:id/restore` | `references.write` | Restore capacity norm version |
 | `GET /role-rate-cards` | `compensation.read` | List base rates of project roles |
 
 ## catalog-packages
@@ -38,6 +43,8 @@
 |---|---|---|
 | `GET /catalog/packages` | `catalog.read` | List packages |
 | `POST /catalog/packages` | `catalog.write` | Create package with items |
+| `GET /catalog/packages/:id/prices` | `catalog.read` | Price history and selection on a business date |
+| `GET /catalog/packages/:id/prices/:priceId` | `catalog.read` | Get a saved catalog price version |
 | `GET /catalog/packages/:id` | `catalog.read` | Get package with items |
 | `PATCH /catalog/packages/:id` | `catalog.write` | Update package |
 | `POST /catalog/packages/:id/archive` | `catalog.write` | Archive package |
@@ -49,6 +56,8 @@
 |---|---|---|
 | `GET /catalog/services` | `catalog.read` | List services |
 | `POST /catalog/services` | `catalog.write` | Create service |
+| `GET /catalog/services/:id/prices` | `catalog.read` | Price history and selection on a business date |
+| `GET /catalog/services/:id/prices/:priceId` | `catalog.read` | Get a saved catalog price version |
 | `GET /catalog/services/:id` | `catalog.read` | Get service by id |
 | `PATCH /catalog/services/:id` | `catalog.write` | Update service |
 | `POST /catalog/services/:id/archive` | `catalog.write` | Archive service |
@@ -339,7 +348,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 153.
+Всего кодов: 158.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -352,11 +361,14 @@
 | `ASSIGNMENT_PERIOD_INVALID` | 422 | Проверьте срок назначения |
 | `BAD_REQUEST` | 400 | Некорректный запрос |
 | `BUSINESS_RULE_VIOLATION` | 422 | Действие нарушает правило системы |
+| `CAPACITY_NORM_CONTEXT_INVALID` | 422 | Проверьте контекст, уровень и период норматива |
 | `CAPACITY_NORM_EXISTS` | 409 | Такой норматив с этой даты уже есть. Укажите другую дату |
-| `CAPACITY_NORM_SUBJECT_REQUIRED` | 422 | Укажите роль в проекте, сотрудника или обоих |
-| `CAPACITY_NORM_UNIT_INVALID` | 422 | Единица работ обязательна для норматива «единиц в месяц», а для числа проектов её быть не может |
-| `CAPACITY_NORM_VALUE_INVALID` | 422 | Число проектов должно быть целым |
+| `CAPACITY_NORM_SCOPE_INVALID` | 422 | Специализация норматива должна соответствовать роли и выбранному направлению |
+| `CAPACITY_NORM_SUBJECT_REQUIRED` | 422 | Укажите специализацию, роль в проекте или сотрудника |
+| `CAPACITY_NORM_UNIT_INVALID` | 422 | Для числового объёма нужна единица работ; для количества проектов она не указывается |
+| `CAPACITY_NORM_VALUE_INVALID` | 422 | Задайте положительный ориентир, полный диапазон или только комментарий; число проектов должно быть целым |
 | `CATALOG_DIRECTION_MISMATCH` | 422 | Выбранная услуга или пакет не подходит направлению сделки |
+| `CATALOG_PRICE_PERIOD_EXISTS` | 409 | На эту дату уже задана версия цены |
 | `CHANNEL_ADDRESS_REQUIRED` | 422 | Укажите ссылку или внешний идентификатор чата |
 | `CHECK_VIOLATION` | 422 | Данные нарушают правило системы |
 | `CLIENT_IDENTIFIER_EXISTS` | 409 | Клиент с таким БИН уже существует |
@@ -416,8 +428,10 @@
 | `ORGANIZATION_MUST_BE_EXTERNAL` | 422 | Организация может быть только внешним исполнителем |
 | `OWN_ACCOUNT_CHANGE_FORBIDDEN` | 422 | Это действие нельзя выполнить со своей учётной записью |
 | `OWN_ROLES_CHANGE_FORBIDDEN` | 422 | Нельзя менять собственные роли. Попросите другого администратора |
+| `PACKAGE_CATALOG_ITEM_REQUIRED` | 400 | Добавьте хотя бы одну услугу из каталога |
 | `PACKAGE_ITEM_SERVICE_INVALID` | 422 | Для позиции из каталога выберите услугу. У ручной позиции услуги быть не может |
 | `PACKAGE_NOT_AVAILABLE` | 422 | Выберите действующий пакет |
+| `PACKAGE_SERVICE_DUPLICATE` | 409 | Услуга повторяется в составе пакета |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | Сначала смените одноразовый пароль |
 | `PASSWORD_LENGTH_INVALID` | 422 | Пароль должен быть не короче 10 символов и не длиннее 72 байт (около 36 русских букв) |
 | `PASSWORD_REUSED` | 422 | Новый пароль должен отличаться от текущего |
