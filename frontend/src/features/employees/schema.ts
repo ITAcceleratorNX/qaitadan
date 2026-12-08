@@ -23,13 +23,10 @@ export const employeeSchema = z
   .object({
     fullName: requiredText(200).min(2, 'Не короче 2 символов'),
     category: z.enum(CATEGORIES),
+    isProjectPerformer: z.boolean(),
     isOrganization: z.boolean(),
     specializations: z
       .string()
-      .refine(
-        (value) => splitNames(value).length > 0,
-        'Укажите хотя бы одну специализацию',
-      )
       .refine(
         (value) => splitNames(value).every((name) => name.length <= 100),
         'Специализация — не длиннее 100 символов',
@@ -45,6 +42,23 @@ export const employeeSchema = z
     consentDocumentRef: optionalText(300),
   })
   .superRefine((value, context) => {
+    if (
+      value.isProjectPerformer &&
+      splitNames(value.specializations).length === 0
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['specializations'],
+        message: 'Укажите специализацию проектного исполнителя',
+      });
+    }
+    if (value.isProjectPerformer && value.directionIds.length === 0) {
+      context.addIssue({
+        code: 'custom',
+        path: ['directionIds'],
+        message: 'Укажите направление проектного исполнителя',
+      });
+    }
     if (value.consentBasis && !value.consentGivenOn) {
       context.addIssue({
         code: 'custom',
@@ -71,6 +85,7 @@ export function employeeValues(
   return {
     fullName: employee?.fullName ?? '',
     category: employee?.category ?? 'STAFF',
+    isProjectPerformer: employee?.isProjectPerformer ?? true,
     isOrganization: employee?.isOrganization ?? false,
     specializations:
       employee?.specializations.map(({ name }) => name).join(', ') ?? '',
@@ -105,8 +120,11 @@ export function employeeBody(values: EmployeeForm) {
   return {
     fullName: values.fullName.trim(),
     category: values.category,
+    isProjectPerformer: values.isProjectPerformer,
     isOrganization: values.category === 'FREELANCER' && values.isOrganization,
-    specializations: splitNames(values.specializations),
+    specializations: splitNames(values.specializations).map((name) => ({
+      name,
+    })),
     directionIds: values.directionIds,
     position: orNull(values.position),
     email: orNull(values.email),

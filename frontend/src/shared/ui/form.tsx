@@ -12,6 +12,7 @@ import {
 import { errorMessage } from '../api/errors';
 import { Button } from './Button';
 import { Select, type SelectOption } from './Select';
+export { CheckboxGroupField } from './CheckboxGroupField';
 
 /**
  * Поля форм на react-hook-form. Имя поля проверяется типом формы: control передаётся явно,
@@ -175,38 +176,6 @@ export function CheckboxField<T extends FieldValues>({
       </label>
       <FieldError id={`${id}-error`} message={error} />
     </>
-  );
-}
-
-/** Несколько значений из списка: например, направления сотрудника. */
-export function CheckboxGroupField<T extends FieldValues>({
-  control,
-  name,
-  label,
-  options,
-}: Omit<Bound<T>, 'required'> & { options: SelectOption[] }) {
-  const { field } = useController({ control, name });
-  const selected = (field.value as string[] | undefined) ?? [];
-  return (
-    <fieldset className="check-group">
-      <legend>{label}</legend>
-      {options.map(({ value, label: optionLabel }) => (
-        <label className="check-line" key={value}>
-          <input
-            type="checkbox"
-            checked={selected.includes(value)}
-            onChange={(event) => {
-              field.onChange(
-                event.target.checked
-                  ? [...selected, value]
-                  : selected.filter((other) => other !== value),
-              );
-            }}
-          />
-          {optionLabel}
-        </label>
-      ))}
-    </fieldset>
   );
 }
 

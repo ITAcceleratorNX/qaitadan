@@ -46,9 +46,9 @@ export function EmployeeModal({
     defaultValues: employeeValues(employee, directionId),
   });
   const { control } = form;
-  const [category, consentBasis] = useWatch({
+  const [category, consentBasis, isProjectPerformer] = useWatch({
     control,
-    name: ['category', 'consentBasis'],
+    name: ['category', 'consentBasis', 'isProjectPerformer'],
   });
   const save = useMutation({
     mutationFn: (values: EmployeeForm) =>
@@ -112,11 +112,16 @@ export function EmployeeModal({
             label="Это организация, а не человек"
           />
         )}
+        <CheckboxField
+          control={control}
+          name="isProjectPerformer"
+          label="Проектный исполнитель"
+        />
         <TextField
           control={control}
           name="specializations"
           label="Специализации через запятую"
-          required
+          required={isProjectPerformer}
           list="specializations"
         />
         <datalist id="specializations">
@@ -127,7 +132,7 @@ export function EmployeeModal({
         <CheckboxGroupField
           control={control}
           name="directionIds"
-          label="Направления (если не выбраны, подходит всем)"
+          label="Направления"
           options={directions
             .filter(
               ({ id, isActive }) =>

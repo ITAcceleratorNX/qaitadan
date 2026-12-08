@@ -7,18 +7,14 @@ import {
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
-  ArrayMinSize,
   ArrayUnique,
   IsArray,
   IsBoolean,
   IsEmail,
   IsIn,
-  IsNotEmpty,
   IsObject,
   IsOptional,
-  IsString,
   IsUUID,
-  MaxLength,
   MinLength,
   ValidateIf,
   ValidateNested,
@@ -51,16 +47,6 @@ const MAX_DIRECTIONS = 50;
 const MIN_REASON_LENGTH = 5;
 const MAX_REASON_LENGTH = 500;
 
-/** Пробелы по краям каждого названия не важны. */
-const TrimEach = () =>
-  Transform(({ value }: { value: unknown }) =>
-    Array.isArray(value)
-      ? value.map((item: unknown) =>
-          typeof item === 'string' ? item.trim() : item,
-        )
-      : value,
-  );
-
 export class EmployeeConsentDto implements EmployeeConsent {
   @ApiProperty({ example: '2026-12-01' })
   @IsBusinessDate()
@@ -80,6 +66,17 @@ export class EmployeeConsentDto implements EmployeeConsent {
   documentRef?: string | null;
 }
 
+export class EmployeeSpecializationInputDto {
+  @ApiProperty({ example: 'SMM' })
+  @Text(MAX_SPECIALIZATION_LENGTH)
+  name!: string;
+
+  @ApiPropertyOptional({ enum: enumCodes('capacityLevel'), nullable: true })
+  @IsOptional()
+  @IsIn(enumCodes('capacityLevel'))
+  level?: EnumCode<'capacityLevel'> | null;
+}
+
 export class CreateEmployeeDto implements EmployeeFields {
   @ApiProperty({ example: 'Айгуль Нурланова' })
   @Text(MAX_FULL_NAME_LENGTH)
@@ -95,6 +92,15 @@ export class CreateEmployeeDto implements EmployeeFields {
   category!: EnumCode<'employeeCategory'>;
 
   @ApiPropertyOptional({
+    default: true,
+    description:
+      'Активный исполнитель проектов должен иметь хотя бы одно направление и специализацию',
+  })
+  @Omittable()
+  @IsBoolean()
+  isProjectPerformer?: boolean;
+
+  @ApiPropertyOptional({
     default: false,
     description: 'Подрядчик-организация, только для FREELANCER',
   })
@@ -102,20 +108,27 @@ export class CreateEmployeeDto implements EmployeeFields {
   @IsBoolean()
   isOrganization?: boolean;
 
-  @ApiProperty({
-    type: [String],
-    example: ['SMM', 'Контент'],
+  @ApiPropertyOptional({
+    type: [EmployeeSpecializationInputDto],
+    example: [{ name: 'SMM', level: 'MIDDLE' }, { name: 'Контент' }],
     description:
-      'Названия специализаций. Недостающие создаются, регистр и буква «ё» не важны',
+      'Специализации сотрудника и уровень при наличии. Для совместимости строковое имя также принимается; недостающая специализация создаётся',
   })
-  @TrimEach()
+  @Omittable()
+  @Transform(({ value }: { value: unknown }) =>
+    Array.isArray(value)
+      ? value.map((entry: unknown) =>
+          Object.assign(
+            new EmployeeSpecializationInputDto(),
+            typeof entry === 'string' ? { name: entry.trim() } : entry,
+          ),
+        )
+      : value,
+  )
   @IsArray()
-  @ArrayMinSize(1)
   @ArrayMaxSize(MAX_SPECIALIZATIONS)
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  @MaxLength(MAX_SPECIALIZATION_LENGTH, { each: true })
-  specializations!: string[];
+  @ValidateNested({ each: true })
+  specializations?: EmployeeSpecializationInputDto[];
 
   @ApiPropertyOptional({
     type: [String],
@@ -196,6 +209,16 @@ export class EmployeeListQueryDto
   @Omittable()
   @IsUUID()
   managerUserId?: string;
+
+  @ApiPropertyOptional()
+  @Omittable()
+  @IsUUID()
+  specializationId?: string;
+
+  @ApiPropertyOptional({ enum: enumCodes('capacityLevel') })
+  @Omittable()
+  @IsIn(enumCodes('capacityLevel'))
+  level?: EnumCode<'capacityLevel'>;
 }
 
 export class ChangeEmployeeAccountDto

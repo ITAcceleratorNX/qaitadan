@@ -47,14 +47,24 @@ export class ProjectDirectory {
         where: { id: employeeId },
         include: { directions: true, specializations: true },
       }),
-      db.projectRole.findUniqueOrThrow({ where: { id: projectRoleId } }),
+      db.projectRole.findUniqueOrThrow({
+        where: { id: projectRoleId },
+        include: {
+          specialization: { include: { directions: true } },
+        },
+      }),
     ]);
     if (
       employee.anonymizedAt ||
+      !employee.isProjectPerformer ||
       !employee.directions.some((d) => d.directionId === directionId) ||
       (role.specializationId &&
         !employee.specializations.some(
           (s) => s.specializationId === role.specializationId,
+        )) ||
+      (role.specialization?.directions.length &&
+        !role.specialization.directions.some(
+          (direction) => direction.directionId === directionId,
         ))
     )
       throw new DomainError('ASSIGNMENT_EMPLOYEE_INVALID');

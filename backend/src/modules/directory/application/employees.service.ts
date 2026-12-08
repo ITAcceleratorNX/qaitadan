@@ -2,25 +2,22 @@ import { projectContactIds } from './employee-project-contacts';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { type AccessContext, P } from '../../../access/policy';
+import type { AccessContext } from '../../../access/policy';
 import { UsersService } from '../../../access/users';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { DomainError } from '../../../platform/errors/domain-error';
-import type { StatusListQueryDto } from '../../../platform/http/list-query.dto';
-import {
-  type PageRequest,
-  activeFilter,
-  pageWindow,
-  searchFilter,
-  toPage,
-} from '../../../platform/http/page';
+import { pageWindow, toPage } from '../../../platform/http/page';
 import { assertSelectable, claimVersion } from '../../../platform/records';
 import {
   type BusinessDate,
   businessDateToUtc,
 } from '../../../platform/time/business-date';
 import type { EnumCode } from '../domain/enum-labels';
-import { employeesInScope } from './employee-access';
+import { employeesWhere, type EmployeeFilter } from './employee-query';
+import {
+  employeeQualificationData,
+  type EmployeeSpecializationInput,
+} from './employee-qualification';
 import {
   EMPLOYEE_SELECT,
   type EmployeeRecord,
@@ -42,6 +39,7 @@ export interface EmployeeConsent {
 export interface EmployeeFields {
   readonly fullName: string;
   readonly category: EnumCode<'employeeCategory'>;
+  readonly isProjectPerformer?: boolean;
   /** Подрядчик-организация: только внешний исполнитель. */
   readonly isOrganization?: boolean;
   readonly position?: string | null;
@@ -51,17 +49,13 @@ export interface EmployeeFields {
   /** Ответственный менеджер. Если он тимлид, сотрудник входит в его команду. */
   readonly managerUserId?: string | null;
   /** Названия; недостающие создаются. */
-  readonly specializations: readonly string[];
+  readonly specializations?: readonly (string | EmployeeSpecializationInput)[];
   /** Где сотрудник работает. Доступа не даёт. */
   readonly directionIds?: readonly string[];
   readonly consent?: EmployeeConsent | null;
 }
 
-export interface EmployeeFilter extends PageRequest, StatusListQueryDto {
-  readonly category?: EnumCode<'employeeCategory'>;
-  readonly directionId?: string;
-  readonly managerUserId?: string;
-}
+export type { EmployeeFilter } from './employee-query';
 
 /** Карточки сотрудников и внешних исполнителей. Учётную запись карточка не создаёт. */
 @Injectable()
@@ -107,11 +101,19 @@ export class EmployeesService {
     return this.txHost.withTransaction(async () => {
       const { specializations, directions, ...data } =
         await this.toData(fields);
+      const { managerUserId, ...employeeData } = data;
       const created = await this.txHost.tx.employee.create({
         data: {
-          ...data,
-          specializations: { create: specializations },
-          directions: { create: directions },
+          ...employeeData,
+          ...(managerUserId && {
+            managerUser: { connect: { id: managerUserId } },
+          }),
+          ...(specializations !== undefined && {
+            specializations: { create: specializations },
+          }),
+          ...(directions !== undefined && {
+            directions: { create: directions },
+          }),
         },
         select: EMPLOYEE_SELECT,
       });
@@ -143,7 +145,19 @@ export class EmployeesService {
 
   setActive(access: AccessContext, id: string, isActive: boolean) {
     if (!isActive) return this.archive(access, id);
-    return this.change(access, id, undefined, () => ({ isActive }));
+    return this.change(access, id, undefined, async (before) => {
+      if (before.isProjectPerformer)
+        await employeeQualificationData({
+          db: this.txHost.tx,
+          specializations: this.specializations,
+          before,
+          directionIds: before.directions.map(({ direction }) => direction.id),
+          isProjectPerformer: true,
+          isActive: true,
+          checkAssignments: true,
+        });
+      return { isActive };
+    });
   }
 
   private archive(access: AccessContext, id: string) {
@@ -210,21 +224,31 @@ export class EmployeesService {
       directionIds ?? [],
       before?.directions.map(({ direction }) => direction.id),
     );
-    const specializationIds =
-      specializations &&
-      (await this.specializations.findOrCreate(specializations));
-    await assertSelectable(
-      db.specialization,
-      'SPECIALIZATION_NOT_AVAILABLE',
-      specializationIds ?? [],
-      before?.specializations.map(({ specialization }) => specialization.id),
-    );
+    const employeeDirectionIds =
+      directionIds ??
+      before?.directions.map(({ direction }) => direction.id) ??
+      [];
+    const projectPerformer =
+      fields.isProjectPerformer ?? before?.isProjectPerformer ?? true;
+    const active = before?.isActive ?? true;
+    const qualification = await employeeQualificationData({
+      db,
+      specializations: this.specializations,
+      before,
+      input: specializations,
+      directionIds: employeeDirectionIds,
+      isProjectPerformer: projectPerformer,
+      isActive: active,
+      checkAssignments:
+        specializations !== undefined ||
+        directionIds !== undefined ||
+        fields.isProjectPerformer !== undefined,
+    });
     return {
       ...fields,
+      isProjectPerformer: projectPerformer,
       ...toConsentData(consent),
-      specializations: specializationIds?.map((specializationId) => ({
-        specializationId,
-      })),
+      specializations: qualification.specializations,
       directions: directionIds?.map((directionId) => ({ directionId })),
     };
   }
@@ -237,42 +261,6 @@ export class EmployeesService {
       after: toEmployeeAudit(after),
     });
   }
-}
-
-function employeesWhere(access: AccessContext, filter: EmployeeFilter) {
-  const { q, status, category, directionId, managerUserId } = filter;
-  const matches = searchFilter(q);
-  return {
-    isActive: activeFilter(status),
-    category,
-    managerUserId,
-    AND: [
-      matches
-        ? {
-            OR: [
-              { fullName: matches },
-              { position: matches },
-              // Скрытый email нельзя подобрать поиском (ТЗ №2, Т10)
-              {
-                AND: [
-                  { email: matches },
-                  employeesInScope(access, P.EMPLOYEES_CONTACTS_READ),
-                ],
-              },
-            ],
-          }
-        : {},
-      // Сотрудник без направлений подходит каждому, как общая услуга
-      directionId
-        ? {
-            OR: [
-              { directions: { some: { directionId } } },
-              { directions: { none: {} } },
-            ],
-          }
-        : {},
-    ],
-  };
 }
 
 function toConsentData(consent: EmployeeConsent | null | undefined) {

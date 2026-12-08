@@ -4,6 +4,7 @@ import { PROJECT_ERRORS } from './project-errors';
 import { DOCUMENT_ERRORS } from './document-errors';
 import { SALES_ERRORS } from './sales-errors';
 import { ROLE_ERRORS } from './role-errors';
+import { EMPLOYEE_ERRORS } from './employee-errors';
 /**
  * Единый каталог кодов ошибок API (§11.3 плана).
  *
@@ -37,6 +38,7 @@ export const ERRORS = {
   ...PROJECT_ERRORS,
   ...WORK_ERRORS,
   ...ROLE_ERRORS,
+  ...EMPLOYEE_ERRORS,
   INTERNAL_ERROR: {
     status: 500,
     message: 'Внутренняя ошибка сервера. Сообщите requestId в поддержку',
@@ -149,11 +151,6 @@ export const ERRORS = {
     status: 422,
     message:
       'Такого сотрудника нет или он в архиве. Выберите действующего сотрудника',
-  },
-  EMPLOYEE_HAS_ASSIGNMENTS: {
-    status: 409,
-    message:
-      'У сотрудника есть открытые назначения. Перед архивированием передайте или закройте их',
   },
   USER_NOT_AVAILABLE: {
     status: 422,

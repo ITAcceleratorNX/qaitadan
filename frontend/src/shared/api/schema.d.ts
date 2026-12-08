@@ -1189,7 +1189,7 @@ export interface paths {
         put?: never;
         /**
          * Archive employee
-         * @description Связанный пользователь больше не видит свои данные сотрудника, но его учётная запись остаётся включённой.
+         * @description Архивирование блокируется при открытых назначениях. Связанная обычная учётная запись отключается и все её сессии завершаются в той же транзакции. Системные учётные записи отключаются только командой manage-user на сервере.
          */
         post: operations["EmployeesController_archive"];
         delete?: never;
@@ -1207,7 +1207,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Restore employee from archive */
+        /**
+         * Restore employee from archive
+         * @description Восстановление карточки не включает связанную учётную запись и не восстанавливает её доступ.
+         */
         post: operations["EmployeesController_restore"];
         delete?: never;
         options?: never;
@@ -4397,9 +4400,11 @@ export interface components {
             id: string;
             fullName: string;
         };
-        SpecializationRefResponse: {
+        EmployeeSpecializationResponse: {
             id: string;
             name: string;
+            /** @enum {string|null} */
+            level: "JUNIOR" | "MIDDLE" | "SENIOR" | null;
         };
         DirectionRefResponse: {
             id: string;
@@ -4412,6 +4417,7 @@ export interface components {
             fullName: string;
             /** @enum {string} */
             category: "STAFF" | "FREELANCER";
+            isProjectPerformer: boolean;
             isOrganization: boolean;
             position: string | null;
             email: string | null;
@@ -4421,7 +4427,7 @@ export interface components {
             /** @description Учётная запись сотрудника */
             account: components["schemas"]["UserRefResponse"] | null;
             managerUser: components["schemas"]["UserRefResponse"] | null;
-            specializations: components["schemas"]["SpecializationRefResponse"][];
+            specializations: components["schemas"]["EmployeeSpecializationResponse"][];
             directions: components["schemas"]["DirectionRefResponse"][];
             isActive: boolean;
             /** Format: date-time */
@@ -4431,6 +4437,12 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        EmployeeSpecializationInputDto: {
+            /** @example SMM */
+            name: string;
+            /** @enum {string|null} */
+            level?: "JUNIOR" | "MIDDLE" | "SENIOR" | null;
         };
         EmployeeConsentDto: {
             /** @example 2026-12-01 */
@@ -4456,18 +4468,28 @@ export interface components {
              */
             category: "STAFF" | "FREELANCER";
             /**
+             * @description Активный исполнитель проектов должен иметь хотя бы одно направление и специализацию
+             * @default true
+             */
+            isProjectPerformer?: boolean;
+            /**
              * @description Подрядчик-организация, только для FREELANCER
              * @default false
              */
             isOrganization?: boolean;
             /**
-             * @description Названия специализаций. Недостающие создаются, регистр и буква «ё» не важны
+             * @description Специализации сотрудника и уровень при наличии. Для совместимости строковое имя также принимается; недостающая специализация создаётся
              * @example [
-             *       "SMM",
-             *       "Контент"
+             *       {
+             *         "name": "SMM",
+             *         "level": "MIDDLE"
+             *       },
+             *       {
+             *         "name": "Контент"
+             *       }
              *     ]
              */
-            specializations: string[];
+            specializations?: components["schemas"]["EmployeeSpecializationInputDto"][];
             /** @description Направления, в которых работает сотрудник. Доступа не дают; пустой список — подходит всем */
             directionIds?: string[];
             position?: string | null;
@@ -4489,18 +4511,28 @@ export interface components {
              */
             category?: "STAFF" | "FREELANCER";
             /**
+             * @description Активный исполнитель проектов должен иметь хотя бы одно направление и специализацию
+             * @default true
+             */
+            isProjectPerformer?: boolean;
+            /**
              * @description Подрядчик-организация, только для FREELANCER
              * @default false
              */
             isOrganization?: boolean;
             /**
-             * @description Названия специализаций. Недостающие создаются, регистр и буква «ё» не важны
+             * @description Специализации сотрудника и уровень при наличии. Для совместимости строковое имя также принимается; недостающая специализация создаётся
              * @example [
-             *       "SMM",
-             *       "Контент"
+             *       {
+             *         "name": "SMM",
+             *         "level": "MIDDLE"
+             *       },
+             *       {
+             *         "name": "Контент"
+             *       }
              *     ]
              */
-            specializations?: string[];
+            specializations?: components["schemas"]["EmployeeSpecializationInputDto"][];
             /** @description Направления, в которых работает сотрудник. Доступа не дают; пустой список — подходит всем */
             directionIds?: string[];
             position?: string | null;
@@ -4557,6 +4589,10 @@ export interface components {
             name?: string;
             /** @description Пустой список — общая специализация. */
             directionIds?: string[];
+        };
+        SpecializationRefResponse: {
+            id: string;
+            name: string;
         };
         EmployeeRefResponse: {
             id: string;
@@ -5634,7 +5670,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "ROLE_NAME_TAKEN" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "ROLE_NAME_TAKEN" | "EXCHANGE_RATE_EXISTS" | "EMPLOYEE_HAS_ASSIGNMENTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -5645,7 +5681,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -5767,9 +5803,10 @@ export type CreatePackageDto = components['schemas']['CreatePackageDto'];
 export type UpdatePackageDto = components['schemas']['UpdatePackageDto'];
 export type EmployeeConsentResponse = components['schemas']['EmployeeConsentResponse'];
 export type UserRefResponse = components['schemas']['UserRefResponse'];
-export type SpecializationRefResponse = components['schemas']['SpecializationRefResponse'];
+export type EmployeeSpecializationResponse = components['schemas']['EmployeeSpecializationResponse'];
 export type DirectionRefResponse = components['schemas']['DirectionRefResponse'];
 export type EmployeeResponse = components['schemas']['EmployeeResponse'];
+export type EmployeeSpecializationInputDto = components['schemas']['EmployeeSpecializationInputDto'];
 export type EmployeeConsentDto = components['schemas']['EmployeeConsentDto'];
 export type CreateEmployeeDto = components['schemas']['CreateEmployeeDto'];
 export type UpdateEmployeeDto = components['schemas']['UpdateEmployeeDto'];
@@ -5778,6 +5815,7 @@ export type AnonymizeEmployeeDto = components['schemas']['AnonymizeEmployeeDto']
 export type SpecializationResponse = components['schemas']['SpecializationResponse'];
 export type CreateSpecializationDto = components['schemas']['CreateSpecializationDto'];
 export type UpdateSpecializationDto = components['schemas']['UpdateSpecializationDto'];
+export type SpecializationRefResponse = components['schemas']['SpecializationRefResponse'];
 export type EmployeeRefResponse = components['schemas']['EmployeeRefResponse'];
 export type CapacityNormResponse = components['schemas']['CapacityNormResponse'];
 export type CreateCapacityNormVersionDto = components['schemas']['CreateCapacityNormVersionDto'];
@@ -12319,6 +12357,8 @@ export interface operations {
                 directionId?: string;
                 /** @description Сотрудники этого менеджера, например команда тимлида */
                 managerUserId?: string;
+                specializationId?: string;
+                level?: "JUNIOR" | "MIDDLE" | "SENIOR";
             };
             header?: never;
             path?: never;

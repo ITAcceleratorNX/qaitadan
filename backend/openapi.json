@@ -10305,6 +10305,27 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "specializationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "JUNIOR",
+                "MIDDLE",
+                "SENIOR"
+              ]
+            }
           }
         ],
         "responses": {
@@ -33623,7 +33644,7 @@
           "fullName"
         ]
       },
-      "SpecializationRefResponse": {
+      "EmployeeSpecializationResponse": {
         "type": "object",
         "properties": {
           "id": {
@@ -33631,11 +33652,21 @@
           },
           "name": {
             "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "level"
         ]
       },
       "DirectionRefResponse": {
@@ -33676,6 +33707,9 @@
               "STAFF",
               "FREELANCER"
             ]
+          },
+          "isProjectPerformer": {
+            "type": "boolean"
           },
           "isOrganization": {
             "type": "boolean"
@@ -33727,7 +33761,7 @@
           "specializations": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SpecializationRefResponse"
+              "$ref": "#/components/schemas/EmployeeSpecializationResponse"
             }
           },
           "directions": {
@@ -33760,6 +33794,7 @@
           "id",
           "fullName",
           "category",
+          "isProjectPerformer",
           "isOrganization",
           "position",
           "email",
@@ -33775,6 +33810,27 @@
           "version",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "EmployeeSpecializationInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "SMM"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "EmployeeConsentDto": {
@@ -33822,6 +33878,11 @@
             "example": "STAFF",
             "description": "FREELANCER — внешний исполнитель"
           },
+          "isProjectPerformer": {
+            "type": "boolean",
+            "default": true,
+            "description": "Активный исполнитель проектов должен иметь хотя бы одно направление и специализацию"
+          },
           "isOrganization": {
             "type": "boolean",
             "default": false,
@@ -33829,13 +33890,18 @@
           },
           "specializations": {
             "example": [
-              "SMM",
-              "Контент"
+              {
+                "name": "SMM",
+                "level": "MIDDLE"
+              },
+              {
+                "name": "Контент"
+              }
             ],
-            "description": "Названия специализаций. Недостающие создаются, регистр и буква «ё» не важны",
+            "description": "Специализации сотрудника и уровень при наличии. Для совместимости строковое имя также принимается; недостающая специализация создаётся",
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/EmployeeSpecializationInputDto"
             }
           },
           "directionIds": {
@@ -33879,8 +33945,7 @@
         },
         "required": [
           "fullName",
-          "category",
-          "specializations"
+          "category"
         ]
       },
       "UpdateEmployeeDto": {
@@ -33899,6 +33964,11 @@
             "example": "STAFF",
             "description": "FREELANCER — внешний исполнитель"
           },
+          "isProjectPerformer": {
+            "type": "boolean",
+            "default": true,
+            "description": "Активный исполнитель проектов должен иметь хотя бы одно направление и специализацию"
+          },
           "isOrganization": {
             "type": "boolean",
             "default": false,
@@ -33906,13 +33976,18 @@
           },
           "specializations": {
             "example": [
-              "SMM",
-              "Контент"
+              {
+                "name": "SMM",
+                "level": "MIDDLE"
+              },
+              {
+                "name": "Контент"
+              }
             ],
-            "description": "Названия специализаций. Недостающие создаются, регистр и буква «ё» не важны",
+            "description": "Специализации сотрудника и уровень при наличии. Для совместимости строковое имя также принимается; недостающая специализация создаётся",
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/EmployeeSpecializationInputDto"
             }
           },
           "directionIds": {
@@ -34073,6 +34148,21 @@
             "description": "Пустой список — общая специализация."
           }
         }
+      },
+      "SpecializationRefResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
       },
       "EmployeeRefResponse": {
         "type": "object",
@@ -37728,6 +37818,9 @@
                   "WORK_QUANTITY_PRECISION_INVALID",
                   "SERVICE_NOT_AVAILABLE",
                   "EMPLOYEE_NOT_AVAILABLE",
+                  "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID",
+                  "EMPLOYEE_SPECIALIZATION_DUPLICATE",
+                  "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED",
                   "USER_NOT_AVAILABLE",
                   "SPECIALIZATION_NOT_AVAILABLE",
                   "VALID_PERIOD_INVALID",

@@ -53,6 +53,7 @@ erDiagram
   Employee {
     string fullName
     enum category
+    bool isProjectPerformer
     bool isOrganization
     string position
     uuid managerUserId
@@ -62,6 +63,12 @@ erDiagram
     datetime anonymizedAt
     bool isActive
     int version
+  }
+
+  EmployeeSpecialization {
+    uuid employeeId PK
+    uuid specializationId PK
+    enum level "optional JUNIOR MIDDLE SENIOR"
   }
 
   Specialization {

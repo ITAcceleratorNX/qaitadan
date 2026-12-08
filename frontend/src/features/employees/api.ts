@@ -15,6 +15,8 @@ export type EmployeeFilter = {
   category?: EmployeeResponse['category'];
   directionId?: string;
   managerUserId?: string;
+  specializationId?: string;
+  level?: NonNullable<EmployeeResponse['specializations'][number]['level']>;
 };
 
 /** Ключ кэша: после изменения карточки списки сотрудников загружаются заново. */

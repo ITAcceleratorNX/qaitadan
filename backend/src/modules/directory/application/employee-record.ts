@@ -10,6 +10,7 @@ export const EMPLOYEE_SELECT = {
   id: true,
   fullName: true,
   category: true,
+  isProjectPerformer: true,
   isOrganization: true,
   position: true,
   email: true,
@@ -25,7 +26,10 @@ export const EMPLOYEE_SELECT = {
   user: PERSON,
   // Порядок важен и для журнала: иначе перестановка выглядела бы как изменение
   specializations: {
-    select: { specialization: { select: { id: true, name: true } } },
+    select: {
+      level: true,
+      specialization: { select: { id: true, name: true } },
+    },
     orderBy: { specialization: { name: 'asc' } },
   },
   directions: {
@@ -95,6 +99,7 @@ export function toEmployeeView(
     id: employee.id,
     fullName: employee.fullName,
     category: employee.category,
+    isProjectPerformer: employee.isProjectPerformer,
     isOrganization: employee.isOrganization,
     position: employee.position,
     email: showContacts ? employee.email : null,
@@ -104,7 +109,10 @@ export function toEmployeeView(
     account: showNotes ? employee.user : null,
     managerUser: employee.managerUser,
     specializations: employee.specializations.map(
-      ({ specialization }) => specialization,
+      ({ specialization, level }) => ({
+        ...specialization,
+        level,
+      }),
     ),
     directions: employee.directions.map(({ direction }) => direction),
     isActive: employee.isActive,
@@ -133,6 +141,7 @@ export function toEmployeeAudit(employee: EmployeeRecord) {
   return {
     fullName: employee.fullName,
     category: employee.category,
+    isProjectPerformer: employee.isProjectPerformer,
     isOrganization: employee.isOrganization,
     position: employee.position,
     email: employee.email,
@@ -144,7 +153,11 @@ export function toEmployeeAudit(employee: EmployeeRecord) {
     consentDocumentRef: employee.consentDocumentRef,
     managerUserId: employee.managerUserId,
     specializations: employee.specializations.map(
-      ({ specialization }) => specialization.name,
+      ({ specialization, level }) => ({
+        id: specialization.id,
+        name: specialization.name,
+        level,
+      }),
     ),
     directions: employee.directions.map(({ direction }) => direction.code),
     isActive: employee.isActive,

@@ -146,6 +146,11 @@ export class SpecializationRefResponse {
   @ApiProperty() name!: string;
 }
 
+export class EmployeeSpecializationResponse extends SpecializationRefResponse {
+  @ApiProperty({ enum: enumCodes('capacityLevel'), nullable: true })
+  level!: string | null;
+}
+
 export class DirectionRefResponse extends ReferenceRefResponse {
   @ApiProperty() color!: string;
 }
@@ -166,6 +171,7 @@ export class EmployeeResponse {
   @ApiProperty() id!: string;
   @ApiProperty() fullName!: string;
   @ApiProperty({ enum: enumCodes('employeeCategory') }) category!: string;
+  @ApiProperty() isProjectPerformer!: boolean;
   @ApiProperty() isOrganization!: boolean;
   @ApiProperty(NULLABLE_TEXT) position!: string | null;
   @ApiProperty(NULLABLE_TEXT) email!: string | null;
@@ -181,8 +187,8 @@ export class EmployeeResponse {
   account!: UserRefResponse | null;
   @ApiProperty({ type: UserRefResponse, nullable: true })
   managerUser!: UserRefResponse | null;
-  @ApiProperty({ type: [SpecializationRefResponse] })
-  specializations!: SpecializationRefResponse[];
+  @ApiProperty({ type: [EmployeeSpecializationResponse] })
+  specializations!: EmployeeSpecializationResponse[];
   @ApiProperty({ type: [DirectionRefResponse] })
   directions!: DirectionRefResponse[];
   @ApiProperty() isActive!: boolean;
