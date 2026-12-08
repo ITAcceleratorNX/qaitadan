@@ -1,6 +1,10 @@
 import type { Prisma } from '@prisma/client';
 import { type AccessContext, P } from '../../../access/policy';
 import { searchFilter } from '../../../platform/http/page';
+import {
+  addDays,
+  businessDayStart,
+} from '../../../platform/time/business-date';
 import type { DealFilter } from '../application/sales.types';
 import { dealsInScope } from './sales-scope';
 
@@ -17,6 +21,8 @@ export function dealListWhere(
     filter.clientId ||
     filter.responsibleUserId ||
     filter.directionId ||
+    filter.createdFrom ||
+    filter.createdTo ||
     filter.newLeads
   );
   return {
@@ -29,6 +35,17 @@ export function dealListWhere(
         status: filter.status,
         clientId: filter.clientId,
         responsibleUserId: filter.responsibleUserId,
+        createdAt:
+          filter.createdFrom || filter.createdTo
+            ? {
+                gte: filter.createdFrom
+                  ? businessDayStart(filter.createdFrom)
+                  : undefined,
+                lt: filter.createdTo
+                  ? businessDayStart(addDays(filter.createdTo, 1))
+                  : undefined,
+              }
+            : undefined,
       },
       filter.newLeads
         ? { directionId: null }

@@ -33,6 +33,7 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   // UPDATE — только для колонки changes, это проверяется отдельно
   audit_log: ['SELECT', 'INSERT'],
   deal_stage_history: ['SELECT', 'INSERT'],
+  deal_notes: ['SELECT', 'INSERT'],
   contract_approvals: ['SELECT', 'INSERT'],
 };
 

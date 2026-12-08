@@ -4,7 +4,7 @@ import {
   businessDateToUtc,
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
-import type { ContactFields } from './sales.types';
+import type { ClientSummary, ContactFields } from './sales.types';
 
 /** На странице нужен один факт доступа, а не вся история сделок каждого клиента. */
 export function clientInclude(access: AccessContext) {
@@ -42,6 +42,8 @@ export type ClientRecord = Awaited<
   }[];
   readonly projects?: readonly { readonly directionId: string }[];
   readonly _count: { readonly deals: number };
+  /** Только в списке клиентов. */
+  readonly summary?: ClientSummary;
 };
 
 export function clientAudit(row: ClientRecord) {

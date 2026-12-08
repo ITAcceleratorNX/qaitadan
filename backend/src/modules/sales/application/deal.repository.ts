@@ -1,7 +1,12 @@
 import type { AccessContext, Permission } from '../../../access/policy';
 import type { Page } from '../../../platform/http/page';
 import type { DealStage, DealStatus } from '../domain/deal-policy';
-import type { DealFields, DealFilter, DealRecord } from './sales.types';
+import type {
+  DealFields,
+  DealFilter,
+  DealLabels,
+  DealRecord,
+} from './sales.types';
 
 export interface DealChange extends Partial<DealFields> {
   readonly stage?: DealStage;
@@ -71,6 +76,10 @@ export abstract class DealRepository {
     at: Date,
     comment?: string,
   ): Promise<void>;
+  /** Названия клиента и имя ответственного по id сделки. */
+  abstract labels(
+    deals: readonly DealRecord[],
+  ): Promise<Map<string, DealLabels>>;
   abstract history(
     access: AccessContext,
     id: string,

@@ -119,6 +119,39 @@ describe('Продажи: области, наборы полей и немед�
     expect(list.items).toEqual([]);
   });
 
+  it('руководство фильтрует по ответственному и периоду создания по Алматы', async () => {
+    const first = await salesActor(t);
+    const second = await salesActor(t);
+    const ceo = await salesActor(t, [Role.CEO]);
+    const early = await salesDeal(t, first.user.id);
+    const late = await salesDeal(t, second.user.id);
+    // 23:30 по Алматы 1 марта и 00:30 2 марта — разные бизнес-дни при одном дне UTC
+    await t.prisma.deal.update({
+      where: { id: early.deal.id },
+      data: { createdAt: new Date('2025-03-01T18:30:00Z') },
+    });
+    await t.prisma.deal.update({
+      where: { id: late.deal.id },
+      data: { createdAt: new Date('2025-03-01T19:30:00Z') },
+    });
+    const ids = async (query: string) =>
+      dataOf<List>(await ceo.api.get(`/deals?${query}`).expect(200)).items.map(
+        (i) => i.id,
+      );
+    expect(await ids('createdFrom=2025-03-01&createdTo=2025-03-01')).toEqual([
+      early.deal.id,
+    ]);
+    expect(await ids('createdFrom=2025-03-02&createdTo=2025-03-02')).toEqual([
+      late.deal.id,
+    ]);
+    expect(
+      await ids(
+        `responsibleUserId=${second.user.id}&createdFrom=2025-03-01&createdTo=2025-03-31`,
+      ),
+    ).toEqual([late.deal.id]);
+    await ceo.api.get('/deals?createdFrom=2025-02-30').expect(400);
+  });
+
   it('«Новые заявки» показывает РОП только свои, руководству — все; указание чужого id не открывает клиента', async () => {
     const owner = await salesActor(t);
     const stranger = await salesActor(t);

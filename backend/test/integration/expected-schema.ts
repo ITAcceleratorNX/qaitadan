@@ -146,11 +146,14 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'deals.ck_deals_loss_rules',
   'deals.ck_deals_won_stage',
   'deals.ck_deals_amount_non_negative',
+  'deal_notes.ck_deal_notes_text',
+  'deal_notes.ck_deal_notes_external_stage',
   'proposals.ck_proposals_currency',
   'proposals.ck_proposals_fx_rate',
   'proposals.ck_proposals_amounts_non_negative',
   'proposals.ck_proposals_version_no',
   'proposals.ck_proposals_lock_state',
+  'calculation_resources.ck_calculation_resources_values',
   'proposal_items.ck_proposal_items_source',
   'proposal_items.ck_proposal_items_volume',
   'proposal_items.ck_proposal_items_amounts',
@@ -214,6 +217,7 @@ export const EXPECTED_TRIGGERS: readonly string[] = [
   'contract_items.trg_contract_items_locked',
   'proposals.trg_proposals_locked',
   'proposal_items.trg_proposal_items_locked',
+  'calculation_resources.trg_calculation_resources_locked',
 ];
 
 /**

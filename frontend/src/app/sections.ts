@@ -60,6 +60,7 @@ export const SECTIONS: readonly Section[] = [
     description: 'Воронка, сделки, калькулятор и КП.',
     anyOf: ['deal.read'],
     byDirection: true,
+    page: lazy(() => import('../features/sales/SalesPage')),
   },
   {
     path: '/clients',
@@ -67,6 +68,7 @@ export const SECTIONS: readonly Section[] = [
     icon: 'clients',
     description: 'Клиентская база и история сотрудничества.',
     anyOf: ['client.minimal.read'],
+    page: lazy(() => import('../features/clients/ClientsPage')),
   },
   {
     path: '/projects',

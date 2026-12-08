@@ -1,4 +1,5 @@
 import {
+  businessDayStart,
   addDays,
   businessDateToUtc,
   firstDayOfMonth,
@@ -58,5 +59,10 @@ describe('business dates (Asia/Almaty, UTC+5)', () => {
 
   it('отклоняет некорректную дату в вычислениях', () => {
     expect(() => addDays('2026-02-30', 1)).toThrow(RangeError);
+  });
+  it('начало бизнес-дня в Алматы — 19:00 UTC предыдущих суток', () => {
+    expect(businessDayStart('2026-12-08').toISOString()).toBe(
+      '2026-12-07T19:00:00.000Z',
+    );
   });
 });

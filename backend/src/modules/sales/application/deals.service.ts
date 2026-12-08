@@ -14,7 +14,9 @@ import {
 } from '../domain/deal-policy';
 import { DealRepository, type DealChange } from './deal.repository';
 import { SalesMetrics } from './sales-metrics';
-import type { DealFields, DealRecord } from './sales.types';
+import { ClientsService } from './clients.service';
+import { CalculationStore } from './calculation.store';
+import type { ClientFields, DealFields, DealRecord } from './sales.types';
 
 @Injectable()
 export class DealsService {
@@ -24,6 +26,8 @@ export class DealsService {
     private readonly audit: AuditWriter,
     private readonly clock: Clock,
     private readonly metrics: SalesMetrics,
+    private readonly clients: ClientsService,
+    private readonly calculations: CalculationStore,
   ) {}
   async create(access: AccessContext, fields: DealFields) {
     const deal = await this.txHost.withTransaction(async () => {
@@ -44,6 +48,18 @@ export class DealsService {
     });
     this.metrics.dealCreated();
     return deal;
+  }
+  /** ТЗ: клиент и первая сделка создаются вместе или не создаются вовсе. */
+  createWithClient(
+    access: AccessContext,
+    client: ClientFields,
+    deal: Omit<DealFields, 'clientId' | 'contactId'>,
+  ) {
+    if (!access.can(P.CLIENT_WRITE)) throw new DomainError('FORBIDDEN');
+    return this.txHost.withTransaction(async () => {
+      const created = await this.clients.create(access, client);
+      return this.create(access, { ...deal, clientId: created.id });
+    });
   }
   update(
     access: AccessContext,
@@ -76,11 +92,10 @@ export class DealsService {
       id,
       version,
       async (before) => ({
-        stage: advanceDeal(
-          before,
-          to,
-          await this.deals.hasApprovedFinal(before),
-        ),
+        stage: advanceDeal(before, to, {
+          hasFinalProposal: await this.deals.hasApprovedFinal(before),
+          hasFixedCalculation: await this.calculations.hasFixed(before.id),
+        }),
       }),
       comment,
     );
