@@ -35,13 +35,14 @@ import { CatalogSelection } from './application/catalog-selection';
 import { WorkUnitController } from './api/work-units.controller';
 import { WorkUnitsService } from './application/work-units.service';
 import { SIMPLE_REFERENCES } from './simple-references';
+import { UsersModule } from '../../access/users';
 
 /**
  * Справочники и команда (§4.1 плана): направления и простые справочники, курсы валют,
  * каталог услуг и пакетов, сотрудники и специализации, нормативы и базовые ставки ролей.
  */
 @Module({
-  imports: [ReferenceDataModule.forFeature(SIMPLE_REFERENCES)],
+  imports: [ReferenceDataModule.forFeature(SIMPLE_REFERENCES), UsersModule],
   controllers: [
     DirectionsController,
     ComplexityLevelsController,

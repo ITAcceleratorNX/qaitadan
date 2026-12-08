@@ -150,6 +150,11 @@ export const ERRORS = {
     message:
       'Такого сотрудника нет или он в архиве. Выберите действующего сотрудника',
   },
+  EMPLOYEE_HAS_ASSIGNMENTS: {
+    status: 409,
+    message:
+      'У сотрудника есть открытые назначения. Перед архивированием передайте или закройте их',
+  },
   USER_NOT_AVAILABLE: {
     status: 422,
     message:

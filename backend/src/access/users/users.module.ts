@@ -16,6 +16,6 @@ import { UsersService } from './users.service';
     UsersService,
     ServerAccounts,
   ],
-  exports: [ServerAccounts],
+  exports: [ServerAccounts, UsersService],
 })
 export class UsersModule {}

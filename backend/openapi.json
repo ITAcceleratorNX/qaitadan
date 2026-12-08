@@ -10820,7 +10820,7 @@
     },
     "/api/v1/employees/{id}/archive": {
       "post": {
-        "description": "Связанный пользователь больше не видит свои данные сотрудника, но его учётная запись остаётся включённой.",
+        "description": "Архивирование блокируется при открытых назначениях. Связанная обычная учётная запись отключается и все её сессии завершаются в той же транзакции. Системные учётные записи отключаются только командой manage-user на сервере.",
         "operationId": "EmployeesController_archive",
         "parameters": [
           {
@@ -10942,6 +10942,7 @@
     },
     "/api/v1/employees/{id}/restore": {
       "post": {
+        "description": "Восстановление карточки не включает связанную учётную запись и не восстанавливает её доступ.",
         "operationId": "EmployeesController_restore",
         "parameters": [
           {
@@ -37623,6 +37624,7 @@
                   "TASK_ACCEPTANCE_IMMUTABLE",
                   "ROLE_NAME_TAKEN",
                   "EXCHANGE_RATE_EXISTS",
+                  "EMPLOYEE_HAS_ASSIGNMENTS",
                   "ACCOUNT_ALREADY_LINKED",
                   "PAYMENT_TERMS_EXIST",
                   "CAPACITY_NORM_EXISTS",
