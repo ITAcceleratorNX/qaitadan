@@ -2538,7 +2538,77 @@ export interface paths {
         /** Версии плановых финансовых параметров, KZT */
         get: operations["AccrualsController_parameters"];
         put?: never;
+        /** Создать черновик финансового профиля */
+        post: operations["AccrualsController_createParameter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/parameter-sets/on-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Финансовый профиль агентства на дату */
+        get: operations["AccrualsController_parameterOnDate"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/parameter-sets/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** История версий финансового профиля */
+        get: operations["AccrualsController_parameterHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/parameter-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Финансовый профиль по ID */
+        get: operations["AccrualsController_parameter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Изменить черновик финансового профиля */
+        patch: operations["AccrualsController_updateParameter"];
+        trace?: never;
+    };
+    "/api/v1/finance/parameter-sets/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Активировать финансовый профиль */
+        post: operations["AccrualsController_activateParameter"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2950,7 +3020,7 @@ export interface components {
             directionIds: string[] | null;
         };
         /** @enum {string} */
-        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "base_rates.read" | "base_rates.write" | "accrual.read" | "accrual.basis.read" | "finance.parameters.read" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "roles.read" | "roles.manage" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
+        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "base_rates.read" | "base_rates.write" | "accrual.read" | "accrual.basis.read" | "finance.parameters.read" | "finance.parameters.write" | "finance.parameters.activate" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "roles.read" | "roles.manage" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
         /** @enum {string} */
         Scope: "ALL" | "RESPONSIBLE" | "TEAM" | "ASSIGNED" | "PARTICIPANT" | "SELF";
         GrantResponse: {
@@ -5277,6 +5347,46 @@ export interface components {
             plannedProjectsCount: number;
             avgAgencyCheck: string;
             taxRate: string;
+            /** @enum {string} */
+            currency: "KZT";
+            plannedRevenue: string;
+            monthlyAdminExpenses: string;
+            createdById: string;
+            /** Format: date-time */
+            createdAt: string;
+            approvedById: string | null;
+            /** Format: date-time */
+            approvedAt: string | null;
+        };
+        FinancialParametersInputDto: {
+            name: string;
+            /** @example 2026-12-01 */
+            effectiveFrom: string;
+            plannedProjectsCount: number;
+            /** @example 2560000.00 */
+            avgAgencyCheck: string;
+            /** @example 0.03 */
+            taxRate: string;
+            /** @example 4400000.00 */
+            monthlyAdminExpenses: string;
+            reason: string;
+        };
+        UpdateFinancialParametersDto: {
+            name: string;
+            /** @example 2026-12-01 */
+            effectiveFrom: string;
+            plannedProjectsCount: number;
+            /** @example 2560000.00 */
+            avgAgencyCheck: string;
+            /** @example 0.03 */
+            taxRate: string;
+            /** @example 4400000.00 */
+            monthlyAdminExpenses: string;
+            reason: string;
+            version: number;
+        };
+        FinancialParametersReasonDto: {
+            reason: string;
         };
         TaskContextResponse: {
             id: string;
@@ -5722,6 +5832,9 @@ export type PaymentTermDto = components['schemas']['PaymentTermDto'];
 export type AccrualBasisResponse = components['schemas']['AccrualBasisResponse'];
 export type AccrualResponse = components['schemas']['AccrualResponse'];
 export type FinancialParametersResponse = components['schemas']['FinancialParametersResponse'];
+export type FinancialParametersInputDto = components['schemas']['FinancialParametersInputDto'];
+export type UpdateFinancialParametersDto = components['schemas']['UpdateFinancialParametersDto'];
+export type FinancialParametersReasonDto = components['schemas']['FinancialParametersReasonDto'];
 export type TaskContextResponse = components['schemas']['TaskContextResponse'];
 export type TaskAcceptanceResponse = components['schemas']['TaskAcceptanceResponse'];
 export type TaskResponse = components['schemas']['TaskResponse'];
@@ -20753,8 +20866,8 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
-                directionId?: string;
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                asOf?: string;
             };
             header?: never;
             path?: never;
@@ -20778,6 +20891,502 @@ export interface operations {
                                 total: number;
                             };
                         };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AccrualsController_createParameter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancialParametersInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FinancialParametersResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AccrualsController_parameterOnDate: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FinancialParametersResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AccrualsController_parameterHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FinancialParametersResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AccrualsController_parameter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FinancialParametersResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AccrualsController_updateParameter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFinancialParametersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FinancialParametersResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AccrualsController_activateParameter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancialParametersReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["FinancialParametersResponse"];
                     };
                 };
             };

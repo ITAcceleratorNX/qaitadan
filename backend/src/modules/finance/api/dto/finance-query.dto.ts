@@ -29,9 +29,12 @@ export class ParametersQueryDto
   extends PageQueryDto
   implements ParametersFilter
 {
-  @ApiPropertyOptional() @Omittable() @IsUUID() directionId?: string;
   @ApiPropertyOptional({ enum: enumCodes('financialParameterStatus') })
   @Omittable()
   @IsIn(enumCodes('financialParameterStatus'))
   status?: EnumCode<'financialParameterStatus'>;
+  @ApiPropertyOptional({ example: '2026-12-01' })
+  @Omittable()
+  @IsBusinessDate()
+  asOf?: string;
 }

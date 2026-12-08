@@ -86,7 +86,7 @@ const MANAGEMENT = [
   ),
 ];
 
-/** До финансового ТЗ только просмотр. */
+/** Финансовые роли читают утверждённый профиль, но не меняют его. */
 const FINANCE = [
   ...BUSINESS,
   ...grant(
@@ -99,6 +99,7 @@ const FINANCE = [
     P.PROJECT_LINK_READ,
     P.ACCRUAL_READ,
     P.ACCRUAL_BASIS_READ,
+    P.FINANCE_PARAMETERS_READ,
     P.INVOICE_READ,
   ),
 ];
@@ -110,6 +111,7 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   [Role.CEO]: [
     ...MANAGEMENT,
     ...grant('ALL', P.BASE_RATES_WRITE),
+    ...grant('ALL', P.FINANCE_PARAMETERS_WRITE, P.FINANCE_PARAMETERS_ACTIVATE),
     ...grant('ALL', P.TASK_CREATE, P.STRATEGY_SESSION_WRITE),
     ...grant(
       'PARTICIPANT',

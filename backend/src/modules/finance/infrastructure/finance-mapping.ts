@@ -1,4 +1,4 @@
-import type { Accrual, FinancialParameterSet } from '@prisma/client';
+import type { Accrual } from '@prisma/client';
 import { type AccessContext, P } from '../../../access/policy';
 import { utcToBusinessDate } from '../../../platform/time/business-date';
 import type { AccrualBasis, AccrualView } from '../application/finance-query';
@@ -51,20 +51,5 @@ export function presentAccrual(
           basis: basis(row.paymentTermSnapshot),
         }
       : {}),
-  };
-}
-export function presentParameters(row: FinancialParameterSet) {
-  return {
-    id: row.id,
-    name: row.name,
-    directionId: row.directionId,
-    versionNo: row.versionNo,
-    version: row.version,
-    status: row.status,
-    effectiveFrom: utcToBusinessDate(row.effectiveFrom),
-    effectiveTo: row.effectiveTo ? utcToBusinessDate(row.effectiveTo) : null,
-    plannedProjectsCount: row.plannedProjectsCount,
-    avgAgencyCheck: row.avgAgencyCheck.toFixed(2),
-    taxRate: row.taxRate.toString(),
   };
 }

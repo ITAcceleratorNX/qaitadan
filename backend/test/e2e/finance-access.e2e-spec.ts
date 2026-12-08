@@ -146,19 +146,108 @@ describe('Финансы: личные суммы и отдельное осно
         .total,
     ).toBe(0);
   });
-  it('параметры читает только руководство; запись закрыта до финансового ТЗ', async () => {
-    const view = dataOf<{ items: { id: string; avgAgencyCheck: string }[] }>(
-      await ops.get('/finance/parameter-sets?limit=1').expect(200),
+  it('читает утверждённые параметры отдельно от черновиков и иных финансовых прав', async () => {
+    const ceo = (await salesActor(t, [Role.CEO])).api;
+    await ceo
+      .post(`/finance/parameter-sets/${fixture.parameters.id}/activate`, {
+        reason: 'Утверждение исходной версии финансового профиля',
+      })
+      .expect(200);
+    const created = dataOf<{ id: string }>(
+      await ceo
+        .post('/finance/parameter-sets', {
+          name: 'План агентства на декабрь',
+          effectiveFrom: '2026-12-15',
+          plannedProjectsCount: 5,
+          avgAgencyCheck: '2560000.00',
+          taxRate: '0.02',
+          monthlyAdminExpenses: '4000000.00',
+          reason: 'Создание синтетического плана для проверки',
+        })
+        .expect(201),
     );
+    await ceo
+      .patch(`/finance/parameter-sets/${created.id}`, {
+        version: 1,
+        name: 'План агентства на декабрь',
+        effectiveFrom: '2026-12-15',
+        plannedProjectsCount: 5,
+        avgAgencyCheck: '2560000.00',
+        taxRate: '0.03',
+        monthlyAdminExpenses: '4400000.00',
+        reason: 'Уточнение налоговой ставки и адмрасходов',
+      })
+      .expect(200);
+    await ceo
+      .post(`/finance/parameter-sets/${created.id}/activate`, {
+        reason: 'Утверждение плана агентства',
+      })
+      .expect(200);
+    const draft = dataOf<{ id: string }>(
+      await ceo
+        .post('/finance/parameter-sets', {
+          name: 'Черновик будущего периода',
+          effectiveFrom: '2027-01-01',
+          plannedProjectsCount: 1,
+          avgAgencyCheck: '1.00',
+          taxRate: '0.00',
+          monthlyAdminExpenses: '0.00',
+          reason: 'Проверка скрытия черновика',
+        })
+        .expect(201),
+    );
+    const view = dataOf<{
+      items: {
+        id: string;
+        avgAgencyCheck: string;
+        plannedRevenue: string;
+        monthlyAdminExpenses: string;
+        taxRate: string;
+      }[];
+    }>(await ops.get('/finance/parameter-sets?limit=1').expect(200));
     expect(view.items).toHaveLength(1);
     expect(typeof view.items[0]?.avgAgencyCheck).toBe('string');
-    for (const role of [
-      Role.FINANCIER,
-      Role.ACCOUNTANT,
-      Role.SALES_HEAD,
-      Role.PERFORMER,
-      Role.ADMIN,
-    ])
+    expect(view.items[0]?.plannedRevenue).toBe('12800000.00');
+    expect(view.items[0]?.monthlyAdminExpenses).toBe('4400000.00');
+    expect(view.items[0]?.taxRate).toBe('0.03');
+    const activeId = view.items[0]?.id;
+    for (const role of [Role.FINANCIER, Role.ACCOUNTANT]) {
+      const api = (await salesActor(t, [role])).api;
+      const approvedOnly = dataOf<{
+        items: unknown[];
+        meta: { total: number };
+      }>(await api.get('/finance/parameter-sets').expect(200));
+      expect(approvedOnly.items).toHaveLength(2);
+      expect(approvedOnly.meta.total).toBe(2);
+      await api.get(`/finance/parameter-sets/${activeId}`).expect(200);
+      await api
+        .get(`/finance/parameter-sets/${fixture.parameters.id}`)
+        .expect(200);
+      await api.get(`/finance/parameter-sets/${draft.id}`).expect(404);
+      const history = dataOf<{ id: string }[]>(
+        await api
+          .get(`/finance/parameter-sets/${activeId}/history`)
+          .expect(200),
+      );
+      expect(history).toHaveLength(2);
+      const december = dataOf<{ id: string }>(
+        await api
+          .get('/finance/parameter-sets/on-date?date=2026-12-10')
+          .expect(200),
+      );
+      expect(december.id).toBe(fixture.parameters.id);
+      const laterDecember = dataOf<{ id: string }>(
+        await api
+          .get('/finance/parameter-sets/on-date?date=2026-12-20')
+          .expect(200),
+      );
+      expect(laterDecember.id).toBe(activeId);
+      await api.post('/finance/parameter-sets', {}).expect(404);
+      await api
+        .post(`/finance/parameter-sets/${fixture.parameters.id}/activate`, {})
+        .expect(404);
+    }
+    for (const role of [Role.SALES_HEAD, Role.PERFORMER, Role.ADMIN])
       await (
         await salesActor(t, [role])
       ).api

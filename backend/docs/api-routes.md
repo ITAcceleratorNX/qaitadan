@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 204.
+Всего маршрутов: 210.
 
 ## audit
 
@@ -180,6 +180,12 @@
 | `GET /finance/accruals` | `accrual.read` | Начисления в разрешённой области |
 | `GET /finance/accruals/:id` | `accrual.read` | Начисление; основание отдельным набором полей |
 | `GET /finance/parameter-sets` | `finance.parameters.read` | Версии плановых финансовых параметров, KZT |
+| `POST /finance/parameter-sets` | `finance.parameters.write` | Создать черновик финансового профиля |
+| `GET /finance/parameter-sets/on-date` | `finance.parameters.read` | Финансовый профиль агентства на дату |
+| `GET /finance/parameter-sets/:id/history` | `finance.parameters.read` | История версий финансового профиля |
+| `GET /finance/parameter-sets/:id` | `finance.parameters.read` | Финансовый профиль по ID |
+| `PATCH /finance/parameter-sets/:id` | `finance.parameters.write` | Изменить черновик финансового профиля |
+| `POST /finance/parameter-sets/:id/activate` | `finance.parameters.activate` | Активировать финансовый профиль |
 
 ## health
 

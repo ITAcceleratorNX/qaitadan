@@ -82,6 +82,8 @@ export const P = {
   ACCRUAL_READ: 'accrual.read',
   ACCRUAL_BASIS_READ: 'accrual.basis.read',
   FINANCE_PARAMETERS_READ: 'finance.parameters.read',
+  FINANCE_PARAMETERS_WRITE: 'finance.parameters.write',
+  FINANCE_PARAMETERS_ACTIVATE: 'finance.parameters.activate',
   /** Счета, оплаты и график платежей клиентов. */
   INVOICE_READ: 'invoice.read',
   /** Услуги и пакеты вместе с ценами. */
