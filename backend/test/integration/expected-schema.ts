@@ -162,6 +162,7 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'role_directions.ck_role_directions_fixed',
   'users.ck_users_email_normalized',
   'work_units.ck_work_units_code',
+  'work_units.ck_work_units_quantity_precision',
 ];
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */

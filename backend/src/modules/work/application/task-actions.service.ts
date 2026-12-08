@@ -79,6 +79,7 @@ export class TaskActionsService {
         this.version(before, cmd.version);
         assertTaskTransition(before.status, 'ACCEPTED');
         const volume = acceptedVolume(before.workUnitId, cmd.acceptedVolume);
+        await this.directory.assertQuantity(before.workUnitId, volume);
         const at = this.clock.now();
         const after = await this.change(
           access,

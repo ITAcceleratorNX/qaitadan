@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 188.
+Всего маршрутов: 189.
 
 ## audit
 
@@ -250,12 +250,12 @@
 | `POST /references/exchange-rates` | `references.write` | Add a rate for a currency and date |
 | `PATCH /references/exchange-rates/:id` | `references.write` | Correct a rate value |
 | `GET /references/enums` | `references.read` | Labels of fixed values: { name: [{ code, labelRu }] } |
-| `GET /references/work-units` | `references.read` | List work-units |
-| `POST /references/work-units` | `references.write` | Add to work-units |
-| `GET /references/work-units/:id` | `references.read` | Get one of work-units |
-| `PATCH /references/work-units/:id` | `references.write` | Rename or reorder (work-units) |
-| `POST /references/work-units/:id/archive` | `references.write` | Archive (work-units) |
-| `POST /references/work-units/:id/restore` | `references.write` | Restore from archive (work-units) |
+| `GET /references/work-units` | `references.read` | List work units |
+| `POST /references/work-units` | `references.write` | Create a work unit |
+| `GET /references/work-units/:id` | `references.read` | Get a work unit |
+| `PATCH /references/work-units/:id` | `references.write` | Update a work unit |
+| `POST /references/work-units/:id/archive` | `references.write` | Archive a work unit |
+| `POST /references/work-units/:id/restore` | `references.write` | Restore a work unit |
 | `GET /references/project-roles` | `references.read` | List project-roles |
 | `POST /references/project-roles` | `references.write` | Add to project-roles |
 | `GET /references/project-roles/:id` | `references.read` | Get one of project-roles |
@@ -300,7 +300,8 @@
 | Маршрут | Доступ | Назначение |
 |---|---|---|
 | `GET /specializations` | `employees.read` | List specializations |
-| `PATCH /specializations/:id` | `references.write` | Rename specialization |
+| `POST /specializations` | `references.write` | Create a specialization |
+| `PATCH /specializations/:id` | `references.write` | Update specialization |
 | `POST /specializations/:id/archive` | `references.write` | Archive specialization |
 | `POST /specializations/:id/restore` | `references.write` | Restore specialization from archive |
 
@@ -338,7 +339,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 152.
+Всего кодов: 153.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -492,5 +493,6 @@
 | `VALID_PERIOD_INVALID` | 422 | Дата начала не может быть позже даты окончания |
 | `VOLUME_UNIT_REQUIRED` | 422 | Чтобы указать объём, выберите единицу работ |
 | `WORK_BINDING_INVALID` | 422 | Укажите либо сделку, либо проект; позиция объёма требует период проекта |
+| `WORK_QUANTITY_PRECISION_INVALID` | 422 | Объём превышает допустимую точность единицы работ |
 | `WORK_SOURCE_CLOSED` | 422 | Рабочий контекст завершён или передан на согласование |
 | `WORK_UNIT_NOT_AVAILABLE` | 422 | Такой единицы работ нет или она в архиве. Выберите действующую единицу |

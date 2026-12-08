@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { DomainError } from '../../../platform/errors/domain-error';
+import { CatalogSelection } from '../../directory';
 import { utcToBusinessDate } from '../../../platform/time/business-date';
 import type { ScopeLink } from '../application/project.types';
 import { assertAssignmentOpen } from '../domain/project-policy';
@@ -11,6 +12,7 @@ import { assertScopeAllocation } from '../domain/scope-allocation';
 export class ScopeLinkWriter extends ScopeAllocationRepository {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly catalog: CatalogSelection,
   ) {
     super();
   }
@@ -23,17 +25,10 @@ export class ScopeLinkWriter extends ScopeAllocationRepository {
     const volume = link.plannedVolume ?? null;
     const spans = item.assignments
       .filter((a) => a.assignmentId !== link.assignmentId)
-      .map((a) => ({
-        validFrom: utcToBusinessDate(a.assignment.validFrom),
-        validTo:
-          a.assignment.validTo && utcToBusinessDate(a.assignment.validTo),
-        volume: a.plannedVolume?.toString() ?? null,
-      }));
-    spans.push({
-      validFrom: utcToBusinessDate(assignment.validFrom),
-      validTo: assignment.validTo && utcToBusinessDate(assignment.validTo),
-      volume,
-    });
+      .map(({ assignment, plannedVolume }) =>
+        span(assignment, plannedVolume?.toString() ?? null),
+      );
+    spans.push(span(assignment, volume));
     assertScopeAllocation(
       item.plannedVolume?.toString() ?? null,
       item.workUnitId,
@@ -42,6 +37,10 @@ export class ScopeLinkWriter extends ScopeAllocationRepository {
         endsOn: utcToBusinessDate(item.period.endsOn),
       },
       spans,
+    );
+    await this.catalog.assertQuantities(
+      [{ workUnitId: item.workUnitId, volume }],
+      [{ workUnitId: item.workUnitId, volume: previous?.plannedVolume }],
     );
     await db.projectScopeItemAssignment.upsert({
       where: {
@@ -82,4 +81,15 @@ export class ScopeLinkWriter extends ScopeAllocationRepository {
     assertAssignmentOpen(assignment.endReason);
     return { item, assignment };
   }
+}
+
+function span(
+  assignment: { validFrom: Date; validTo: Date | null },
+  volume: string | null,
+) {
+  return {
+    validFrom: utcToBusinessDate(assignment.validFrom),
+    validTo: assignment.validTo && utcToBusinessDate(assignment.validTo),
+    volume,
+  };
 }

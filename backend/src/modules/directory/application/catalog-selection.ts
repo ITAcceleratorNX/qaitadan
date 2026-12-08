@@ -3,6 +3,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { assertSelectable } from '../../../platform/records';
+import { assertWorkQuantities, type WorkQuantity } from './work-quantities';
 
 type Ids = readonly (string | null | undefined)[];
 interface CatalogLinks {
@@ -18,6 +19,13 @@ export class CatalogSelection {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
   ) {}
+  assertQuantities(
+    items: readonly WorkQuantity[],
+    before?: readonly WorkQuantity[],
+  ) {
+    return assertWorkQuantities(this.txHost.tx, items, before);
+  }
+
   async assertLinks(
     directionId: string | null,
     after: CatalogLinks,

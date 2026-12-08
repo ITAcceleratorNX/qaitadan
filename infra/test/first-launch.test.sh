@@ -94,11 +94,18 @@ first_sign_in() {
     "$(api POST /auth/login '' "$(credentials "$email" "$otp")" | tail -n 1)" '^401$'
 }
 
-# new_user <токен> <email> <роль> [id направления] — ответ POST /users
+# role_id <название> — UUID действующей роли из ответа GET /roles
+role_id() {
+  head -n 1 | jq -er --arg name "$1" \
+    'first(.data[] | select(.name == $name and .isActive and (.isSystem | not)) | .id)
+      // error("Active role not found: " + $name)'
+}
+
+# new_user <токен> <email> <id роли> [id направления] — ответ POST /users
 new_user() {
-  api POST /users "$1" "$(jq -nc --arg email "$2" --arg role "$3" --arg direction "${4:-}" \
+  api POST /users "$1" "$(jq -nc --arg email "$2" --arg roleId "$3" --arg direction "${4:-}" \
     '{email: $email, fullName: "Пользователь Репетиции",
-      roles: [{role: $role} + (if $direction == "" then {} else {directionIds: [$direction]} end)]}')"
+      roles: [{roleId: $roleId} + (if $direction == "" then {} else {directionIds: [$direction]} end)]}')"
 }
 
 # Ждёт, пока запрос к Prometheus не вернёт значение; печатает последнее
@@ -304,13 +311,21 @@ ops="$token"
 directions="$(api GET /references/directions "$ops")"
 expect 'the operations director sees the directions' "$directions" '^200$'
 direction="$(field '(.data.items // .data)[0].id' <<< "$directions")"
-response="$(new_user "$ceo" rop@launch.test SALES_HEAD "$direction")"
-expect 'the CEO creates the head of sales' "$(tail -n 1 <<< "$response")" '^201$'
+roles="$(api GET /roles "$ops")"
+expect 'the operations director sees the roles' "$roles" '^200$'
+sales_head_id="$(role_id 'РОП' <<< "$roles")"
+team_lead_id="$(role_id 'Тимлид' <<< "$roles")"
+financier_id="$(role_id 'Финансист' <<< "$roles")"
+
+response="$(new_user "$ceo" rop@launch.test "$sales_head_id" "$direction")"
+expect 'the CEO creates the head of sales' "$response" '^201$'
 expect '  with a one-time password' "$response" '"oneTimePassword":"[^"]{12,}"'
 expect 'the administrator creates a team lead' \
-  "$(new_user "$admin" lead@launch.test TEAM_LEAD "$direction" | tail -n 1)" '^201$'
+  "$(new_user "$admin" lead@launch.test "$team_lead_id" "$direction")" '^201$'
+response="$(new_user "$admin" finance@launch.test "$financier_id")"
 expect 'but not a financier: that is for the CEO and the operations director' \
-  "$(new_user "$admin" finance@launch.test FINANCIER | tail -n 1)" '^403$'
+  "$response" '^403$'
+expect '  because the account level is protected' "$response" '"code":"MANAGEMENT_ACCOUNT_FORBIDDEN"'
 
 # ─── 5. Бэкап и восстановление до ввода данных ──────────────────────────────
 

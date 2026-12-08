@@ -9,6 +9,7 @@ import {
   assertSelectable,
   claimVersion,
 } from '../../../platform/records';
+import { assertWorkQuantities } from './work-quantities';
 import type { EnumCode } from '../domain/enum-labels';
 import {
   CATALOG_ORDER,
@@ -141,6 +142,26 @@ export class ServicesService {
       'WORK_UNIT_NOT_AVAILABLE',
       [fields.workUnitId],
       [before?.workUnit?.id],
+    );
+    const previous = {
+      workUnitId: before?.workUnit?.id,
+      volume: before?.baseVolume,
+    };
+    await assertWorkQuantities(
+      this.txHost.tx,
+      [
+        {
+          workUnitId:
+            fields.workUnitId === undefined
+              ? previous.workUnitId
+              : fields.workUnitId,
+          volume:
+            fields.baseVolume === undefined
+              ? previous.volume
+              : fields.baseVolume,
+        },
+      ],
+      [previous],
     );
   }
 

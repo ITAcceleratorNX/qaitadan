@@ -9,6 +9,7 @@ import {
   assertSelectable,
   claimVersion,
 } from '../../../platform/records';
+import { assertWorkQuantities } from './work-quantities';
 import type { EnumCode } from '../domain/enum-labels';
 import { itemsTotal } from '../domain/package-total';
 import {
@@ -181,6 +182,14 @@ export class PackagesService {
       'WORK_UNIT_NOT_AVAILABLE',
       items.map(({ workUnitId }) => workUnitId),
       before?.items.map(({ workUnit }) => workUnit?.id),
+    );
+    await assertWorkQuantities(
+      db,
+      items,
+      before?.items.map(({ workUnit, volume }) => ({
+        workUnitId: workUnit?.id,
+        volume,
+      })),
     );
   }
 

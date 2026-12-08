@@ -31,6 +31,8 @@ import { SpecializationsService } from './application/specializations.service';
 import { ExchangeRateSnapshots } from './application/exchange-rate-snapshots';
 import { DocumentNumberPrefixes } from './application/document-number-prefixes';
 import { CatalogSelection } from './application/catalog-selection';
+import { WorkUnitController } from './api/work-units.controller';
+import { WorkUnitsService } from './application/work-units.service';
 import { SIMPLE_REFERENCES } from './simple-references';
 
 /**
@@ -50,6 +52,7 @@ import { SIMPLE_REFERENCES } from './simple-references';
     SpecializationsController,
     CapacityNormsController,
     RoleRateCardsController,
+    WorkUnitController,
   ],
   providers: [
     WorkDirectory,
@@ -69,6 +72,7 @@ import { SIMPLE_REFERENCES } from './simple-references';
     CatalogSelection,
     CapacityNormsService,
     RoleRateCardsService,
+    WorkUnitsService,
   ],
   exports: [
     WorkDirectory,

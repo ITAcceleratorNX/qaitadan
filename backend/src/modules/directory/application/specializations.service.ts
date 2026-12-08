@@ -3,28 +3,36 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { DomainError } from '../../../platform/errors/domain-error';
-import type { StatusListQueryDto } from '../../../platform/http/list-query.dto';
 import {
-  type PageRequest,
+  type StatusPageQueryDto,
   activeFilter,
   pageWindow,
   searchFilter,
   toPage,
 } from '../../../platform/http/page';
+import { assertSelectable } from '../../../platform/records';
 import { specializationKey } from '../domain/specialization-name';
 
-const SELECT = { id: true, code: true, name: true, isActive: true } as const;
+const SELECT = {
+  id: true,
+  code: true,
+  name: true,
+  isActive: true,
+  isSystem: true,
+  directions: {
+    select: { directionId: true },
+    orderBy: { directionId: 'asc' },
+  },
+} as const;
 
-interface SpecializationView {
-  readonly id: string;
-  readonly code: string | null;
+interface SpecializationFields {
   readonly name: string;
-  readonly isActive: boolean;
+  readonly directionIds?: readonly string[];
 }
 
 /**
- * Что умеет человек. Новые появляются из карточки сотрудника. Специализацию с кодом задаёт
- * миграция, на неё опираются правила задач, поэтому изменить её нельзя (ТЗ №2, Т8).
+ * Специализации заводят в справочнике или из карточки сотрудника. Названия и активность
+ * системных специализаций защищены: на них опираются правила задач (ТЗ №2, Т8).
  */
 @Injectable()
 export class SpecializationsService {
@@ -33,10 +41,16 @@ export class SpecializationsService {
     private readonly audit: AuditWriter,
   ) {}
 
-  async findAll(query: PageRequest & StatusListQueryDto) {
+  async findAll(query: StatusPageQueryDto & { readonly directionId?: string }) {
     const where = {
       isActive: activeFilter(query.status),
       name: searchFilter(query.q),
+      ...(query.directionId && {
+        OR: [
+          { directions: { none: {} } },
+          { directions: { some: { directionId: query.directionId } } },
+        ],
+      }),
     };
     const { specialization } = this.txHost.tx;
     const [items, total] = await Promise.all([
@@ -48,11 +62,34 @@ export class SpecializationsService {
       }),
       specialization.count({ where }),
     ]);
-    return toPage(items, total, query);
+    return toPage(items.map(toView), total, query);
   }
 
-  rename(id: string, name: string) {
-    return this.change(id, { name });
+  createEntry({
+    code,
+    name,
+    directionIds = [],
+  }: SpecializationFields & { readonly code: string }) {
+    return this.txHost.withTransaction(async () => {
+      await this.assertNameFree(name);
+      await this.assertDirections(directionIds, []);
+      const created = toView(
+        await this.txHost.tx.specialization.create({
+          data: {
+            code,
+            name,
+            directions: { create: directionLinks(directionIds) },
+          },
+          select: SELECT,
+        }),
+      );
+      await this.recordChange(null, created);
+      return created;
+    });
+  }
+
+  update(id: string, fields: Partial<SpecializationFields>) {
+    return this.change(id, fields);
   }
 
   /** Архивную нельзя указать новому сотруднику, у прежних она остаётся. */
@@ -77,7 +114,7 @@ export class SpecializationsService {
     return ids;
   }
 
-  /** Если одинаковых названий несколько, подходит специализация с кодом, затем самая старая. */
+  /** Если одинаковых названий несколько, подходит системная, затем специализация с кодом, затем самая старая. */
   private async findByKeys(keys: string[]): Promise<Map<string, string>> {
     const rows = await this.txHost.tx.$queryRaw<{ id: string; key: string }[]>`
       SELECT DISTINCT ON (key) "id", key
@@ -85,7 +122,7 @@ export class SpecializationsService {
         SELECT *, replace(lower("name"), 'ё', 'е') AS key FROM "specializations"
       ) AS s
       WHERE key = ANY(${keys})
-      ORDER BY key, "code" IS NULL, "created_at", "id"`;
+      ORDER BY key, "is_system" DESC, "code" IS NULL, "created_at", "id"`;
     return new Map(rows.map(({ id, key }) => [key, id]));
   }
 
@@ -94,27 +131,68 @@ export class SpecializationsService {
       data: { name },
       select: SELECT,
     });
-    await this.recordChange(null, created);
+    await this.recordChange(null, toView(created));
     return created.id;
   }
 
-  private change(id: string, data: { name?: string; isActive?: boolean }) {
+  private async assertNameFree(name: string, exceptId?: string) {
+    const key = specializationKey(name);
+    const found = (await this.findByKeys([key])).get(key);
+    if (found && found !== exceptId) throw new DomainError('UNIQUE_VIOLATION');
+  }
+
+  private assertDirections(
+    directionIds: readonly string[],
+    before: readonly string[],
+  ) {
+    return assertSelectable(
+      this.txHost.tx.direction,
+      'DIRECTION_NOT_AVAILABLE',
+      directionIds,
+      before,
+    );
+  }
+
+  private change(
+    id: string,
+    {
+      directionIds,
+      ...data
+    }: Partial<SpecializationFields> & { isActive?: boolean },
+  ) {
     return this.txHost.withTransaction(async () => {
-      const { specialization } = this.txHost.tx;
-      const before = await specialization.findUnique({
+      const db = this.txHost.tx;
+      await db.$queryRaw`SELECT id FROM specializations WHERE id = ${id}::uuid FOR UPDATE`;
+      const before = await db.specialization.findUnique({
         where: { id },
         select: SELECT,
       });
       if (!before) throw new DomainError('NOT_FOUND');
-      if (before.code !== null) {
+      if (
+        before.isSystem &&
+        (data.name !== undefined || data.isActive !== undefined)
+      ) {
         throw new DomainError('SYSTEM_SPECIALIZATION_PROTECTED');
       }
-      const after = await specialization.update({
-        where: { id },
-        data,
-        select: SELECT,
-      });
-      await this.recordChange(before, after);
+      if (data.name !== undefined && data.name !== before.name)
+        await this.assertNameFree(data.name, id);
+
+      if (directionIds !== undefined)
+        await this.assertDirections(directionIds, toView(before).directionIds);
+      const after = toView(
+        await db.specialization.update({
+          where: { id },
+          data: {
+            ...data,
+            directions: directionIds && {
+              deleteMany: {},
+              create: directionLinks(directionIds),
+            },
+          },
+          select: SELECT,
+        }),
+      );
+      await this.recordChange(toView(before), after);
       return after;
     });
   }
@@ -131,3 +209,21 @@ export class SpecializationsService {
     });
   }
 }
+
+const directionLinks = (ids: readonly string[]) =>
+  ids.map((directionId) => ({ directionId }));
+
+function toView<T extends { directions: readonly { directionId: string }[] }>({
+  directions,
+  ...entry
+}: T) {
+  return {
+    ...entry,
+    directionIds: directions.map(({ directionId }) => directionId),
+  };
+}
+
+type SpecializationView = {
+  readonly id: string;
+  readonly directionIds: readonly string[];
+};

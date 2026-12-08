@@ -19,6 +19,7 @@ import {
 } from '../../../platform/time/business-date';
 import { startPeriod } from '../../../platform/time/validity-period';
 import type { EnumCode } from '../domain/enum-labels';
+import { assertWorkQuantities } from './work-quantities';
 import { REFERENCE_SELECT } from './catalog';
 
 /** К чему относится норматив. Роль, сотрудник или оба: личный норматив в этой роли. */
@@ -126,6 +127,9 @@ export class CapacityNormsService {
         workUnitId: fields.workUnitId ?? null,
       };
       await this.assertLinks(subject);
+      await assertWorkQuantities(db, [
+        { workUnitId: subject.workUnitId, volume: value },
+      ]);
 
       const same = (await findNorms(db, subject)).map(toView);
       const { interrupted, validTo } = startPeriod(same, validFrom);

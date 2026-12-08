@@ -7,7 +7,7 @@
 | Термин | Что значит | В коде | Таблица | API |
 |---|---|---|---|---|
 | Направление | Бизнес-линия агентства: Qaitadan — комплексный маркетинг, Adwave — таргет. Правила направления (сроки пролонгации, кто назначает команду) — данные, а не код | `Direction`, `TeamAssignmentMode` | `directions` | `/references/directions` |
-| Единица работ | То, что продаёт агентство: пост, Reels, креатив, кампания | `WorkUnit` | `work_units` | `/references/work-units` |
+| Единица работ | То, в чём измеряют работу: пост, ролик, креатив. Точность количества 0 означает целые объёмы, 1–3 допускают дробные | `WorkUnit` | `work_units` | `/references/work-units` |
 | Шкала сложности | 5 уровней сложности проекта для каждого направления | `ProjectComplexityLevel` | `project_complexity_levels` | `/references/directions/:id/complexity-levels` |
 | Причина отказа, причина непродления | Справочники, которые бизнес меняет сам | `DealLossReason`, `ProlongationRefusalReason` | `deal_loss_reasons`, `prolongation_refusal_reasons` | `/references/deal-loss-reasons`, `/references/prolongation-refusal-reasons` |
 | Курс валюты | Курс к тенге на дату. В КП, договоре и начислении хранится снимок курса, а не ссылка | `ExchangeRate` | `exchange_rates` | `/references/exchange-rates` |
@@ -19,7 +19,7 @@
 | Термин | Что значит | В коде | Таблица | API |
 |---|---|---|---|---|
 | Сотрудник, исполнитель | Человек, который работает на проектах: штатный или фрилансер. Может не иметь учётной записи | `Employee`, `EmployeeCategory` (`STAFF` / `FREELANCER`) | `employees` | `/employees` |
-| Специализация | Профессия сотрудника (дизайнер, таргетолог), связана с ролями в проекте | `Specialization` | `specializations` | `/specializations` |
+| Специализация | Профессия сотрудника (дизайнер, таргетолог). Может быть общей или действовать в выбранных направлениях. Права учётной записи задаются ролями CRM | `Specialization` | `specializations`, `specialization_directions` | `/specializations` |
 | Роль в проекте | Кем человек работает в проекте: таргетолог, SMM, дизайнер | `ProjectRole` | `project_roles` | `/references/project-roles` |
 | Роль в CRM | Набор прав: РОП, тимлид, бухгалтер, CEO и т. д. Одной учётной записи можно выдать несколько. Роли настраивает компания, в архиве роль нельзя выдать, но у кого она есть, у того остаётся (ADR-26) | `RoleDefinition` | `roles`, `user_roles` | `GET /roles`, `PUT /users/:id/roles` |
 | Системная роль | Администратор, CEO, опер. директор. Права заданы в коде, в CRM не меняются; только у них учётные записи, роли, направления и персональные данные | `SYSTEM_ROLE_GRANTS` | `roles.is_system` | — |

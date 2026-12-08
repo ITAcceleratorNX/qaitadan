@@ -1196,11 +1196,12 @@ export interface paths {
         };
         /**
          * List specializations
-         * @description По умолчанию только действующие. Новые создаются вместе с карточкой сотрудника.
+         * @description По умолчанию только действующие. Фильтр направления включает общие специализации.
          */
         get: operations["SpecializationsController_findAll"];
         put?: never;
-        post?: never;
+        /** Create a specialization */
+        post: operations["SpecializationsController_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1221,10 +1222,10 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Rename specialization
-         * @description Специализацию с кодом изменить нельзя: 422 SYSTEM_SPECIALIZATION_PROTECTED.
+         * Update specialization
+         * @description Название и активность системной специализации защищены: 422 SYSTEM_SPECIALIZATION_PROTECTED.
          */
-        patch: operations["SpecializationsController_rename"];
+        patch: operations["SpecializationsController_update"];
         trace?: never;
     };
     "/api/v1/specializations/{id}/archive": {
@@ -1238,7 +1239,7 @@ export interface paths {
         put?: never;
         /**
          * Archive specialization
-         * @description У сотрудников она остаётся, но указать её заново нельзя. Специализацию с кодом изменить нельзя: 422 SYSTEM_SPECIALIZATION_PROTECTED.
+         * @description У сотрудников она остаётся, но указать её заново нельзя. Название и активность системной специализации защищены: 422 SYSTEM_SPECIALIZATION_PROTECTED.
          */
         post: operations["SpecializationsController_archive"];
         delete?: never;
@@ -1315,13 +1316,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List work-units
-         * @description По умолчанию только действующие. Поиск q — по названию и коду.
-         */
+        /** List work units */
         get: operations["WorkUnitController_findAll"];
         put?: never;
-        /** Add to work-units */
+        /** Create a work unit */
         post: operations["WorkUnitController_create"];
         delete?: never;
         options?: never;
@@ -1336,14 +1334,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get one of work-units */
+        /** Get a work unit */
         get: operations["WorkUnitController_findOne"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Rename or reorder (work-units) */
+        /**
+         * Update a work unit
+         * @description Точность применяется к новым и изменённым объёмам. Сохранённые объёмы остаются в истории.
+         */
         patch: operations["WorkUnitController_update"];
         trace?: never;
     };
@@ -1356,10 +1357,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Archive (work-units)
-         * @description Запись остаётся в документах и истории. Системную нельзя: 422 SYSTEM_REFERENCE_PROTECTED.
-         */
+        /** Archive a work unit */
         post: operations["WorkUnitController_archive"];
         delete?: never;
         options?: never;
@@ -1376,7 +1374,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Restore from archive (work-units) */
+        /** Restore a work unit */
         post: operations["WorkUnitController_restore"];
         delete?: never;
         options?: never;
@@ -4190,10 +4188,25 @@ export interface components {
             code: string | null;
             name: string;
             isActive: boolean;
+            isSystem: boolean;
+            directionIds: string[];
         };
-        RenameSpecializationDto: {
-            /** @example Копирайтер */
+        CreateSpecializationDto: {
+            /**
+             * @description Латинские буквы, цифры и _. Потом изменить нельзя
+             * @example CAROUSEL
+             */
+            code: string;
+            /** @example Карусель */
             name: string;
+            /** @description Пустой список — общая специализация. */
+            directionIds?: string[];
+        };
+        UpdateSpecializationDto: {
+            /** @example Карусель */
+            name?: string;
+            /** @description Пустой список — общая специализация. */
+            directionIds?: string[];
         };
         EmployeeRefResponse: {
             id: string;
@@ -4265,6 +4278,51 @@ export interface components {
              * @example 2026-12-01
              */
             validTo: string | null;
+        };
+        WorkUnitResponse: {
+            id: string;
+            code: string;
+            name: string;
+            isActive: boolean;
+            sortOrder: number;
+            quantityPrecision: number;
+            /** @enum {string} */
+            quantityType: "INTEGER" | "DECIMAL";
+        };
+        CreateWorkUnitDto: {
+            /**
+             * @description Латинские буквы, цифры и _. Потом изменить нельзя
+             * @example CAROUSEL
+             */
+            code: string;
+            /** @example Карусель */
+            name: string;
+            /**
+             * @description Порядок в списках. По умолчанию — в конце
+             * @default 1000
+             * @example 80
+             */
+            sortOrder?: number;
+            /**
+             * @description Разрядность объёма. 0 — целые количества, 1–3 — дробные.
+             * @default 3
+             */
+            quantityPrecision?: number;
+        };
+        UpdateWorkUnitDto: {
+            /** @example Карусель */
+            name?: string;
+            /**
+             * @description Порядок в списках. По умолчанию — в конце
+             * @default 1000
+             * @example 80
+             */
+            sortOrder?: number;
+            /**
+             * @description Разрядность объёма. 0 — целые количества, 1–3 — дробные.
+             * @default 3
+             */
+            quantityPrecision?: number;
         };
         ReferenceResponse: {
             id: string;
@@ -5107,7 +5165,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -5237,11 +5295,15 @@ export type UpdateEmployeeDto = components['schemas']['UpdateEmployeeDto'];
 export type ChangeEmployeeAccountDto = components['schemas']['ChangeEmployeeAccountDto'];
 export type AnonymizeEmployeeDto = components['schemas']['AnonymizeEmployeeDto'];
 export type SpecializationResponse = components['schemas']['SpecializationResponse'];
-export type RenameSpecializationDto = components['schemas']['RenameSpecializationDto'];
+export type CreateSpecializationDto = components['schemas']['CreateSpecializationDto'];
+export type UpdateSpecializationDto = components['schemas']['UpdateSpecializationDto'];
 export type EmployeeRefResponse = components['schemas']['EmployeeRefResponse'];
 export type CapacityNormResponse = components['schemas']['CapacityNormResponse'];
 export type CreateCapacityNormDto = components['schemas']['CreateCapacityNormDto'];
 export type RoleRateCardResponse = components['schemas']['RoleRateCardResponse'];
+export type WorkUnitResponse = components['schemas']['WorkUnitResponse'];
+export type CreateWorkUnitDto = components['schemas']['CreateWorkUnitDto'];
+export type UpdateWorkUnitDto = components['schemas']['UpdateWorkUnitDto'];
 export type ReferenceResponse = components['schemas']['ReferenceResponse'];
 export type CreateReferenceDto = components['schemas']['CreateReferenceDto'];
 export type UpdateReferenceDto = components['schemas']['UpdateReferenceDto'];
@@ -12087,6 +12149,8 @@ export interface operations {
                 status?: "active" | "archived" | "all";
                 page?: number;
                 limit?: number;
+                /** @description Показывает специализации этого направления и общие. */
+                directionId?: string;
             };
             header?: never;
             path?: never;
@@ -12171,7 +12235,90 @@ export interface operations {
             };
         };
     };
-    SpecializationsController_rename: {
+    SpecializationsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSpecializationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["SpecializationResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    SpecializationsController_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -12182,7 +12329,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RenameSpecializationDto"];
+                "application/json": components["schemas"]["UpdateSpecializationDto"];
             };
         };
         responses: {
@@ -12707,7 +12854,7 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: {
-                            items: components["schemas"]["ReferenceResponse"][];
+                            items: components["schemas"]["WorkUnitResponse"][];
                             meta: {
                                 page: number;
                                 limit: number;
@@ -12784,7 +12931,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateReferenceDto"];
+                "application/json": components["schemas"]["CreateWorkUnitDto"];
             };
         };
         responses: {
@@ -12796,7 +12943,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["ReferenceResponse"];
+                        data: components["schemas"]["WorkUnitResponse"];
                     };
                 };
             };
@@ -12877,7 +13024,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["ReferenceResponse"];
+                        data: components["schemas"]["WorkUnitResponse"];
                     };
                 };
             };
@@ -12950,7 +13097,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateReferenceDto"];
+                "application/json": components["schemas"]["UpdateWorkUnitDto"];
             };
         };
         responses: {
@@ -12962,7 +13109,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["ReferenceResponse"];
+                        data: components["schemas"]["WorkUnitResponse"];
                     };
                 };
             };
@@ -13043,7 +13190,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["ReferenceResponse"];
+                        data: components["schemas"]["WorkUnitResponse"];
                     };
                 };
             };
@@ -13124,7 +13271,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["ReferenceResponse"];
+                        data: components["schemas"]["WorkUnitResponse"];
                     };
                 };
             };

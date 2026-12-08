@@ -14,6 +14,8 @@ interface SpecializationView {
   code: string | null;
   name: string;
   isActive: boolean;
+  isSystem: boolean;
+  directionIds: string[];
 }
 
 describe('Специализации (e2e, ТЗ №2, Т8)', () => {
@@ -57,7 +59,7 @@ describe('Специализации (e2e, ТЗ №2, Т8)', () => {
     expect(items).toEqual([]);
     expect(
       (await list()).items
-        .filter(({ code }) => code !== null)
+        .filter(({ isSystem }) => isSystem)
         .map(({ code, name }) => [code, name]),
     ).toEqual(
       expect.arrayContaining([
@@ -94,7 +96,13 @@ describe('Специализации (e2e, ТЗ №2, Т8)', () => {
     if (!created) throw new Error('specialization expected');
 
     expect((await list('q=копирайтер')).items).toEqual([
-      { ...created, code: null, isActive: true },
+      {
+        ...created,
+        code: null,
+        isActive: true,
+        isSystem: false,
+        directionIds: [],
+      },
     ]);
     expect(
       await t.prisma.auditLog.count({
@@ -131,7 +139,14 @@ describe('Специализации (e2e, ТЗ №2, Т8)', () => {
     await ops.post(`${path}/restore`).expect(200);
 
     expect((await list('q=контент')).items).toEqual([
-      { id: created.id, code: null, name: 'Контент', isActive: true },
+      {
+        id: created.id,
+        code: null,
+        name: 'Контент',
+        isActive: true,
+        isSystem: false,
+        directionIds: [],
+      },
     ]);
     expect(await auditChanges(t, 'Specialization', created.id)).toHaveLength(3);
     await ops.patch(path, { name: null }).expect(400);
@@ -139,7 +154,61 @@ describe('Специализации (e2e, ТЗ №2, Т8)', () => {
     await ops.patch(path, { name: 'SMM' }).expect(409);
   });
 
-  it('специализацию с кодом изменить нельзя', async () => {
+  it('создаёт специализацию с кодом и фильтрует по направлению и активности', async () => {
+    const created = dataOf<SpecializationView>(
+      await ops
+        .post('/specializations', {
+          name: 'Инфлюенс-маркетолог',
+          code: 'INFLUENCE_MARKETER',
+          directionIds: [t.directions.ADWAVE],
+        })
+        .expect(201),
+    );
+    const path = `/specializations/${created.id}`;
+    const filtered = (directionId: string) =>
+      list(`q=инфлюенс&directionId=${directionId}`);
+    expect((await filtered(t.directions.ADWAVE)).items).toEqual([created]);
+    expect((await filtered(t.directions.QAITADAN)).items).toEqual([]);
+
+    await ops
+      .patch(path, { directionIds: [t.directions.ADWAVE, t.directions.ADWAVE] })
+      .expect(400);
+    const missing = await ops
+      .patch(path, { directionIds: ['00000000-0000-4000-8000-000000000000'] })
+      .expect(422);
+    expect(errorOf(missing).code).toBe('DIRECTION_NOT_AVAILABLE');
+    await ops.patch(path, { directionIds: [] }).expect(200);
+    expect((await filtered(t.directions.QAITADAN)).items).toHaveLength(1);
+    await ops.post(`${path}/archive`).expect(200);
+    expect((await filtered(t.directions.QAITADAN)).items).toEqual([]);
+    expect(await auditChanges(t, 'Specialization', created.id)).toEqual([
+      { directionIds: { from: [t.directions.ADWAVE], to: [] } },
+      { isActive: { from: true, to: false } },
+    ]);
+    expect(
+      await t.prisma.auditLog.count({
+        where: {
+          entityType: 'Specialization',
+          entityId: created.id,
+          action: 'CREATE',
+        },
+      }),
+    ).toBe(1);
+  });
+
+  it('настраивает направления системной специализации без изменения её имени', async () => {
+    const smm = await t.prisma.specialization.findUniqueOrThrow({
+      where: { code: 'SMM' },
+    });
+    const path = `/specializations/${smm.id}`;
+    await ops.patch(path, { directionIds: [t.directions.ADWAVE] }).expect(200);
+    expect(
+      (await list(`q=SMM&directionId=${t.directions.QAITADAN}`)).items,
+    ).toEqual([]);
+    await ops.patch(path, { directionIds: [] }).expect(200);
+  });
+
+  it('имя и активность системной специализации защищены', async () => {
     const smm = await t.prisma.specialization.findUniqueOrThrow({
       where: { code: 'SMM' },
     });
