@@ -3,7 +3,9 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { type AccessContext, P } from '../../../access/policy';
+import { UsersService } from '../../../access/users';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
+import { DomainError } from '../../../platform/errors/domain-error';
 import type { StatusListQueryDto } from '../../../platform/http/list-query.dto';
 import {
   type PageRequest,
@@ -68,6 +70,7 @@ export class EmployeesService {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly audit: AuditWriter,
     private readonly specializations: SpecializationsService,
+    private readonly users: UsersService,
   ) {}
 
   async findAll(access: AccessContext, filter: EmployeeFilter) {
@@ -139,7 +142,34 @@ export class EmployeesService {
   }
 
   setActive(access: AccessContext, id: string, isActive: boolean) {
+    if (!isActive) return this.archive(access, id);
     return this.change(access, id, undefined, () => ({ isActive }));
+  }
+
+  private archive(access: AccessContext, id: string) {
+    return this.txHost.withTransaction(async () => {
+      const db = this.txHost.tx;
+      await claimVersion(db.employee, id);
+      const before = await loadEditableEmployee(db, id);
+      const assignments = await db.projectAssignment.count({
+        where: { employeeId: id, endReason: null },
+      });
+      if (assignments) throw new DomainError('EMPLOYEE_HAS_ASSIGNMENTS');
+
+      // Keep employee archive and access revocation atomic. AccountChanges applies
+      // the normal account-level policy and invalidates active sessions.
+      if (before.user)
+        await this.users.setActive(access, before.user.id, false);
+
+      if (!before.isActive) return toEmployeeView(access, before);
+      const after = await db.employee.update({
+        where: { id },
+        data: { isActive: false },
+        select: EMPLOYEE_SELECT,
+      });
+      await this.recordChange(before, after);
+      return toEmployeeView(access, after);
+    });
   }
 
   private change<T extends object>(

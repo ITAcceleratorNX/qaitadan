@@ -106,7 +106,7 @@ export class EmployeesController {
   @ApiOperation({
     summary: 'Archive employee',
     description:
-      'Связанный пользователь больше не видит свои данные сотрудника, но его учётная запись остаётся включённой.',
+      'Архивирование блокируется при открытых назначениях. Связанная обычная учётная запись отключается и все её сессии завершаются в той же транзакции. Системные учётные записи отключаются только командой manage-user на сервере.',
   })
   @ApiDataResponse(EmployeeResponse)
   archive(
@@ -119,7 +119,11 @@ export class EmployeesController {
   @Post(':id/restore')
   @RequirePermission(P.EMPLOYEES_WRITE)
   @HttpCode(200)
-  @ApiOperation({ summary: 'Restore employee from archive' })
+  @ApiOperation({
+    summary: 'Restore employee from archive',
+    description:
+      'Восстановление карточки не включает связанную учётную запись и не восстанавливает её доступ.',
+  })
   @ApiDataResponse(EmployeeResponse)
   restore(
     @CurrentAccess() access: AccessContext,

@@ -33,6 +33,9 @@ export class ProjectDirectory {
     directionId: string,
   ) {
     const db = this.txHost.tx;
+    // Serialize assignment creation with employee archive. Both paths lock the
+    // employee row before checking the state that gates the operation.
+    await db.$queryRaw`SELECT "id" FROM "employees" WHERE "id" = ${employeeId}::uuid FOR NO KEY UPDATE`;
     await assertSelectable(db.employee, 'ASSIGNMENT_EMPLOYEE_INVALID', [
       employeeId,
     ]);
