@@ -9,8 +9,8 @@ export interface FinanceFilter extends PageRequest {
   readonly status?: EnumCode<'accrualStatus'>;
 }
 export interface ParametersFilter extends PageRequest {
-  readonly directionId?: string;
   readonly status?: EnumCode<'financialParameterStatus'>;
+  readonly asOf?: string;
 }
 export interface AccrualBasis {
   readonly scheme: string | null;
@@ -53,6 +53,13 @@ export interface FinancialParametersView {
   readonly plannedProjectsCount: number;
   readonly avgAgencyCheck: string;
   readonly taxRate: string;
+  readonly currency: 'KZT';
+  readonly plannedRevenue: string;
+  readonly monthlyAdminExpenses: string;
+  readonly createdById: string;
+  readonly createdAt: Date;
+  readonly approvedById: string | null;
+  readonly approvedAt: Date | null;
 }
 /** Порт чтения. Право на финансовую запись не открывает родительскую карточку. */
 export abstract class FinanceQuery {
@@ -65,4 +72,16 @@ export abstract class FinanceQuery {
     access: AccessContext,
     filter: ParametersFilter,
   ): Promise<Page<FinancialParametersView>>;
+  abstract parameter(
+    access: AccessContext,
+    id: string,
+  ): Promise<FinancialParametersView>;
+  abstract parameterHistory(
+    access: AccessContext,
+    id: string,
+  ): Promise<FinancialParametersView[]>;
+  abstract parameterOnDate(
+    access: AccessContext,
+    date: string,
+  ): Promise<FinancialParametersView>;
 }

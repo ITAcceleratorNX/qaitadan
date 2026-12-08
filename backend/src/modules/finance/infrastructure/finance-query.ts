@@ -11,7 +11,8 @@ import {
   type FinanceFilter,
   type ParametersFilter,
 } from '../application/finance-query';
-import { presentAccrual, presentParameters } from './finance-mapping';
+import { presentParameters } from '../application/financial-parameters-view';
+import { presentAccrual } from './finance-mapping';
 const scopedAccruals = (access: AccessContext) =>
   scopeWhere<Prisma.AccrualWhereInput>(access, P.ACCRUAL_READ, {
     direction: (ids) => ({ project: { directionId: { in: ids } } }),
@@ -20,6 +21,9 @@ const scopedAccruals = (access: AccessContext) =>
     },
   });
 const INCLUDE = { project: { select: { directionId: true } } } as const;
+const PARAMETER_INCLUDE = {
+  adminItems: { select: { monthlyAmount: true } },
+} as const;
 @Injectable()
 export class PrismaFinanceQuery extends FinanceQuery {
   constructor(
@@ -66,23 +70,86 @@ export class PrismaFinanceQuery extends FinanceQuery {
     return presentAccrual(access, row);
   }
   async parameters(access: AccessContext, filter: ParametersFilter) {
+    const canManage = access.can(P.FINANCE_PARAMETERS_WRITE);
+    const asOf = filter.asOf ? businessDateToUtc(filter.asOf) : undefined;
     const where = {
       AND: [
         scopeWhere(access, P.FINANCE_PARAMETERS_READ, {
           direction: (ids) => ({ directionId: { in: ids } }),
           scopes: {},
         }),
-        { directionId: filter.directionId, status: filter.status },
+        {
+          directionId: null,
+          status: filter.asOf
+            ? { not: 'DRAFT' as const }
+            : canManage
+              ? filter.status
+              : filter.status && filter.status !== 'DRAFT'
+                ? filter.status
+                : { not: 'DRAFT' as const },
+          effectiveFrom: asOf ? { lte: asOf } : undefined,
+          OR: asOf
+            ? [{ effectiveTo: null }, { effectiveTo: { gte: asOf } }]
+            : undefined,
+        },
       ],
     };
     const [rows, total] = await Promise.all([
       this.txHost.tx.financialParameterSet.findMany({
         where,
+        include: PARAMETER_INCLUDE,
         orderBy: [{ effectiveFrom: 'desc' }, { id: 'asc' }],
         ...pageWindow(filter),
       }),
       this.txHost.tx.financialParameterSet.count({ where }),
     ]);
     return toPage(rows.map(presentParameters), total, filter);
+  }
+
+  async parameter(access: AccessContext, id: string) {
+    const row = await this.txHost.tx.financialParameterSet.findFirst({
+      where: {
+        id,
+        directionId: null,
+        ...(access.can(P.FINANCE_PARAMETERS_WRITE)
+          ? {}
+          : { status: { not: 'DRAFT' as const } }),
+      },
+      include: PARAMETER_INCLUDE,
+    });
+    if (!row) throw new DomainError('NOT_FOUND');
+    return presentParameters(row);
+  }
+
+  async parameterHistory(access: AccessContext, id: string) {
+    const rows = await this.txHost.tx.financialParameterSet.findMany({
+      where: {
+        directionId: null,
+        ...(access.can(P.FINANCE_PARAMETERS_WRITE)
+          ? {}
+          : { status: { not: 'DRAFT' } }),
+      },
+      include: PARAMETER_INCLUDE,
+      orderBy: [{ versionNo: 'desc' }],
+    });
+    if (rows.length === 0) throw new DomainError('NOT_FOUND');
+    const selected = rows.find((row) => row.id === id);
+    if (!selected) throw new DomainError('NOT_FOUND');
+    return rows.map(presentParameters);
+  }
+
+  async parameterOnDate(access: AccessContext, date: string) {
+    const at = businessDateToUtc(date);
+    const row = await this.txHost.tx.financialParameterSet.findFirst({
+      where: {
+        directionId: null,
+        status: { not: 'DRAFT' as const },
+        effectiveFrom: { lte: at },
+        OR: [{ effectiveTo: null }, { effectiveTo: { gte: at } }],
+      },
+      include: PARAMETER_INCLUDE,
+    });
+    if (!row) throw new DomainError('NOT_FOUND');
+    return presentParameters(row);
   }
 }

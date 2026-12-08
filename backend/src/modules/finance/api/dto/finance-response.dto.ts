@@ -49,6 +49,13 @@ export class FinancialParametersResponse {
   @ApiProperty() plannedProjectsCount!: number;
   @ApiProperty() avgAgencyCheck!: string;
   @ApiProperty() taxRate!: string;
+  @ApiProperty({ enum: ['KZT'] }) currency!: 'KZT';
+  @ApiProperty() plannedRevenue!: string;
+  @ApiProperty() monthlyAdminExpenses!: string;
+  @ApiProperty() createdById!: string;
+  @ApiProperty() createdAt!: Date;
+  @ApiProperty({ type: String, nullable: true }) approvedById!: string | null;
+  @ApiProperty({ type: Date, nullable: true }) approvedAt!: Date | null;
 }
 export class InvoiceResponse {
   @ApiProperty() id!: string;

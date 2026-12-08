@@ -1,4 +1,13 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type AccessContext,
@@ -11,6 +20,13 @@ import {
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
 import { FinanceQuery } from '../application/finance-query';
+import { FinancialParametersService } from '../application/financial-parameters.service';
+import {
+  FinancialParametersDateDto,
+  FinancialParametersInputDto,
+  FinancialParametersReasonDto,
+  UpdateFinancialParametersDto,
+} from './dto/financial-parameters.dto';
 import { AccrualQueryDto, ParametersQueryDto } from './dto/finance-query.dto';
 import {
   AccrualResponse,
@@ -21,7 +37,10 @@ import {
 @ApiErrors()
 @Controller('finance')
 export class AccrualsController {
-  constructor(private readonly query: FinanceQuery) {}
+  constructor(
+    private readonly query: FinanceQuery,
+    private readonly parametersService: FinancialParametersService,
+  ) {}
   @Get('accruals')
   @RequirePermission(P.ACCRUAL_READ)
   @ApiOperation({ summary: 'Начисления в разрешённой области' })
@@ -51,5 +70,75 @@ export class AccrualsController {
     @Query() filter: ParametersQueryDto,
   ) {
     return this.query.parameters(access, filter);
+  }
+
+  @Get('parameter-sets/on-date')
+  @RequirePermission(P.FINANCE_PARAMETERS_READ)
+  @ApiOperation({ summary: 'Финансовый профиль агентства на дату' })
+  @ApiDataResponse(FinancialParametersResponse)
+  parameterOnDate(
+    @CurrentAccess() access: AccessContext,
+    @Query() query: FinancialParametersDateDto,
+  ) {
+    return this.query.parameterOnDate(access, query.date);
+  }
+
+  @Get('parameter-sets/:id/history')
+  @RequirePermission(P.FINANCE_PARAMETERS_READ)
+  @ApiOperation({ summary: 'История версий финансового профиля' })
+  @ApiDataResponse(FinancialParametersResponse, 'list')
+  parameterHistory(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.query.parameterHistory(access, id);
+  }
+
+  @Get('parameter-sets/:id')
+  @RequirePermission(P.FINANCE_PARAMETERS_READ)
+  @ApiOperation({ summary: 'Финансовый профиль по ID' })
+  @ApiDataResponse(FinancialParametersResponse)
+  parameter(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.query.parameter(access, id);
+  }
+
+  @Post('parameter-sets')
+  @RequirePermission(P.FINANCE_PARAMETERS_WRITE)
+  @ApiOperation({ summary: 'Создать черновик финансового профиля' })
+  @ApiDataResponse(FinancialParametersResponse)
+  createParameter(
+    @CurrentAccess() access: AccessContext,
+    @Body() body: FinancialParametersInputDto,
+  ) {
+    const { reason, ...fields } = body;
+    return this.parametersService.create(access, fields, reason);
+  }
+
+  @Patch('parameter-sets/:id')
+  @RequirePermission(P.FINANCE_PARAMETERS_WRITE)
+  @ApiOperation({ summary: 'Изменить черновик финансового профиля' })
+  @ApiDataResponse(FinancialParametersResponse)
+  updateParameter(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateFinancialParametersDto,
+  ) {
+    const { reason, version, ...fields } = body;
+    return this.parametersService.update(access, id, version, fields, reason);
+  }
+
+  @Post('parameter-sets/:id/activate')
+  @RequirePermission(P.FINANCE_PARAMETERS_ACTIVATE)
+  @ApiOperation({ summary: 'Активировать финансовый профиль' })
+  @ApiDataResponse(FinancialParametersResponse)
+  activateParameter(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: FinancialParametersReasonDto,
+  ) {
+    return this.parametersService.activate(access, id, body.reason);
   }
 }

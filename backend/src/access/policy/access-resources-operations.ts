@@ -170,12 +170,29 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
       adds: [P.ACCRUAL_BASIS_READ],
     },
   ]),
-  single('finance_parameters', 'MONEY', 'Финансовые параметры', {
-    name: READ,
-    adds: [P.FINANCE_PARAMETERS_READ],
-    scopes: ['ALL'],
-    sensitive: true,
-  }),
+  resource('finance_parameters', 'MONEY', 'Финансовые параметры', [
+    {
+      code: 'READ',
+      name: READ,
+      adds: [P.FINANCE_PARAMETERS_READ],
+      scopes: ['ALL'],
+      sensitive: true,
+    },
+    {
+      code: 'WRITE',
+      name: WRITE,
+      adds: [P.FINANCE_PARAMETERS_WRITE],
+      scopes: ['ALL'],
+      sensitive: true,
+    },
+    {
+      code: 'ACTIVATE',
+      name: 'Запись и активация',
+      adds: [P.FINANCE_PARAMETERS_ACTIVATE],
+      scopes: ['ALL'],
+      sensitive: true,
+    },
+  ]),
   single('invoices', 'MONEY', 'Счета, оплаты и график платежей', {
     name: READ,
     adds: [P.INVOICE_READ],
