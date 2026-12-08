@@ -110,6 +110,14 @@ export class UsersService {
     );
   }
 
+  async revokeForEmployeeArchive(
+    access: AccessContext,
+    id: string,
+  ): Promise<void> {
+    assertNotSelf(access, id);
+    await this.accounts.revokeForEmployeeArchive(editorOf(access), id);
+  }
+
   /** Роли по id из запроса. Направления без роли с выбором направлений отклонит AccountChanges. */
   private async toHeldRoles(
     roles: readonly RoleAssignmentDto[],

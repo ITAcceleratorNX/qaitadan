@@ -3,6 +3,7 @@ import { type TestApp, createTestApp } from '../support/app';
 import { type ApiClient, dataOf } from '../support/http';
 import { salesActor } from '../support/sales';
 import { createEmployee, createPaymentTerm } from '../support/factories';
+import { createRole, loginWithRole } from '../support/role-settings';
 import { financeFixture, accrualData } from '../support/finance';
 interface AccrualView {
   id: string;
@@ -242,10 +243,10 @@ describe('Финансы: личные суммы и отдельное осно
           .expect(200),
       );
       expect(laterDecember.id).toBe(activeId);
-      await api.post('/finance/parameter-sets', {}).expect(404);
+      await api.post('/finance/parameter-sets', {}).expect(403);
       await api
         .post(`/finance/parameter-sets/${fixture.parameters.id}/activate`, {})
-        .expect(404);
+        .expect(403);
     }
     for (const role of [Role.SALES_HEAD, Role.PERFORMER, Role.ADMIN])
       await (
@@ -253,9 +254,63 @@ describe('Финансы: личные суммы и отдельное осно
       ).api
         .get('/finance/parameter-sets')
         .expect(403);
-    await ops.post('/finance/parameter-sets', {}).expect(404);
+    await ops.post('/finance/parameter-sets', {}).expect(403);
     await ops.post('/finance/accruals', {}).expect(404);
   });
+  it('делегирует запись и активацию профиля отдельно и отзывает доступ по действующей сессии', async () => {
+    const ceo = (await salesActor(t, [Role.CEO])).api;
+    const roleFor = (level: 'WRITE' | 'ACTIVATE') =>
+      createRole(ceo, {
+        grants: [{ resource: 'finance_parameters', level, scope: 'ALL' }],
+      });
+    const writeRole = await roleFor('WRITE');
+    const { api: editor } = await loginWithRole(t, writeRole.id);
+    const activateRole = await roleFor('ACTIVATE');
+    const { api: approver } = await loginWithRole(t, activateRole.id);
+    const route = '/finance/parameter-sets';
+    const reason = 'Согласованный план тестового периода';
+    const body = {
+      name: 'План на февраль',
+      effectiveFrom: '2027-02-01',
+      plannedProjectsCount: 2,
+      avgAgencyCheck: '250000.00',
+      taxRate: '0.03',
+      monthlyAdminExpenses: '100000.00',
+      reason,
+    };
+    const first = dataOf<{ id: string }>(
+      await editor.post(route, body).expect(201),
+    );
+    const second = dataOf<{ id: string }>(
+      await editor.post(route, body).expect(201),
+    );
+    await editor.get(`${route}/${first.id}`).expect(200);
+    await editor.post(`${route}/${first.id}/activate`, { reason }).expect(403);
+    await editor.get('/finance/accruals').expect(403);
+
+    const results = await Promise.all(
+      [first, second].map(({ id }) =>
+        approver.post(`${route}/${id}/activate`, { reason }),
+      ),
+    );
+    expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const active = dataOf<{ id: string; plannedRevenue: string }>(
+      await approver.get(`${route}/on-date?date=2027-02-01`).expect(200),
+    );
+    expect([first.id, second.id]).toContain(active.id);
+    expect(active.plannedRevenue).toBe('500000.00');
+
+    await ceo
+      .patch(`/roles/${activateRole.id}`, {
+        version: activateRole.version,
+        grants: [],
+        reason,
+      })
+      .expect(200);
+    await approver.get(`${route}/${active.id}`).expect(403);
+    await approver.get(`${route}/${active.id}/history`).expect(403);
+  });
+
   it('счета, оплаты и график читаются страницами без раскрытия проекта', async () => {
     const projectId = fixture.project.id;
     const invoice = await t.prisma.invoice.create({

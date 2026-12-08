@@ -77,7 +77,7 @@ describe('Финансовый фундамент: ограничения Postgr
     ).rejects.toThrow();
     await db.financialParameterSet.update({
       where: { id: f.parameters.id },
-      data: { status: 'ARCHIVED' },
+      data: { status: 'ARCHIVED', effectiveTo: new Date('2026-12-31') },
     });
     await expect(
       db.financialParameterSet.update({

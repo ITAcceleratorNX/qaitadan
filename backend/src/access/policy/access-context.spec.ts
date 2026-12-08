@@ -215,7 +215,9 @@ describe('Направления роли (ТЗ №2, №28)', () => {
     expect(broken.directionIds).toEqual([]);
     expect(accessWith(broken).grants).toEqual([]);
     const access = accessWith(broken, assignmentOf(Role.PERFORMER, [ADWAVE]));
-    expect(access.can(P.WORKLOAD_READ)).toBe(false);
+    expect(access.scopesFor(P.WORKLOAD_READ)).toEqual(
+      new Map([['SELF', null]]),
+    );
     expect(access.can(P.PROJECT_READ)).toBe(true);
   });
 

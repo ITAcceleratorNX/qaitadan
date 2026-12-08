@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -108,7 +109,7 @@ export class AccrualsController {
   @Post('parameter-sets')
   @RequirePermission(P.FINANCE_PARAMETERS_WRITE)
   @ApiOperation({ summary: 'Создать черновик финансового профиля' })
-  @ApiDataResponse(FinancialParametersResponse)
+  @ApiDataResponse(FinancialParametersResponse, 'one', 201)
   createParameter(
     @CurrentAccess() access: AccessContext,
     @Body() body: FinancialParametersInputDto,
@@ -131,6 +132,7 @@ export class AccrualsController {
   }
 
   @Post('parameter-sets/:id/activate')
+  @HttpCode(200)
   @RequirePermission(P.FINANCE_PARAMETERS_ACTIVATE)
   @ApiOperation({ summary: 'Активировать финансовый профиль' })
   @ApiDataResponse(FinancialParametersResponse)

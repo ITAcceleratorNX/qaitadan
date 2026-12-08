@@ -45,11 +45,13 @@ describe('Специализации (e2e, ТЗ №2, Т8)', () => {
       .post('/employees', {
         fullName: 'Айгуль Тестова',
         category: 'STAFF',
+        directionIds: [t.directions.QAITADAN],
         specializations,
       })
       .expect(201);
-    return dataOf<{ specializations: { id: string; name: string }[] }>(response)
-      .specializations;
+    return dataOf<{ specializations: { id: string; name: string }[] }>(
+      response,
+    ).specializations.map(({ id, name }) => ({ id, name }));
   }
 
   it('специализации с кодами есть сразу', async () => {
