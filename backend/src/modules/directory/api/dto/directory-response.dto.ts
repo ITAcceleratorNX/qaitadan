@@ -222,14 +222,25 @@ export class CapacityNormResponse {
 
 export class RoleRateCardResponse {
   @ApiProperty() id!: string;
-  @ApiProperty({ type: ReferenceRefResponse })
-  projectRole!: ReferenceRefResponse;
+  @ApiProperty({ type: ReferenceRefResponse, nullable: true })
+  specialization!: ReferenceRefResponse | null;
+  @ApiProperty({ type: ReferenceRefResponse, nullable: true })
+  projectRole!: ReferenceRefResponse | null;
   @ApiProperty(NULLABLE_REF) direction!: ReferenceRefResponse | null;
-  @ApiProperty({ example: '400000.00' }) baseSalary!: string;
-  @ApiProperty({ example: '4' }) plannedProjectsPerPerson!: string;
-  @ApiProperty({ example: '100000.00' }) ratePerProject!: string;
+  @ApiProperty({ enum: enumCodes('paymentScheme') }) scheme!: string;
+  @ApiProperty({ type: String, nullable: true }) baseSalary!: string | null;
+  @ApiProperty({ type: String, nullable: true }) plannedProjectsPerPerson!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true }) ratePerProject!: string | null;
+  @ApiProperty(NULLABLE_REF) workUnit!: ReferenceRefResponse | null;
+  @ApiProperty({ type: 'array' }) tiers!: object[];
   @ApiProperty(DATE) validFrom!: string;
   @ApiProperty(NULLABLE_DATE) validTo!: string | null;
+  @ApiProperty() reason!: string;
+  @ApiProperty() isActive!: boolean;
+  @ApiProperty() version!: number;
+  @ApiProperty({ type: String, nullable: true }) createdById!: string | null;
+  @ApiProperty() createdAt!: Date;
 }
 
 export class CatalogPriceResponse {

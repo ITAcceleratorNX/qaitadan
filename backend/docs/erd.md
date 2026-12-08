@@ -18,6 +18,7 @@ erDiagram
   WorkUnit |o--o{ Service : volume_unit
   WorkUnit |o--o{ PackageItem : volume_unit
   WorkUnit |o--o{ PaymentTerm : rate_unit
+  WorkUnit |o--o{ RoleRateCard : rate_unit
   WorkUnit |o--o{ CapacityNorm : volume_unit
 
   User ||--o{ UserRole : has
@@ -41,6 +42,8 @@ erDiagram
   ProjectAssignment |o--o{ PaymentTerm : "null = base terms"
   PaymentTerm ||--o{ PaymentTermTier : has
   Specialization |o--o{ CapacityNorm : specialization_norm
+  Specialization |o--o{ RoleRateCard : base_rate_scope
+  RoleRateCard ||--o{ RoleRateCardTier : has
   ProjectRole |o--o{ CapacityNorm : legacy_role_norm
   Employee |o--o{ CapacityNorm : personal_norm
   ProjectRole ||--o{ RoleRateCard : base_rates
@@ -116,12 +119,28 @@ erDiagram
   }
 
   RoleRateCard {
-    uuid directionId
-    decimal baseSalary
-    decimal plannedProjectsPerPerson
-    decimal ratePerProject
+    uuid specializationId FK
+    uuid projectRoleId "legacy link, preserved"
+    uuid directionId "null = both directions"
+    enum scheme
+    decimal baseSalary "nullable KZT"
+    int plannedProjectsPerPerson "nullable integer"
+    decimal ratePerProject "nullable KZT"
+    uuid workUnitId FK
+    string reason
+    bool isActive
+    int version
+    uuid createdById FK
     date validFrom
     date validTo
+  }
+
+  RoleRateCardTier {
+    decimal fromVolume
+    decimal toVolume "nullable"
+    bool fromInclusive
+    bool toInclusive
+    decimal rate "KZT"
   }
 
   AuthSession {
@@ -403,7 +422,7 @@ erDiagram
 | Проекты | `projects`, `project_periods`, `project_scope_items`, `project_scope_item_assignments` | Периоды, неизменяемые снимки и распределение объёма |
 | Команда | `employees`, `employee_directions`, `specializations`, `specialization_directions`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; история предподбора, конвертации и замен |
 | Условия оплаты | `payment_terms`, `payment_term_tiers` | История условий по датам; тарифные интервалы — после финансового ТЗ |
-| Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards` | Загрузка по ролям и людям; ставки ролей для калькулятора |
+| Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards`, `role_rate_card_tiers` | Контекстные нормативы и версионируемые базовые ставки по специализации и направлению |
 | Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
 | Работа | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | Задачи, неизменяемый факт, календарь и ссылки чатов |
 | Финансы | `financial_parameter_sets`, `admin_expense_items`, `economics_calculations`, `economics_fot_lines`, `accruals`, `expenses`, `invoices`, `payments`, `payment_schedule_items` | Хранение плана/факта, валютные снимки и области чтения; процессы — отдельное ТЗ |

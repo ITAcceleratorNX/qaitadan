@@ -4,15 +4,15 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 64.
+Таблиц с ограничениями: 65.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 153 |
-| EXCLUDE | 9 |
+| CHECK | 157 |
+| EXCLUDE | 10 |
 | UNIQUE | 0 |
 | UNIQUE (индекс) | 57 |
-| FK | 197 |
+| FK | 201 |
 | Триггер | 23 |
 
 ## accruals
@@ -635,16 +635,30 @@
 | `ck_role_grants_not_system` | CHECK | `CHECK ((NOT is_system))` |
 | `fk_role_grants_role` | FK | `FOREIGN KEY (role_id, is_system) REFERENCES roles(id, is_system) ON UPDATE RESTRICT ON DELETE RESTRICT` |
 
+## role_rate_card_tiers
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_role_rate_card_tiers_infinite_end` | CHECK | `CHECK (((to_volume IS NOT NULL) OR (to_inclusive = false)))` |
+| `ck_role_rate_card_tiers_rate` | CHECK | `CHECK ((rate >= (0)::numeric))` |
+| `ck_role_rate_card_tiers_volume` | CHECK | `CHECK (((from_volume >= (0)::numeric) AND ((to_volume IS NULL) OR (to_volume > from_volume))))` |
+| `ex_role_rate_card_tiers_no_overlap` | EXCLUDE | `EXCLUDE USING gist (role_rate_card_id WITH =, numrange(from_volume, to_volume, ( CASE WHEN from_inclusive THEN '['::text ELSE '('::text END \|\| CASE WHEN to_inclusive THEN ']'::text ELSE ')'::text END)) WITH &&)` |
+| `fk_role_rate_card_tiers_rate_card_id` | FK | `FOREIGN KEY (role_rate_card_id) REFERENCES role_rate_cards(id) ON UPDATE CASCADE ON DELETE CASCADE` |
+
 ## role_rate_cards
 
 | Имя | Вид | Определение |
 |---|---|---|
-| `ck_role_rate_cards_amounts_non_negative` | CHECK | `CHECK (((base_salary >= (0)::numeric) AND (rate_per_project >= (0)::numeric)))` |
-| `ck_role_rate_cards_planned_projects` | CHECK | `CHECK ((planned_projects_per_person > (0)::numeric))` |
-| `ck_role_rate_cards_valid_period` | CHECK | `CHECK ((valid_from <= valid_to))` |
-| `ex_role_rate_cards_no_overlap` | EXCLUDE | `EXCLUDE USING gist (project_role_id WITH =, COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&)` |
+| `ck_role_rate_cards_amounts_non_negative` | CHECK | `CHECK ((((base_salary IS NULL) OR (base_salary >= (0)::numeric)) AND ((rate_per_project IS NULL) OR (rate_per_project >= (0)::numeric)) AND (((scheme)::text <> 'FIXED'::text) OR ((base_salary IS NOT NULL) AND (planned_projects_per_person IS NULL) AND (rate_per_project IS NULL) AND (work_unit_id IS NULL))) AND (((scheme)::text <> 'PER_PROJECT'::text) OR ((base_salary IS NULL) AND (planned_projects_per_person IS NULL) AND (rate_per_project IS NOT NULL) AND (work_unit_id IS NULL))) AND (((scheme)::text <> 'FIXED_PLUS_PER_PROJECT'::text) OR ((base_salary IS NOT NULL) AND (planned_projects_per_person > 0) AND (rate_per_project IS NOT NULL) AND (work_unit_id IS NULL))) AND (((scheme)::text <> 'PER_UNIT'::text) OR ((base_salary IS NULL) AND (planned_projects_per_person IS NULL) AND (rate_per_project IS NULL) AND (work_unit_id IS NOT NULL))) AND (((scheme)::text <> 'MANUAL'::text) OR ((planned_projects_per_person IS NULL) AND (work_unit_id IS NULL)))))` |
+| `ck_role_rate_cards_reason` | CHECK | `CHECK (((reason IS NOT NULL) AND (length(btrim((reason)::text)) > 0)))` |
+| `ck_role_rate_cards_scope` | CHECK | `CHECK ((num_nonnulls(specialization_id, project_role_id) >= 1))` |
+| `ck_role_rate_cards_valid_period` | CHECK | `CHECK (((valid_to IS NULL) OR (valid_from <= valid_to)))` |
+| `ex_role_rate_cards_no_overlap` | EXCLUDE | `EXCLUDE USING gist (COALESCE(specialization_id, project_role_id) WITH =, COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&)` |
+| `fk_role_rate_cards_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `fk_role_rate_cards_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_role_rate_cards_project_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_role_rate_cards_specialization_id` | FK | `FOREIGN KEY (specialization_id) REFERENCES specializations(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_role_rate_cards_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## roles
 

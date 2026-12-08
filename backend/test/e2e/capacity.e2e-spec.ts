@@ -10,6 +10,7 @@ import {
   errorOf,
   loginAs,
 } from '../support/http';
+import { createRole, loginWithRole } from '../support/role-settings';
 
 interface NormView {
   id: string;
@@ -27,6 +28,7 @@ const ANY_ID = '00000000-0000-4000-8000-000000000000';
 describe('Нормативы загрузки и базовые ставки ролей (e2e)', () => {
   let t: TestApp;
   let ops: ApiClient;
+  let ceo: ApiClient;
   let smmId: string;
   let leadRoleId: string;
   let reelsId: string;
@@ -37,6 +39,7 @@ describe('Нормативы загрузки и базовые ставки р�
       t.server,
       await loginAs(t.server, t.prisma, Role.OPERATIONS_DIRECTOR),
     );
+    ceo = clientFor(t.server, await loginAs(t.server, t.prisma, Role.CEO));
     const role = (code: string) =>
       t.prisma.projectRole.findUniqueOrThrow({ where: { code } });
     smmId = (await role('SMM')).id;
@@ -233,14 +236,15 @@ describe('Нормативы загрузки и базовые ставки р�
       ]);
     });
 
-    it('базовые ставки ролей видят только CEO и опер. директор, РОП — ни одной', async () => {
+    it('базовые ставки видят CEO и опер. директор, право РОП не открывает справочник', async () => {
       await t.prisma.roleRateCard.create({
         data: {
           projectRoleId: smmId,
           baseSalary: '250000',
-          plannedProjectsPerPerson: '5',
+          plannedProjectsPerPerson: 5,
           ratePerProject: '50000',
           validFrom: new Date('2026-01-01'),
+          reason: 'Тестовый тариф',
         },
       });
       const seen: Partial<Record<Role, unknown[]>> = {};
@@ -257,6 +261,7 @@ describe('Нормативы загрузки и базовые ставки р�
       const card = expect.objectContaining({
         projectRole: expect.objectContaining({ code: 'SMM' }) as unknown,
         direction: null,
+        scheme: 'FIXED_PLUS_PER_PROJECT',
         baseSalary: '250000.00',
         plannedProjectsPerPerson: '5',
         ratePerProject: '50000.00',
@@ -266,9 +271,169 @@ describe('Нормативы загрузки и базовые ставки р�
       expect(seen).toEqual({
         CEO: [card],
         OPERATIONS_DIRECTOR: [card],
-        // Право РОП — только на себя, поэтому раздел открыт, но пуст
-        SALES_HEAD: [],
       });
+      const salesHead = clientFor(
+        t.server,
+        await loginAs(t.server, t.prisma, Role.SALES_HEAD),
+      );
+      await salesHead.get('/role-rate-cards').expect(403);
     });
+  });
+
+  it('версии доступны по ID и истории, а делегирование права не зависит от компенсации', async () => {
+    const specialization = await t.prisma.specialization.findUniqueOrThrow({
+      where: { code: 'SMM' },
+    });
+    const first = dataOf<{ id: string }>(
+      await ceo
+        .post('/role-rate-cards', {
+          specializationId: specialization.id,
+          scheme: 'FIXED',
+          baseSalary: '0',
+          validFrom: '2026-01-01',
+          reason: 'Согласованная базовая ставка',
+        })
+        .expect(201),
+    );
+    const next = dataOf<{ id: string }>(
+      await ceo
+        .post(`/role-rate-cards/${first.id}/versions`, {
+          scheme: 'FIXED',
+          baseSalary: '100000.00',
+          validFrom: '2026-12-01',
+          reason: 'Утверждён пересмотр тарифа',
+        })
+        .expect(201),
+    );
+    const ended = dataOf<{ validTo: string | null }>(
+      await ceo.get(`/role-rate-cards/${first.id}`).expect(200),
+    );
+    expect(ended.validTo).toBe('2026-11-30');
+    expect(next.id).not.toBe(first.id);
+
+    const reader = await createRole(ceo, {
+      grants: [{ resource: 'base_rates', level: 'READ', scope: 'ALL' }],
+    });
+    const delegated = (await loginWithRole(t, reader.id)).api;
+    await delegated.get(`/role-rate-cards/${first.id}`).expect(200);
+    const filtered = dataOf<{ items: { id: string }[] }>(
+      await delegated
+        .get(`/role-rate-cards?specializationId=${specialization.id}`)
+        .expect(200),
+    );
+    expect(filtered.items.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([first.id, next.id]),
+    );
+    const onDate = dataOf<{ items: { id: string }[] }>(
+      await delegated.get('/role-rate-cards?date=2026-12-15').expect(200),
+    );
+    expect(onDate.items.map(({ id }) => id)).toContain(next.id);
+    const history = dataOf<{ items: { id: string }[] }>(
+      await delegated.get(`/role-rate-cards/${first.id}/history`).expect(200),
+    );
+    expect(history.items.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([first.id, next.id]),
+    );
+    await ceo
+      .post(`/role-rate-cards/${next.id}/archive`, {
+        reason: 'Справочник временно архивирован',
+      })
+      .expect(200);
+    await ceo
+      .post(`/role-rate-cards/${next.id}/restore`, {
+        reason: 'Справочник восстановлен',
+      })
+      .expect(200);
+    await delegated
+      .post('/role-rate-cards', {
+        specializationId: specialization.id,
+        scheme: 'FIXED',
+        baseSalary: '2',
+        validFrom: '2027-01-01',
+        reason: 'Тест отказа',
+      })
+      .expect(403);
+
+    const noAccess = await createRole(ceo, { grants: [] });
+    const denied = (await loginWithRole(t, noAccess.id)).api;
+    await denied.get('/role-rate-cards').expect(403);
+    await denied.get(`/role-rate-cards/${first.id}`).expect(403);
+    await denied.get(`/role-rate-cards/${first.id}/history`).expect(403);
+  });
+
+  it('отклоняет несовместимые суммы, отрицательные деньги и дробные целые объёмы', async () => {
+    const specialization = await t.prisma.specialization.findUniqueOrThrow({
+      where: { code: 'SMM' },
+    });
+    const missing = await ceo.post('/role-rate-cards', {
+      specializationId: specialization.id,
+      scheme: 'FIXED',
+      validFrom: '2030-01-01',
+      reason: 'Проверка обязательного оклада',
+    });
+    expect([missing.status, errorOf(missing).code]).toEqual([
+      422,
+      'BASE_RATE_FIELDS_INVALID',
+    ]);
+
+    await ceo
+      .post('/role-rate-cards', {
+        specializationId: specialization.id,
+        scheme: 'FIXED',
+        baseSalary: '-1',
+        validFrom: '2030-01-01',
+        reason: 'Проверка отрицательной суммы',
+      })
+      .expect(400);
+
+    const video = await t.prisma.workUnit.findUniqueOrThrow({
+      where: { code: 'VIDEO' },
+    });
+    const fractional = await ceo.post('/role-rate-cards', {
+      specializationId: specialization.id,
+      scheme: 'PER_UNIT',
+      workUnitId: video.id,
+      tiers: [
+        {
+          fromVolume: '0',
+          toVolume: '1.5',
+          fromInclusive: true,
+          toInclusive: true,
+          rate: '0',
+        },
+      ],
+      validFrom: '2030-01-01',
+      reason: 'Проверка точности единицы',
+    });
+    expect([fractional.status, errorOf(fractional).code]).toEqual([
+      422,
+      'WORK_QUANTITY_PRECISION_INVALID',
+    ]);
+  });
+
+  it('в гонке создаёт ровно одну версию одной области и отклоняет дублирующий период', async () => {
+    const specialization = await t.prisma.specialization.findUniqueOrThrow({
+      where: { code: 'DESIGNER' },
+    });
+    const body = {
+      specializationId: specialization.id,
+      scheme: 'FIXED',
+      baseSalary: '0',
+      validFrom: '2032-01-01',
+      reason: 'Проверка конкурентного создания',
+    };
+    const responses = await Promise.all([
+      ceo.post('/role-rate-cards', body),
+      ceo.post('/role-rate-cards', body),
+    ]);
+    expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
+    const cards = await t.prisma.roleRateCard.findMany({
+      where: { specializationId: specialization.id },
+    });
+    expect(
+      cards.filter(({ validFrom }) =>
+        validFrom.toISOString().startsWith('2032-01-01'),
+      ),
+    ).toHaveLength(1);
   });
 });

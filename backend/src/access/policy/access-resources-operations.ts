@@ -140,6 +140,22 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
       scopes: ['ALL'],
     },
   ]),
+  resource('base_rates', 'MONEY', 'Базовые ставки по специализациям', [
+    {
+      code: 'READ',
+      name: READ,
+      adds: [P.BASE_RATES_READ],
+      scopes: ['ALL'],
+      sensitive: true,
+    },
+    {
+      code: 'WRITE',
+      name: WRITE,
+      adds: [P.BASE_RATES_WRITE],
+      scopes: ['ALL'],
+      sensitive: true,
+    },
+  ]),
   resource('accruals', 'MONEY', 'Начисления', [
     {
       code: 'READ',

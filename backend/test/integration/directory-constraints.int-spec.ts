@@ -168,9 +168,10 @@ describe('Каталог, сотрудники и условия оплаты: �
         data: {
           projectRoleId: role.id,
           baseSalary: '250000',
-          plannedProjectsPerPerson: '5',
+          plannedProjectsPerPerson: 5,
           ratePerProject: '50000',
           validFrom: new Date('2026-01-01'),
+          reason: 'Тестовый тариф',
           ...overrides,
         },
       });
@@ -178,8 +179,8 @@ describe('Каталог, сотрудники и условия оплаты: �
 
     it.each([
       [
-        'ck_role_rate_cards_planned_projects',
-        { plannedProjectsPerPerson: '0' },
+        'ck_role_rate_cards_amounts_non_negative',
+        { plannedProjectsPerPerson: 0 },
       ],
       ['ck_role_rate_cards_amounts_non_negative', { baseSalary: '-1' }],
       ['ck_role_rate_cards_valid_period', { validTo: new Date('2025-12-31') }],
