@@ -12021,9 +12021,32 @@
     },
     "/api/v1/capacity-norms": {
       "get": {
-        "description": "Вся история, новые сверху; с date — только действующие в этот день. Тимлид видит нормативы ролей и личные нормативы своей команды. Порядок применения: личный → роль и направление → роль.",
+        "description": "Нормативы с фильтрами по специализации, уровню, контексту и направлению. date выбирает версии на дату; status=all включает архив. Личные записи ограничены областью workload.read.",
         "operationId": "CapacityNormsController_findAll",
         "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "active",
+              "type": "string",
+              "enum": [
+                "active",
+                "archived",
+                "all"
+              ]
+            }
+          },
           {
             "name": "page",
             "required": false,
@@ -12043,6 +12066,68 @@
               "maximum": 100,
               "default": 20,
               "type": "number"
+            }
+          },
+          {
+            "name": "metric",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WORK_UNITS",
+                "MAX_ACTIVE_PROJECTS",
+                "UNITS_PER_MONTH"
+              ]
+            }
+          },
+          {
+            "name": "workUnitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "specializationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "context",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "EMPLOYEE",
+                "PROJECT"
+              ]
+            }
+          },
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "JUNIOR",
+                "MIDDLE",
+                "SENIOR"
+              ]
             }
           },
           {
@@ -12327,6 +12412,673 @@
           }
         ],
         "summary": "Set capacity norm from a date",
+        "tags": [
+          "capacity"
+        ]
+      }
+    },
+    "/api/v1/capacity-norms/{id}": {
+      "get": {
+        "operationId": "CapacityNormsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CapacityNormResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get capacity norm version by ID",
+        "tags": [
+          "capacity"
+        ]
+      }
+    },
+    "/api/v1/capacity-norms/{id}/history": {
+      "get": {
+        "operationId": "CapacityNormsController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/CapacityNormResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List versions of the same capacity scope",
+        "tags": [
+          "capacity"
+        ]
+      }
+    },
+    "/api/v1/capacity-norms/{id}/versions": {
+      "post": {
+        "operationId": "CapacityNormsController_newVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCapacityNormVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CapacityNormResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a new capacity norm version",
+        "tags": [
+          "capacity"
+        ]
+      }
+    },
+    "/api/v1/capacity-norms/{id}/archive": {
+      "post": {
+        "operationId": "CapacityNormsController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CapacityNormResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive capacity norm version",
+        "tags": [
+          "capacity"
+        ]
+      }
+    },
+    "/api/v1/capacity-norms/{id}/restore": {
+      "post": {
+        "operationId": "CapacityNormsController_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CapacityNormResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore capacity norm version",
         "tags": [
           "capacity"
         ]
@@ -30288,6 +31040,75 @@
               }
             }
           },
+          "capacityLevel": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "JUNIOR",
+                    "MIDDLE",
+                    "SENIOR"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "capacityContext": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "EMPLOYEE",
+                    "PROJECT"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "capacityPeriodUnit": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "DAY",
+                    "WEEK",
+                    "MONTH",
+                    "YEAR"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "capacityMetric": {
             "type": "array",
             "items": {
@@ -30300,6 +31121,7 @@
                 "code": {
                   "type": "string",
                   "enum": [
+                    "WORK_UNITS",
                     "MAX_ACTIVE_PROJECTS",
                     "UNITS_PER_MONTH"
                   ]
@@ -30346,6 +31168,9 @@
           "accrualStatus",
           "financialParameterStatus",
           "auditAction",
+          "capacityLevel",
+          "capacityContext",
+          "capacityPeriodUnit",
           "capacityMetric"
         ]
       },
@@ -31665,6 +32490,56 @@
       "CapacityNormResponse": {
         "type": "object",
         "properties": {
+          "specialization": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpecializationRefResponse"
+              }
+            ]
+          },
+          "level": {
+            "type": "string",
+            "nullable": true
+          },
+          "context": {
+            "type": "string"
+          },
+          "periodCount": {
+            "type": "number",
+            "nullable": true
+          },
+          "periodUnit": {
+            "type": "string",
+            "nullable": true
+          },
+          "minValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdById": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -31698,6 +32573,7 @@
           "metric": {
             "type": "string",
             "enum": [
+              "WORK_UNITS",
               "MAX_ACTIVE_PROJECTS",
               "UNITS_PER_MONTH"
             ]
@@ -31713,6 +32589,7 @@
           },
           "value": {
             "type": "string",
+            "nullable": true,
             "example": "4"
           },
           "validFrom": {
@@ -31728,6 +32605,18 @@
           }
         },
         "required": [
+          "specialization",
+          "level",
+          "context",
+          "periodCount",
+          "periodUnit",
+          "minValue",
+          "maxValue",
+          "comment",
+          "isActive",
+          "version",
+          "createdById",
+          "createdAt",
           "id",
           "projectRole",
           "employee",
@@ -31739,9 +32628,90 @@
           "validTo"
         ]
       },
+      "CreateCapacityNormVersionDto": {
+        "type": "object",
+        "properties": {
+          "minValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "example": "30",
+            "description": "Ориентир строкой, либо minValue/maxValue, либо только comment. Для MAX_ACTIVE_PROJECTS — целое"
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-12-01",
+            "description": "Прежний такой же норматив закончится накануне"
+          }
+        },
+        "required": [
+          "validFrom"
+        ]
+      },
       "CreateCapacityNormDto": {
         "type": "object",
         "properties": {
+          "specializationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "EMPLOYEE",
+              "PROJECT"
+            ],
+            "default": "EMPLOYEE"
+          },
+          "periodCount": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1
+          },
+          "periodUnit": {
+            "type": "string",
+            "enum": [
+              "DAY",
+              "WEEK",
+              "MONTH",
+              "YEAR"
+            ],
+            "nullable": true
+          },
+          "minValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
           "projectRoleId": {
             "type": "string",
             "nullable": true,
@@ -31760,6 +32730,7 @@
           "metric": {
             "type": "string",
             "enum": [
+              "WORK_UNITS",
               "MAX_ACTIVE_PROJECTS",
               "UNITS_PER_MONTH"
             ],
@@ -31768,12 +32739,13 @@
           "workUnitId": {
             "type": "string",
             "nullable": true,
-            "description": "Единица работ, только для UNITS_PER_MONTH"
+            "description": "Единица объёма работ; для MAX_ACTIVE_PROJECTS не указывается"
           },
           "value": {
             "type": "string",
+            "nullable": true,
             "example": "30",
-            "description": "Число строкой. Для MAX_ACTIVE_PROJECTS — целое"
+            "description": "Ориентир строкой, либо minValue/maxValue, либо только comment. Для MAX_ACTIVE_PROJECTS — целое"
           },
           "validFrom": {
             "type": "string",
@@ -31783,7 +32755,6 @@
         },
         "required": [
           "metric",
-          "value",
           "validFrom"
         ]
       },
@@ -34815,6 +35786,8 @@
                   "PAYMENT_TERMS_FIELDS_INVALID",
                   "CAPACITY_NORM_SUBJECT_REQUIRED",
                   "CAPACITY_NORM_UNIT_INVALID",
+                  "CAPACITY_NORM_SCOPE_INVALID",
+                  "CAPACITY_NORM_CONTEXT_INVALID",
                   "CAPACITY_NORM_VALUE_INVALID",
                   "PACKAGE_NOT_AVAILABLE",
                   "CLIENT_IDENTIFIER_INVALID",

@@ -193,6 +193,20 @@ export class EmployeeResponse {
 }
 
 export class CapacityNormResponse {
+  @ApiProperty({ type: SpecializationRefResponse, nullable: true })
+  specialization!: SpecializationRefResponse | null;
+  @ApiProperty({ type: String, nullable: true }) level!: string | null;
+  @ApiProperty() context!: string;
+  @ApiProperty({ type: Number, nullable: true }) periodCount!: number | null;
+  @ApiProperty({ type: String, nullable: true }) periodUnit!: string | null;
+  @ApiProperty({ type: String, nullable: true }) minValue!: string | null;
+  @ApiProperty({ type: String, nullable: true }) maxValue!: string | null;
+  @ApiProperty({ type: String, nullable: true }) comment!: string | null;
+  @ApiProperty() isActive!: boolean;
+  @ApiProperty({ type: 'integer' }) version!: number;
+  @ApiProperty({ type: String, nullable: true }) createdById!: string | null;
+  @ApiProperty() createdAt!: Date;
+
   @ApiProperty() id!: string;
   @ApiProperty(NULLABLE_REF) projectRole!: ReferenceRefResponse | null;
   @ApiProperty({ type: EmployeeRefResponse, nullable: true })
@@ -200,7 +214,8 @@ export class CapacityNormResponse {
   @ApiProperty(NULLABLE_REF) direction!: ReferenceRefResponse | null;
   @ApiProperty({ enum: enumCodes('capacityMetric') }) metric!: string;
   @ApiProperty(NULLABLE_REF) workUnit!: ReferenceRefResponse | null;
-  @ApiProperty({ example: '4' }) value!: string;
+  @ApiProperty({ type: String, nullable: true, example: '4' }) value!:
+    string | null;
   @ApiProperty(DATE) validFrom!: string;
   @ApiProperty(NULLABLE_DATE) validTo!: string | null;
 }

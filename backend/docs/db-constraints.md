@@ -8,11 +8,11 @@
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 151 |
+| CHECK | 153 |
 | EXCLUDE | 9 |
 | UNIQUE | 0 |
 | UNIQUE (индекс) | 57 |
-| FK | 196 |
+| FK | 197 |
 | Триггер | 23 |
 
 ## accruals
@@ -74,15 +74,18 @@
 
 | Имя | Вид | Определение |
 |---|---|---|
-| `ck_capacity_norms_subject` | CHECK | `CHECK ((num_nonnulls(project_role_id, employee_id) >= 1))` |
-| `ck_capacity_norms_unit` | CHECK | `CHECK (((metric = 'UNITS_PER_MONTH'::"CapacityMetric") = (work_unit_id IS NOT NULL)))` |
+| `ck_capacity_norms_context` | CHECK | `CHECK (((context = ANY (ARRAY['EMPLOYEE'::"CapacityContext", 'PROJECT'::"CapacityContext"])) AND ((level IS NULL) OR (level = ANY (ARRAY['JUNIOR'::"CapacityLevel", 'MIDDLE'::"CapacityLevel", 'SENIOR'::"CapacityLevel"]))) AND (((period_count IS NULL) AND (period_unit IS NULL)) OR ((period_count IS NOT NULL) AND (period_count > 0) AND (period_unit IS NOT NULL) AND (period_unit = ANY (ARRAY['DAY'::"CapacityPeriodUnit", 'WEEK'::"CapacityPeriodUnit", 'MONTH'::"CapacityPeriodUnit", 'YEAR'::"CapacityPeriodUnit"])))) AND (((metric)::text <> 'UNITS_PER_MONTH'::text) OR ((period_count = 1) AND (period_unit = 'MONTH'::"CapacityPeriodUnit"))) AND (((metric)::text <> 'WORK_UNITS'::text) OR (context <> 'EMPLOYEE'::"CapacityContext") OR (num_nonnulls(value, min_value, max_value) = 0) OR (period_count IS NOT NULL)) AND (version > 0)))` |
+| `ck_capacity_norms_format` | CHECK | `CHECK ((((value IS NOT NULL) AND (min_value IS NULL) AND (max_value IS NULL)) OR ((value IS NULL) AND (min_value IS NOT NULL) AND (max_value IS NOT NULL) AND (min_value <= max_value)) OR ((num_nonnulls(value, min_value, max_value) = 0) AND (NULLIF(btrim((comment)::text), ''::text) IS NOT NULL))))` |
+| `ck_capacity_norms_subject` | CHECK | `CHECK ((num_nonnulls(project_role_id, employee_id, specialization_id) >= 1))` |
+| `ck_capacity_norms_unit` | CHECK | `CHECK (((((metric)::text <> 'MAX_ACTIVE_PROJECTS'::text) OR (work_unit_id IS NULL)) AND (((metric)::text <> 'UNITS_PER_MONTH'::text) OR (work_unit_id IS NOT NULL)) AND (((metric)::text <> 'WORK_UNITS'::text) OR (num_nonnulls(value, min_value, max_value) = 0) OR (work_unit_id IS NOT NULL))))` |
 | `ck_capacity_norms_valid_period` | CHECK | `CHECK ((valid_from <= valid_to))` |
-| `ck_capacity_norms_value` | CHECK | `CHECK (((value > (0)::numeric) AND ((metric <> 'MAX_ACTIVE_PROJECTS'::"CapacityMetric") OR (value = trunc(value)))))` |
-| `ex_capacity_norms_no_overlap` | EXCLUDE | `EXCLUDE USING gist (COALESCE(project_role_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(employee_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(work_unit_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, metric WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&)` |
+| `ck_capacity_norms_value` | CHECK | `CHECK ((((value IS NULL) OR (value > (0)::numeric)) AND ((min_value IS NULL) OR (min_value > (0)::numeric)) AND ((max_value IS NULL) OR (max_value > (0)::numeric)) AND (((metric)::text <> 'MAX_ACTIVE_PROJECTS'::text) OR (((value IS NULL) OR (value = trunc(value))) AND ((min_value IS NULL) OR (min_value = trunc(min_value))) AND ((max_value IS NULL) OR (max_value = trunc(max_value)))))))` |
+| `ex_capacity_norms_no_overlap` | EXCLUDE | `EXCLUDE USING gist (COALESCE( CASE WHEN (specialization_id IS NULL) THEN project_role_id ELSE NULL::uuid END, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(employee_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(specialization_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(direction_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(work_unit_id, '00000000-0000-0000-0000-000000000000'::uuid) WITH =, COALESCE(level, 'JUNIOR'::"CapacityLevel") WITH =, ((level IS NULL)) WITH =, context WITH =, COALESCE(period_count, 0) WITH =, COALESCE(period_unit, 'DAY'::"CapacityPeriodUnit") WITH =, metric WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&)` |
 | `fk_capacity_norms_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `fk_capacity_norms_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_capacity_norms_employee_id` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_capacity_norms_project_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_capacity_norms_specialization` | FK | `FOREIGN KEY (specialization_id) REFERENCES specializations(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_capacity_norms_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## catalog_price_versions

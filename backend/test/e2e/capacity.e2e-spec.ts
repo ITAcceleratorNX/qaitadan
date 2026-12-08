@@ -31,7 +31,7 @@ describe('Нормативы загрузки и базовые ставки р�
   let leadRoleId: string;
   let reelsId: string;
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     t = await createTestApp();
     ops = clientFor(
       t.server,
@@ -47,10 +47,6 @@ describe('Нормативы загрузки и базовые ставки р�
   });
 
   afterEach(async () => {
-    await t.prisma.capacityNorm.deleteMany();
-  });
-
-  afterAll(async () => {
     await t.close();
   });
 

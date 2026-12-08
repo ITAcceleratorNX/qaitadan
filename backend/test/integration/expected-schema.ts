@@ -83,6 +83,8 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'auth_sessions.ck_auth_sessions_rotation',
   'auth_throttles.ck_auth_throttles_attempts',
   'capacity_norms.ck_capacity_norms_subject',
+  'capacity_norms.ck_capacity_norms_format',
+  'capacity_norms.ck_capacity_norms_context',
   'capacity_norms.ck_capacity_norms_unit',
   'capacity_norms.ck_capacity_norms_valid_period',
   'capacity_norms.ck_capacity_norms_value',

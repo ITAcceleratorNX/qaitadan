@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 193.
+Всего маршрутов: 198.
 
 ## audit
 
@@ -30,6 +30,11 @@
 |---|---|---|
 | `GET /capacity-norms` | `workload.read` | List capacity norms |
 | `POST /capacity-norms` | `references.write` | Set capacity norm from a date |
+| `GET /capacity-norms/:id` | `workload.read` | Get capacity norm version by ID |
+| `GET /capacity-norms/:id/history` | `workload.read` | List versions of the same capacity scope |
+| `POST /capacity-norms/:id/versions` | `references.write` | Create a new capacity norm version |
+| `POST /capacity-norms/:id/archive` | `references.write` | Archive capacity norm version |
+| `POST /capacity-norms/:id/restore` | `references.write` | Restore capacity norm version |
 | `GET /role-rate-cards` | `compensation.read` | List base rates of project roles |
 
 ## catalog-packages
@@ -343,7 +348,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 156.
+Всего кодов: 158.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -356,10 +361,12 @@
 | `ASSIGNMENT_PERIOD_INVALID` | 422 | Проверьте срок назначения |
 | `BAD_REQUEST` | 400 | Некорректный запрос |
 | `BUSINESS_RULE_VIOLATION` | 422 | Действие нарушает правило системы |
+| `CAPACITY_NORM_CONTEXT_INVALID` | 422 | Проверьте контекст, уровень и период норматива |
 | `CAPACITY_NORM_EXISTS` | 409 | Такой норматив с этой даты уже есть. Укажите другую дату |
-| `CAPACITY_NORM_SUBJECT_REQUIRED` | 422 | Укажите роль в проекте, сотрудника или обоих |
-| `CAPACITY_NORM_UNIT_INVALID` | 422 | Единица работ обязательна для норматива «единиц в месяц», а для числа проектов её быть не может |
-| `CAPACITY_NORM_VALUE_INVALID` | 422 | Число проектов должно быть целым |
+| `CAPACITY_NORM_SCOPE_INVALID` | 422 | Специализация норматива должна соответствовать роли и выбранному направлению |
+| `CAPACITY_NORM_SUBJECT_REQUIRED` | 422 | Укажите специализацию, роль в проекте или сотрудника |
+| `CAPACITY_NORM_UNIT_INVALID` | 422 | Для числового объёма нужна единица работ; для количества проектов она не указывается |
+| `CAPACITY_NORM_VALUE_INVALID` | 422 | Задайте положительный ориентир, полный диапазон или только комментарий; число проектов должно быть целым |
 | `CATALOG_DIRECTION_MISMATCH` | 422 | Выбранная услуга или пакет не подходит направлению сделки |
 | `CATALOG_PRICE_PERIOD_EXISTS` | 409 | На эту дату уже задана версия цены |
 | `CHANNEL_ADDRESS_REQUIRED` | 422 | Укажите ссылку или внешний идентификатор чата |

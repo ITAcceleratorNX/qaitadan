@@ -40,7 +40,8 @@ erDiagram
   Employee ||--o{ PaymentTerm : paid_by
   ProjectAssignment |o--o{ PaymentTerm : "null = base terms"
   PaymentTerm ||--o{ PaymentTermTier : has
-  ProjectRole |o--o{ CapacityNorm : role_norm
+  Specialization |o--o{ CapacityNorm : specialization_norm
+  ProjectRole |o--o{ CapacityNorm : legacy_role_norm
   Employee |o--o{ CapacityNorm : personal_norm
   ProjectRole ||--o{ RoleRateCard : base_rates
   Employee ||--o{ ProjectAssignment : assigned
@@ -92,13 +93,26 @@ erDiagram
   }
 
   CapacityNorm {
-    uuid projectRoleId
-    uuid employeeId
-    uuid directionId
+    uuid id PK
+    uuid specializationId FK
+    uuid projectRoleId FK "legacy scope"
+    uuid employeeId FK
+    uuid directionId FK "null = all"
+    string level "optional"
+    string context "EMPLOYEE or PROJECT"
+    int periodCount "optional with periodUnit"
+    string periodUnit "DAY WEEK MONTH YEAR"
     enum metric
-    decimal value
+    uuid workUnitId FK
+    decimal value "nullable target"
+    decimal minValue "nullable range"
+    decimal maxValue "nullable range"
+    string comment "required without numbers"
+    bool isActive
+    int version
     date validFrom
     date validTo
+
   }
 
   RoleRateCard {

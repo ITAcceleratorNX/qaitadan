@@ -210,3 +210,56 @@ describe('Миграция версий каталожных цен', () => {
     }
   });
 });
+
+describe('Миграция контекстов нормативов', () => {
+  it('сохраняет ID, суммы, периоды и ссылки прежних нормативов', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'capacity_norms_context' });
+      const role = await prisma.projectRole.findUniqueOrThrow({
+        where: { code: 'SMM' },
+      });
+      const unit = await prisma.workUnit.findUniqueOrThrow({
+        where: { code: 'REELS' },
+      });
+      const id = '20261208-0000-4000-8000-000000000003';
+      await prisma.$executeRaw`INSERT INTO capacity_norms (id, project_role_id, metric, work_unit_id, value, valid_from, valid_to, updated_at)
+        VALUES (${id}::uuid, ${role.id}::uuid, 'UNITS_PER_MONTH', ${unit.id}::uuid, 30.125, '2020-01-01', '2020-12-31', CURRENT_TIMESTAMP)`;
+      applyMigrations(database.url);
+      const norm = await prisma.capacityNorm.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(norm).toMatchObject({
+        projectRoleId: role.id,
+        specializationId: role.specializationId,
+        workUnitId: unit.id,
+        context: 'EMPLOYEE',
+        periodCount: 1,
+        periodUnit: 'MONTH',
+        minValue: null,
+        maxValue: null,
+        isActive: true,
+      });
+      expect(norm.value?.toString()).toBe('30.125');
+      expect(norm.validFrom.toISOString().slice(0, 10)).toBe('2020-01-01');
+      expect(norm.validTo?.toISOString().slice(0, 10)).toBe('2020-12-31');
+      await expect(
+        prisma.capacityNorm.create({
+          data: {
+            specializationId: role.specializationId,
+            metric: 'UNITS_PER_MONTH',
+            workUnitId: unit.id,
+            value: '1',
+            periodCount: 1,
+            periodUnit: 'MONTH',
+            validFrom: new Date('2020-01-01'),
+          },
+        }),
+      ).rejects.toThrow();
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

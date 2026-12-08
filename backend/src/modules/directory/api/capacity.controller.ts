@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Param,
+  ParseUUIDPipe,
+  HttpCode,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   ApiDataResponse,
@@ -20,6 +29,7 @@ import { RoleRateCardsService } from '../application/role-rate-cards.service';
 import {
   CapacityNormQueryDto,
   CreateCapacityNormDto,
+  CreateCapacityNormVersionDto,
 } from './dto/capacity-norm.dto';
 
 @ApiTags('capacity')
@@ -34,7 +44,7 @@ export class CapacityNormsController {
   @ApiOperation({
     summary: 'List capacity norms',
     description:
-      'Вся история, новые сверху; с date — только действующие в этот день. Тимлид видит нормативы ролей и личные нормативы своей команды. Порядок применения: личный → роль и направление → роль.',
+      'Нормативы с фильтрами по специализации, уровню, контексту и направлению. date выбирает версии на дату; status=all включает архив. Личные записи ограничены областью workload.read.',
   })
   @ApiDataResponse(CapacityNormResponse, 'page')
   findAll(
@@ -42,6 +52,59 @@ export class CapacityNormsController {
     @Query() query: CapacityNormQueryDto,
   ) {
     return this.norms.findAll(access, query);
+  }
+
+  @ApiOperation({ summary: 'Get capacity norm version by ID' })
+  @Get(':id')
+  @RequirePermission(P.WORKLOAD_READ)
+  @ApiDataResponse(CapacityNormResponse)
+  findOne(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.norms.findOne(access, id);
+  }
+
+  @ApiOperation({ summary: 'List versions of the same capacity scope' })
+  @Get(':id/history')
+  @RequirePermission(P.WORKLOAD_READ)
+  @ApiDataResponse(CapacityNormResponse, 'page')
+  history(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() page: PageQueryDto,
+  ) {
+    return this.norms.history(access, id, page);
+  }
+
+  @ApiOperation({ summary: 'Create a new capacity norm version' })
+  @Post(':id/versions')
+  @RequirePermission(P.REFERENCES_WRITE)
+  @ApiDataResponse(CapacityNormResponse, 'one', 201)
+  newVersion(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateCapacityNormVersionDto,
+  ) {
+    return this.norms.newVersion(access, id, dto);
+  }
+
+  @ApiOperation({ summary: 'Archive capacity norm version' })
+  @Post(':id/archive')
+  @HttpCode(200)
+  @RequirePermission(P.REFERENCES_WRITE)
+  @ApiDataResponse(CapacityNormResponse)
+  archive(@Param('id', ParseUUIDPipe) id: string) {
+    return this.norms.setActive(id, false);
+  }
+
+  @ApiOperation({ summary: 'Restore capacity norm version' })
+  @Post(':id/restore')
+  @HttpCode(200)
+  @RequirePermission(P.REFERENCES_WRITE)
+  @ApiDataResponse(CapacityNormResponse)
+  restore(@Param('id', ParseUUIDPipe) id: string) {
+    return this.norms.setActive(id, true);
   }
 
   @Post()

@@ -1190,10 +1190,11 @@ model Specialization {
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  services     ServiceSpecialization[]
-  directions   SpecializationDirection[]
-  employees    EmployeeSpecialization[]
-  projectRoles ProjectRole[]
+  capacityNorms CapacityNorm[]
+  services      ServiceSpecialization[]
+  directions    SpecializationDirection[]
+  employees     EmployeeSpecialization[]
+  projectRoles  ProjectRole[]
 
   @@map("specializations")
 }
@@ -1363,7 +1364,26 @@ model PaymentTermTier {
   @@map("payment_term_tiers")
 }
 
+enum CapacityLevel {
+  JUNIOR
+  MIDDLE
+  SENIOR
+}
+
+enum CapacityContext {
+  EMPLOYEE
+  PROJECT
+}
+
+enum CapacityPeriodUnit {
+  DAY
+  WEEK
+  MONTH
+  YEAR
+}
+
 enum CapacityMetric {
+  WORK_UNITS
   MAX_ACTIVE_PROJECTS
   UNITS_PER_MONTH
 }
@@ -1372,25 +1392,37 @@ enum CapacityMetric {
 /// применения: личный → роль и направление → роль. Пересечение периодов запрещает
 /// ex_capacity_norms_no_overlap
 model CapacityNorm {
-  id            String         @id @default(uuid()) @db.Uuid
-  projectRoleId String?        @map("project_role_id") @db.Uuid
-  employeeId    String?        @map("employee_id") @db.Uuid
-  directionId   String?        @map("direction_id") @db.Uuid
-  metric        CapacityMetric
-  workUnitId    String?        @map("work_unit_id") @db.Uuid
-  value         Decimal        @db.Decimal(12, 3)
-  validFrom     DateTime       @map("valid_from") @db.Date
-  validTo       DateTime?      @map("valid_to") @db.Date
-  createdById   String?        @map("created_by_id") @db.Uuid
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id               String              @id @default(uuid()) @db.Uuid
+  projectRoleId    String?             @map("project_role_id") @db.Uuid
+  employeeId       String?             @map("employee_id") @db.Uuid
+  directionId      String?             @map("direction_id") @db.Uuid
+  specializationId String?             @map("specialization_id") @db.Uuid
+  level            CapacityLevel?
+  context          CapacityContext     @default(EMPLOYEE)
+  periodCount      Int?                @map("period_count")
+  periodUnit       CapacityPeriodUnit? @map("period_unit")
+  minValue         Decimal?            @map("min_value") @db.Decimal(12, 3)
+  maxValue         Decimal?            @map("max_value") @db.Decimal(12, 3)
+  comment          String?             @db.VarChar(2000)
+  isActive         Boolean             @default(true) @map("is_active")
+  version          Int                 @default(1)
+  metric           CapacityMetric
+  workUnitId       String?             @map("work_unit_id") @db.Uuid
+  value            Decimal?            @db.Decimal(12, 3)
+  validFrom        DateTime            @map("valid_from") @db.Date
+  validTo          DateTime?           @map("valid_to") @db.Date
+  createdById      String?             @map("created_by_id") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  projectRole ProjectRole? @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_project_role_id")
-  employee    Employee?    @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_employee_id")
-  direction   Direction?   @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_direction_id")
-  workUnit    WorkUnit?    @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_work_unit_id")
-  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_capacity_norms_created_by_id")
+  specialization Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_specialization")
+  projectRole    ProjectRole?    @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_project_role_id")
+  employee       Employee?       @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_employee_id")
+  direction      Direction?      @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_direction_id")
+  workUnit       WorkUnit?       @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_capacity_norms_work_unit_id")
+  createdBy      User?           @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_capacity_norms_created_by_id")
 
+  @@index([specializationId], map: "ix_capacity_norms_specialization")
   @@index([projectRoleId], map: "ix_capacity_norms_project_role_id")
   @@index([employeeId], map: "ix_capacity_norms_employee_id")
   @@index([directionId], map: "ix_capacity_norms_direction_id")
