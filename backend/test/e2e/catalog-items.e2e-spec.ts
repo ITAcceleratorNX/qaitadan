@@ -58,9 +58,17 @@ describe('Каталог: поля услуги и состав пакета (e2
   let ops: ApiClient;
   let sales: ApiClient;
   let workUnitId: string;
+  let catalogItem: typeof MANUAL_ITEM & { serviceId: string };
 
   beforeAll(async () => {
     t = await createTestApp();
+    const service = await createService(t.prisma, { directionId: null });
+    catalogItem = {
+      ...MANUAL_ITEM,
+      source: 'CATALOG',
+      serviceId: service.id,
+      unitPrice: '0',
+    };
     ops = clientFor(
       t.server,
       await loginAs(t.server, t.prisma, Role.OPERATIONS_DIRECTOR),
@@ -161,6 +169,7 @@ describe('Каталог: поля услуги и состав пакета (e2
         .post('/catalog/packages', {
           ...NEW_PACKAGE,
           items: [
+            catalogItem,
             { ...MANUAL_ITEM, quantity: '3', unitPrice: '0.10' },
             { ...MANUAL_ITEM, unitPrice: '0.20' },
           ],
@@ -169,7 +178,7 @@ describe('Каталог: поля услуги и состав пакета (e2
 
       expect(dataOf<PackageView>(response)).toMatchObject({
         price: '400000.00',
-        itemsCount: 2,
+        itemsCount: 3,
         // 3 * 0.1 + 0.2 на float — 0.5000000000000001
         estimatedItemsTotal: '0.50',
       });
@@ -197,7 +206,7 @@ describe('Каталог: поля услуги и состав пакета (e2
       const updated = await update(pkg.id, {
         items: [
           { ...item, name: 'Второе стало первым' },
-          { ...item, name: 'Новое' },
+          { ...catalogItem, name: 'Новое' },
         ],
       });
 
@@ -259,22 +268,25 @@ describe('Каталог: поля услуги и состав пакета (e2
     it('позиция каталога ссылается на услугу, ручная — нет; объёму нужна единица', async () => {
       const service = await createService(t.prisma);
       const archived = await createService(t.prisma, { isActive: false });
-      const catalogItem = { ...MANUAL_ITEM, source: 'CATALOG' };
+      const incompleteItem = { ...MANUAL_ITEM, source: 'CATALOG' };
 
       for (const [item, code] of [
-        [catalogItem, 'PACKAGE_ITEM_SERVICE_INVALID'],
+        [incompleteItem, 'PACKAGE_ITEM_SERVICE_INVALID'],
         [
           { ...MANUAL_ITEM, serviceId: service.id },
           'PACKAGE_ITEM_SERVICE_INVALID',
         ],
-        [{ ...catalogItem, serviceId: ANY_ID }, 'SERVICE_NOT_AVAILABLE'],
-        [{ ...catalogItem, serviceId: archived.id }, 'SERVICE_NOT_AVAILABLE'],
+        [{ ...incompleteItem, serviceId: ANY_ID }, 'SERVICE_NOT_AVAILABLE'],
+        [
+          { ...incompleteItem, serviceId: archived.id },
+          'SERVICE_NOT_AVAILABLE',
+        ],
         [{ ...MANUAL_ITEM, volume: '5' }, 'VOLUME_UNIT_REQUIRED'],
         [{ ...MANUAL_ITEM, workUnitId: ANY_ID }, 'WORK_UNIT_NOT_AVAILABLE'],
       ] as const) {
         const response = await ops.post('/catalog/packages', {
           ...NEW_PACKAGE,
-          items: [item],
+          items: item.source === 'CATALOG' ? [item] : [catalogItem, item],
         });
         expect([item, response.status, errorOf(response).code]).toEqual([
           item,

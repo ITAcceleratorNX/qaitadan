@@ -1,3 +1,7 @@
+import { DomainError } from '../../../platform/errors/domain-error';
+import { CatalogPrices } from '../application/catalog-prices';
+import { CatalogPriceQueryDto } from './dto/catalog.dto';
+import { CatalogPriceResponse } from './dto/directory-response.dto';
 import {
   Body,
   Controller,
@@ -25,7 +29,10 @@ import { CreateServiceDto, UpdateServiceDto } from './dto/service.dto';
 @ApiErrors()
 @Controller('catalog/services')
 export class ServicesController {
-  constructor(private readonly services: ServicesService) {}
+  constructor(
+    private readonly services: ServicesService,
+    private readonly prices: CatalogPrices,
+  ) {}
 
   @Get()
   @RequirePermission(P.CATALOG_READ)
@@ -37,6 +44,32 @@ export class ServicesController {
   @ApiDataResponse(ServiceResponse, 'page')
   findAll(@Query() query: CatalogQueryDto) {
     return this.services.findAll(query);
+  }
+
+  @Get(':id/prices')
+  @RequirePermission(P.CATALOG_READ)
+  @ApiOperation({ summary: 'Price history and selection on a business date' })
+  @ApiDataResponse(CatalogPriceResponse, 'page')
+  async priceHistory(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: CatalogPriceQueryDto,
+  ) {
+    await this.services.findOne(id);
+    return this.prices.history({ serviceId: id }, query);
+  }
+
+  @Get(':id/prices/:priceId')
+  @RequirePermission(P.CATALOG_READ)
+  @ApiOperation({ summary: 'Get a saved catalog price version' })
+  @ApiDataResponse(CatalogPriceResponse)
+  async priceVersion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('priceId', ParseUUIDPipe) priceId: string,
+  ) {
+    await this.services.findOne(id);
+    const price = await this.prices.findOne(priceId);
+    if (price.serviceId !== id) throw new DomainError('NOT_FOUND');
+    return price;
   }
 
   @Get(':id')

@@ -20,6 +20,19 @@ export interface ErrorDefinition {
 }
 
 export const ERRORS = {
+  PACKAGE_CATALOG_ITEM_REQUIRED: {
+    status: 400,
+    message: 'Добавьте хотя бы одну услугу из каталога',
+  },
+  PACKAGE_SERVICE_DUPLICATE: {
+    status: 409,
+    message: 'Услуга повторяется в составе пакета',
+  },
+  CATALOG_PRICE_PERIOD_EXISTS: {
+    status: 409,
+    message: 'На эту дату уже задана версия цены',
+  },
+
   ...FINANCE_ERRORS,
   ...PROJECT_ERRORS,
   ...WORK_ERRORS,

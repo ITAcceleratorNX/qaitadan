@@ -74,3 +74,10 @@ export class CatalogQueryDto
   @IsUUID()
   directionId?: string;
 }
+
+export class CatalogPriceQueryDto extends StatusPageQueryDto {
+  @ApiPropertyOptional({ type: String, format: 'date' })
+  @Omittable()
+  @IsBusinessDate()
+  date?: string;
+}

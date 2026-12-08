@@ -6,6 +6,11 @@
 
 /** CHECK и EXCLUDE ограничения, «таблица.имя». Каталог инвариантов — §5.4 плана. */
 export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
+  'catalog_price_versions.ck_catalog_prices_subject',
+  'catalog_price_versions.ck_catalog_prices_amount',
+  'catalog_price_versions.ck_catalog_prices_period',
+  'catalog_price_versions.ex_catalog_prices_service',
+  'catalog_price_versions.ex_catalog_prices_package',
   'financial_parameter_sets.ck_fin_params_active_nonzero',
   'financial_parameter_sets.ck_fin_params_values',
   'financial_parameter_sets.ck_fin_params_dates',

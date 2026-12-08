@@ -1,3 +1,4 @@
+import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import {
   ApiProperty,
   ApiPropertyOptional,
@@ -98,12 +99,20 @@ export class CreatePackageDto
   extends CatalogFieldsDto
   implements PackageFields
 {
-  @ApiProperty({
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
     example: '400000.00',
     description: 'Цена в тенге, строкой. Не обязана совпадать с суммой позиций',
   })
+  @IsOptional()
   @IsMoney()
-  price!: string;
+  price?: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date' })
+  @Omittable()
+  @IsBusinessDate()
+  priceValidFrom?: string;
 
   @ApiProperty({
     type: [PackageItemDto],

@@ -147,7 +147,9 @@ async function fixtureVersion(
       contractId,
       dealId,
       versionNo: 1,
-      amount: new Prisma.Decimal(service.unitPrice).add(pkg.price),
+      amount: new Prisma.Decimal(requiredPrice(service.unitPrice)).add(
+        requiredPrice(pkg.price),
+      ),
       periodLength: 1,
       periodUnit: 'MONTH',
       items: {
@@ -159,8 +161,8 @@ async function fixtureVersion(
             name: service.name,
             billingType: 'MONTHLY',
             quantity: '1',
-            unitPrice: service.unitPrice,
-            totalPrice: service.unitPrice,
+            unitPrice: requiredPrice(service.unitPrice),
+            totalPrice: requiredPrice(service.unitPrice),
           },
           {
             source: 'PACKAGE',
@@ -169,8 +171,8 @@ async function fixtureVersion(
             name: pkg.name,
             billingType: 'MONTHLY',
             quantity: '1',
-            unitPrice: pkg.price,
-            totalPrice: pkg.price,
+            unitPrice: requiredPrice(pkg.price),
+            totalPrice: requiredPrice(pkg.price),
           },
         ],
       },
@@ -198,4 +200,9 @@ function fixtureProject(
       endDate: new Date('2026-12-31'),
     },
   });
+}
+
+function requiredPrice<T>(price: T | null): T {
+  if (price === null) throw new Error('Demo fixture requires a price');
+  return price;
 }

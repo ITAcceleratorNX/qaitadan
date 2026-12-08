@@ -57,6 +57,16 @@ export class CatalogSelection {
     const addedPackages = present(after.packageIds).filter(
       (id) => !before?.packageIds.includes(id),
     );
+    const unavailablePackages = await db.package.count({
+      where: {
+        id: { in: addedPackages },
+        OR: [
+          { items: { none: { source: 'CATALOG' } } },
+          { items: { some: { service: { isActive: false } } } },
+        ],
+      },
+    });
+    if (unavailablePackages) throw new DomainError('PACKAGE_NOT_AVAILABLE');
     const mismatched = await Promise.all([
       db.service.count({
         where: {

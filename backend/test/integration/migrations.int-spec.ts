@@ -148,3 +148,65 @@ describe('Миграция единиц работ и специализаций
     }
   });
 });
+
+describe('Миграция версий каталожных цен', () => {
+  it('переносит нулевые и дробные цены, сохраняет ручной пакет в архиве', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'catalog_prices_packages' });
+      const service = await prisma.service.create({
+        data: {
+          name: 'До миграции',
+          type: 'MONTHLY',
+          billingUnit: 'месяц',
+          unitPrice: '0',
+        },
+      });
+      const pkg = await prisma.package.create({
+        data: {
+          name: 'Ручной до миграции',
+          price: '123.45',
+          items: {
+            create: {
+              source: 'MANUAL',
+              name: 'Историческая строка',
+              quantity: '1',
+              unitPrice: '123.45',
+              sortOrder: 0,
+            },
+          },
+        },
+      });
+      applyMigrations(database.url);
+      const price = await prisma.catalogPriceVersion.findFirstOrThrow({
+        where: { serviceId: service.id },
+      });
+      expect(price.amount?.toFixed(2)).toBe('0.00');
+      const packagePrice = await prisma.catalogPriceVersion.findFirstOrThrow({
+        where: { packageId: pkg.id },
+      });
+      expect(packagePrice.amount?.toFixed(2)).toBe('123.45');
+      const restored = await prisma.package.findUniqueOrThrow({
+        where: { id: pkg.id },
+        include: { items: true },
+      });
+      expect(restored).toMatchObject({
+        isActive: false,
+        items: [{ name: 'Историческая строка' }],
+      });
+      await expect(
+        prisma.catalogPriceVersion.create({
+          data: {
+            serviceId: service.id,
+            amount: '1',
+            validFrom: price.validFrom,
+          },
+        }),
+      ).rejects.toThrow();
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

@@ -60,6 +60,12 @@ export function ServiceModal({
       </p>
       <Form form={form} onSubmit={save.mutateAsync}>
         <TextField control={control} name="name" label="Название" required />
+        <TextField
+          control={control}
+          name="priceValidFrom"
+          label="Новая цена действует с"
+          type="date"
+        />
         <TextAreaField
           control={control}
           name="description"
@@ -71,7 +77,6 @@ export function ServiceModal({
             control={control}
             name="unitPrice"
             label="Базовая стоимость, ₸"
-            required
           />
           <TextField
             control={control}

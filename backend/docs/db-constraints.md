@@ -4,15 +4,15 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 62.
+Таблиц с ограничениями: 64.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 148 |
-| EXCLUDE | 7 |
+| CHECK | 151 |
+| EXCLUDE | 9 |
 | UNIQUE | 0 |
-| UNIQUE (индекс) | 56 |
-| FK | 191 |
+| UNIQUE (индекс) | 57 |
+| FK | 196 |
 | Триггер | 23 |
 
 ## accruals
@@ -84,6 +84,19 @@
 | `fk_capacity_norms_employee_id` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_capacity_norms_project_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_capacity_norms_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## catalog_price_versions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_catalog_prices_amount` | CHECK | `CHECK ((amount >= (0)::numeric))` |
+| `ck_catalog_prices_period` | CHECK | `CHECK (((valid_to IS NULL) OR (valid_to >= valid_from)))` |
+| `ck_catalog_prices_subject` | CHECK | `CHECK ((num_nonnulls(service_id, package_id) = 1))` |
+| `ex_catalog_prices_package` | EXCLUDE | `EXCLUDE USING gist (package_id WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&) WHERE ((package_id IS NOT NULL))` |
+| `ex_catalog_prices_service` | EXCLUDE | `EXCLUDE USING gist (service_id WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&) WHERE ((service_id IS NOT NULL))` |
+| `fk_catalog_prices_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
+| `fk_catalog_prices_package` | FK | `FOREIGN KEY (package_id) REFERENCES packages(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_catalog_prices_service` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## client_contacts
 
@@ -387,6 +400,7 @@
 | `ck_package_items_source` | CHECK | `CHECK (((source = 'CATALOG'::"PackageItemSource") = (service_id IS NOT NULL)))` |
 | `ck_package_items_unit_price_non_negative` | CHECK | `CHECK ((unit_price >= (0)::numeric))` |
 | `ck_package_items_volume` | CHECK | `CHECK (((volume IS NULL) OR ((volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `uq_package_items_service` | UNIQUE (индекс) | `(package_id, service_id)` |
 | `fk_package_items_service_id` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_package_items_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `package_items_package_id_fkey` | FK | `FOREIGN KEY (package_id) REFERENCES packages(id) ON UPDATE CASCADE ON DELETE CASCADE` |
@@ -640,6 +654,13 @@
 | `uq_roles_code` | UNIQUE (индекс) | `(code)` |
 | `uq_roles_name` | UNIQUE (индекс) | `(name)` |
 | `trg_roles_protected` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_roles()` |
+
+## service_specializations
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `fk_service_specializations_service` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE CASCADE` |
+| `fk_service_specializations_specialization` | FK | `FOREIGN KEY (specialization_id) REFERENCES specializations(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## services
 

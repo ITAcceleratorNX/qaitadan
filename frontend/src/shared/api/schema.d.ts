@@ -931,6 +931,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/services/{id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Price history and selection on a business date */
+        get: operations["ServicesController_priceHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/services/{id}/prices/{priceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a saved catalog price version */
+        get: operations["ServicesController_priceVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/services/{id}": {
         parameters: {
             query?: never;
@@ -1001,6 +1035,40 @@ export interface paths {
         put?: never;
         /** Create package with items */
         post: operations["PackagesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/packages/{id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Price history and selection on a business date */
+        get: operations["PackagesController_priceHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/packages/{id}/prices/{priceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a saved catalog price version */
+        get: operations["PackagesController_priceVersion"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3767,15 +3835,35 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            specializationIds: string[];
             /** @enum {string} */
             type: "MONTHLY" | "ONE_TIME";
             billingUnit: string;
             workScope: string | null;
             /** @example 150000.00 */
-            unitPrice: string;
+            unitPrice: string | null;
             workUnit: components["schemas"]["ReferenceRefResponse"] | null;
             /** @description В единицах workUnit */
             baseVolume: string | null;
+        };
+        CatalogPriceResponse: {
+            id: string;
+            serviceId: string | null;
+            packageId: string | null;
+            amount: string | null;
+            /**
+             * Format: date
+             * @example 2026-12-01
+             */
+            validFrom: string;
+            /**
+             * Format: date
+             * @example 2026-12-01
+             */
+            validTo: string | null;
+            createdById: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         CreateServiceDto: {
             /** @example SMM-ведение */
@@ -3801,10 +3889,13 @@ export interface components {
              */
             type: "MONTHLY" | "ONE_TIME";
             /**
-             * @description Цена в тенге, строкой
+             * @description Цена в тенге; null — не задана, 0 — явно бесплатно
              * @example 150000.00
              */
-            unitPrice: string;
+            unitPrice?: string | null;
+            /** Format: date */
+            priceValidFrom?: string;
+            specializationIds?: string[];
             /**
              * @description За что указана цена
              * @example месяц
@@ -3844,10 +3935,13 @@ export interface components {
              */
             type?: "MONTHLY" | "ONE_TIME";
             /**
-             * @description Цена в тенге, строкой
+             * @description Цена в тенге; null — не задана, 0 — явно бесплатно
              * @example 150000.00
              */
-            unitPrice?: string;
+            unitPrice?: string | null;
+            /** Format: date */
+            priceValidFrom?: string;
+            specializationIds?: string[];
             /**
              * @description За что указана цена
              * @example месяц
@@ -3893,7 +3987,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             /** @example 450000.00 */
-            price: string;
+            price: string | null;
+            isSelectable: boolean;
             itemsCount: number;
             /**
              * @description Сумма позиций для справки; цена пакета от неё не зависит
@@ -3939,7 +4034,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             /** @example 450000.00 */
-            price: string;
+            price: string | null;
+            isSelectable: boolean;
             itemsCount: number;
             /**
              * @description Сумма позиций для справки; цена пакета от неё не зависит
@@ -3998,7 +4094,9 @@ export interface components {
              * @description Цена в тенге, строкой. Не обязана совпадать с суммой позиций
              * @example 400000.00
              */
-            price: string;
+            price?: string | null;
+            /** Format: date */
+            priceValidFrom?: string;
             /** @description Весь состав в нужном порядке: при изменении заменяет прежний. Нужна хотя бы одна позиция */
             items: components["schemas"]["PackageItemDto"][];
         };
@@ -4024,7 +4122,9 @@ export interface components {
              * @description Цена в тенге, строкой. Не обязана совпадать с суммой позиций
              * @example 400000.00
              */
-            price?: string;
+            price?: string | null;
+            /** Format: date */
+            priceValidFrom?: string;
             /** @description Весь состав в нужном порядке: при изменении заменяет прежний. Нужна хотя бы одна позиция */
             items?: components["schemas"]["PackageItemDto"][];
             /**
@@ -5110,7 +5210,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "VALIDATION_FAILED" | "BAD_REQUEST";
+                code: "PACKAGE_CATALOG_ITEM_REQUIRED" | "VALIDATION_FAILED" | "BAD_REQUEST";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -5154,7 +5254,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "ROLE_NAME_TAKEN" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "ROLE_NAME_TAKEN" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -5276,6 +5376,7 @@ export type CorrectExchangeRateDto = components['schemas']['CorrectExchangeRateD
 export type EnumLabelsResponse = components['schemas']['EnumLabelsResponse'];
 export type ResponsibleEmployeeResponse = components['schemas']['ResponsibleEmployeeResponse'];
 export type ServiceResponse = components['schemas']['ServiceResponse'];
+export type CatalogPriceResponse = components['schemas']['CatalogPriceResponse'];
 export type CreateServiceDto = components['schemas']['CreateServiceDto'];
 export type UpdateServiceDto = components['schemas']['UpdateServiceDto'];
 export type PackageSummaryResponse = components['schemas']['PackageSummaryResponse'];
@@ -10630,6 +10731,183 @@ export interface operations {
             };
         };
     };
+    ServicesController_priceHistory: {
+        parameters: {
+            query?: {
+                /** @description Search query */
+                q?: string;
+                status?: "active" | "archived" | "all";
+                page?: number;
+                limit?: number;
+                date?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["CatalogPriceResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ServicesController_priceVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                priceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CatalogPriceResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     ServicesController_findOne: {
         parameters: {
             query?: never;
@@ -11074,6 +11352,183 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["PackageResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    PackagesController_priceHistory: {
+        parameters: {
+            query?: {
+                /** @description Search query */
+                q?: string;
+                status?: "active" | "archived" | "all";
+                page?: number;
+                limit?: number;
+                date?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["CatalogPriceResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    PackagesController_priceVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                priceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CatalogPriceResponse"];
                     };
                 };
             };

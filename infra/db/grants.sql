@@ -33,6 +33,10 @@ REVOKE INSERT, UPDATE, DELETE ON "_prisma_migrations" FROM app_runtime;
 REVOKE UPDATE, DELETE ON "audit_log" FROM app_runtime;
 GRANT UPDATE ("changes") ON "audit_log" TO app_runtime;
 
+-- Версии цен неизменяемы; разрешено лишь закрыть период при новой версии.
+REVOKE UPDATE, DELETE ON catalog_price_versions FROM app_runtime;
+GRANT UPDATE (valid_to) ON catalog_price_versions TO app_runtime;
+
 -- История этапов неизменяема: исправления — новым событием.
 REVOKE UPDATE, DELETE ON "deal_stage_history", "contract_approvals" FROM app_runtime;
 

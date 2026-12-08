@@ -69,7 +69,7 @@ describe('Снимки условий и объёмов в проекте (e2e)'
     const updated = await t.prisma.service.findUniqueOrThrow({
       where: { id: service.id },
     });
-    expect(updated.unitPrice.toFixed(2)).toBe('999999.00');
+    expect(updated.unitPrice?.toFixed(2)).toBe('999999.00');
     const corrected = await t.prisma.paymentTerm.findUniqueOrThrow({
       where: { id: paymentTerm.id },
     });

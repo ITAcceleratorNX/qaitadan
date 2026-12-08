@@ -162,9 +162,10 @@ model User {
   updatedContractVersions ContractVersion[]  @relation("ContractVersionUpdatedBy")
   contractApprovals       ContractApproval[]
 
-  anonymizedEmployees Employee[]     @relation("EmployeeAnonymizedBy")
+  anonymizedEmployees Employee[]            @relation("EmployeeAnonymizedBy")
   createdPaymentTerms PaymentTerm[]
   createdNorms        CapacityNorm[]
+  catalogPrices       CatalogPriceVersion[]
 
   @@map("users")
 }
@@ -629,7 +630,7 @@ model Service {
   /// Free-text work volume / composition
   workScope             String?     @map("work_scope") @db.VarChar(500)
   /// Reference catalog price; changes must NOT affect ProjectService snapshots
-  unitPrice             Decimal     @map("unit_price") @db.Decimal(14, 2)
+  unitPrice             Decimal?    @map("unit_price") @db.Decimal(14, 2)
   /// NULL — услуга общая для всех направлений
   directionId           String?     @map("direction_id") @db.Uuid
   /// Плановый объём: например, 8 (baseVolume) Reels (workUnit). Без единицы объёма не бывает
@@ -645,13 +646,15 @@ model Service {
   createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  direction           Direction?         @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_services_direction_id")
-  workUnit            WorkUnit?          @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_services_work_unit_id")
-  responsibleEmployee Employee?          @relation("ServiceResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
-  packageItems        PackageItem[]
-  projectScopeItems   ProjectScopeItem[]
-  proposalItems       ProposalItem[]
-  contractItems       ContractItem[]
+  direction               Direction?              @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_services_direction_id")
+  workUnit                WorkUnit?               @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_services_work_unit_id")
+  responsibleEmployee     Employee?               @relation("ServiceResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
+  requiredSpecializations ServiceSpecialization[]
+  prices                  CatalogPriceVersion[]
+  packageItems            PackageItem[]
+  projectScopeItems       ProjectScopeItem[]
+  proposalItems           ProposalItem[]
+  contractItems           ContractItem[]
 
   @@index([isActive])
   @@index([name])
@@ -668,7 +671,7 @@ model Package {
   code                  String?   @unique @db.VarChar(50)
   description           String?   @db.VarChar(2000)
   /// Independent sale price (not forced to equal sum of items)
-  price                 Decimal   @db.Decimal(14, 2)
+  price                 Decimal?  @db.Decimal(14, 2)
   /// NULL — пакет общий для всех направлений
   directionId           String?   @map("direction_id") @db.Uuid
   /// Catalog validity period (inclusive dates)
@@ -680,8 +683,9 @@ model Package {
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  direction           Direction?         @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_packages_direction_id")
-  responsibleEmployee Employee?          @relation("PackageResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
+  direction           Direction?            @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_packages_direction_id")
+  responsibleEmployee Employee?             @relation("PackageResponsible", fields: [responsibleEmployeeId], references: [id], onDelete: SetNull)
+  prices              CatalogPriceVersion[]
   items               PackageItem[]
   projectScopeItems   ProjectScopeItem[]
   proposalItems       ProposalItem[]
@@ -717,6 +721,7 @@ model PackageItem {
   service  Service?  @relation(fields: [serviceId], references: [id], onDelete: Restrict, map: "fk_package_items_service_id")
   workUnit WorkUnit? @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_package_items_work_unit_id")
 
+  @@unique([packageId, serviceId], map: "uq_package_items_service")
   @@index([packageId])
   @@index([serviceId], map: "ix_package_items_service_id")
   @@index([workUnitId], map: "ix_package_items_work_unit_id")
@@ -1185,6 +1190,7 @@ model Specialization {
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  services     ServiceSpecialization[]
   directions   SpecializationDirection[]
   employees    EmployeeSpecialization[]
   projectRoles ProjectRole[]
@@ -2123,4 +2129,35 @@ model Expense {
   @@index([projectId], map: "ix_expenses_project")
   @@index([createdById], map: "ix_expenses_actor")
   @@map("expenses")
+}
+
+model ServiceSpecialization {
+  serviceId        String         @map("service_id") @db.Uuid
+  specializationId String         @map("specialization_id") @db.Uuid
+  service          Service        @relation(fields: [serviceId], references: [id], onDelete: Cascade, map: "fk_service_specializations_service")
+  specialization   Specialization @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_service_specializations_specialization")
+
+  @@id([serviceId, specializationId])
+  @@index([specializationId], map: "ix_service_specializations_specialization")
+  @@map("service_specializations")
+}
+
+model CatalogPriceVersion {
+  id        String    @id @default(uuid()) @db.Uuid
+  serviceId String?   @map("service_id") @db.Uuid
+  packageId String?   @map("package_id") @db.Uuid
+  amount    Decimal?  @db.Decimal(14, 2)
+  validFrom DateTime  @map("valid_from") @db.Date
+  validTo   DateTime? @map("valid_to") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  service   Service?  @relation(fields: [serviceId], references: [id], onDelete: Restrict, map: "fk_catalog_prices_service")
+  package   Package?  @relation(fields: [packageId], references: [id], onDelete: Restrict, map: "fk_catalog_prices_package")
+
+  createdById String? @map("created_by_id") @db.Uuid
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_catalog_prices_created_by")
+
+  @@index([serviceId], map: "ix_catalog_prices_service")
+  @@index([packageId], map: "ix_catalog_prices_package")
+  @@index([createdById], map: "ix_catalog_prices_created_by")
+  @@map("catalog_price_versions")
 }

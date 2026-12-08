@@ -1,10 +1,19 @@
+import { Omittable } from '../../../../platform/http/omittable.decorator';
+import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import {
   ApiProperty,
   ApiPropertyOptional,
   IntersectionType,
   PartialType,
 } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsUUID } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsIn,
+  IsOptional,
+  IsUUID,
+} from 'class-validator';
 import { NullableText, Text } from '../../../../platform/http/text.decorator';
 import { VersionDto } from '../../../../platform/http/version.dto';
 import { IsMoney } from '../../../../platform/money/is-money.decorator';
@@ -24,9 +33,28 @@ export class CreateServiceDto
   @IsIn(SERVICE_TYPES)
   type!: EnumCode<'serviceType'>;
 
-  @ApiProperty({ example: '150000.00', description: 'Цена в тенге, строкой' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '150000.00',
+    description: 'Цена в тенге; null — не задана, 0 — явно бесплатно',
+  })
+  @IsOptional()
   @IsMoney()
-  unitPrice!: string;
+  unitPrice?: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date' })
+  @Omittable()
+  @IsBusinessDate()
+  priceValidFrom?: string;
+
+  @ApiPropertyOptional({ type: [String], maxItems: 100, uniqueItems: true })
+  @Omittable()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  specializationIds?: string[];
 
   @ApiProperty({ example: 'месяц', description: 'За что указана цена' })
   @Text(MAX_BILLING_UNIT_LENGTH)

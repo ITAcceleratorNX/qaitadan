@@ -1,3 +1,4 @@
+import { CatalogPrices } from './application/catalog-prices';
 import { WorkDirectory } from './application/work-directory';
 import { ProjectDirectory } from './application/project-directory';
 import { Module } from '@nestjs/common';
@@ -55,6 +56,7 @@ import { SIMPLE_REFERENCES } from './simple-references';
     WorkUnitController,
   ],
   providers: [
+    CatalogPrices,
     WorkDirectory,
     ProjectDirectory,
     DirectionsService,

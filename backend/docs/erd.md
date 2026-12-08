@@ -8,6 +8,11 @@
 
 ```mermaid
 erDiagram
+  Service ||--o{ ServiceSpecialization : requires
+  Specialization ||--o{ ServiceSpecialization : skill
+  Service |o--o{ CatalogPriceVersion : price_history
+  Package |o--o{ CatalogPriceVersion : price_history
+  User |o--o{ CatalogPriceVersion : authored
   Service ||--o{ PackageItem : optional_link
   Package ||--o{ PackageItem : contains
   WorkUnit |o--o{ Service : volume_unit
