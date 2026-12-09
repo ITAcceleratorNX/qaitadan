@@ -24,7 +24,11 @@ CREATE TABLE "calculation_resources" (
     CONSTRAINT "fk_calculation_resources_project_role_id" FOREIGN KEY ("project_role_id") REFERENCES "project_roles"("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
+-- Индекс новой пустой таблицы.
+-- squawk-ignore require-concurrent-index-creation
 CREATE UNIQUE INDEX "uq_calculation_resources_line" ON "calculation_resources"("proposal_id", "line_no");
+-- Индекс новой пустой таблицы.
+-- squawk-ignore require-concurrent-index-creation
 CREATE INDEX "ix_calculation_resources_project_role_id" ON "calculation_resources"("project_role_id");
 
 -- Состав зафиксированной версии неизменен: та же проверка, что у позиций КП.

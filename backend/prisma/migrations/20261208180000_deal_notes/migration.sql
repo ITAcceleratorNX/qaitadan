@@ -25,5 +25,9 @@ CREATE TABLE "deal_notes" (
     CONSTRAINT "fk_deal_notes_created_by_id" FOREIGN KEY ("created_by_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
+-- Индекс новой пустой таблицы.
+-- squawk-ignore require-concurrent-index-creation
 CREATE INDEX "ix_deal_notes_deal_id" ON "deal_notes"("deal_id", "created_at");
+-- Индекс новой пустой таблицы.
+-- squawk-ignore require-concurrent-index-creation
 CREATE INDEX "ix_deal_notes_created_by_id" ON "deal_notes"("created_by_id");
