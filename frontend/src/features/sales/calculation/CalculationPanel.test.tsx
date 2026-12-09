@@ -113,8 +113,9 @@ describe('CalculationPanel', () => {
     expect(screen.getByText('Зафиксирован — выбран')).toBeVisible();
     // Строки без ставок РОП не видит
     expect(screen.queryByText('Ставка за проект')).not.toBeInTheDocument();
+    // Право менять приходит в контексте отдельным запросом
     expect(
-      screen.getByRole('button', { name: 'Продолжить черновик' }),
+      await screen.findByRole('button', { name: 'Продолжить черновик' }),
     ).toBeVisible();
   });
 
