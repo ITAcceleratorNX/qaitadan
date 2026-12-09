@@ -127,3 +127,18 @@ export async function expectLoaded(page: Page) {
   await expect(page.getByText('Загрузка…')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
 }
+
+/** Вкладки справочников без ставок и нормативов: им нужны отдельные права. */
+export const REFERENCE_TABS = [
+  'Услуги',
+  'Пакеты',
+  'Направления',
+  'Единицы работ',
+  'Специализации',
+];
+
+/** Ссылки вкладок раздела. */
+export const tabLinks = (page: Page, section: string) =>
+  page
+    .getByRole('navigation', { name: `Вкладки: ${section}` })
+    .getByRole('link');

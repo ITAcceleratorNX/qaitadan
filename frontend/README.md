@@ -49,6 +49,9 @@ npm run dev -w frontend
 | | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства (ТЗ №3), в разработке |
 | Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab` |
 | | `/references/packages` | `catalog.read` | пакеты: `features/catalog/PackagesTab` |
+| | `/references/directions` | `references.read` | направления: `features/references/DirectionsTab`; правка и архив — `directions.manage`, новые не создаются |
+| | `/references/work-units` | `references.read` | единицы работ: `features/references/WorkUnitsTab`; запись — `references.write` |
+| | `/references/specializations` | `employees.read` | специализации: `features/references/SpecializationsTab`; запись — `references.write` |
 | | `/references/rates` | `base_rates.read` | в разработке |
 | | `/references/norms` | `workload.read` | в разработке |
 | Настройки | `/settings/users` | `users.manage` | `features/users/UsersPage` |

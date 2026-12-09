@@ -10,7 +10,8 @@ import { PageHeader } from '../shared/ui/PageHeader';
 import { Loading } from '../shared/ui/QueryState';
 import { ProfileMenu } from './ProfileMenu';
 import { resolvePage, tabPath, type PageMatch } from './resolvePage';
-import { useAllows, visibleSections, type Section } from './sections';
+import { useAllows, visibleSections } from './allows';
+import type { Section } from './sections';
 import { Sidebar, useSidebarCollapsed } from './Sidebar';
 import {
   ForbiddenPage,

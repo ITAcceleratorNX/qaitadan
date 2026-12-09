@@ -1,4 +1,5 @@
-import { SECTIONS, type Allows, type Section, type Tab } from './sections';
+import type { Allows } from './allows';
+import { SECTIONS, type Section, type Tab } from './sections';
 
 export const tabPath = (section: Section, tab: Tab) =>
   `${section.path}/${tab.slug}`;
