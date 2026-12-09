@@ -212,8 +212,9 @@ export const SECTIONS: readonly Section[] = [
       {
         slug: 'norms',
         label: 'Нормативы',
-        description: 'Нормативы загрузки сотрудников.',
+        description: 'Общие нормативы загрузки — ориентиры, а не лимиты.',
         anyOf: ['workload.read'],
+        page: lazy(() => import('../features/capacity/NormsTab')),
       },
     ],
   },

@@ -113,6 +113,32 @@ describe('ТЗ03-03: контекстные нормативы', () => {
     expect(list.meta.total).toBe(2);
   });
 
+  it('отделяет общие нормативы от личных параметром kind', async () => {
+    const specializationId = await spec();
+    const employee = await createEmployee(t.prisma, {
+      specializations: { create: { specializationId } },
+    });
+    const scope = {
+      specializationId,
+      metric: 'MAX_ACTIVE_PROJECTS',
+      value: '3',
+      validFrom: start,
+    };
+    const base = await add(scope);
+    const personal = await add({ ...scope, employeeId: employee.id });
+    const ids = async (kind: string) =>
+      dataOf<{ items: Norm[] }>(
+        await ops
+          .get(
+            `/capacity-norms?specializationId=${specializationId}&kind=${kind}`,
+          )
+          .expect(200),
+      ).items.map(({ id }) => id);
+    expect(await ids('BASE')).toEqual([base.id]);
+    expect(await ids('PERSONAL')).toEqual([personal.id]);
+    await ops.get('/capacity-norms?kind=OTHER').expect(400);
+  });
+
   it('не утверждает неполный диапазон или объём сотрудника без периода, соблюдает точность единицы', async () => {
     const scope = {
       specializationId: await spec(),

@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { toDecimal } from '../../shared/lib/schema';
+import { fractionDigits } from '../../shared/lib/schema';
 import { packageSchema, serviceSchema } from './schema';
 
 /* Проверки, которым нужны справочники: точность единицы и совместимость направлений. */
@@ -10,10 +10,6 @@ export type UnitPrecision = {
   name: string;
   quantityPrecision: number;
 };
-
-/** Знаков после запятой без хвостовых нулей: «8,50» → 1. */
-const fractionDigits = (value: string) =>
-  (toDecimal(value).split('.')[1] ?? '').replace(/0+$/, '').length;
 
 /** Дробный объём — только у дробной единицы и не точнее её (ТЗ №3 §4.1). */
 function checkPrecision(

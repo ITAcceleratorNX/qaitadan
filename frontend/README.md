@@ -53,7 +53,7 @@ npm run dev -w frontend
 | | `/references/work-units` | `references.read` | единицы работ: `features/references/WorkUnitsTab`; запись — `references.write` |
 | | `/references/specializations` | `employees.read` | специализации: `features/references/SpecializationsTab`; запись — `references.write` |
 | | `/references/rates` | `base_rates.read` | в разработке |
-| | `/references/norms` | `workload.read` | в разработке |
+| | `/references/norms` | `workload.read` | общие нормативы: `features/capacity/NormsTab`; запись — `references.write` |
 | Настройки | `/settings/users` | `users.manage` | `features/users/UsersPage` |
 | | `/settings/roles` | `roles.read` | `features/roles/RolesPage`: менять роли — `roles.manage` |
 | | `/settings/access-log` | `access_log.read` | `features/access-log/AccessLogPage` |

@@ -15156,6 +15156,8 @@ export interface operations {
                 level?: "JUNIOR" | "MIDDLE" | "SENIOR";
                 projectRoleId?: string;
                 employeeId?: string;
+                /** @description BASE — общие нормативы без сотрудника, PERSONAL — личные */
+                kind?: "BASE" | "PERSONAL";
                 /** @description Только нормативы, которые действуют в этот день */
                 date?: string;
             };

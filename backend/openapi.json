@@ -13770,6 +13770,19 @@
             }
           },
           {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "BASE — общие нормативы без сотрудника, PERSONAL — личные",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BASE",
+                "PERSONAL"
+              ]
+            }
+          },
+          {
             "name": "date",
             "required": false,
             "in": "query",

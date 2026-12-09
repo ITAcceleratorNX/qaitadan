@@ -1,6 +1,19 @@
-import { hasFraction, isDecimal, multiply, round, sum } from './decimal';
+import {
+  compare,
+  hasFraction,
+  isDecimal,
+  multiply,
+  round,
+  sum,
+} from './decimal';
 
 describe('decimal', () => {
+  it('сравнивает строки без потери точности', () => {
+    expect(compare('2', '10')).toBe(-1);
+    expect(compare('6.50', '6.5')).toBe(0);
+    expect(compare('0.30', '0.1')).toBe(1);
+  });
+
   it('складывает без ошибок двоичной дроби', () => {
     expect(sum(['0.1', '0.2'])).toBe('0.3');
     expect(sum(['1500000.50', '0.05', '3'])).toBe('1500003.55');

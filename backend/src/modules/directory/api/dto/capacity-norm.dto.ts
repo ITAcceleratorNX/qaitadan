@@ -154,6 +154,14 @@ export class CapacityNormQueryDto
   employeeId?: string;
 
   @ApiPropertyOptional({
+    enum: ['BASE', 'PERSONAL'],
+    description: 'BASE — общие нормативы без сотрудника, PERSONAL — личные',
+  })
+  @Omittable()
+  @IsIn(['BASE', 'PERSONAL'])
+  kind?: 'BASE' | 'PERSONAL';
+
+  @ApiPropertyOptional({
     example: '2026-12-01',
     description: 'Только нормативы, которые действуют в этот день',
   })

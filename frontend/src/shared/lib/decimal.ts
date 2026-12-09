@@ -73,3 +73,12 @@ export function round(value: string, digits: number): string {
 export function hasFraction(value: string): boolean {
   return /\.\d*[1-9]/.test(value);
 }
+
+/** Сравнение без перевода в число: −1, 0 или 1. */
+export function compare(a: string, b: string): -1 | 0 | 1 {
+  const x = parse(a);
+  const y = parse(b);
+  const scale = Math.max(x.scale, y.scale);
+  const difference = rescale(x, scale) - rescale(y, scale);
+  return difference < 0n ? -1 : difference > 0n ? 1 : 0;
+}
