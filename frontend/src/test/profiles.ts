@@ -52,6 +52,7 @@ export const OPERATIONS_DIRECTOR = [
     'team.read',
     'workload.read',
     'compensation.read',
+    'base_rates.read',
     'accrual.read',
     'accrual.basis.read',
     'invoice.read',
@@ -63,10 +64,40 @@ export const OPERATIONS_DIRECTOR = [
     'users.manage.management',
     'roles.read',
     'roles.manage',
+    'directions.manage',
     'catalog.write',
     'employees.write',
     'references.write',
     'compensation.write',
+  ),
+];
+
+/** CEO: управленческий доступ, базовые ставки и финансовый профиль */
+export const CEO = [
+  ...OPERATIONS_DIRECTOR,
+  ...grant(
+    'ALL',
+    'base_rates.write',
+    'finance.parameters.write',
+    'finance.parameters.activate',
+  ),
+];
+
+/** Финансист: утверждённый финансовый профиль без права его менять */
+export const FINANCIER = [
+  ...BUSINESS,
+  ...grant(
+    'ALL',
+    'client.minimal.read',
+    'client.requisites.read',
+    'deal.amount.read',
+    'contract.scope.read',
+    'contract.read',
+    'project.link.read',
+    'accrual.read',
+    'accrual.basis.read',
+    'finance.parameters.read',
+    'invoice.read',
   ),
 ];
 

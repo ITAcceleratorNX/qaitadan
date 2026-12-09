@@ -41,14 +41,15 @@ npm run dev -w frontend
 | Клиенты | `/clients` | `client.minimal.read` | реестр и карточка клиента: `features/clients/ClientsPage` |
 | Проекты | `/projects` | `project.read`, `project.scope.read` | в разработке, выбор направления |
 | Задачи | `/tasks` | `task.read` | в разработке |
-| Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab` |
+| Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab`; карточка `/team/employees/:id` — `EmployeeCardPage` |
 | | `/team/workload` | `workload.read` | в разработке |
 | Календарь | `/calendar` | `event.read` | в разработке |
 | Документы | `/documents` | `contract.read`, `contract.scope.read` | в разработке, выбор направления |
-| Финансы | `/finance` | `accrual.read`, `invoice.read`, `finance.parameters.read`, `project.finance.read`, `compensation.read` | в разработке |
+| Финансы | `/finance/overview` | `accrual.read`, `invoice.read`, `project.finance.read`, `compensation.read` | в разработке |
+| | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства (ТЗ №3), в разработке |
 | Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab` |
 | | `/references/packages` | `catalog.read` | пакеты: `features/catalog/PackagesTab` |
-| | `/references/rates` | `compensation.read` с областью `ALL` | в разработке |
+| | `/references/rates` | `base_rates.read` | в разработке |
 | | `/references/norms` | `workload.read` | в разработке |
 | Настройки | `/settings/users` | `users.manage` | `features/users/UsersPage` |
 | | `/settings/roles` | `roles.read` | `features/roles/RolesPage`: менять роли — `roles.manage` |
@@ -56,7 +57,7 @@ npm run dev -w frontend
 
 Команда и Справочники тоже показывают выбор направления. Вне каркаса — `/login` и `/change-password`.
 
-Что показать по адресу, решает `resolvePage()`: страницу, переход на первую открытую вкладку, 403 (раздел или вкладка закрыты) или 404 (адреса нет). Меню, шапка и рабочая область решают это одинаково. Код страницы загружается, только когда её открыли (`lazy`).
+Что показать по адресу, решает `resolvePage()` (`src/app/resolvePage.ts`): страницу, переход на первую открытую вкладку, 403 (раздел или вкладка закрыты) или 404 (адреса нет). Вкладка с полем `detail` открывает карточку записи по адресу `<вкладка>/<id>`: id страница берёт из `useRecordId()`, заголовок с возвратом к списку и ответ на 404/403 — `RecordHeader` и `RecordState` из `shared/ui/RecordPage`. Меню, шапка и рабочая область решают это одинаково. Код страницы загружается, только когда её открыли (`lazy`).
 
 **Новый раздел или вкладка** — строка в `SECTIONS`: адрес, название, иконка из `shared/ui/Icon.tsx`, права и страница. Без страницы показывается «Раздел в разработке». Тест `app/sections.test.ts` сверяет меню с профилями из `test/profiles.ts`, а `e2e/navigation.spec.ts` — с настоящим backend.
 

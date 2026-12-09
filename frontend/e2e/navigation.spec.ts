@@ -26,7 +26,11 @@ const SECTIONS: SectionCheck[] = [
   },
   { label: 'Календарь', path: '/calendar' },
   { label: 'Документы', path: '/documents' },
-  { label: 'Финансы', path: '/finance' },
+  {
+    label: 'Финансы',
+    path: '/finance/overview',
+    tabs: ['Обзор', 'Финансовые настройки'],
+  },
   {
     label: 'Справочники',
     path: '/references/services',

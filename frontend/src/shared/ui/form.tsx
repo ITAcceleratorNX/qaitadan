@@ -78,6 +78,17 @@ export function DecimalField<T extends FieldValues>(
   return <TextField {...props} inputMode="decimal" autoComplete="off" />;
 }
 
+/**
+ * Сумма в тенге: строка до копеек, без перевода в число. Пустое поле — «не задано»,
+ * ноль сохраняется, только если его ввели явно (ТЗ №3 §4.1).
+ */
+export function MoneyField<T extends FieldValues>({
+  label,
+  ...props
+}: Bound<T> & InputProps) {
+  return <DecimalField {...props} label={`${label}, ₸`} />;
+}
+
 /** Дата без времени: значение — строка YYYY-MM-DD, как её ждёт API. */
 export function DateField<T extends FieldValues>(
   props: Bound<T> & Pick<InputProps, 'min' | 'max' | 'disabled'>,

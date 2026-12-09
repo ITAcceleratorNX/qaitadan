@@ -23,6 +23,11 @@ export type Tab = {
   /** Вкладка видна, если есть хотя бы одно из прав */
   anyOf: readonly Need[];
   page?: Page;
+  /**
+   * Карточка записи по адресу `<раздел>/<вкладка>/<id>`: прямая ссылка и обновление
+   * страницы открывают её же. Id карточка берёт из useRecordId().
+   */
+  detail?: Page;
 };
 
 export type Section = {
@@ -99,6 +104,7 @@ export const SECTIONS: readonly Section[] = [
           'Сотрудники и внешние исполнители: специализации, направления и ответственный менеджер.',
         anyOf: ['employees.read'],
         page: lazy(() => import('../features/employees/EmployeesTab')),
+        detail: lazy(() => import('../features/employees/EmployeeCardPage')),
       },
       {
         slug: 'workload',
@@ -128,12 +134,26 @@ export const SECTIONS: readonly Section[] = [
     label: 'Финансы',
     icon: 'finance',
     description: 'Себестоимость, начисления и маржа.',
-    anyOf: [
-      'accrual.read',
-      'invoice.read',
-      'finance.parameters.read',
-      'project.finance.read',
-      'compensation.read',
+    tabs: [
+      {
+        slug: 'overview',
+        label: 'Обзор',
+        description: 'Себестоимость, начисления и маржа.',
+        anyOf: [
+          'accrual.read',
+          'invoice.read',
+          'project.finance.read',
+          'compensation.read',
+        ],
+      },
+      {
+        // ТЗ №3 §2: финансовые настройки — страница «Финансов», не пункт меню
+        slug: 'settings',
+        label: 'Финансовые настройки',
+        description:
+          'Общий финансовый профиль агентства: действующая версия, выбор на дату и история.',
+        anyOf: ['finance.parameters.read'],
+      },
     ],
   },
   {
@@ -160,8 +180,9 @@ export const SECTIONS: readonly Section[] = [
       {
         slug: 'rates',
         label: 'Ставки',
-        description: 'Базовые ставки проектных ролей.',
-        anyOf: [{ permission: 'compensation.read', scopes: ['ALL'] }],
+        description: 'Базовые ставки специализаций по схемам оплаты.',
+        // Реестр ставок — отдельное право: своя компенсация (SELF) его не открывает
+        anyOf: ['base_rates.read'],
       },
       {
         slug: 'norms',
@@ -237,51 +258,6 @@ export function visibleSections(allows: Allows): Section[] {
         ? { ...section, tabs: section.tabs.filter((tab) => allows(tab.anyOf)) }
         : section,
   );
-}
-
-export const tabPath = (section: Section, tab: Tab) =>
-  `${section.path}/${tab.slug}`;
-
-/** Что показать по адресу. Меню, шапка и рабочая область решают это одинаково. */
-export type PageMatch =
-  | { kind: 'page'; section: Section; tab?: Tab }
-  | { kind: 'redirect'; to: string }
-  | { kind: 'forbidden' }
-  | { kind: 'not-found' };
-
-function findSection(path: string) {
-  return SECTIONS.find((section) =>
-    section.path === '/'
-      ? path === '/'
-      : path === section.path || path.startsWith(`${section.path}/`),
-  );
-}
-
-export function resolvePage(pathname: string, allows: Allows): PageMatch {
-  const path =
-    pathname.length > 1 && pathname.endsWith('/')
-      ? pathname.slice(0, -1)
-      : pathname;
-  const section = findSection(path);
-  if (!section) return { kind: 'not-found' };
-  const rest = path.slice(section.path.length);
-
-  if (!section.tabs) {
-    if (rest !== '') return { kind: 'not-found' };
-    return allows(section.anyOf)
-      ? { kind: 'page', section }
-      : { kind: 'forbidden' };
-  }
-
-  const open = section.tabs.filter((tab) => allows(tab.anyOf));
-  const [first] = open;
-  if (!first) return { kind: 'forbidden' };
-  if (rest === '') return { kind: 'redirect', to: tabPath(section, first) };
-
-  const tab = section.tabs.find(({ slug }) => `/${slug}` === rest);
-  if (!tab) return { kind: 'not-found' };
-  if (!open.includes(tab)) return { kind: 'forbidden' };
-  return { kind: 'page', section: { ...section, tabs: open }, tab };
 }
 
 /** Проверка прав текущего пользователя для меню и маршрутов. */

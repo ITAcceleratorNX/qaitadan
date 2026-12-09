@@ -3,19 +3,14 @@ import { Navigate, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
 import { DirectionSwitcher } from '../features/references/DirectionSwitcher';
 import { ReferencesProvider } from '../features/references/ReferencesContext';
+import { RecordIdProvider } from '../shared/lib/recordId';
 import { ErrorBoundary } from '../shared/ui/ErrorBoundary';
 import { Icon } from '../shared/ui/Icon';
 import { PageHeader } from '../shared/ui/PageHeader';
 import { Loading } from '../shared/ui/QueryState';
 import { ProfileMenu } from './ProfileMenu';
-import {
-  resolvePage,
-  tabPath,
-  useAllows,
-  visibleSections,
-  type PageMatch,
-  type Section,
-} from './sections';
+import { resolvePage, tabPath, type PageMatch } from './resolvePage';
+import { useAllows, visibleSections, type Section } from './sections';
 import { Sidebar, useSidebarCollapsed } from './Sidebar';
 import {
   ForbiddenPage,
@@ -57,7 +52,18 @@ function Workspace({
 }) {
   if (match.kind === 'forbidden') return <ForbiddenPage />;
   if (match.kind === 'not-found') return <NotFoundPage />;
-  const { section, tab } = match;
+  const { section, tab, recordId } = match;
+  // Карточка записи: заголовок с названием записи и возвратом к списку рисует она сама
+  const Detail = recordId === undefined ? undefined : tab?.detail;
+  if (Detail && recordId !== undefined)
+    return (
+      <>
+        <SectionTabs section={section} />
+        <RecordIdProvider id={recordId}>
+          <Detail />
+        </RecordIdProvider>
+      </>
+    );
   const Page = (tab ?? section).page;
   return (
     <>

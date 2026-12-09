@@ -32,6 +32,8 @@ export const employeesApi = {
         signal,
       }),
     ),
+  get: (id: string, signal?: AbortSignal) =>
+    unwrap(api.GET('/api/v1/employees/{id}', { ...byId(id), signal })),
   create: (body: CreateEmployeeDto) =>
     unwrap(api.POST('/api/v1/employees', { body })),
   update: (id: string, body: UpdateEmployeeDto) =>

@@ -58,8 +58,8 @@ Backend ТЗ №3 и №4 реализован и принят 08.12.2026 (`back
 | № | Подзадача | Статус |
 |---|---|---|
 | 0 | Backend: автор и причина в ответах | готова |
-| 1 | Каркас | следующая |
-| 2 | Простые справочники | не начата |
+| 1 | Каркас | готова |
+| 2 | Простые справочники | следующая |
 | 3 | Услуги и пакеты | не начата |
 | 4 | Нормативы загрузки (базовые) | не начата |
 | 5 | Базовые ставки | не начата |
@@ -123,3 +123,29 @@ Backend ТЗ №3 и №4 реализован и принят 08.12.2026 (`back
 - Перед запуском тестов: `source ~/.nvm/nvm.sh && nvm use` (системный Node 20 не подходит для dependency-cruiser), для e2e нужен запущенный Docker Desktop.
 
 Следующий шаг — подзадача 1 (каркас).
+
+### 09.12.2026 — подзадача 1 (каркас)
+
+Коммит — `feat(frontend): record routes, finance tabs and version components` (после `f3c736a`).
+
+Сделано:
+
+- Карточки записей: у вкладки поле `detail` (`src/app/sections.ts`), адрес `<вкладка>/<id>` разбирает `resolvePage()` — вынесен в `src/app/resolvePage.ts`. Неизвестный id, лишний сегмент или вкладка без карточки — 404, закрытая вкладка — 403. Id страница берёт из `useRecordId()` (`shared/lib/recordId.tsx`).
+- `/team/employees/:id` — заготовка `features/employees/EmployeeCardPage.tsx`: загрузка `GET /employees/:id`, заголовок с возвратом к списку, категория и статус. Блоки профиля — подзадача 6. В `employeesApi` добавлен `get`.
+- «Финансы» теперь с вкладками: `/finance/overview` (прежние права без `finance.parameters.read`) и `/finance/settings` «Финансовые настройки» (`finance.parameters.read`); страницы пока «Раздел в разработке», профиль — подзадача 9.
+- Вкладка «Ставки» открывается по `base_rates.read` (было `compensation.read` ALL).
+- Демо-профили тестов (`src/test/profiles.ts`) сверены с backend: опер. директору добавлены `base_rates.read` и `directions.manage`, добавлены профили `CEO` и `FINANCIER`.
+- Браузерный smoke `frontend/e2e/navigation.spec.ts` и таблица маршрутов `frontend/README.md` обновлены.
+
+Общие компоненты для следующих подзадач (переиспользовать, не писать заново):
+
+- `shared/ui/Versions.tsx`: `NotSet` и `OrNotSet` («Не задано» вместо пустого значения, 0 показывается как 0), `VersionBadge` (Действует / Будущая / Завершена на дату), `periodText()`, `VersionHistory` (период, статус, «Записал: имя, время», «Основание», тело версии через `renderBody`; принимает ответы с `validFrom`/`validTo`/`createdAt`/`createdByName`/`reason`). Для финансового профиля поля называются `effectiveFrom`/`effectiveTo` — переименовать при передаче.
+- `shared/lib/versions.ts`: `versionState(period, on)` — сравнение строк YYYY-MM-DD без часовых поясов.
+- `shared/ui/AsOfDate.tsx`: выбор «На дату» с кнопкой «Сегодня»; значение передаётся в параметр `date` запроса.
+- `shared/ui/RecordPage.tsx`: `RecordHeader` (возврат, заголовок, метки, действия) и `RecordState` (загрузка; 404 и 403 — «Запись недоступна» без раскрытия, есть ли она).
+- `shared/ui/form.tsx`: `MoneyField` — `DecimalField` с подписью «, ₸».
+- Стили — в конце `app/styles/components.css` (`.not-set`, `.version-list`, `.as-of-date`, `.record-header`).
+
+Проверки (Node 24): `npm run check` — 0 ошибок, 28 прежних предупреждений backend, frontend без предупреждений; 683 backend unit, 132 frontend теста (новые: `sections.test.ts`, `RecordRoute.test.tsx`, `Versions.test.tsx`, `versions.test.ts`); `npm run build` — обе сборки. Браузерный smoke (`infra/test/ui.test.sh`) не запускался — он в подзадаче 11.
+
+Следующий шаг — подзадача 2 (направления, единицы работ, специализации): вкладки в `SECTIONS` раздела «Справочники» и страницы в `features/references`.

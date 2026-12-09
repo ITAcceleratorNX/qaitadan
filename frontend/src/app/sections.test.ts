@@ -1,10 +1,12 @@
 import {
   ADMIN,
+  FINANCIER,
   OPERATIONS_DIRECTOR,
   SALES_HEAD,
   TEAM_LEAD,
 } from '../test/profiles';
-import { allowsWith, resolvePage, visibleSections } from './sections';
+import { resolvePage } from './resolvePage';
+import { allowsWith, visibleSections } from './sections';
 
 /** Меню профиля: «Раздел» или «Раздел: вкладка, вкладка». */
 function menuOf(grants: Parameters<typeof allowsWith>[0]) {
@@ -24,10 +26,41 @@ describe('меню по правам', () => {
       'Команда: Сотрудники, Загрузка',
       'Календарь',
       'Документы',
-      'Финансы',
+      'Финансы: Обзор, Финансовые настройки',
       'Справочники: Услуги, Пакеты, Ставки, Нормативы',
       'Настройки: Пользователи, Роли, Журнал доступов',
     ]);
+  });
+
+  it('финансист: финансовые настройки без реестра ставок и сотрудников-финансов', () => {
+    expect(menuOf(FINANCIER)).toContain('Финансы: Обзор, Финансовые настройки');
+    expect(menuOf(FINANCIER)).toContain('Справочники: Услуги, Пакеты');
+  });
+
+  it('ставки открывает только base_rates.read, а не compensation.read', () => {
+    const compensationOnly = allowsWith([
+      { permission: 'compensation.read', scope: 'ALL' },
+    ]);
+    expect(
+      visibleSections(compensationOnly).find(
+        ({ path }) => path === '/references',
+      ),
+    ).toBeUndefined();
+    expect(menuOf([{ permission: 'base_rates.read', scope: 'ALL' }])).toEqual([
+      'Главная',
+      'Справочники: Ставки',
+    ]);
+  });
+
+  it('финансовые настройки — вкладка «Финансов», не отдельный пункт меню', () => {
+    expect(
+      menuOf([
+        {
+          permission: 'finance.parameters.read',
+          scope: 'ALL',
+        },
+      ]),
+    ).toEqual(['Главная', 'Финансы: Финансовые настройки']);
   });
 
   it('администратор — учётные записи и справочники, без сделок и денег', () => {
@@ -47,7 +80,7 @@ describe('меню по правам', () => {
       'Задачи',
       'Команда: Сотрудники',
       'Документы',
-      'Финансы',
+      'Финансы: Обзор',
       'Справочники: Услуги, Пакеты',
     ]);
   });
@@ -110,6 +143,59 @@ describe('resolvePage', () => {
       section: { label: 'Настройки' },
       tab: { label: 'Журнал доступов' },
     });
+  });
+
+  it('карточка записи вкладки: /вкладка/<id>', () => {
+    const id = '7d3b1f0e-2a4c-4f5b-9c1d-0e8f6a2b3c4d';
+    expect(resolvePage(`/team/employees/${id}`, ops)).toMatchObject({
+      kind: 'page',
+      section: { label: 'Команда' },
+      tab: { slug: 'employees' },
+      recordId: id,
+    });
+    expect(resolvePage(`/team/employees/${id}/`, ops)).toMatchObject({
+      recordId: id,
+    });
+    expect(resolvePage('/team/employees', ops)).not.toHaveProperty('recordId');
+  });
+
+  it('у вкладки без карточки, вложенного или странного id — 404', () => {
+    expect(resolvePage('/settings/roles/42', ops)).toEqual({
+      kind: 'not-found',
+    });
+    expect(resolvePage('/team/employees/1/2', ops)).toEqual({
+      kind: 'not-found',
+    });
+    expect(resolvePage('/team/employees/%3Cscript%3E', ops)).toEqual({
+      kind: 'not-found',
+    });
+  });
+
+  it('карточка закрытой вкладки — 403', () => {
+    expect(
+      resolvePage(
+        '/team/employees/abc',
+        allowsWith([{ permission: 'workload.read', scope: 'TEAM' }]),
+      ),
+    ).toEqual({ kind: 'forbidden' });
+  });
+
+  it('финансы открывают первую доступную вкладку', () => {
+    expect(resolvePage('/finance', allowsWith(FINANCIER))).toEqual({
+      kind: 'redirect',
+      to: '/finance/overview',
+    });
+    expect(
+      resolvePage(
+        '/finance',
+        allowsWith([
+          {
+            permission: 'finance.parameters.read',
+            scope: 'ALL',
+          },
+        ]),
+      ),
+    ).toEqual({ kind: 'redirect', to: '/finance/settings' });
   });
 
   it('закрытый раздел или вкладка — 403', () => {
