@@ -1,6 +1,5 @@
 import type { CapacityNormResponse } from '../../shared/api/schema';
 import type { Column } from '../../shared/ui/DataTable';
-import { Select, type SelectOption } from '../../shared/ui/Select';
 import { StatusBadge } from '../../shared/ui/Feedback';
 import { OrNotSet, periodText, VersionBadge } from '../../shared/ui/Versions';
 import { DirectionLabel } from '../references/DirectionLabel';
@@ -76,29 +75,4 @@ export function normColumns(
       ),
     },
   ];
-}
-
-/** Фильтр-список с пунктом «любое значение»; без вариантов не показывается. */
-export function FilterSelect({
-  label,
-  value,
-  onChange,
-  any,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  any: string;
-  options: SelectOption[];
-}) {
-  if (options.length === 0) return null;
-  return (
-    <Select
-      aria-label={label}
-      value={value}
-      onChange={onChange}
-      options={[{ value: '', label: any }, ...options]}
-    />
-  );
 }

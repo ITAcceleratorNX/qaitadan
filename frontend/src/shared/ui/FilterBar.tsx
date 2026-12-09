@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, IconButton } from './Button';
 import { Icon } from './Icon';
+import { Select, type SelectOption } from './Select';
 
 /** Поле поиска: иконка, подпись для диктора и кнопка очистки. */
 export function SearchField({
@@ -68,5 +69,30 @@ export function FilterBar({
       </div>
       {actions && <div className="filter-bar-actions">{actions}</div>}
     </div>
+  );
+}
+
+/** Фильтр-список с пунктом «любое значение»; без вариантов не показывается. */
+export function FilterSelect({
+  label,
+  value,
+  onChange,
+  any,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  any: string;
+  options: SelectOption[];
+}) {
+  if (options.length === 0) return null;
+  return (
+    <Select
+      aria-label={label}
+      value={value}
+      onChange={onChange}
+      options={[{ value: '', label: any }, ...options]}
+    />
   );
 }

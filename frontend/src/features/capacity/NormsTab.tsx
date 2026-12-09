@@ -13,7 +13,11 @@ import {
   type RowAction,
 } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/Feedback';
-import { FilterBar, SearchField } from '../../shared/ui/FilterBar';
+import {
+  FilterBar,
+  FilterSelect,
+  SearchField,
+} from '../../shared/ui/FilterBar';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { ErrorBanner } from '../../shared/ui/QueryState';
 import { StatusSelect, type StatusFilter } from '../../shared/ui/StatusSelect';
@@ -22,7 +26,7 @@ import { useAuth } from '../auth/AuthContext';
 import { specializationsQuery } from '../employees/api';
 import { useReferences } from '../references/ReferencesContext';
 import { normsApi, type NormFilter } from './api';
-import { FilterSelect, normColumns } from './NormColumns';
+import { normColumns } from './NormColumns';
 import { subjectText } from './format';
 import { NormHistoryModal } from './NormHistoryModal';
 import { NormModal } from './NormModal';
@@ -56,6 +60,9 @@ export default function NormsTab() {
   /** Пусто — все версии, иначе только действующие в этот день */
   const [date, setDate] = useState('');
   const [dialog, setDialog] = useState<Dialog>();
+  const close = () => {
+    setDialog(undefined);
+  };
 
   const filter: NormFilter = {
     q: useDebouncedValue(q.trim()) || undefined,
@@ -236,28 +243,12 @@ export default function NormsTab() {
       />
       <LoadMore shown={items.length} total={total} onClick={loadMore} />
 
-      {dialog?.kind === 'create' && (
-        <NormModal
-          onClose={() => {
-            setDialog(undefined);
-          }}
-        />
-      )}
+      {dialog?.kind === 'create' && <NormModal onClose={close} />}
       {dialog?.kind === 'version' && (
-        <NormVersionModal
-          norm={dialog.norm}
-          onClose={() => {
-            setDialog(undefined);
-          }}
-        />
+        <NormVersionModal norm={dialog.norm} onClose={close} />
       )}
       {dialog?.kind === 'history' && (
-        <NormHistoryModal
-          norm={dialog.norm}
-          onClose={() => {
-            setDialog(undefined);
-          }}
-        />
+        <NormHistoryModal norm={dialog.norm} onClose={close} />
       )}
     </div>
   );

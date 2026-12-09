@@ -208,6 +208,7 @@ export const SECTIONS: readonly Section[] = [
         description: 'Базовые ставки специализаций по схемам оплаты.',
         // Реестр ставок — отдельное право: своя компенсация (SELF) его не открывает
         anyOf: ['base_rates.read'],
+        page: lazy(() => import('../features/rates/RatesTab')),
       },
       {
         slug: 'norms',

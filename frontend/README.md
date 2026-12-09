@@ -52,7 +52,7 @@ npm run dev -w frontend
 | | `/references/directions` | `references.read` | направления: `features/references/DirectionsTab`; правка и архив — `directions.manage`, новые не создаются |
 | | `/references/work-units` | `references.read` | единицы работ: `features/references/WorkUnitsTab`; запись — `references.write` |
 | | `/references/specializations` | `employees.read` | специализации: `features/references/SpecializationsTab`; запись — `references.write` |
-| | `/references/rates` | `base_rates.read` | в разработке |
+| | `/references/rates` | `base_rates.read` | базовые ставки: `features/rates/RatesTab`; запись — `base_rates.write` |
 | | `/references/norms` | `workload.read` | общие нормативы: `features/capacity/NormsTab`; запись — `references.write` |
 | Настройки | `/settings/users` | `users.manage` | `features/users/UsersPage` |
 | | `/settings/roles` | `roles.read` | `features/roles/RolesPage`: менять роли — `roles.manage` |
