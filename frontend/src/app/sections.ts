@@ -153,6 +153,7 @@ export const SECTIONS: readonly Section[] = [
         description:
           'Общий финансовый профиль агентства: действующая версия, выбор на дату и история.',
         anyOf: ['finance.parameters.read'],
+        page: lazy(() => import('../features/finance/FinanceSettingsPage')),
       },
     ],
   },

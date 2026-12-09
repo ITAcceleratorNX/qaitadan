@@ -46,7 +46,7 @@ npm run dev -w frontend
 | Календарь | `/calendar` | `event.read` | в разработке |
 | Документы | `/documents` | `contract.read`, `contract.scope.read` | в разработке, выбор направления |
 | Финансы | `/finance/overview` | `accrual.read`, `invoice.read`, `project.finance.read`, `compensation.read` | в разработке |
-| | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства (ТЗ №3), в разработке |
+| | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства: `features/finance/FinanceSettingsPage`; черновики — `finance.parameters.write`, активация — `finance.parameters.activate` |
 | Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab`; требуемые специализации, история цен на дату |
 | | `/references/packages` | `catalog.read` | пакеты: `features/catalog/PackagesTab`; проверки состава, «Недоступен для выбора», история цен |
 | | `/references/directions` | `references.read` | направления: `features/references/DirectionsTab`; правка и архив — `directions.manage`, новые не создаются |
