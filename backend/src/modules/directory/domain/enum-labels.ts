@@ -109,6 +109,12 @@ export const ENUM_LABELS = {
     CONTRACT_SIGNED: '1.9 Договор подписан',
   },
   dealStatus: { OPEN: 'В работе', WON: 'Выиграна', LOST: 'Отказ' },
+  dealNoteKind: {
+    NEED: 'Потребность клиента',
+    COMMUNICATION: 'Коммуникация',
+    EXTERNAL_DATA: 'Внешние данные',
+    COMMENT: 'Комментарий',
+  },
   proposalKind: {
     CALCULATION: 'Расчёт',
     INDIVIDUAL: 'Индивидуальное КП',

@@ -2,10 +2,19 @@ import {
   ApiProperty,
   ApiPropertyOptional,
   IntersectionType,
+  OmitType,
   PartialType,
 } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsOptional, IsUUID, Matches } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsIn,
+  IsObject,
+  IsOptional,
+  IsUUID,
+  Matches,
+  ValidateNested,
+} from 'class-validator';
 import { Omittable } from '../../../../platform/http/omittable.decorator';
 import { PageQueryDto } from '../../../../platform/http/page';
 import { Text } from '../../../../platform/http/text.decorator';
@@ -13,6 +22,7 @@ import { VersionDto } from '../../../../platform/http/version.dto';
 import { IsMoney } from '../../../../platform/money/is-money.decorator';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import { enumCodes } from '../../../directory';
+import { CreateClientDto } from './client.dto';
 import type { DealFields, DealFilter } from '../../application/sales.types';
 import type { DealStage, DealStatus } from '../../domain/deal-policy';
 
@@ -40,6 +50,23 @@ export class CreateDealDto implements DealFields {
   @IsBusinessDate()
   expectedCloseOn?: string | null;
 }
+/** У нового клиента ещё нет контактов: их добавляют в карточке клиента. */
+export class NewClientDealDto extends OmitType(CreateDealDto, [
+  'clientId',
+  'contactId',
+] as const) {}
+export class CreateDealWithClientDto {
+  @ApiProperty({ type: CreateClientDto })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => CreateClientDto)
+  client!: CreateClientDto;
+  @ApiProperty({ type: NewClientDealDto })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NewClientDealDto)
+  deal!: NewClientDealDto;
+}
 export class UpdateDealDto extends IntersectionType(
   PartialType(CreateDealDto, { skipNullProperties: false }),
   VersionDto,
@@ -49,6 +76,14 @@ export class DealListQueryDto extends PageQueryDto implements DealFilter {
   @ApiPropertyOptional() @Omittable() @IsUUID() directionId?: string;
   @ApiPropertyOptional() @Omittable() @IsUUID() responsibleUserId?: string;
   @ApiPropertyOptional() @Omittable() @IsUUID() clientId?: string;
+  @ApiPropertyOptional({ description: 'Создана с этой даты (YYYY-MM-DD)' })
+  @Omittable()
+  @IsBusinessDate()
+  createdFrom?: string;
+  @ApiPropertyOptional({ description: 'Создана по эту дату включительно' })
+  @Omittable()
+  @IsBusinessDate()
+  createdTo?: string;
   @ApiPropertyOptional({ enum: enumCodes('dealStage') })
   @Omittable()
   @IsIn(enumCodes('dealStage'))

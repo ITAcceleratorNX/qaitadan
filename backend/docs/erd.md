@@ -282,9 +282,27 @@ erDiagram
   Service |o--o{ ProposalItem : optional_source
   Package |o--o{ ProposalItem : optional_source
   WorkUnit |o--o{ ProposalItem : volume_unit
+  Deal ||--o{ DealNote : journal
+  User ||--o{ DealNote : author
 ```
 
 `clients.inn` переименован в `bin_iin`; непустой `clients.contacts` останавливает миграцию до DDL. Вместо JSON-контактов — `client_contacts` с согласием и обезличиванием. `deal_stage_history` доступна приложению только для чтения и добавления. Согласованное КП и контакт закреплены составными FK. Снимки КП и его позиций защищены триггерами. Полный список ограничений, предохранитель и индексы проверяют `sales-schema.int-spec.ts`, `migrations.int-spec.ts`, `db-schema.int-spec.ts`.
+
+### ТЗ «Клиенты и продажи» (миграция `20261208180000_deal_notes`)
+
+- **Новая таблица `deal_notes`** — журнал потребностей и коммуникаций сделки: `kind` (`DealNoteKind`: `NEED`, `COMMUNICATION`, `EXTERNAL_DATA`, `COMMENT`), `stage` — этап сделки на момент записи, `text` до 4000 символов, `created_by_id`, `created_at`. Связи: `fk_deal_notes_deal_id` → `deals`, `fk_deal_notes_created_by_id` → `users`, обе `RESTRICT`.
+- **Ограничения:** `ck_deal_notes_text` — текст не пустой; `ck_deal_notes_external_stage` — внешние данные только на этапах 1.4–1.7. Индексы `ix_deal_notes_deal_id (deal_id, created_at)` и `ix_deal_notes_created_by_id`.
+- **Права БД:** приложению — только `SELECT` и `INSERT` (`infra/db/grants.sql`, `RUNTIME_EXCEPTIONS` в `db-roles.int-spec.ts`). В `audit_log` пишется факт записи (`DealNote`: сделка, вид, этап) без текста: в нём бывают личные данные клиента.
+- **Порядок миграций:** после `20261208170000_performer_workload_access`; существующие таблицы не меняются, перенос данных не нужен.
+- **Без изменения схемы:** история изменений сделки (`GET /deals/:id/changes`) читает `audit_log`; проверка дублей (`POST /clients/duplicates`) нормализует название, БИН/ИИН, телефон и e-mail запросом к `clients` и `client_contacts`; клиент со сделкой создаются одной транзакцией (`POST /deals/with-client`).
+
+### ТЗ «Калькулятор проекта» (миграция `20261209100000_calculation_resources`)
+
+- **Версия расчёта — КП вида `CALCULATION`.** Состав услуг — `proposal_items` (пакет раскрывается в услуги), цена для клиента — `total_amount` (0 в черновике = «не указана»). Номер версии расчёта — порядковый среди расчётов сделки; `version_no` общий с КП. Списки и действия КП (`/deals/:dealId/proposals`, `/proposals/:id`) версии расчёта не показывают.
+- **Новая таблица `calculation_resources`** — плановая команда: `project_role_id`, `quantity` 1–100, `participates`, `units` (сдельная ставка), `manual_amount` (ручная). `ck_calculation_resources_values`, `uq_calculation_resources_line (proposal_id, line_no)`, `trg_calculation_resources_locked` — та же функция, что у позиций КП: после фиксации состав не меняется.
+- **Фиксация:** статус КП `DRAFT → APPROVED` (`locked_at`), снимок — `economics_calculations` + `economics_fot_lines` (существующие неизменяемые таблицы), прежняя зафиксированная версия — `SUPERSEDED`. Ставки — действующие `role_rate_cards` роли (ставка направления заменяет общую), профиль — действующий `financial_parameter_sets`.
+- **Правила этапов:** переход на 1.5 и 1.7 требует зафиксированной версии; менять расчёт можно на 1.4–1.6.
+- **Без миграции прав:** чтение — `deal.finance.read`, изменение — `deal.write`; строки ставок — только с `base_rates.read`, профиль — с `finance.parameters.read`.
 
 ## Документы (PR-4)
 
@@ -438,7 +456,7 @@ erDiagram
 | Справочники | `directions`, `work_units`, `project_roles`, `project_complexity_levels`, `deal_loss_reasons`, `prolongation_refusal_reasons`, `exchange_rates` | Значения, которые меняет бизнес; обязательные приходят из миграций (ADR-10) |
 | Клиенты | `clients`, `client_contacts` | Клиент и отдельные контакты с согласием |
 | Каталог | `services`, `packages`, `package_items` | Справочники; архив через `is_active` |
-| Продажи | `deals`, `deal_stage_history`, `proposals`, `proposal_items` | Воронка и неизменяемые версии КП |
+| Продажи | `deals`, `deal_stage_history`, `deal_notes`, `proposals`, `proposal_items` | Воронка, журнал сделки и неизменяемые версии КП |
 | Проекты | `projects`, `project_periods`, `project_scope_items`, `project_scope_item_assignments` | Периоды, неизменяемые снимки и распределение объёма |
 | Команда | `employees`, `employee_directions`, `specializations`, `specialization_directions`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; история предподбора, конвертации и замен |
 | Условия оплаты | `payment_terms`, `payment_term_tiers` | Версии оклада и переменных тарифов с областями, диапазонами и ссылкой на базовую ставку |

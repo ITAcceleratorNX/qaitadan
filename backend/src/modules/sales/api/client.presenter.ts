@@ -46,5 +46,12 @@ export function presentClient(access: AccessContext, row: ClientRecord) {
           updatedAt: row.updatedAt,
         }
       : {}),
+    ...(row.summary
+      ? {
+          deals: row.summary.deals,
+          openDeals: row.summary.openDeals,
+          ...(full ? { primaryContact: row.summary.primaryContact } : {}),
+        }
+      : {}),
   };
 }

@@ -29,6 +29,7 @@ import type {
 } from '../application/sales.types';
 import { assertClientLink, dealsInScope } from './sales-scope';
 import { dealListWhere } from './deal-search';
+import { dealLabels } from './deal-labels';
 
 @Injectable()
 export class PrismaDealRepository extends DealRepository {
@@ -242,16 +243,22 @@ export class PrismaDealRepository extends DealRepository {
       },
     });
   }
+  labels(deals: readonly DealRecord[]) {
+    return dealLabels(this.txHost.tx, deals);
+  }
   async history(access: AccessContext, id: string, after?: string) {
     await this.get(access, id, P.DEAL_READ);
     const rows = await this.txHost.tx.dealStageHistory.findMany({
       where: { dealId: id, id: after ? { lt: BigInt(after) } : undefined },
       orderBy: { id: 'desc' },
       take: 51,
+      include: { changedBy: { select: { fullName: true } } },
     });
-    const items = rows
-      .slice(0, 50)
-      .map((row) => ({ ...row, id: row.id.toString() }));
+    const items = rows.slice(0, 50).map(({ changedBy, ...row }) => ({
+      ...row,
+      id: row.id.toString(),
+      changedByName: changedBy.fullName,
+    }));
     return {
       items,
       nextCursor: rows.length > 50 ? (items.at(-1)?.id ?? null) : null,

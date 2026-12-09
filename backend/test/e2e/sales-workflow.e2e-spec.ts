@@ -3,6 +3,7 @@ import { type TestApp, createTestApp } from '../support/app';
 import { createDeal } from '../support/factories';
 import { dataOf, errorOf } from '../support/http';
 import { metricDelta, scrapeMetrics } from '../support/metrics';
+import { fixedCalculation } from '../support/calculations';
 import { MANUAL_PROPOSAL, salesActor, salesDeal } from '../support/sales';
 
 type Deal = {
@@ -45,6 +46,21 @@ describe('Сделки: переходы, ответственность, кон
         .post('/deals', { title: 'Реклама кофейни', clientId: client.id })
         .expect(201),
     );
+    // Список и карточка подписывают клиента и ответственного: Kanban не догружает их по одному
+    const listed = dataOf<{
+      items: { id: string; clientName: string; responsibleName: string }[];
+    }>(await api.get(`/deals?clientId=${client.id}`).expect(200));
+    expect(listed.items).toHaveLength(1);
+    expect(listed.items[0]).toMatchObject({
+      id: deal.id,
+      clientName: 'Кофейня',
+    });
+    expect(listed.items[0]?.responsibleName).toMatch(/\S/);
+    expect(
+      dataOf<{ clientName: string }>(
+        await api.get(`/deals/${deal.id}`).expect(200),
+      ).clientName,
+    ).toBe('Кофейня');
     for (const stage of STAGES) {
       if (stage === 'PROJECT_CALCULATION') {
         expect(
@@ -62,6 +78,12 @@ describe('Сделки: переходы, ответственность, кон
             })
             .expect(200),
         );
+      }
+      // С 1.4 дальше — только с зафиксированной версией расчёта (ТЗ калькулятора)
+      // Расчёт, как и КП, блокирует сделку и меняет её версию
+      if (stage === 'INDIVIDUAL_PROPOSAL') {
+        await fixedCalculation(t, api, deal.id);
+        deal = dataOf<Deal>(await api.get(`/deals/${deal.id}`).expect(200));
       }
       deal = dataOf<Deal>(
         await api
@@ -151,13 +173,19 @@ describe('Сделки: переходы, ответственность, кон
       .patch(path, { version: deal.version, title: 'Снова открыта' })
       .expect(422);
     const history = dataOf<{
-      items: { toStage: string; toStatus: string; comment: string }[];
+      items: {
+        toStage: string;
+        toStatus: string;
+        comment: string;
+        changedByName: string;
+      }[];
     }>(await api.get(`${path}/history`).expect(200));
     expect(history.items).toHaveLength(10);
     expect(history.items[0]).toMatchObject({
       toStatus: 'LOST',
       toStage: 'FINAL_PROPOSAL',
     });
+    expect(history.items[0]?.changedByName).toMatch(/\S/);
     expect(history.items[1]?.comment).toBe('Клиент просит пересчитать объём');
     expect(
       (

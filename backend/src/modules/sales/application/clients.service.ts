@@ -14,6 +14,7 @@ import { assertIdentifier } from '../domain/identifier';
 import { clientInclude, clientAudit } from './client-record';
 import type { ClientFields, ClientFilter } from './sales.types';
 import { ClientAccess } from './client-access';
+import { ClientDuplicates } from './client-duplicates';
 
 @Injectable()
 export class ClientsService {
@@ -21,6 +22,7 @@ export class ClientsService {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly audit: AuditWriter,
     private readonly scope: ClientAccess,
+    private readonly duplicates: ClientDuplicates,
   ) {}
   async list(access: AccessContext, filter: ClientFilter) {
     const db = this.txHost.tx;
@@ -45,7 +47,15 @@ export class ClientsService {
       }),
       db.client.count({ where }),
     ]);
-    return toPage(rows, total, filter);
+    const summaries = await this.scope.summaries(
+      access,
+      rows.map((row) => row.id),
+    );
+    return toPage(
+      rows.map((row) => ({ ...row, summary: summaries.get(row.id) })),
+      total,
+      filter,
+    );
   }
   async get(
     access: AccessContext,
@@ -57,6 +67,7 @@ export class ClientsService {
   create(access: AccessContext, fields: ClientFields) {
     return this.txHost.withTransaction(async () => {
       assertIdentifier(fields.binIin);
+      await this.duplicates.assertNoHidden(access, fields);
       const row = await this.txHost.tx.client.create({
         data: {
           ...fields,

@@ -54,6 +54,9 @@ export interface DealFilter extends PageRequest {
   readonly status?: DealStatus;
   readonly responsibleUserId?: string;
   readonly clientId?: string;
+  /** Период по дате создания, бизнес-даты включительно. */
+  readonly createdFrom?: string;
+  readonly createdTo?: string;
 }
 export interface ProposalFields {
   readonly kind: ProposalKind;
@@ -85,6 +88,11 @@ export interface DealRecord {
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
+/** Подписи для списка и карточки: только для чтения, в журнал изменений не попадают. */
+export interface DealLabels {
+  readonly clientName: string;
+  readonly responsibleName: string;
+}
 export interface ProposalRecord {
   readonly id: string;
   readonly dealId: string;
@@ -108,4 +116,14 @@ export interface ProposalRecord {
     readonly lineNo: number;
     readonly totalPrice: string;
   })[];
+}
+/** Сводка строки списка: сделки — только видимые, контакт — основной действующий. */
+export interface ClientSummary {
+  readonly deals: number;
+  readonly openDeals: number;
+  readonly primaryContact: {
+    readonly fullName: string;
+    readonly phone: string | null;
+    readonly email: string | null;
+  } | null;
 }

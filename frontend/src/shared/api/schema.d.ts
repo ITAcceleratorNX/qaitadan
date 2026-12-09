@@ -454,6 +454,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clients/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Проверить дубли перед созданием или правкой клиента
+         * @description Название, БИН/ИИН, телефон и e-mail контактов. Совпадение — предупреждение, не объединение.
+         */
+        post: operations["ClientsController_checkDuplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clients": {
         parameters: {
             query?: never;
@@ -601,6 +621,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/deals/with-client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Создать клиента и сделку одной операцией
+         * @description Нужно и право на запись клиентов. Ошибка в любой части не оставляет ни клиента, ни сделки.
+         */
+        post: operations["DealsController_createWithClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deals/{id}/stage": {
         parameters: {
             query?: never;
@@ -646,6 +686,47 @@ export interface paths {
         /** Сменить ответственного РОП с проверкой направления */
         put: operations["DealsController_reassign"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * История изменений сделки, новые первыми
+         * @description Этап, ответственный, направление, сумма, отказ и комментарии. Только чтение.
+         */
+        get: operations["DealJournalController_listChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Потребности и коммуникации, новые первыми */
+        get: operations["DealJournalController_listNotes"];
+        put?: never;
+        /**
+         * Записать потребность, коммуникацию или внешние данные
+         * @description Только открытая сделка; внешние данные — на этапах 1.4–1.7.
+         */
+        post: operations["DealJournalController_addNote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -733,6 +814,99 @@ export interface paths {
         put?: never;
         /** Зафиксировать отказ по отправленной версии КП */
         post: operations["ProposalsController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{dealId}/calculation-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Доступные роли, наличие ставок и финансового профиля
+         * @description Значения ставок и профиля не возвращаются.
+         */
+        get: operations["CalculationsController_context"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{dealId}/calculations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Пересчитать без сохранения */
+        post: operations["CalculationsController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{dealId}/calculations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** История версий расчёта, новые первыми */
+        get: operations["CalculationsController_list"];
+        put?: never;
+        /** Создать черновик версии расчёта */
+        post: operations["CalculationsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calculations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Версия расчёта */
+        get: operations["CalculationsController_get"];
+        /** Заменить состав черновика расчёта */
+        put: operations["CalculationsController_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calculations/{id}/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Зафиксировать версию: неизменяемый снимок ставок и итогов
+         * @description Неполный расчёт не фиксируется (422 CALCULATION_INCOMPLETE). Прежняя зафиксированная версия становится заменённой.
+         */
+        post: operations["CalculationsController_fix"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3500,11 +3674,34 @@ export interface components {
             items: components["schemas"]["AuditEventResponse"][];
             meta: components["schemas"]["CursorMeta"];
         };
+        DuplicateClientResponse: {
+            id: string;
+            name: string;
+            isActive: boolean;
+            reasons: ("NAME" | "BIN_IIN" | "PHONE" | "EMAIL")[];
+        };
+        DuplicateCheckResponse: {
+            visible: components["schemas"]["DuplicateClientResponse"][];
+            /** @description Есть совпадение с клиентом вне вашего доступа; подробности не раскрываются */
+            hidden: boolean;
+        };
+        DuplicateProbeDto: {
+            name?: string | null;
+            binIin?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            exceptId?: string | null;
+        };
         ClientRequisitesDto: {
             address?: string | null;
             bankName?: string | null;
             iban?: string | null;
             bic?: string | null;
+        };
+        ClientPrimaryContactResponse: {
+            fullName: string;
+            phone: string | null;
+            email: string | null;
         };
         ClientResponse: {
             id: string;
@@ -3521,6 +3718,12 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            /** @description Только в списке: видимые вам сделки */
+            deals?: number;
+            /** @description Только в списке: открытые из них */
+            openDeals?: number;
+            /** @description Только в списке и с полной карточкой */
+            primaryContact?: components["schemas"]["ClientPrimaryContactResponse"] | null;
         };
         CreateClientDto: {
             name: string;
@@ -3614,8 +3817,12 @@ export interface components {
             currency: "KZT";
             title?: string;
             clientId?: string;
+            /** @description Название клиента: только в списке и карточке */
+            clientName?: string;
             contactId?: string | null;
             responsibleUserId?: string;
+            /** @description Имя ответственного: только в списке и карточке */
+            responsibleName?: string;
             directionId?: string | null;
             /** @enum {string} */
             stage?: "NEW_LEAD" | "QUALIFICATION" | "FIRST_CALL" | "PROJECT_CALCULATION" | "INDIVIDUAL_PROPOSAL" | "SECOND_CALL" | "FINAL_PROPOSAL" | "CONTRACT_APPROVAL" | "CONTRACT_SIGNED";
@@ -3648,6 +3855,7 @@ export interface components {
             /** @enum {string} */
             toStatus: "OPEN" | "WON" | "LOST";
             changedById: string;
+            changedByName: string;
             /** Format: date-time */
             changedAt: string;
             comment: string | null;
@@ -3660,6 +3868,17 @@ export interface components {
             /** @description Предварительная сумма в KZT */
             amount?: string | null;
             expectedCloseOn?: string | null;
+        };
+        NewClientDealDto: {
+            title: string;
+            directionId?: string | null;
+            /** @description Предварительная сумма в KZT */
+            amount?: string | null;
+            expectedCloseOn?: string | null;
+        };
+        CreateDealWithClientDto: {
+            client: components["schemas"]["CreateClientDto"];
+            deal: components["schemas"]["NewClientDealDto"];
         };
         UpdateDealDto: {
             title?: string;
@@ -3701,6 +3920,46 @@ export interface components {
              */
             version: number;
             responsibleUserId: string;
+        };
+        DealFieldChangeResponse: {
+            /** @enum {string} */
+            field: "title" | "stage" | "status" | "responsibleUserId" | "directionId" | "amount" | "contactId" | "expectedCloseOn" | "lostReasonId" | "lostComment";
+            from: string | null;
+            to: string | null;
+            fromLabel?: string | null;
+            toLabel?: string | null;
+        };
+        DealChangeResponse: {
+            /** @description Курсор, целое строкой */
+            id: string;
+            /** @enum {string} */
+            action: "CREATE" | "UPDATE" | "DELETE";
+            /** Format: date-time */
+            occurredAt: string;
+            actorUserId: string | null;
+            actorName: string | null;
+            changes: components["schemas"]["DealFieldChangeResponse"][];
+        };
+        DealNoteResponse: {
+            id: string;
+            dealId: string;
+            /** @enum {string} */
+            kind: "NEED" | "COMMUNICATION" | "EXTERNAL_DATA" | "COMMENT";
+            /**
+             * @description Этап сделки на момент записи
+             * @enum {string}
+             */
+            stage: "NEW_LEAD" | "QUALIFICATION" | "FIRST_CALL" | "PROJECT_CALCULATION" | "INDIVIDUAL_PROPOSAL" | "SECOND_CALL" | "FINAL_PROPOSAL" | "CONTRACT_APPROVAL" | "CONTRACT_SIGNED";
+            text: string;
+            createdById: string;
+            createdByName: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateDealNoteDto: {
+            /** @enum {string} */
+            kind: "NEED" | "COMMUNICATION" | "EXTERNAL_DATA" | "COMMENT";
+            text: string;
         };
         ProposalItemResponse: {
             id: string;
@@ -3764,7 +4023,7 @@ export interface components {
         };
         CreateProposalDto: {
             /** @enum {string} */
-            kind: "CALCULATION" | "INDIVIDUAL" | "FINAL";
+            kind: "INDIVIDUAL" | "FINAL";
             /** @example KZT */
             currency: string;
             fxRateDate?: string | null;
@@ -3775,7 +4034,7 @@ export interface components {
         };
         ReplaceProposalDto: {
             /** @enum {string} */
-            kind: "CALCULATION" | "INDIVIDUAL" | "FINAL";
+            kind: "INDIVIDUAL" | "FINAL";
             /** @example KZT */
             currency: string;
             fxRateDate?: string | null;
@@ -3790,6 +4049,167 @@ export interface components {
             version: number;
         };
         VersionDto: {
+            /**
+             * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
+             * @example 1
+             */
+            version: number;
+        };
+        CalculationRoleResponse: {
+            id: string;
+            name: string;
+            /** @enum {string|null} */
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | null;
+            /** @enum {string} */
+            rateStatus: "OK" | "MISSING" | "AMBIGUOUS";
+        };
+        CalculationMotivationResponse: {
+            configured: boolean;
+            message: string;
+        };
+        CalculationContextResponse: {
+            /** @description Можно ли текущему пользователю менять расчёт */
+            editable: boolean;
+            profileAvailable: boolean;
+            roles: components["schemas"]["CalculationRoleResponse"][];
+            motivation: components["schemas"]["CalculationMotivationResponse"];
+        };
+        CalculationProblemResponse: {
+            code: string;
+            message: string;
+            projectRoleId: string | null;
+            roleName: string | null;
+        };
+        CalculationTotalsResponse: {
+            /** @example 1800000.00 */
+            price: string;
+            /** @example 1800000.00 */
+            fotTotal: string;
+            /** @example 1800000.00 */
+            taxAmount: string;
+            /** @example 1800000.00 */
+            marginBeforeAdmin: string;
+            /** @example 1800000.00 */
+            adminShare: string;
+            /** @example 1800000.00 */
+            costTotal: string;
+            /** @example 1800000.00 */
+            margin: string;
+            /**
+             * @description Проценты
+             * @example 18.04
+             */
+            marginPct: string;
+            /**
+             * @description Ориентир: цена без убытка. null — рассчитать нельзя
+             * @example 1800000.00
+             */
+            breakEvenPrice: string | null;
+            formulaVersion: string;
+        };
+        CalculationLineResponse: {
+            projectRoleId: string;
+            roleName: string;
+            participates: boolean;
+            /** @example 1800000.00 */
+            lineTotal: string | null;
+            /** @example 1800000.00 */
+            salary: string | null;
+            plannedProjects: string | null;
+            /** @example 1800000.00 */
+            ratePerProject: string | null;
+            /** @example 1800000.00 */
+            fixedShare: string | null;
+        };
+        CalculationProfileResponse: {
+            /** @example 0.03 */
+            taxRate: string;
+            plannedProjectsCount: number;
+            /** @example 1800000.00 */
+            avgAgencyCheck: string;
+            /** @example 1800000.00 */
+            plannedRevenue: string;
+            /** @example 1800000.00 */
+            adminExpensesTotal: string;
+        };
+        CalculationResultResponse: {
+            complete: boolean;
+            problems: components["schemas"]["CalculationProblemResponse"][];
+            negativeMargin: boolean;
+            totals: components["schemas"]["CalculationTotalsResponse"] | null;
+            lines: components["schemas"]["CalculationLineResponse"][];
+            profile: components["schemas"]["CalculationProfileResponse"] | null;
+            /** Format: date-time */
+            calculatedAt: string | null;
+            motivation: components["schemas"]["CalculationMotivationResponse"];
+        };
+        CalculationPickDto: {
+            serviceId?: string | null;
+            /** @description Пакет раскрывается в услуги; повторный выбор объём не удваивает */
+            packageId?: string | null;
+            workUnitId?: string | null;
+            volume?: string | null;
+        };
+        CalculationResourceDto: {
+            projectRoleId: string;
+            quantity: number;
+            participates: boolean;
+            /** @description Плановый объём для сдельной ставки */
+            units?: string | null;
+            /** @description Сумма для ручной ставки */
+            manualAmount?: string | null;
+        };
+        CalculationFieldsDto: {
+            /** @description Цена проекта для клиента, KZT. Итоги считает сервер */
+            price?: string | null;
+            services: components["schemas"]["CalculationPickDto"][];
+            resources: components["schemas"]["CalculationResourceDto"][];
+        };
+        CalculationServiceResponse: {
+            serviceId: string;
+            name: string;
+            /** @enum {string} */
+            billingType: "MONTHLY" | "ONE_TIME";
+            workUnitId: string | null;
+            volume: string | null;
+        };
+        CalculationResourceResponse: {
+            projectRoleId: string;
+            roleName: string;
+            quantity: number;
+            participates: boolean;
+            units: string | null;
+            /** @example 1800000.00 */
+            manualAmount: string | null;
+        };
+        CalculationResponse: {
+            id: string;
+            dealId: string;
+            /** @description Номер версии расчёта по сделке */
+            number: number;
+            /**
+             * @description FIXED — выбранная зафиксированная версия
+             * @enum {string}
+             */
+            status: "DRAFT" | "FIXED" | "SUPERSEDED";
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            fixedAt: string | null;
+            /** @example 1800000.00 */
+            price: string | null;
+            services: components["schemas"]["CalculationServiceResponse"][];
+            resources: components["schemas"]["CalculationResourceResponse"][];
+            result: components["schemas"]["CalculationResultResponse"];
+        };
+        ReplaceCalculationDto: {
+            /** @description Цена проекта для клиента, KZT. Итоги считает сервер */
+            price?: string | null;
+            services: components["schemas"]["CalculationPickDto"][];
+            resources: components["schemas"]["CalculationResourceDto"][];
             /**
              * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
              * @example 1
@@ -4040,6 +4460,11 @@ export interface components {
             dealStatus: {
                 /** @enum {string} */
                 code: "OPEN" | "WON" | "LOST";
+                labelRu: string;
+            }[];
+            dealNoteKind: {
+                /** @enum {string} */
+                code: "NEED" | "COMMUNICATION" | "EXTERNAL_DATA" | "COMMENT";
                 labelRu: string;
             }[];
             proposalKind: {
@@ -5866,7 +6291,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -5877,7 +6302,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -5953,7 +6378,11 @@ export type CursorMeta = components['schemas']['CursorMeta'];
 export type AccessEventPageResponse = components['schemas']['AccessEventPageResponse'];
 export type AuditEventResponse = components['schemas']['AuditEventResponse'];
 export type AuditEventPageResponse = components['schemas']['AuditEventPageResponse'];
+export type DuplicateClientResponse = components['schemas']['DuplicateClientResponse'];
+export type DuplicateCheckResponse = components['schemas']['DuplicateCheckResponse'];
+export type DuplicateProbeDto = components['schemas']['DuplicateProbeDto'];
 export type ClientRequisitesDto = components['schemas']['ClientRequisitesDto'];
+export type ClientPrimaryContactResponse = components['schemas']['ClientPrimaryContactResponse'];
 export type ClientResponse = components['schemas']['ClientResponse'];
 export type CreateClientDto = components['schemas']['CreateClientDto'];
 export type UpdateClientDto = components['schemas']['UpdateClientDto'];
@@ -5965,16 +6394,37 @@ export type AnonymizeContactDto = components['schemas']['AnonymizeContactDto'];
 export type DealResponse = components['schemas']['DealResponse'];
 export type StageHistoryResponse = components['schemas']['StageHistoryResponse'];
 export type CreateDealDto = components['schemas']['CreateDealDto'];
+export type NewClientDealDto = components['schemas']['NewClientDealDto'];
+export type CreateDealWithClientDto = components['schemas']['CreateDealWithClientDto'];
 export type UpdateDealDto = components['schemas']['UpdateDealDto'];
 export type StageDealDto = components['schemas']['StageDealDto'];
 export type LoseDealDto = components['schemas']['LoseDealDto'];
 export type ReassignDealDto = components['schemas']['ReassignDealDto'];
+export type DealFieldChangeResponse = components['schemas']['DealFieldChangeResponse'];
+export type DealChangeResponse = components['schemas']['DealChangeResponse'];
+export type DealNoteResponse = components['schemas']['DealNoteResponse'];
+export type CreateDealNoteDto = components['schemas']['CreateDealNoteDto'];
 export type ProposalItemResponse = components['schemas']['ProposalItemResponse'];
 export type ProposalResponse = components['schemas']['ProposalResponse'];
 export type ProposalItemDto = components['schemas']['ProposalItemDto'];
 export type CreateProposalDto = components['schemas']['CreateProposalDto'];
 export type ReplaceProposalDto = components['schemas']['ReplaceProposalDto'];
 export type VersionDto = components['schemas']['VersionDto'];
+export type CalculationRoleResponse = components['schemas']['CalculationRoleResponse'];
+export type CalculationMotivationResponse = components['schemas']['CalculationMotivationResponse'];
+export type CalculationContextResponse = components['schemas']['CalculationContextResponse'];
+export type CalculationProblemResponse = components['schemas']['CalculationProblemResponse'];
+export type CalculationTotalsResponse = components['schemas']['CalculationTotalsResponse'];
+export type CalculationLineResponse = components['schemas']['CalculationLineResponse'];
+export type CalculationProfileResponse = components['schemas']['CalculationProfileResponse'];
+export type CalculationResultResponse = components['schemas']['CalculationResultResponse'];
+export type CalculationPickDto = components['schemas']['CalculationPickDto'];
+export type CalculationResourceDto = components['schemas']['CalculationResourceDto'];
+export type CalculationFieldsDto = components['schemas']['CalculationFieldsDto'];
+export type CalculationServiceResponse = components['schemas']['CalculationServiceResponse'];
+export type CalculationResourceResponse = components['schemas']['CalculationResourceResponse'];
+export type CalculationResponse = components['schemas']['CalculationResponse'];
+export type ReplaceCalculationDto = components['schemas']['ReplaceCalculationDto'];
 export type ReferenceRefResponse = components['schemas']['ReferenceRefResponse'];
 export type DirectionResponse = components['schemas']['DirectionResponse'];
 export type ComplexityLevelResponse = components['schemas']['ComplexityLevelResponse'];
@@ -8201,6 +8651,89 @@ export interface operations {
             };
         };
     };
+    ClientsController_checkDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateProbeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["DuplicateCheckResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     ClientsController_list: {
         parameters: {
             query?: {
@@ -8896,6 +9429,10 @@ export interface operations {
                 directionId?: string;
                 responsibleUserId?: string;
                 clientId?: string;
+                /** @description Создана с этой даты (YYYY-MM-DD) */
+                createdFrom?: string;
+                /** @description Создана по эту дату включительно */
+                createdTo?: string;
                 stage?: "NEW_LEAD" | "QUALIFICATION" | "FIRST_CALL" | "PROJECT_CALCULATION" | "INDIVIDUAL_PROPOSAL" | "SECOND_CALL" | "FINAL_PROPOSAL" | "CONTRACT_APPROVAL" | "CONTRACT_SIGNED";
                 status?: "OPEN" | "WON" | "LOST";
                 /** @description Только «Новые заявки» без направления */
@@ -9319,6 +9856,89 @@ export interface operations {
             };
         };
     };
+    DealsController_createWithClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDealWithClientDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["DealResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     DealsController_stage: {
         parameters: {
             query?: never;
@@ -9513,6 +10133,268 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["DealResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    DealJournalController_listChanges: {
+        parameters: {
+            query?: {
+                after?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["DealChangeResponse"][];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    DealJournalController_listNotes: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["DealNoteResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    DealJournalController_addNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDealNoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["DealNoteResponse"];
                     };
                 };
             };
@@ -10110,6 +10992,589 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["ProposalResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    CalculationsController_context: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CalculationContextResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    CalculationsController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalculationFieldsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CalculationResultResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    CalculationsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CalculationResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    CalculationsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalculationFieldsDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CalculationResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    CalculationsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CalculationResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    CalculationsController_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceCalculationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CalculationResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    CalculationsController_fix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CalculationResponse"];
                     };
                 };
             };

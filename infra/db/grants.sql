@@ -50,7 +50,7 @@ REVOKE UPDATE, DELETE ON payment_terms, payment_term_tiers FROM app_runtime;
 GRANT UPDATE (valid_to, version, updated_at) ON payment_terms TO app_runtime;
 
 -- История этапов неизменяема: исправления — новым событием.
-REVOKE UPDATE, DELETE ON "deal_stage_history", "contract_approvals" FROM app_runtime;
+REVOKE UPDATE, DELETE ON "deal_stage_history", "deal_notes", "contract_approvals" FROM app_runtime;
 
 -- Условия периода и история назначений не удаляются приложением.
 REVOKE UPDATE, DELETE ON project_scope_items FROM app_runtime;

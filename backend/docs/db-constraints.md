@@ -4,16 +4,16 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 65.
+Таблиц с ограничениями: 67.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 162 |
+| CHECK | 165 |
 | EXCLUDE | 12 |
 | UNIQUE | 0 |
-| UNIQUE (индекс) | 57 |
-| FK | 205 |
-| Триггер | 25 |
+| UNIQUE (индекс) | 58 |
+| FK | 209 |
+| Триггер | 26 |
 
 ## accruals
 
@@ -69,6 +69,16 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_auth_throttles_attempts` | CHECK | `CHECK ((attempts >= 0))` |
+
+## calculation_resources
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_calculation_resources_values` | CHECK | `CHECK (((line_no > 0) AND ((quantity >= 1) AND (quantity <= 100)) AND ((units IS NULL) OR ((units > (0)::numeric) AND (units <> 'NaN'::numeric))) AND ((manual_amount IS NULL) OR ((manual_amount >= (0)::numeric) AND (manual_amount <> 'NaN'::numeric)))))` |
+| `uq_calculation_resources_line` | UNIQUE (индекс) | `(proposal_id, line_no)` |
+| `fk_calculation_resources_project_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_calculation_resources_proposal_id` | FK | `FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_calculation_resources_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_locked_proposal_item_change()` |
 
 ## capacity_norms
 
@@ -205,6 +215,15 @@
 | `ck_deal_loss_reasons_code` | CHECK | `CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))` |
 | `uq_deal_loss_reasons_code` | UNIQUE (индекс) | `(code)` |
 | `uq_deal_loss_reasons_name` | UNIQUE (индекс) | `(name)` |
+
+## deal_notes
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_deal_notes_external_stage` | CHECK | `CHECK (((kind <> 'EXTERNAL_DATA'::"DealNoteKind") OR (stage = ANY (ARRAY['PROJECT_CALCULATION'::"DealStage", 'INDIVIDUAL_PROPOSAL'::"DealStage", 'SECOND_CALL'::"DealStage", 'FINAL_PROPOSAL'::"DealStage"]))))` |
+| `ck_deal_notes_text` | CHECK | `CHECK ((btrim((text)::text) <> ''::text))` |
+| `fk_deal_notes_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_deal_notes_deal_id` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## deal_stage_history
 

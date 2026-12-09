@@ -24,6 +24,7 @@ import { enumCodes } from '../../../directory';
 import type { ProposalFields } from '../../application/sales.types';
 import type { ProposalLine, ProposalKind } from '../../domain/proposal';
 const VOLUME = { integer: 9, fraction: 3 };
+const PROPOSAL_KINDS = ['INDIVIDUAL', 'FINAL'] as const;
 export class ProposalItemDto implements ProposalLine {
   @ApiProperty({ enum: enumCodes('proposalItemSource') })
   @IsIn(enumCodes('proposalItemSource'))
@@ -52,9 +53,10 @@ export class ProposalItemDto implements ProposalLine {
   @ApiProperty({ type: String }) @IsMoney() unitPrice!: string;
 }
 export class CreateProposalDto implements ProposalFields {
-  @ApiProperty({ enum: enumCodes('proposalKind') })
-  @IsIn(enumCodes('proposalKind'))
-  kind!: ProposalKind;
+  // Версии расчёта создаёт только калькулятор (calculations.controller).
+  @ApiProperty({ enum: PROPOSAL_KINDS })
+  @IsIn(PROPOSAL_KINDS)
+  kind!: Exclude<ProposalKind, 'CALCULATION'>;
   @ApiProperty({ example: 'KZT' }) @IsCurrency() currency!: string;
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()

@@ -39,7 +39,11 @@ export class PrismaProposalRepository extends ProposalRepository {
   }
   async get(access: AccessContext, id: string) {
     const row = await this.txHost.tx.proposal.findFirst({
-      where: { id, deal: dealsInScope(access, P.DEAL_READ) },
+      where: {
+        id,
+        kind: { not: 'CALCULATION' },
+        deal: dealsInScope(access, P.DEAL_READ),
+      },
       include: INCLUDE,
     });
     if (!row) throw new DomainError('NOT_FOUND');
@@ -49,12 +53,12 @@ export class PrismaProposalRepository extends ProposalRepository {
     const db = this.txHost.tx;
     const [rows, total] = await Promise.all([
       db.proposal.findMany({
-        where: { dealId },
+        where: { dealId, kind: { not: 'CALCULATION' } },
         include: INCLUDE,
         orderBy: { versionNo: 'desc' },
         ...pageWindow(page),
       }),
-      db.proposal.count({ where: { dealId } }),
+      db.proposal.count({ where: { dealId, kind: { not: 'CALCULATION' } } }),
     ]);
     return toPage(rows.map(toProposal), total, page);
   }

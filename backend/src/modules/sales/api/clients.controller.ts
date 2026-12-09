@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -16,7 +17,12 @@ import {
   RequirePermission,
 } from '../../../access/policy';
 import { presentClient } from './client.presenter';
+import { ClientDuplicates } from '../application/client-duplicates';
 import { ClientsService } from '../application/clients.service';
+import {
+  DuplicateCheckResponse,
+  DuplicateProbeDto,
+} from './dto/client-duplicates.dto';
 import {
   CreateClientDto,
   UpdateClientDto,
@@ -33,7 +39,25 @@ import {
 @ApiErrors()
 @Controller('clients')
 export class ClientsController {
-  constructor(private readonly clients: ClientsService) {}
+  constructor(
+    private readonly clients: ClientsService,
+    private readonly duplicates: ClientDuplicates,
+  ) {}
+  @Post('duplicates')
+  @HttpCode(200)
+  @RequirePermission(P.CLIENT_WRITE)
+  @ApiDataResponse(DuplicateCheckResponse)
+  @ApiOperation({
+    summary: 'Проверить дубли перед созданием или правкой клиента',
+    description:
+      'Название, БИН/ИИН, телефон и e-mail контактов. Совпадение — предупреждение, не объединение.',
+  })
+  checkDuplicates(
+    @CurrentAccess() access: AccessContext,
+    @Body() dto: DuplicateProbeDto,
+  ) {
+    return this.duplicates.check(access, dto);
+  }
   @Get()
   @RequirePermission(P.CLIENT_MINIMAL_READ)
   @ApiDataResponse(ClientResponse, 'page')

@@ -1,6 +1,6 @@
 # Qaitadan CRM — Frontend
 
-React 19 + Vite. Каркас CRM из 11 разделов (frontend-ТЗ №1). Рабочие экраны — услуги, пакеты, сотрудники, пользователи и журнал доступов, остальные разделы пока «в разработке». Какие разделы видны, решают права из `/auth/me`.
+React 19 + Vite. Каркас CRM из 11 разделов (frontend-ТЗ №1). Рабочие экраны — продажи, клиенты, услуги, пакеты, сотрудники, пользователи и журнал доступов, остальные разделы пока «в разработке». Какие разделы видны, решают права из `/auth/me`.
 
 План и отчёт по ТЗ — [`docs/FE_TZ01_PLAN.md`](docs/FE_TZ01_PLAN.md) и [`docs/FE_TZ01_REPORT.md`](docs/FE_TZ01_REPORT.md).
 
@@ -37,8 +37,8 @@ npm run dev -w frontend
 | Раздел | Адрес | Права (любое из) | Экран |
 |---|---|---|---|
 | Главная | `/` | любое право | в разработке |
-| Продажи | `/sales` | `deal.read` | в разработке, выбор направления |
-| Клиенты | `/clients` | `client.minimal.read` | в разработке |
+| Продажи | `/sales` | `deal.read` | воронка и таблица сделок, карточка сделки: `features/sales/SalesPage`; выбор направления |
+| Клиенты | `/clients` | `client.minimal.read` | реестр и карточка клиента: `features/clients/ClientsPage` |
 | Проекты | `/projects` | `project.read`, `project.scope.read` | в разработке, выбор направления |
 | Задачи | `/tasks` | `task.read` | в разработке |
 | Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab` |

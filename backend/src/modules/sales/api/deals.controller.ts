@@ -22,6 +22,7 @@ import { DealsService } from '../application/deals.service';
 import { presentDeal } from './deal.presenter';
 import {
   CreateDealDto,
+  CreateDealWithClientDto,
   DealListQueryDto,
   LoseDealDto,
   ReassignDealDto,
@@ -92,6 +93,23 @@ export class DealsController {
     @Body() dto: CreateDealDto,
   ) {
     return presentDeal(access, await this.deals.create(access, dto));
+  }
+  @Post('with-client')
+  @RequirePermission(P.DEAL_WRITE)
+  @ApiDataResponse(DealResponse, 'one', 201)
+  @ApiOperation({
+    summary: 'Создать клиента и сделку одной операцией',
+    description:
+      'Нужно и право на запись клиентов. Ошибка в любой части не оставляет ни клиента, ни сделки.',
+  })
+  async createWithClient(
+    @CurrentAccess() access: AccessContext,
+    @Body() dto: CreateDealWithClientDto,
+  ) {
+    return presentDeal(
+      access,
+      await this.deals.createWithClient(access, dto.client, dto.deal),
+    );
   }
   @Patch(':id')
   @RequirePermission(P.DEAL_WRITE)

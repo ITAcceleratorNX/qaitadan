@@ -86,6 +86,38 @@ export function businessDateToUtc(date: BusinessDate): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }
 
+/** Момент начала бизнес-дня: фильтр «с даты» по колонке timestamptz. */
+export function businessDayStart(
+  date: BusinessDate,
+  timeZone: string = DEFAULT_BUSINESS_TIMEZONE,
+): Date {
+  const midnight = businessDateToUtc(date);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+      .formatToParts(midnight)
+      .map(({ type, value }) => [type, Number(value)]),
+  ) as Record<string, number>;
+  const local = Date.UTC(
+    parts.year ?? 0,
+    (parts.month ?? 1) - 1,
+    parts.day,
+    parts.hour,
+    parts.minute,
+    parts.second,
+  );
+  // Смещение пояса на этот день: полночь там наступает раньше UTC на столько же
+  return new Date(midnight.getTime() - (local - midnight.getTime()));
+}
+
 /** Обратно из колонки date. */
 export function utcToBusinessDate(date: Date): BusinessDate {
   return date.toISOString().slice(0, 10);

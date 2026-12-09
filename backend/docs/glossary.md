@@ -46,6 +46,13 @@
 |---|---|---|---|---|
 | Клиент, контакт | Компания или человек и его контактные лица. БИН/ИИН — 12 цифр с контрольной суммой | `Client`, `ClientContact` | `clients`, `client_contacts` | `/clients`, `/client-contacts/:id` |
 | Сделка, этап воронки | Продажа от заявки до подписанного договора; этапы 1.1–1.9 | `Deal`, `DealStage` | `deals`, `deal_stage_history` | `/deals` |
+| Журнал сделки | Потребности клиента, коммуникации и комментарии с датой, автором и этапом; записи только добавляются | `DealNote`, `DealNoteKind` | `deal_notes` | `/deals/:id/notes` |
+| Внешние данные | Расчёт или КП, сделанные вне CRM на этапах 1.4–1.7; в журнале отмечены отдельно и не считаются расчётом системы | `DealNoteKind.EXTERNAL_DATA` | `deal_notes` | `/deals/:id/notes` |
+| Возможный дубль клиента | Совпадение названия без формы собственности, БИН/ИИН, телефона или e-mail. Только предупреждение; совпадение с недоступным клиентом — нейтральный отказ `CLIENT_DUPLICATE_HIDDEN` | `ClientDuplicates` | `clients`, `client_contacts` | `/clients/duplicates` |
+| Расчёт проекта, версия расчёта | Себестоимость и маржа проекта по модели Excel «Юнит-экономика» на этапах 1.4–1.6. Черновик меняется; зафиксированная версия — неизменяемый снимок ставок, профиля и итогов; новая фиксация заменяет прежнюю | `CalculationsService`, `ProposalKind.CALCULATION`, `EconomicsCalculation` | `proposals`, `proposal_items`, `calculation_resources`, `economics_calculations`, `economics_fot_lines` | `/deals/:dealId/calculations`, `/calculations/:id` |
+| Плановая команда | Роли и количество ресурсов в расчёте: потребность, а не назначение сотрудников | `CalculationResource` | `calculation_resources` | `/deals/:dealId/calculations` |
+| Неполный расчёт | Нет цены, услуг, команды, действующей ставки или финансового профиля. Недостающее не заменяется нулём; такую версию нельзя зафиксировать | `CALCULATION_PROBLEMS` | — | `CALCULATION_INCOMPLETE` |
+| Цена без убытка | Ориентир: ФОТ / (1 − налог − адм. расходы / плановая выручка). Не подменяет цену, выбранную РОП | `CalculationTotals.breakEvenPrice` | — | — |
 | КП | Коммерческое предложение: расчёт, индивидуальное, финальное. Отправленная версия не меняется | `Proposal`, `ProposalKind` | `proposals`, `proposal_items` | `/deals/:dealId/proposals`, `/proposals/:id` |
 | Снимок | Цена, название, объём и курс, сохранённые в документе. Изменение каталога их не меняет | — | `*_items` | — |
 | Договор, приложение | Договор со сделкой и приложения к нему. У каждого — версии; подписанная не меняется | `Contract` (`CONTRACT` / `APPENDIX`), `ContractVersion` | `contracts`, `contract_versions`, `contract_items` | `/contracts`, `/contract-versions/:id` |

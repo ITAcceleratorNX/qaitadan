@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 215.
+Всего маршрутов: 227.
 
 ## audit
 
@@ -23,6 +23,18 @@
 | `POST /auth/logout-all` | `authenticated` | End all sessions of the current user |
 | `POST /auth/change-password` | `authenticated` | Change own password, end other sessions and start a new one |
 | `GET /auth/me` | `authenticated` | Current user: roles, linked employee and permissions |
+
+## calculations
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /deals/:dealId/calculation-context` | `deal.finance.read` | Доступные роли, наличие ставок и финансового профиля |
+| `POST /deals/:dealId/calculations/preview` | `deal.finance.read` | Пересчитать без сохранения |
+| `GET /deals/:dealId/calculations` | `deal.finance.read` | История версий расчёта, новые первыми |
+| `POST /deals/:dealId/calculations` | `deal.write` | Создать черновик версии расчёта |
+| `GET /calculations/:id` | `deal.finance.read` | Версия расчёта |
+| `PUT /calculations/:id` | `deal.write` | Заменить состав черновика расчёта |
+| `POST /calculations/:id/fix` | `deal.write` | Зафиксировать версию: неизменяемый снимок ставок и итогов |
 
 ## capacity
 
@@ -83,6 +95,7 @@
 
 | Маршрут | Доступ | Назначение |
 |---|---|---|
+| `POST /clients/duplicates` | `client.write` | Проверить дубли перед созданием или правкой клиента |
 | `GET /clients` | `client.minimal.read` | Клиенты с учётом области и набора полей |
 | `POST /clients` | `client.write` | Создать клиента |
 | `GET /clients/:id` | `client.minimal.read` | Карточка клиента |
@@ -130,9 +143,13 @@
 | `GET /deals/:id` | `deal.amount.read` | Сделка: полная карточка или только сумма |
 | `PATCH /deals/:id` | `deal.write` | Изменить свою сделку на 1.1–1.7 |
 | `GET /deals/:id/history` | `deal.read` | История этапов сделки, новые первыми |
+| `POST /deals/with-client` | `deal.write` | Создать клиента и сделку одной операцией |
 | `POST /deals/:id/stage` | `deal.write` | Следующий этап до согласования договора |
 | `POST /deals/:id/lose` | `deal.write` | Отказ с причиной на 1.1–1.7 |
 | `PUT /deals/:id/responsible` | `deal.reassign` | Сменить ответственного РОП с проверкой направления |
+| `GET /deals/:id/changes` | `deal.read` | История изменений сделки, новые первыми |
+| `GET /deals/:id/notes` | `deal.read` | Потребности и коммуникации, новые первыми |
+| `POST /deals/:id/notes` | `deal.write` | Записать потребность, коммуникацию или внешние данные |
 | `POST /deals/:id/return` | `deal.write` | Вернуть на 1.7 с закрытием договоров и снятием предподбора (§19.1 №26) |
 
 ## documents
@@ -365,7 +382,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 167.
+Всего кодов: 173.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -383,6 +400,10 @@
 | `BASE_RATE_TIERS_INVALID` | 422 | Тарифные интервалы допускаются только для сдельной схемы |
 | `BASE_RATE_TIERS_REQUIRED` | 422 | Для сдельной ставки задайте тарифные интервалы |
 | `BUSINESS_RULE_VIOLATION` | 422 | Действие нарушает правило системы |
+| `CALCULATION_INCOMPLETE` | 422 | Расчёт неполный: заполните цену, команду и проверьте ставки и финансовый профиль |
+| `CALCULATION_REQUIRED` | 422 | Сначала зафиксируйте расчёт проекта |
+| `CALCULATION_RESOURCE_INVALID` | 422 | Проверьте команду: количество 1–100, объём больше нуля, сумма не отрицательная |
+| `CALCULATION_STAGE_INVALID` | 422 | Расчёт проекта меняют только на этапах 1.4–1.6 открытой сделки |
 | `CAPACITY_NORM_CONTEXT_INVALID` | 422 | Проверьте контекст, уровень и период норматива |
 | `CAPACITY_NORM_EXISTS` | 409 | Такой норматив с этой даты уже есть. Укажите другую дату |
 | `CAPACITY_NORM_SCOPE_INVALID` | 422 | Специализация норматива должна соответствовать роли и выбранному направлению |
@@ -393,6 +414,7 @@
 | `CATALOG_PRICE_PERIOD_EXISTS` | 409 | На эту дату уже задана версия цены |
 | `CHANNEL_ADDRESS_REQUIRED` | 422 | Укажите ссылку или внешний идентификатор чата |
 | `CHECK_VIOLATION` | 422 | Данные нарушают правило системы |
+| `CLIENT_DUPLICATE_HIDDEN` | 409 | Похожий клиент уже есть в системе, но недоступен вам. Обратитесь к руководителю |
 | `CLIENT_IDENTIFIER_EXISTS` | 409 | Клиент с таким БИН уже существует |
 | `CLIENT_IDENTIFIER_INVALID` | 422 | Проверьте БИН/ИИН: нужны 12 цифр с верной контрольной суммой |
 | `CLIENT_NOT_AVAILABLE` | 422 | Выберите действующего клиента, к которому у вас есть доступ |
@@ -424,6 +446,7 @@
 | `DEAL_DIRECTION_REQUIRED` | 422 | С этапа расчёта проекта нужно выбрать направление |
 | `DEAL_LOSS_NOT_ALLOWED` | 422 | Отказ возможен только на этапах 1.1–1.7. На 1.8 сначала верните сделку на 1.7 |
 | `DEAL_LOSS_REASON_REQUIRED` | 422 | Укажите причину отказа и комментарий |
+| `DEAL_NOTE_EXTERNAL_STAGE` | 422 | Внешние данные отмечаются только на этапах 1.4–1.7 |
 | `DEAL_RESPONSIBLE_INVALID` | 422 | Ответственным должен быть действующий РОП с доступом к направлению сделки |
 | `DEAL_STAGE_INVALID` | 422 | Этот переход недоступен. Обновите карточку и проверьте текущий этап |
 | `DIRECTION_NOT_AVAILABLE` | 422 | Такого направления нет или оно в архиве. Выберите действующее направление |

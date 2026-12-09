@@ -5,12 +5,20 @@ import { SalesFacadeImpl } from './application/sales.facade.impl';
 import { SalesQueries } from './application/sales-queries';
 import { ClientsController } from './api/clients.controller';
 import { ContactsController } from './api/contacts.controller';
+import { DealJournalController } from './api/deal-journal.controller';
 import { DealsController } from './api/deals.controller';
 import { ProposalsController } from './api/proposals.controller';
+import { CalculationsController } from './api/calculations.controller';
+import { CalculationStore } from './application/calculation.store';
+import { CalculationsService } from './application/calculations.service';
+import { PrismaCalculationStore } from './infrastructure/calculation.store';
 import { ClientAccess } from './application/client-access';
+import { ClientDuplicates } from './application/client-duplicates';
 import { ClientsService } from './application/clients.service';
 import { ContactsService } from './application/contacts.service';
 import { DealRepository } from './application/deal.repository';
+import { DealChanges } from './application/deal-changes';
+import { DealNotesService } from './application/deal-notes.service';
 import { DealsService } from './application/deals.service';
 import { SalesMetrics } from './application/sales-metrics';
 import { ProposalRepository } from './application/proposal.repository';
@@ -25,16 +33,23 @@ import { PrismaProposalRepository } from './infrastructure/proposal.repository';
     ClientsController,
     ContactsController,
     DealsController,
+    DealJournalController,
     ProposalsController,
+    CalculationsController,
   ],
   providers: [
     { provide: SalesFacade, useClass: SalesFacadeImpl },
     SalesQueries,
     ClientsService,
+    ClientDuplicates,
     ContactsService,
     DealsService,
+    DealNotesService,
+    DealChanges,
     SalesMetrics,
     ProposalsService,
+    CalculationsService,
+    { provide: CalculationStore, useClass: PrismaCalculationStore },
     { provide: ClientAccess, useClass: PrismaClientAccess },
     { provide: DealRepository, useClass: PrismaDealRepository },
     { provide: ProposalRepository, useClass: PrismaProposalRepository },
