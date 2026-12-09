@@ -25,12 +25,12 @@ export const employeeSchema = z
     category: z.enum(CATEGORIES),
     isProjectPerformer: z.boolean(),
     isOrganization: z.boolean(),
-    specializations: z
-      .string()
-      .refine(
-        (value) => splitNames(value).every((name) => name.length <= 100),
-        'Специализация — не длиннее 100 символов',
-      ),
+    specializations: z.array(
+      z.object({
+        name: z.string().min(1, 'Выберите специализацию'),
+        level: z.string(),
+      }),
+    ),
     directionIds: z.array(z.string()),
     position: optionalText(100),
     email: optional(z.email('Проверьте email').max(254)),
@@ -42,10 +42,16 @@ export const employeeSchema = z
     consentDocumentRef: optionalText(300),
   })
   .superRefine((value, context) => {
-    if (
-      value.isProjectPerformer &&
-      splitNames(value.specializations).length === 0
-    ) {
+    const names = value.specializations.map(({ name }) => name);
+    names.forEach((name, index) => {
+      if (name && names.indexOf(name) !== index)
+        context.addIssue({
+          code: 'custom',
+          path: ['specializations', index, 'name'],
+          message: 'Специализация уже выбрана',
+        });
+    });
+    if (value.isProjectPerformer && names.filter(Boolean).length === 0) {
       context.addIssue({
         code: 'custom',
         path: ['specializations'],
@@ -70,11 +76,8 @@ export const employeeSchema = z
 
 export type EmployeeForm = z.infer<typeof employeeSchema>;
 
-const splitNames = (value: string) =>
-  value
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean);
+const LEVELS = ['JUNIOR', 'MIDDLE', 'SENIOR'] as const;
+const levelOf = (code: string) => LEVELS.find((level) => level === code);
 
 /** Новый сотрудник работает в направлении, которое выбрано в шапке. */
 export function employeeValues(
@@ -88,7 +91,10 @@ export function employeeValues(
     isProjectPerformer: employee?.isProjectPerformer ?? true,
     isOrganization: employee?.isOrganization ?? false,
     specializations:
-      employee?.specializations.map(({ name }) => name).join(', ') ?? '',
+      employee?.specializations.map(({ name, level }) => ({
+        name,
+        level: level ?? '',
+      })) ?? [],
     directionIds:
       employee?.directions.map(({ id }) => id) ??
       (directionId ? [directionId] : []),
@@ -122,8 +128,9 @@ export function employeeBody(values: EmployeeForm) {
     category: values.category,
     isProjectPerformer: values.isProjectPerformer,
     isOrganization: values.category === 'FREELANCER' && values.isOrganization,
-    specializations: splitNames(values.specializations).map((name) => ({
+    specializations: values.specializations.map(({ name, level }) => ({
       name,
+      level: levelOf(level) ?? null,
     })),
     directionIds: values.directionIds,
     position: orNull(values.position),

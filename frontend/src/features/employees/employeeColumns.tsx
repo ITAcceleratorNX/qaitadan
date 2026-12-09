@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import type { EmployeeResponse } from '../../shared/api/schema';
 import type { Column } from '../../shared/ui/DataTable';
 import { StatusBadge } from '../../shared/ui/Feedback';
@@ -17,7 +18,9 @@ export function useEmployeeColumns(
       header: 'Сотрудник',
       render: (employee) => (
         <>
-          <MemberBadge fullName={employee.fullName} />
+          <Link to={`/team/employees/${employee.id}`}>
+            <MemberBadge fullName={employee.fullName} />
+          </Link>
           <div className="muted-line">
             {[
               employee.position,
@@ -41,9 +44,9 @@ export function useEmployeeColumns(
       header: 'Специализации',
       render: ({ specializations }) => (
         <div className="chip-list">
-          {specializations.map(({ id, name }) => (
+          {specializations.map(({ id, name, level }) => (
             <span className="chip" key={id}>
-              {name}
+              {level ? `${name} · ${label('capacityLevel', level)}` : name}
             </span>
           ))}
         </div>

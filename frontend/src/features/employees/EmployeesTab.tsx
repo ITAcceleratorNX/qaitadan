@@ -1,22 +1,24 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { EmployeeResponse } from '../../shared/api/schema';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { useDebouncedValue } from '../../shared/lib/useDebouncedValue';
 import { Button } from '../../shared/ui/Button';
-import { useConfirm } from '../../shared/ui/ConfirmDialog';
 import {
   DataTable,
   RowActions,
   type RowAction,
 } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/Feedback';
-import { FilterBar, SearchField } from '../../shared/ui/FilterBar';
+import {
+  FilterBar,
+  FilterSelect,
+  SearchField,
+} from '../../shared/ui/FilterBar';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { ErrorBanner } from '../../shared/ui/QueryState';
 import { Select } from '../../shared/ui/Select';
 import { StatusSelect, type StatusFilter } from '../../shared/ui/StatusSelect';
-import { useToast } from '../../shared/ui/Toast';
 import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
 import { AnonymizeModal } from './AnonymizeModal';
@@ -24,34 +26,26 @@ import {
   EMPLOYEES_KEY,
   assigneesQuery,
   employeesApi,
+  specializationsQuery,
   type EmployeeFilter,
 } from './api';
 import { EmployeeAccountModal } from './EmployeeAccountModal';
 import { useEmployeeColumns } from './employeeColumns';
 import { EmployeeModal } from './EmployeeModal';
 import { PaymentTermsModal } from './PaymentTermsModal';
+import { useCanSeePayment } from './access';
+import { useEmployeeActive } from './useEmployeeActive';
 
 type Category = EmployeeResponse['category'];
+type Level = NonNullable<EmployeeFilter['level']>;
 
 type OpenModal =
   | { kind: 'card'; employee: EmployeeResponse | null }
   | { kind: 'payment' | 'account' | 'anonymize'; employee: EmployeeResponse };
 
-/** Можно ли показать раздел «Оплата» этого сотрудника, решает область права. */
-function useCanSeePayment() {
-  const { user, scopesOf } = useAuth();
-  const scopes = scopesOf('compensation.read');
-  return (employee: EmployeeResponse) =>
-    scopes.includes('ALL') ||
-    (scopes.includes('SELF') && employee.id === user?.employeeId);
-}
-
 export default function EmployeesTab() {
   const { can, scopesOf, user } = useAuth();
   const { directionId, options } = useReferences();
-  const confirm = useConfirm();
-  const toast = useToast();
-  const queryClient = useQueryClient();
   const canSeePayment = useCanSeePayment();
   const canWrite = can('employees.write');
   const canLinkAccount = can('compensation.write');
@@ -63,6 +57,8 @@ export default function EmployeesTab() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<StatusFilter>('active');
   const [category, setCategory] = useState<Category | ''>('');
+  const [specializationId, setSpecializationId] = useState('');
+  const [level, setLevel] = useState<Level | ''>('');
   const [onlyTeam, setOnlyTeam] = useState(false);
   const [modal, setModal] = useState<OpenModal | null>(null);
 
@@ -70,6 +66,8 @@ export default function EmployeesTab() {
     q: useDebouncedValue(q.trim()) || undefined,
     status,
     category: category || undefined,
+    specializationId: specializationId || undefined,
+    level: level || undefined,
     directionId,
     managerUserId: onlyTeam ? user?.id : undefined,
   };
@@ -82,29 +80,8 @@ export default function EmployeesTab() {
     enabled: canWrite || canLinkAccount,
   });
   const columns = useEmployeeColumns(showContacts);
-  const move = useMutation({
-    mutationFn: (employee: EmployeeResponse) =>
-      employeesApi.setActive(employee.id, !employee.isActive),
-    onSuccess: (_, employee) => {
-      toast.success(
-        employee.isActive
-          ? `Перенесено в архив: «${employee.fullName}»`
-          : `Восстановлено из архива: «${employee.fullName}»`,
-      );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: EMPLOYEES_KEY }),
-  });
-
-  async function changeActive(employee: EmployeeResponse) {
-    const confirmed =
-      !employee.isActive ||
-      (await confirm({
-        title: 'Отправить сотрудника в архив?',
-        message: `«${employee.fullName}» нельзя будет выбрать в новых записях. Учётная запись при этом не отключается.`,
-        confirmLabel: 'В архив',
-      }));
-    if (confirmed) move.mutate(employee);
-  }
+  const { data: specializations = [] } = useQuery(specializationsQuery);
+  const { changeActive, error: moveError } = useEmployeeActive();
 
   /** Только доступные действия; проверяет их всё равно backend. */
   function actionsFor(employee: EmployeeResponse): RowAction[] {
@@ -136,11 +113,18 @@ export default function EmployeesTab() {
   }
 
   const filtered =
-    q !== '' || status !== 'active' || category !== '' || onlyTeam;
+    q !== '' ||
+    status !== 'active' ||
+    category !== '' ||
+    specializationId !== '' ||
+    level !== '' ||
+    onlyTeam;
   function resetFilters() {
     setQ('');
     setStatus('active');
     setCategory('');
+    setSpecializationId('');
+    setLevel('');
     setOnlyTeam(false);
   }
 
@@ -178,6 +162,25 @@ export default function EmployeesTab() {
             ...options('employeeCategory'),
           ]}
         />
+        <FilterSelect
+          label="Специализация"
+          value={specializationId}
+          onChange={setSpecializationId}
+          any="Все специализации"
+          options={specializations.map(({ id, name, isActive }) => ({
+            value: id,
+            label: isActive ? name : `${name} (архив)`,
+          }))}
+        />
+        <FilterSelect
+          label="Уровень"
+          value={level}
+          onChange={(value) => {
+            setLevel(value as Level | '');
+          }}
+          any="Любой уровень"
+          options={options('capacityLevel')}
+        />
         {hasTeam && (
           <label className="check-line">
             <input
@@ -192,7 +195,7 @@ export default function EmployeesTab() {
         )}
       </FilterBar>
 
-      <ErrorBanner error={error ?? move.error} />
+      <ErrorBanner error={error ?? moveError} />
 
       <DataTable
         label="Сотрудники"

@@ -68,3 +68,56 @@ export function RecordState({
   if (isPending) return <Loading />;
   return null;
 }
+
+export type RecordTab = { id: string; label: string; content: ReactNode };
+
+/**
+ * Вкладки внутри карточки (не меняют адрес): профиль, защищённая «Оплата», история.
+ * Вкладку без права просто не передают.
+ */
+export function RecordTabs({
+  label,
+  tabs,
+  active,
+  onChange,
+}: {
+  label: string;
+  tabs: readonly RecordTab[];
+  active: string;
+  onChange: (id: string) => void;
+}) {
+  const current = tabs.find(({ id }) => id === active) ?? tabs[0];
+  return (
+    <>
+      {tabs.length > 1 && (
+        <div className="section-tabs" role="tablist" aria-label={label}>
+          {tabs.map(({ id, label: tabLabel }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`tab-${id}`}
+              aria-selected={id === current?.id}
+              aria-controls={`panel-${id}`}
+              className={`section-tab${id === current?.id ? ' active' : ''}`}
+              onClick={() => {
+                onChange(id);
+              }}
+            >
+              {tabLabel}
+            </button>
+          ))}
+        </div>
+      )}
+      {current && (
+        <div
+          role="tabpanel"
+          id={`panel-${current.id}`}
+          aria-labelledby={tabs.length > 1 ? `tab-${current.id}` : undefined}
+        >
+          {current.content}
+        </div>
+      )}
+    </>
+  );
+}

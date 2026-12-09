@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { page, renderWithProviders, sessionWithGrants } from '../test/render';
 import { OPERATIONS_DIRECTOR } from '../test/profiles';
 import { API, fail, http, ok, server } from '../test/server';
+import { employeeFixture } from '../test/employee';
 import { App } from './App';
 
 const title = () => screen.findByRole('heading', { level: 1 });
@@ -20,14 +21,7 @@ describe('карточка записи по прямой ссылке', () => {
 
   it('открывает карточку сотрудника с возвратом к списку', async () => {
     server.use(
-      http.get(`${API}/employees/${id}`, () =>
-        ok({
-          id,
-          fullName: 'Айгерим Тестова',
-          category: 'STAFF',
-          isActive: true,
-        }),
-      ),
+      http.get(`${API}/employees/${id}`, () => ok(employeeFixture({ id }))),
     );
     renderWithProviders(<App />, {
       route: `/team/employees/${id}`,

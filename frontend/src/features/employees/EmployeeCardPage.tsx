@@ -1,19 +1,42 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useRecordId } from '../../shared/lib/recordId';
+import { Button } from '../../shared/ui/Button';
 import { StatusBadge } from '../../shared/ui/Feedback';
-import { RecordHeader, RecordState } from '../../shared/ui/RecordPage';
+import { ErrorBanner } from '../../shared/ui/QueryState';
+import {
+  RecordHeader,
+  RecordState,
+  RecordTabs,
+  type RecordTab,
+} from '../../shared/ui/RecordPage';
+import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
-import { EMPLOYEES_KEY, employeesApi } from './api';
+import { EMPLOYEES_KEY, assigneesQuery, employeesApi } from './api';
+import { EmployeeAccountModal } from './EmployeeAccountModal';
+import { EmployeeHistory } from './EmployeeHistory';
+import { EmployeeModal } from './EmployeeModal';
+import { EmployeeProfile } from './EmployeeProfile';
+import { useCanSeePayment } from './access';
+import { PaymentTermsModal } from './PaymentTermsModal';
+import { useEmployeeActive } from './useEmployeeActive';
 
 const BACK = { backTo: '/team/employees', backLabel: 'К списку сотрудников' };
 
+type Dialog = 'edit' | 'account' | 'payment';
+
 /**
  * Карточка профиля сотрудника по адресу /team/employees/:id (ТЗ №3 §5.1).
- * Блоки профиля, нормативы, оплата и история добавляются подзадачами 6–8 плана.
+ * «Оплата» — отдельная вкладка по праву compensation.read, «История» — по audit.read.
  */
 export default function EmployeeCardPage() {
   const id = useRecordId();
+  const { can } = useAuth();
   const { label } = useReferences();
+  const canSeePayment = useCanSeePayment();
+  const { changeActive, error: moveError } = useEmployeeActive();
+  const [tab, setTab] = useState('profile');
+  const [dialog, setDialog] = useState<Dialog>();
   const {
     data: employee,
     isPending,
@@ -22,24 +45,142 @@ export default function EmployeeCardPage() {
     queryKey: [...EMPLOYEES_KEY, 'card', id],
     queryFn: ({ signal }) => employeesApi.get(id, signal),
   });
+  const canWrite = can('employees.write');
+  const canLinkAccount = can('compensation.write');
+  const { data: assignees = [] } = useQuery({
+    ...assigneesQuery,
+    enabled: canWrite || canLinkAccount,
+  });
 
   if (!employee)
     return <RecordState isPending={isPending} error={error} {...BACK} />;
 
+  const canChange = canWrite && !employee.anonymizedAt;
+  const close = () => {
+    setDialog(undefined);
+  };
+  const tabs: RecordTab[] = [
+    {
+      id: 'profile',
+      label: 'Профиль',
+      content: (
+        <EmployeeProfile
+          employee={employee}
+          onLinkAccount={
+            canLinkAccount &&
+            employee.category === 'STAFF' &&
+            !employee.anonymizedAt
+              ? () => {
+                  setDialog('account');
+                }
+              : undefined
+          }
+        />
+      ),
+    },
+    ...(canSeePayment(employee)
+      ? [
+          {
+            id: 'payment',
+            label: 'Оплата',
+            content: (
+              <section className="card-section">
+                <p className="hint">
+                  Условия оплаты видны только тем, кому разрешены финансы
+                  сотрудника.
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setDialog('payment');
+                  }}
+                >
+                  Открыть условия оплаты
+                </Button>
+              </section>
+            ),
+          },
+        ]
+      : []),
+    ...(can('audit.read')
+      ? [
+          {
+            id: 'history',
+            label: 'История',
+            content: (
+              <section className="card-section">
+                <EmployeeHistory employeeId={employee.id} />
+              </section>
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <RecordHeader
-      {...BACK}
-      title={employee.fullName}
-      badges={
-        <>
-          <StatusBadge>
-            {label('employeeCategory', employee.category)}
-          </StatusBadge>
-          <StatusBadge tone={employee.isActive ? 'success' : 'neutral'}>
-            {employee.isActive ? 'Активен' : 'Архив'}
-          </StatusBadge>
-        </>
-      }
-    />
+    <>
+      <RecordHeader
+        {...BACK}
+        title={employee.fullName}
+        badges={
+          <>
+            <StatusBadge>
+              {employee.isOrganization
+                ? 'Организация'
+                : label('employeeCategory', employee.category)}
+            </StatusBadge>
+            <StatusBadge tone={employee.isActive ? 'success' : 'neutral'}>
+              {employee.isActive ? 'Активен' : 'Архив'}
+            </StatusBadge>
+            {employee.anonymizedAt && <StatusBadge>Обезличен</StatusBadge>}
+          </>
+        }
+        actions={
+          canChange && (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setDialog('edit');
+                }}
+              >
+                Изменить
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => void changeActive(employee)}
+              >
+                {employee.isActive ? 'В архив' : 'Восстановить'}
+              </Button>
+            </>
+          )
+        }
+      />
+      <ErrorBanner error={moveError} />
+      <RecordTabs
+        label="Разделы карточки"
+        tabs={tabs}
+        active={tab}
+        onChange={setTab}
+      />
+
+      {dialog === 'edit' && (
+        <EmployeeModal
+          employee={employee}
+          assignees={assignees}
+          onClose={close}
+        />
+      )}
+      {dialog === 'account' && (
+        <EmployeeAccountModal
+          employee={employee}
+          assignees={assignees}
+          onClose={close}
+        />
+      )}
+      {dialog === 'payment' && (
+        <PaymentTermsModal employee={employee} onClose={close} />
+      )}
+    </>
   );
 }
