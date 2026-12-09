@@ -1,0 +1,212 @@
+import { screen, within } from '@testing-library/react';
+import { App } from '../../app/App';
+import type { Permission } from '../../shared/api/schema';
+import { ADWAVE, QAITADAN } from '../../test/capacityNorm';
+import { employeeFixture } from '../../test/employee';
+import { termFixture } from '../../test/paymentTerm';
+import { page, renderWithProviders, sessionWith } from '../../test/render';
+import { API, fail, http, ok, server } from '../../test/server';
+
+const employee = employeeFixture({
+  specializations: [{ id: 's-1', name: 'Моушн', level: null }],
+  directions: [QAITADAN, ADWAVE],
+});
+const SALARY = termFixture({ plannedProjectsPerPerson: 4 });
+const PER_PROJECT = termFixture({
+  id: 'term-2',
+  scheme: 'PER_PROJECT',
+  fixedAmount: null,
+  perProjectAmount: '0.00',
+  specialization: { id: 's-1', name: 'Моушн' },
+  direction: { id: ADWAVE.id, code: ADWAVE.code, name: ADWAVE.name },
+  reason: 'Ставка Adwave',
+});
+const CARD = {
+  id: 'card-1',
+  specialization: { id: 's-1', code: 'MOTION', name: 'Моушн' },
+  projectRole: null,
+  direction: null,
+  scheme: 'FIXED_PLUS_PER_PROJECT',
+  baseSalary: '300000.00',
+  plannedProjectsPerPerson: '5',
+  ratePerProject: '25000.00',
+  workUnit: null,
+  tiers: [],
+  validFrom: '2026-01-01',
+  validTo: null,
+  reason: 'Утверждено',
+  isActive: true,
+  version: 1,
+  createdById: null,
+  createdByName: null,
+  createdAt: '2026-01-01T10:00:00Z',
+};
+
+function setup(permissions: Permission[]) {
+  const lists: URLSearchParams[] = [];
+  const created: unknown[] = [];
+  const versions: unknown[] = [];
+  server.use(
+    http.get(`${API}/references/directions`, () =>
+      ok(page([QAITADAN, ADWAVE].map((d) => ({ ...d, isActive: true })))),
+    ),
+    http.get(`${API}/references/work-units`, () => ok(page([]))),
+    http.get(`${API}/references/enums`, () =>
+      ok({
+        paymentScheme: [
+          { code: 'FIXED', labelRu: 'Оклад' },
+          { code: 'PER_PROJECT', labelRu: 'За проект' },
+          { code: 'FIXED_PLUS_PER_PROJECT', labelRu: 'Оклад + за проект' },
+          { code: 'PER_UNIT', labelRu: 'Сдельная' },
+          { code: 'MANUAL', labelRu: 'Ручная' },
+        ],
+      }),
+    ),
+    http.get(`${API}/employees/${employee.id}`, () => ok(employee)),
+    http.get(`${API}/users/assignees`, () => ok({ items: [] })),
+    http.get(`${API}/specializations`, () => ok(page([]))),
+    http.get(`${API}/role-rate-cards`, () => ok(page([CARD]))),
+    http.get(`${API}/employees/${employee.id}/payment-terms`, ({ request }) => {
+      lists.push(new URL(request.url).searchParams);
+      return ok(page([SALARY, PER_PROJECT]));
+    }),
+    http.post(
+      `${API}/employees/${employee.id}/payment-terms`,
+      async ({ request }) => {
+        created.push(await request.json());
+        return ok(SALARY, 201);
+      },
+    ),
+    http.post(
+      `${API}/employees/${employee.id}/payment-terms/term-1/versions`,
+      async ({ request }) => {
+        versions.push(await request.json());
+        return fail(
+          409,
+          'PAYMENT_TERMS_EXIST',
+          'Оклад или тариф этой области уже действует в указанном периоде',
+        );
+      },
+    ),
+  );
+  const view = renderWithProviders(<App />, {
+    route: `/team/employees/${employee.id}?tab=payment`,
+    session: sessionWith(['references.read', 'employees.read', ...permissions]),
+  });
+  return { ...view, lists, created, versions };
+}
+
+const table = () => screen.findByRole('region', { name: 'Версии условий' });
+
+describe('вкладка «Оплата»', () => {
+  it('открывается по адресу и показывает суммы, область и основание', async () => {
+    const { user, lists } = setup(['compensation.read']);
+    const rows = await table();
+    expect(await within(rows).findByText(/Оклад 250 000/)).toBeVisible();
+    expect(within(rows).getByText(/Проектов в плане: 4/)).toBeVisible();
+    expect(within(rows).getByText('Оклад сотрудника')).toBeVisible();
+    expect(within(rows).getByText('Моушн · Adwave')).toBeVisible();
+    // Ноль — явная ставка, а не «Не задано»
+    expect(within(rows).getByText(/За проект 0/)).toBeVisible();
+    expect(within(rows).getByText('Ставка Adwave')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Новые условия' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(rows).queryByRole('button', { name: 'Новая версия' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Действующие на дату' }),
+    );
+    await vi.waitFor(() => {
+      expect(lists.at(-1)?.get('date')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    });
+  });
+
+  it('без права на оплату вкладки нет', async () => {
+    setup([]);
+    expect(
+      await screen.findByRole('heading', { name: 'Общие данные' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('tab', { name: 'Оплата' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('шаблон базовой ставки заполняет суммы и сохраняется ссылкой', async () => {
+    const { user, created } = setup([
+      'compensation.read',
+      'compensation.write',
+      'base_rates.read',
+    ]);
+    await table();
+    await user.click(screen.getByRole('button', { name: 'Новые условия' }));
+    const dialog = screen.getByRole('dialog', { name: 'Новые условия оплаты' });
+    await user.click(
+      await within(dialog).findByRole('button', { name: /Шаблон/ }),
+    );
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'Моушн · все направления · Оклад + за проект',
+      }),
+    );
+    expect(
+      within(dialog).getByText(/изменение базовой ставки их не изменит/),
+    ).toBeVisible();
+    await user.type(within(dialog).getByLabelText(/Основание/), 'Приём');
+    await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    await vi.waitFor(() => {
+      expect(created).toHaveLength(1);
+    });
+    expect(created[0]).toMatchObject({
+      scheme: 'FIXED_PLUS_PER_PROJECT',
+      fixedAmount: '300000.00',
+      perProjectAmount: '25000.00',
+      plannedProjectsPerPerson: 5,
+      baseRateCardId: 'card-1',
+      specializationId: null,
+      directionId: null,
+      currency: 'KZT',
+      reason: 'Приём',
+    });
+  });
+
+  it('новая версия не раньше текущей и показывает конфликт периода', async () => {
+    const { user, versions } = setup([
+      'compensation.read',
+      'compensation.write',
+    ]);
+    const rows = await table();
+    const row = (await within(rows).findByText(/Оклад 250 000/)).closest(
+      'tr',
+    ) as HTMLElement;
+    await user.click(within(row).getByRole('button', { name: 'Новая версия' }));
+    const dialog = screen.getByRole('dialog', {
+      name: 'Новая версия условий',
+    });
+    const date = within(dialog).getByLabelText(/Действует с/);
+    await user.clear(date);
+    await user.type(date, '2026-01-01');
+    await user.type(within(dialog).getByLabelText(/Основание/), 'Индексация');
+    await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    expect(
+      await within(dialog).findByText('Новая версия начинается позже текущей'),
+    ).toBeVisible();
+    expect(versions).toHaveLength(0);
+
+    await user.clear(date);
+    await user.type(date, '2027-02-01');
+    await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    expect(
+      await within(dialog).findByText(/уже действует в указанном периоде/),
+    ).toBeVisible();
+    expect(versions[0]).toMatchObject({
+      scheme: 'FIXED',
+      fixedAmount: '250000.00',
+      validFrom: '2027-02-01',
+      reason: 'Индексация',
+    });
+    expect(versions[0]).not.toHaveProperty('specializationId');
+  });
+});

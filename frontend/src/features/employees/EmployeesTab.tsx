@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { EmployeeResponse } from '../../shared/api/schema';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { useDebouncedValue } from '../../shared/lib/useDebouncedValue';
@@ -32,7 +33,6 @@ import {
 import { EmployeeAccountModal } from './EmployeeAccountModal';
 import { useEmployeeColumns } from './employeeColumns';
 import { EmployeeModal } from './EmployeeModal';
-import { PaymentTermsModal } from './PaymentTermsModal';
 import { useCanSeePayment } from './access';
 import { useEmployeeActive } from './useEmployeeActive';
 
@@ -41,7 +41,7 @@ type Level = NonNullable<EmployeeFilter['level']>;
 
 type OpenModal =
   | { kind: 'card'; employee: EmployeeResponse | null }
-  | { kind: 'payment' | 'account' | 'anonymize'; employee: EmployeeResponse };
+  | { kind: 'account' | 'anonymize'; employee: EmployeeResponse };
 
 export default function EmployeesTab() {
   const { can, scopesOf, user } = useAuth();
@@ -61,6 +61,7 @@ export default function EmployeesTab() {
   const [level, setLevel] = useState<Level | ''>('');
   const [onlyTeam, setOnlyTeam] = useState(false);
   const [modal, setModal] = useState<OpenModal | null>(null);
+  const navigate = useNavigate();
 
   const filter: EmployeeFilter = {
     q: useDebouncedValue(q.trim()) || undefined,
@@ -91,7 +92,12 @@ export default function EmployeesTab() {
     };
     return [
       canChange && { label: 'Изменить', onClick: open('card') },
-      canSeePayment(employee) && { label: 'Оплата', onClick: open('payment') },
+      canSeePayment(employee) && {
+        label: 'Оплата',
+        onClick: () => {
+          void navigate(`/team/employees/${employee.id}?tab=payment`);
+        },
+      },
       canLinkAccount &&
         employee.category === 'STAFF' &&
         !employee.anonymizedAt && {
@@ -222,9 +228,6 @@ export default function EmployeesTab() {
           assignees={assignees}
           onClose={closeModal}
         />
-      )}
-      {modal?.kind === 'payment' && (
-        <PaymentTermsModal employee={modal.employee} onClose={closeModal} />
       )}
       {modal?.kind === 'account' && (
         <EmployeeAccountModal

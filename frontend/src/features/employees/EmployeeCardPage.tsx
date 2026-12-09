@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useRecordId } from '../../shared/lib/recordId';
 import { Button } from '../../shared/ui/Button';
 import { StatusBadge } from '../../shared/ui/Feedback';
@@ -12,6 +13,7 @@ import {
 } from '../../shared/ui/RecordPage';
 import { useAuth } from '../auth/AuthContext';
 import { EmployeeNorms } from '../capacity/EmployeeNorms';
+import { PaymentTab } from '../compensation/PaymentTab';
 import { useReferences } from '../references/ReferencesContext';
 import { EMPLOYEES_KEY, assigneesQuery, employeesApi } from './api';
 import { EmployeeAccountModal } from './EmployeeAccountModal';
@@ -19,12 +21,11 @@ import { EmployeeHistory } from './EmployeeHistory';
 import { EmployeeModal } from './EmployeeModal';
 import { EmployeeProfile } from './EmployeeProfile';
 import { useCanSeeNorms, useCanSeePayment } from './access';
-import { PaymentTermsModal } from './PaymentTermsModal';
 import { useEmployeeActive } from './useEmployeeActive';
 
 const BACK = { backTo: '/team/employees', backLabel: 'К списку сотрудников' };
 
-type Dialog = 'edit' | 'account' | 'payment';
+type Dialog = 'edit' | 'account';
 
 /**
  * Карточка профиля сотрудника по адресу /team/employees/:id (ТЗ №3 §5.1).
@@ -38,7 +39,8 @@ export default function EmployeeCardPage() {
   const canSeePayment = useCanSeePayment();
   const canSeeNorms = useCanSeeNorms();
   const { changeActive, error: moveError } = useEmployeeActive();
-  const [tab, setTab] = useState('profile');
+  // Вкладка в адресе: ссылка «Оплата» из списка и обновление страницы ведут на неё
+  const [params, setParams] = useSearchParams();
   const [dialog, setDialog] = useState<Dialog>();
   const {
     data: employee,
@@ -95,22 +97,7 @@ export default function EmployeeCardPage() {
           {
             id: 'payment',
             label: 'Оплата',
-            content: (
-              <section className="card-section">
-                <p className="hint">
-                  Условия оплаты видны только тем, кому разрешены финансы
-                  сотрудника.
-                </p>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setDialog('payment');
-                  }}
-                >
-                  Открыть условия оплаты
-                </Button>
-              </section>
-            ),
+            content: <PaymentTab employee={employee} />,
           },
         ]
       : []),
@@ -172,8 +159,16 @@ export default function EmployeeCardPage() {
       <RecordTabs
         label="Разделы карточки"
         tabs={tabs}
-        active={tab}
-        onChange={setTab}
+        active={
+          tabs.some(({ id }) => id === params.get('tab'))
+            ? (params.get('tab') ?? 'profile')
+            : 'profile'
+        }
+        onChange={(next) => {
+          setParams(next === 'profile' ? {} : { tab: next }, {
+            replace: true,
+          });
+        }}
       />
 
       {dialog === 'edit' && (
@@ -189,9 +184,6 @@ export default function EmployeeCardPage() {
           assignees={assignees}
           onClose={close}
         />
-      )}
-      {dialog === 'payment' && (
-        <PaymentTermsModal employee={employee} onClose={close} />
       )}
     </>
   );

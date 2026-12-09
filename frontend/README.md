@@ -41,7 +41,7 @@ npm run dev -w frontend
 | Клиенты | `/clients` | `client.minimal.read` | реестр и карточка клиента: `features/clients/ClientsPage` |
 | Проекты | `/projects` | `project.read`, `project.scope.read` | в разработке, выбор направления |
 | Задачи | `/tasks` | `task.read` | в разработке |
-| Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab`; карточка `/team/employees/:id` — `EmployeeCardPage` |
+| Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab`; карточка `/team/employees/:id` — `EmployeeCardPage`, вкладка в адресе: `?tab=norms`, `?tab=payment`, `?tab=history` |
 | | `/team/workload` | `workload.read` | в разработке |
 | Календарь | `/calendar` | `event.read` | в разработке |
 | Документы | `/documents` | `contract.read`, `contract.scope.read` | в разработке, выбор направления |
@@ -119,7 +119,8 @@ src/
 │   ├── auth/       вход, смена пароля, сессия и права (AuthContext)
 │   ├── references/ направления, единицы работ, подписи значений; выбор направления
 │   ├── catalog/    услуги и пакеты
-│   ├── employees/  сотрудники, условия оплаты, учётная запись, обезличивание
+│   ├── employees/  сотрудники, учётная запись, обезличивание
+│   ├── compensation/  условия оплаты сотрудника (вкладка «Оплата»)
 │   ├── users/      учётные записи и выдача ролей
 │   ├── roles/      роли: права по разделам каталога, направления, «Что изменится», архив
 │   └── access-log/ журнал доступов
