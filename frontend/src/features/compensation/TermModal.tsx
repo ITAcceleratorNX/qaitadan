@@ -28,6 +28,7 @@ import {
 } from './schema';
 import { templateValues } from './template';
 import { TermFields } from './TermFields';
+import { SENSITIVE } from '../../shared/api/sensitive';
 
 /**
  * Новые условия оплаты сотрудника. Если в той же области уже есть условия,
@@ -55,6 +56,7 @@ export function TermModal({
   });
   const { data: specializations } = useQuery(specializationsQuery);
   const templates = useQuery({
+    ...SENSITIVE,
     ...rateTemplatesQuery(validFrom),
     enabled: can('base_rates.read') && Boolean(validFrom),
   });

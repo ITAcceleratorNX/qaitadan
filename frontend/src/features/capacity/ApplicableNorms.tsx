@@ -1,3 +1,4 @@
+import { isAccessDenied } from '../../shared/api/errors';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type {
@@ -8,7 +9,7 @@ import { today } from '../../shared/lib/format';
 import { AsOfDate } from '../../shared/ui/AsOfDate';
 import { DataTable, RowActions, type Column } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/Feedback';
-import { ErrorBanner } from '../../shared/ui/QueryState';
+import { ErrorBanner, ProtectedError } from '../../shared/ui/QueryState';
 import { NotSet, OrNotSet, periodText } from '../../shared/ui/Versions';
 import { useAuth } from '../auth/AuthContext';
 import { specializationsQuery } from '../employees/api';
@@ -185,46 +186,52 @@ export function ApplicableNorms({
         <p className="muted-line">{blocked}</p>
       ) : (
         <>
-          <ErrorBanner error={error} />
-          <DataTable
-            label="Применимые нормативы"
-            columns={columns}
-            rows={table}
-            rowKey={({ key }) => key}
-            actions={(row) => (
-              <RowActions
-                actions={[
-                  ...(row.norm
-                    ? [
-                        {
-                          label: 'История',
-                          onClick: () => {
-                            if (row.norm) onHistory(row.norm);
-                          },
-                        },
-                      ]
-                    : []),
-                  ...(onOverride
-                    ? [
-                        {
-                          label: 'Переопределить',
-                          onClick: () => {
-                            onOverride(row, row.norm ?? null);
-                          },
-                        },
-                      ]
-                    : []),
-                ]}
+          {isAccessDenied(error) ? (
+            <ProtectedError error={error} />
+          ) : (
+            <>
+              <ErrorBanner error={error} />
+              <DataTable
+                label="Применимые нормативы"
+                columns={columns}
+                rows={table}
+                rowKey={({ key }) => key}
+                actions={(row) => (
+                  <RowActions
+                    actions={[
+                      ...(row.norm
+                        ? [
+                            {
+                              label: 'История',
+                              onClick: () => {
+                                if (row.norm) onHistory(row.norm);
+                              },
+                            },
+                          ]
+                        : []),
+                      ...(onOverride
+                        ? [
+                            {
+                              label: 'Переопределить',
+                              onClick: () => {
+                                onOverride(row, row.norm ?? null);
+                              },
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
+                )}
+                loading={candidates.some((query) => query.isPending)}
+                empty={
+                  <EmptyState
+                    title="Нормативов на эту дату нет"
+                    description="Ни личных, ни базовых нормативов для специализаций сотрудника не задано."
+                  />
+                }
               />
-            )}
-            loading={candidates.some((query) => query.isPending)}
-            empty={
-              <EmptyState
-                title="Нормативов на эту дату нет"
-                description="Ни личных, ни базовых нормативов для специализаций сотрудника не задано."
-              />
-            }
-          />
+            </>
+          )}
         </>
       )}
     </section>

@@ -4,6 +4,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { SENSITIVE } from './sensitive';
 import { PAGE_SIZE, nextPage, type Page, type PageRequest } from './page';
 
 /**
@@ -13,8 +14,11 @@ import { PAGE_SIZE, nextPage, type Page, type PageRequest } from './page';
 export function usePagedQuery<T>(
   queryKey: QueryKey,
   fetchPage: (request: PageRequest, signal: AbortSignal) => Promise<Page<T>>,
+  /** Защищённые данные: не держать в кэше после ухода с экрана */
+  { sensitive = false }: { sensitive?: boolean } = {},
 ) {
   const query = useInfiniteQuery({
+    ...(sensitive ? SENSITIVE : {}),
     queryKey,
     queryFn: ({ pageParam, signal }) =>
       fetchPage({ page: pageParam, limit: PAGE_SIZE }, signal),

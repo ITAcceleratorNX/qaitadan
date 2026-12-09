@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError } from '../api/errors';
+import { isAccessDenied } from '../api/errors';
 import { EmptyState } from './Feedback';
 import { Icon } from './Icon';
 import { ErrorBanner, Loading } from './QueryState';
@@ -52,10 +52,7 @@ export function RecordState({
   backTo: string;
   backLabel: string;
 }) {
-  if (
-    error instanceof ApiError &&
-    (error.status === 404 || error.status === 403)
-  ) {
+  if (isAccessDenied(error)) {
     return (
       <EmptyState
         title="Запись недоступна"

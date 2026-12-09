@@ -1,3 +1,4 @@
+import { isAccessDenied } from '../../shared/api/errors';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { RoleRateCardResponse } from '../../shared/api/schema';
@@ -19,7 +20,7 @@ import {
   SearchField,
 } from '../../shared/ui/FilterBar';
 import { LoadMore } from '../../shared/ui/LoadMore';
-import { ErrorBanner } from '../../shared/ui/QueryState';
+import { ErrorBanner, ProtectedError } from '../../shared/ui/QueryState';
 import { StatusSelect, type StatusFilter } from '../../shared/ui/StatusSelect';
 import { periodText, VersionBadge } from '../../shared/ui/Versions';
 import { useAuth } from '../auth/AuthContext';
@@ -66,6 +67,7 @@ export default function RatesTab() {
   const { items, total, isPending, error, loadMore } = usePagedQuery(
     [...ratesApi.key, 'list', filter],
     (page, signal) => ratesApi.list(filter, page, signal),
+    { sensitive: true },
   );
 
   function actionsFor(card: RoleRateCardResponse): RowAction[] {
@@ -185,25 +187,33 @@ export default function RatesTab() {
         )}
       </FilterBar>
 
-      <ErrorBanner error={error} />
+      {isAccessDenied(error) ? (
+        <ProtectedError error={error} />
+      ) : (
+        <>
+          <ErrorBanner error={error} />
 
-      <DataTable
-        label="Базовые ставки"
-        columns={columns}
-        rows={items}
-        rowKey={({ id }) => id}
-        rowClassName={({ isActive }) => (isActive ? undefined : 'is-archived')}
-        actions={(card) => <RowActions actions={actionsFor(card)} />}
-        loading={isPending}
-        empty={
-          <EmptyState
-            title="Ставок не найдено"
-            description={
-              filtered ? 'Измените поиск или сбросьте фильтры.' : undefined
+          <DataTable
+            label="Базовые ставки"
+            columns={columns}
+            rows={items}
+            rowKey={({ id }) => id}
+            rowClassName={({ isActive }) =>
+              isActive ? undefined : 'is-archived'
+            }
+            actions={(card) => <RowActions actions={actionsFor(card)} />}
+            loading={isPending}
+            empty={
+              <EmptyState
+                title="Ставок не найдено"
+                description={
+                  filtered ? 'Измените поиск или сбросьте фильтры.' : undefined
+                }
+              />
             }
           />
-        }
-      />
+        </>
+      )}
       <LoadMore shown={items.length} total={total} onClick={loadMore} />
 
       {dialog?.kind === 'create' && <RateModal onClose={close} />}

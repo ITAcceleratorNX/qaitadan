@@ -3,7 +3,7 @@ import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { Button } from '../../shared/ui/Button';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { Modal } from '../../shared/ui/Modal';
-import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
+import { Loading, ProtectedError } from '../../shared/ui/QueryState';
 import { StatusBadge } from '../../shared/ui/Feedback';
 import { VersionHistory } from '../../shared/ui/Versions';
 import { useReferences } from '../references/ReferencesContext';
@@ -28,8 +28,8 @@ export function NormHistoryModal({
       <p className="hint">
         {subjectText(norm)} · {measureText(norm, label)}
       </p>
-      <ErrorBanner error={error} />
-      {isPending ? (
+      <ProtectedError error={error} />
+      {error ? null : isPending ? (
         <Loading />
       ) : (
         <VersionHistory

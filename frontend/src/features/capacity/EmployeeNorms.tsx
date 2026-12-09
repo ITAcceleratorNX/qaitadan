@@ -1,3 +1,4 @@
+import { isAccessDenied } from '../../shared/api/errors';
 import { useState } from 'react';
 import type {
   CapacityNormResponse,
@@ -8,7 +9,7 @@ import { Button } from '../../shared/ui/Button';
 import { DataTable, RowActions } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/Feedback';
 import { LoadMore } from '../../shared/ui/LoadMore';
-import { ErrorBanner } from '../../shared/ui/QueryState';
+import { ErrorBanner, ProtectedError } from '../../shared/ui/QueryState';
 import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
 import { normsApi } from './api';
@@ -89,24 +90,30 @@ export function EmployeeNorms({ employee }: { employee: EmployeeResponse }) {
           Новая версия не переписывает прежнюю: та заканчивается накануне и
           остаётся в истории.
         </p>
-        <ErrorBanner error={personal.error ?? moveError} />
-        <DataTable
-          label="Версии личных нормативов"
-          columns={normColumns(label, undefined)}
-          rows={personal.items}
-          rowKey={({ id }) => id}
-          rowClassName={({ isActive }) =>
-            isActive ? undefined : 'is-archived'
-          }
-          actions={(norm) => <RowActions actions={actionsFor(norm)} />}
-          loading={personal.isPending}
-          empty={
-            <EmptyState
-              title="Личных нормативов нет"
-              description="Применяются базовые нормативы специализаций."
+        {isAccessDenied(personal.error) ? (
+          <ProtectedError error={personal.error} />
+        ) : (
+          <>
+            <ErrorBanner error={personal.error ?? moveError} />
+            <DataTable
+              label="Версии личных нормативов"
+              columns={normColumns(label, undefined)}
+              rows={personal.items}
+              rowKey={({ id }) => id}
+              rowClassName={({ isActive }) =>
+                isActive ? undefined : 'is-archived'
+              }
+              actions={(norm) => <RowActions actions={actionsFor(norm)} />}
+              loading={personal.isPending}
+              empty={
+                <EmptyState
+                  title="Личных нормативов нет"
+                  description="Применяются базовые нормативы специализаций."
+                />
+              }
             />
-          }
-        />
+          </>
+        )}
         <LoadMore
           shown={personal.items.length}
           total={personal.total}

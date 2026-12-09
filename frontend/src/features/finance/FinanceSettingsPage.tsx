@@ -8,13 +8,14 @@ import { AsOfDate } from '../../shared/ui/AsOfDate';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/Feedback';
 import { LoadMore } from '../../shared/ui/LoadMore';
-import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
+import { Loading, ProtectedError } from '../../shared/ui/QueryState';
 import { VersionHistory } from '../../shared/ui/Versions';
 import { useAuth } from '../auth/AuthContext';
 import { ActivateModal } from './ActivateModal';
 import { profileApi, type Profile } from './api';
 import { asVersion, ProfileDetails, ProfileStatus } from './ProfileDetails';
 import { ProfileModal } from './ProfileModal';
+import { SENSITIVE } from '../../shared/api/sensitive';
 
 type Dialog =
   { kind: 'create' } | { kind: 'edit' | 'activate'; draft: Profile };
@@ -48,17 +49,19 @@ export default function FinanceSettingsPage() {
   };
 
   const onDate = useQuery({
+    ...SENSITIVE,
     queryKey: [...profileApi.key, 'on-date', date],
     queryFn: ({ signal }) => profileApi.onDate(date, signal),
-    retry: (count, error) => !notFound(error) && count < 2,
   });
   const active = useQuery({
+    ...SENSITIVE,
     queryKey: [...profileApi.key, 'ACTIVE'],
     queryFn: ({ signal }) =>
       profileApi.list('ACTIVE', { page: 1, limit: 1 }, signal),
   });
   // Черновики backend отдаёт только тем, кто может их править
   const drafts = useQuery({
+    ...SENSITIVE,
     queryKey: [...profileApi.key, 'DRAFT'],
     queryFn: ({ signal }) =>
       profileApi.list('DRAFT', { page: 1, limit: 100 }, signal),
@@ -67,6 +70,7 @@ export default function FinanceSettingsPage() {
   const archived = usePagedQuery(
     [...profileApi.key, 'ARCHIVED'],
     (page, signal) => profileApi.list('ARCHIVED', page, signal),
+    { sensitive: true },
   );
   const current = active.data?.items[0] ?? null;
   const history = [...(current ? [current] : []), ...archived.items];
@@ -99,7 +103,7 @@ export default function FinanceSettingsPage() {
             description="Ни одна утверждённая версия не действовала в этот день."
           />
         ) : (
-          <ErrorBanner error={onDate.error} />
+          <ProtectedError error={onDate.error} />
         )}
       </section>
 
@@ -118,10 +122,10 @@ export default function FinanceSettingsPage() {
               Новая версия
             </Button>
           </div>
-          <ErrorBanner error={drafts.error} />
-          {drafts.isPending ? (
+          <ProtectedError error={drafts.error} />
+          {drafts.error ? null : drafts.isPending ? (
             <Loading />
-          ) : drafts.data?.items.length ? (
+          ) : drafts.data.items.length ? (
             drafts.data.items.map((draft) => (
               <div
                 className="item-row"
@@ -168,8 +172,9 @@ export default function FinanceSettingsPage() {
 
       <section className="card-section" aria-labelledby="profile-history">
         <h3 id="profile-history">История версий</h3>
-        <ErrorBanner error={active.error ?? archived.error} />
-        {active.isPending || archived.isPending ? (
+        <ProtectedError error={active.error ?? archived.error} />
+        {active.error || archived.error ? null : active.isPending ||
+          archived.isPending ? (
           <Loading />
         ) : (
           <VersionHistory

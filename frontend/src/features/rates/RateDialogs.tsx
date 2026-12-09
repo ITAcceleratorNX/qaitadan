@@ -10,7 +10,7 @@ import { StatusBadge } from '../../shared/ui/Feedback';
 import { Form, FormActions, TextAreaField } from '../../shared/ui/form';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { Modal } from '../../shared/ui/Modal';
-import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
+import { Loading, ProtectedError } from '../../shared/ui/QueryState';
 import { useToast } from '../../shared/ui/Toast';
 import { VersionHistory } from '../../shared/ui/Versions';
 import { useReferences } from '../references/ReferencesContext';
@@ -32,12 +32,13 @@ export function RateHistoryModal({
   const { items, total, isPending, error, loadMore } = usePagedQuery(
     [...ratesApi.key, 'history', card.id],
     (page, signal) => ratesApi.history(card.id, page, signal),
+    { sensitive: true },
   );
   return (
     <Modal title="История ставки" onClose={onClose}>
       <p className="hint">{scopeOf(card)}</p>
-      <ErrorBanner error={error} />
-      {isPending ? (
+      <ProtectedError error={error} />
+      {error ? null : isPending ? (
         <Loading />
       ) : (
         <VersionHistory

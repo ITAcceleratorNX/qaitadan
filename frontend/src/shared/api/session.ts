@@ -13,6 +13,7 @@ let accessToken: string | null = null;
 let refreshing: Promise<SessionResponse | null> | null = null;
 let sessionLost: () => void = () => undefined;
 let forbidden: () => void = () => undefined;
+let refreshed: (session: SessionResponse) => void = () => undefined;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
@@ -29,6 +30,16 @@ export function onSessionLost(listener: () => void) {
  */
 export function onForbidden(listener: () => void) {
   forbidden = listener;
+}
+
+/**
+ * Вызывается после каждого обновления сессии по cookie. В соседней вкладке мог войти
+ * другой пользователь или измениться права: интерфейс сверяет их с прежними.
+ */
+export function onSessionRefreshed(
+  listener: (session: SessionResponse) => void,
+) {
+  refreshed = listener;
 }
 
 /** Сбой сети браузер описывает по-английски («Failed to fetch»): заменяем понятным. */
@@ -56,6 +67,7 @@ async function requestRefresh(): Promise<SessionResponse | null> {
   if (!response.ok) throw await errorFromResponse(response);
   const { data } = (await response.json()) as { data: SessionResponse };
   accessToken = data.accessToken;
+  refreshed(data);
   return data;
 }
 

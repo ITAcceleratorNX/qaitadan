@@ -1,3 +1,4 @@
+import { isAccessDenied } from '../../shared/api/errors';
 import { useState } from 'react';
 import type {
   EmployeeResponse,
@@ -15,7 +16,7 @@ import {
 } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/Feedback';
 import { LoadMore } from '../../shared/ui/LoadMore';
-import { ErrorBanner } from '../../shared/ui/QueryState';
+import { ErrorBanner, ProtectedError } from '../../shared/ui/QueryState';
 import { OrNotSet, periodText, VersionBadge } from '../../shared/ui/Versions';
 import { useCanEditPayment } from '../employees/access';
 import { useReferences } from '../references/ReferencesContext';
@@ -50,6 +51,7 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
     [...paymentTermsApi.key(employee.id), 'list', date],
     (page, signal) =>
       paymentTermsApi.list(employee.id, date || undefined, page, signal),
+    { sensitive: true },
   );
 
   const columns: Column<PaymentTermResponse>[] = [
@@ -163,20 +165,28 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
           </Button>
         )}
       </div>
-      <ErrorBanner error={error} />
-      <DataTable
-        label="Версии условий"
-        columns={columns}
-        rows={items}
-        rowKey={({ id }) => id}
-        actions={(term) => <RowActions actions={actionsFor(term)} />}
-        loading={isPending}
-        empty={
-          <EmptyState
-            title={date ? 'На эту дату условий нет' : 'Условия ещё не указаны'}
+      {isAccessDenied(error) ? (
+        <ProtectedError error={error} />
+      ) : (
+        <>
+          <ErrorBanner error={error} />
+          <DataTable
+            label="Версии условий"
+            columns={columns}
+            rows={items}
+            rowKey={({ id }) => id}
+            actions={(term) => <RowActions actions={actionsFor(term)} />}
+            loading={isPending}
+            empty={
+              <EmptyState
+                title={
+                  date ? 'На эту дату условий нет' : 'Условия ещё не указаны'
+                }
+              />
+            }
           />
-        }
-      />
+        </>
+      )}
       <LoadMore shown={items.length} total={total} onClick={loadMore} />
 
       {dialog?.kind === 'create' && (

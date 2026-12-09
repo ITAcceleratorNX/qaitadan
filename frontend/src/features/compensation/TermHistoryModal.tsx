@@ -3,7 +3,7 @@ import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { Button } from '../../shared/ui/Button';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { Modal } from '../../shared/ui/Modal';
-import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
+import { Loading, ProtectedError } from '../../shared/ui/QueryState';
 import { VersionHistory } from '../../shared/ui/Versions';
 import { useReferences } from '../references/ReferencesContext';
 import { paymentTermsApi } from './api';
@@ -25,12 +25,13 @@ export function TermHistoryModal({
     [...paymentTermsApi.key(term.employeeId), 'history', term.id],
     (page, signal) =>
       paymentTermsApi.history(term.employeeId, term.id, page, signal),
+    { sensitive: true },
   );
   return (
     <Modal title="История условий оплаты" onClose={onClose}>
       <p className="hint">{scopeText(term)}</p>
-      <ErrorBanner error={error} />
-      {isPending ? (
+      <ProtectedError error={error} />
+      {error ? null : isPending ? (
         <Loading />
       ) : (
         <VersionHistory
