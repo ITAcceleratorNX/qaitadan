@@ -9,3 +9,18 @@ export function useCanSeePayment() {
     scopes.includes('ALL') ||
     (scopes.includes('SELF') && employee.id === user?.employeeId);
 }
+
+/**
+ * Можно ли показать нормативы сотрудника: все, своей команды (он у пользователя
+ * ответственный менеджер) или свои. Направления проверяет backend.
+ */
+export function useCanSeeNorms() {
+  const { user, scopesOf } = useAuth();
+  const scopes = scopesOf('workload.read');
+  return (employee: EmployeeResponse) =>
+    scopes.includes('ALL') ||
+    (scopes.includes('TEAM') &&
+      employee.managerUser !== null &&
+      employee.managerUser.id === user?.id) ||
+    (scopes.includes('SELF') && employee.id === user?.employeeId);
+}

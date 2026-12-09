@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { CapacityNormResponse } from '../../shared/api/schema';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
@@ -6,12 +6,7 @@ import { today } from '../../shared/lib/format';
 import { useDebouncedValue } from '../../shared/lib/useDebouncedValue';
 import { AsOfDate } from '../../shared/ui/AsOfDate';
 import { Button } from '../../shared/ui/Button';
-import { useConfirm } from '../../shared/ui/ConfirmDialog';
-import {
-  DataTable,
-  RowActions,
-  type RowAction,
-} from '../../shared/ui/DataTable';
+import { DataTable, RowActions } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/Feedback';
 import {
   FilterBar,
@@ -21,16 +16,15 @@ import {
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { ErrorBanner } from '../../shared/ui/QueryState';
 import { StatusSelect, type StatusFilter } from '../../shared/ui/StatusSelect';
-import { useToast } from '../../shared/ui/Toast';
 import { useAuth } from '../auth/AuthContext';
 import { specializationsQuery } from '../employees/api';
 import { useReferences } from '../references/ReferencesContext';
 import { normsApi, type NormFilter } from './api';
 import { normColumns } from './NormColumns';
-import { subjectText } from './format';
 import { NormHistoryModal } from './NormHistoryModal';
 import { NormModal } from './NormModal';
 import { NormVersionModal } from './NormVersionModal';
+import { useNormActive } from './useNormActive';
 
 type Dialog =
   | { kind: 'create' }
@@ -43,9 +37,6 @@ type Dialog =
 export default function NormsTab() {
   const { can } = useAuth();
   const { directionId, label, options } = useReferences();
-  const confirm = useConfirm();
-  const toast = useToast();
-  const queryClient = useQueryClient();
   const canWrite = can('references.write');
   const specializations = useQuery({
     ...specializationsQuery,
@@ -63,6 +54,12 @@ export default function NormsTab() {
   const close = () => {
     setDialog(undefined);
   };
+  const { actionsFor, error: moveError } = useNormActive(
+    canWrite,
+    (kind, norm) => {
+      setDialog({ kind, norm });
+    },
+  );
 
   const filter: NormFilter = {
     q: useDebouncedValue(q.trim()) || undefined,
@@ -77,62 +74,6 @@ export default function NormsTab() {
     [...normsApi.key, 'list', filter],
     (page, signal) => normsApi.list(filter, page, signal),
   );
-  const move = useMutation({
-    mutationFn: ({
-      norm,
-      isActive,
-    }: {
-      norm: CapacityNormResponse;
-      isActive: boolean;
-    }) => normsApi.setActive(norm.id, isActive),
-    onSuccess: (_, { isActive }) => {
-      toast.success(
-        isActive ? 'Норматив восстановлен' : 'Норматив перенесён в архив',
-      );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: normsApi.key }),
-  });
-
-  async function changeActive(norm: CapacityNormResponse) {
-    const confirmed =
-      !norm.isActive ||
-      (await confirm({
-        title: 'Перенести норматив в архив?',
-        message: `${subjectText(norm)}: версия перестанет применяться. История сохранится.`,
-        confirmLabel: 'В архив',
-      }));
-    if (confirmed) move.mutate({ norm, isActive: !norm.isActive });
-  }
-
-  function actionsFor(norm: CapacityNormResponse): RowAction[] {
-    return [
-      {
-        label: 'История',
-        onClick: () => {
-          setDialog({ kind: 'history', norm });
-        },
-      },
-      ...(canWrite
-        ? [
-            ...(norm.isActive
-              ? [
-                  {
-                    label: 'Новая версия',
-                    onClick: () => {
-                      setDialog({ kind: 'version', norm });
-                    },
-                  },
-                ]
-              : []),
-            {
-              label: norm.isActive ? 'В архив' : 'Восстановить',
-              onClick: () => void changeActive(norm),
-            },
-          ]
-        : []),
-    ];
-  }
-
   const columns = normColumns(label, date || undefined);
 
   const filtered =
@@ -222,7 +163,7 @@ export default function NormsTab() {
         )}
       </FilterBar>
 
-      <ErrorBanner error={error ?? move.error} />
+      <ErrorBanner error={error ?? moveError} />
 
       <DataTable
         label="Нормативы"

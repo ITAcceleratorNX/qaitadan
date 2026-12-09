@@ -1,6 +1,7 @@
 import { api, unwrap } from '../../shared/api/client';
-import type { PageRequest } from '../../shared/api/page';
+import { fetchAll, type PageRequest } from '../../shared/api/page';
 import type {
+  CapacityNormResponse,
   CreateCapacityNormDto,
   CreateCapacityNormVersionDto,
 } from '../../shared/api/schema';
@@ -20,6 +21,23 @@ export type NormFilter = {
 
 const byId = (id: string) => ({ params: { path: { id } } });
 
+/** Что именно нормируется: контекст, показатель, единица и период. */
+export type NormMeasure = Pick<
+  CapacityNormResponse,
+  'context' | 'metric' | 'periodCount' | 'periodUnit'
+> & { workUnitId: string | null };
+
+/** Запрос применимого норматива сотрудника (ТЗ №3 §5.2). */
+export type ApplicableQuery = NormMeasure & {
+  employeeId: string;
+  specializationId: string;
+  directionId: string;
+  date: string;
+};
+
+type Context = NonNullable<CreateCapacityNormDto['context']>;
+type PeriodUnit = NonNullable<CreateCapacityNormDto['periodUnit']>;
+
 /**
  * Нормативы загрузки (ТЗ №3 §4.2) — ориентиры, а не лимиты. Здесь только общие
  * (kind=BASE); личные нормативы — в карточке сотрудника.
@@ -30,6 +48,54 @@ export const normsApi = {
     unwrap(
       api.GET('/api/v1/capacity-norms', {
         params: { query: { ...filter, kind: 'BASE', ...page } },
+        signal,
+      }),
+    ),
+  /** Действующие в день date: личные сотрудника или общие специализации. */
+  onDate: (
+    filter:
+      | { kind: 'PERSONAL'; employeeId: string; date: string }
+      | { kind: 'BASE'; specializationId: string; date: string },
+    signal?: AbortSignal,
+  ) =>
+    fetchAll((page) =>
+      unwrap(
+        api.GET('/api/v1/capacity-norms', {
+          params: { query: { ...filter, status: 'active', ...page } },
+          signal,
+        }),
+      ),
+    ),
+  /** Все личные нормативы сотрудника, с архивом и прошлыми версиями. */
+  personal: (employeeId: string, page: PageRequest, signal?: AbortSignal) =>
+    unwrap(
+      api.GET('/api/v1/capacity-norms', {
+        params: {
+          query: { kind: 'PERSONAL', employeeId, status: 'all', ...page },
+        },
+        signal,
+      }),
+    ),
+  /**
+   * Выбор делает backend: личный по направлению, личный общий, базовый по
+   * направлению, общий базовый. null — подходящего норматива нет.
+   */
+  applicable: (
+    { workUnitId, periodCount, periodUnit, context, ...query }: ApplicableQuery,
+    signal?: AbortSignal,
+  ) =>
+    unwrap(
+      api.GET('/api/v1/capacity-norms/applicable', {
+        params: {
+          query: {
+            ...query,
+            context: context as Context,
+            ...(workUnitId ? { workUnitId } : {}),
+            ...(periodCount !== null && periodUnit !== null
+              ? { periodCount, periodUnit: periodUnit as PeriodUnit }
+              : {}),
+          },
+        },
         signal,
       }),
     ),

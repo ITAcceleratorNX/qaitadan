@@ -2,17 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { Modal } from '../../shared/ui/Modal';
-import {
-  FieldRow,
-  Form,
-  FormActions,
-  SelectField,
-  TextField,
-} from '../../shared/ui/form';
+import { FieldRow, Form, FormActions, SelectField } from '../../shared/ui/form';
 import { useToast } from '../../shared/ui/Toast';
 import { specializationsQuery } from '../employees/api';
 import { selectable, useReferences } from '../references/ReferencesContext';
 import { normsApi } from './api';
+import { MeasureFields } from './MeasureFields';
 import { normBody, normSchemaFor, normValues, type NormForm } from './schema';
 import { TargetFields } from './TargetFields';
 
@@ -31,10 +26,7 @@ export function NormModal({ onClose }: { onClose: () => void }) {
     defaultValues: normValues(directionId),
   });
   const { control } = form;
-  const [metric, specializationId] = useWatch({
-    control,
-    name: ['metric', 'specializationId'],
-  });
+  const specializationId = useWatch({ control, name: 'specializationId' });
   const chosen = specializations.data?.find(
     ({ id }) => id === specializationId,
   );
@@ -92,63 +84,17 @@ export function NormModal({ onClose }: { onClose: () => void }) {
               ]}
             />
           </FieldRow>
-          <FieldRow>
-            <SelectField
-              control={control}
-              name="directionId"
-              label="Направление"
-              options={
-                chosen?.directionIds.length
-                  ? selectable(fitting, undefined, '').slice(1)
-                  : selectable(fitting, undefined, 'Общий для всех направлений')
-              }
-            />
-            <SelectField
-              control={control}
-              name="context"
-              label="Контекст"
-              required
-              options={options('capacityContext')}
-            />
-          </FieldRow>
-          <FieldRow>
-            <SelectField
-              control={control}
-              name="metric"
-              label="Показатель"
-              required
-              options={options('capacityMetric')}
-            />
-            {metric !== 'MAX_ACTIVE_PROJECTS' && (
-              <SelectField
-                control={control}
-                name="workUnitId"
-                label="Единица работ"
-                required={metric === 'UNITS_PER_MONTH'}
-                options={selectable(workUnits, undefined, 'Не указана')}
-              />
-            )}
-          </FieldRow>
-          {metric !== 'UNITS_PER_MONTH' && (
-            <FieldRow>
-              <TextField
-                control={control}
-                name="periodCount"
-                label="Период, число"
-                inputMode="numeric"
-                placeholder="Без периода"
-              />
-              <SelectField
-                control={control}
-                name="periodUnit"
-                label="Период, единица"
-                options={[
-                  { value: '', label: 'Без периода' },
-                  ...options('capacityPeriodUnit'),
-                ]}
-              />
-            </FieldRow>
-          )}
+          <SelectField
+            control={control}
+            name="directionId"
+            label="Направление"
+            options={
+              chosen?.directionIds.length
+                ? selectable(fitting, undefined, '').slice(1)
+                : selectable(fitting, undefined, 'Общий для всех направлений')
+            }
+          />
+          <MeasureFields />
           <TargetFields />
           <FormActions onCancel={onClose} />
         </Form>

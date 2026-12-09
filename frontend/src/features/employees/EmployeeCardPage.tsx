@@ -11,13 +11,14 @@ import {
   type RecordTab,
 } from '../../shared/ui/RecordPage';
 import { useAuth } from '../auth/AuthContext';
+import { EmployeeNorms } from '../capacity/EmployeeNorms';
 import { useReferences } from '../references/ReferencesContext';
 import { EMPLOYEES_KEY, assigneesQuery, employeesApi } from './api';
 import { EmployeeAccountModal } from './EmployeeAccountModal';
 import { EmployeeHistory } from './EmployeeHistory';
 import { EmployeeModal } from './EmployeeModal';
 import { EmployeeProfile } from './EmployeeProfile';
-import { useCanSeePayment } from './access';
+import { useCanSeeNorms, useCanSeePayment } from './access';
 import { PaymentTermsModal } from './PaymentTermsModal';
 import { useEmployeeActive } from './useEmployeeActive';
 
@@ -27,13 +28,15 @@ type Dialog = 'edit' | 'account' | 'payment';
 
 /**
  * Карточка профиля сотрудника по адресу /team/employees/:id (ТЗ №3 §5.1).
- * «Оплата» — отдельная вкладка по праву compensation.read, «История» — по audit.read.
+ * «Нормативы» — по workload.read, «Оплата» — отдельная вкладка по праву
+ * compensation.read, «История» — по audit.read.
  */
 export default function EmployeeCardPage() {
   const id = useRecordId();
   const { can } = useAuth();
   const { label } = useReferences();
   const canSeePayment = useCanSeePayment();
+  const canSeeNorms = useCanSeeNorms();
   const { changeActive, error: moveError } = useEmployeeActive();
   const [tab, setTab] = useState('profile');
   const [dialog, setDialog] = useState<Dialog>();
@@ -78,6 +81,15 @@ export default function EmployeeCardPage() {
         />
       ),
     },
+    ...(canSeeNorms(employee)
+      ? [
+          {
+            id: 'norms',
+            label: 'Нормативы',
+            content: <EmployeeNorms employee={employee} />,
+          },
+        ]
+      : []),
     ...(canSeePayment(employee)
       ? [
           {
