@@ -36398,6 +36398,11 @@
             "type": "string",
             "nullable": true
           },
+          "createdByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя автора версии; null — учётной записи уже нет"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -36411,6 +36416,7 @@
           "validFrom",
           "validTo",
           "createdById",
+          "createdByName",
           "createdAt"
         ]
       },

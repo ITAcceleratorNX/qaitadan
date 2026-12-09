@@ -7,8 +7,9 @@ import {
   SelectField,
   TextField,
 } from '../../shared/ui/form';
-import { selectable, useReferences } from '../references/ReferencesContext';
+import { useReferences } from '../references/ReferencesContext';
 import { VolumeFields } from './CatalogFields';
+import { serviceFitsPackage } from './rules';
 import { fromService, type PackageForm } from './schema';
 
 /** Позиция пакета: из каталога (поля заполняет услуга) или вручную. */
@@ -26,6 +27,22 @@ export function PackageItemFields({
   const { options } = useReferences();
   const { control, setValue, formState } = useFormContext<PackageForm>();
   const item = useWatch({ control, name: `items.${index}` });
+  const directionId = useWatch({ control, name: 'directionId' });
+  const chosen = services.find(({ id }) => id === item.serviceId);
+  // Новую услугу выбирают из действующих и подходящих направлению пакета
+  const serviceOptions = [
+    { value: '', label: 'Выберите услугу' },
+    ...services
+      .filter(
+        (service) =>
+          service.id === item.serviceId ||
+          (service.isActive && serviceFitsPackage(service, directionId)),
+      )
+      .map((service) => ({
+        value: service.id,
+        label: service.isActive ? service.name : `${service.name} (архив)`,
+      })),
+  ];
 
   const fillFrom = (serviceId: string) => {
     const service = services.find(({ id }) => id === serviceId);
@@ -58,15 +75,25 @@ export function PackageItemFields({
             name={`items.${index}.serviceId`}
             label="Услуга"
             required
-            options={selectable(
-              services,
-              item.saved.serviceId,
-              'Выберите услугу',
-            )}
+            options={serviceOptions}
             onSelect={fillFrom}
           />
         )}
       </FieldRow>
+      {item.source === 'CATALOG' && chosen && !chosen.isActive && (
+        <p className="hint">
+          Услуга в архиве: пакет недоступен для выбора в новых сделках, пока её
+          не заменят.
+        </p>
+      )}
+      {item.source === 'CATALOG' &&
+        chosen &&
+        !serviceFitsPackage(chosen, directionId) && (
+          <p className="field-error">
+            Услуга другого направления: выберите общую услугу или услугу
+            направления пакета.
+          </p>
+        )}
       <TextField
         control={control}
         name={`items.${index}.name`}

@@ -47,8 +47,8 @@ npm run dev -w frontend
 | Документы | `/documents` | `contract.read`, `contract.scope.read` | в разработке, выбор направления |
 | Финансы | `/finance/overview` | `accrual.read`, `invoice.read`, `project.finance.read`, `compensation.read` | в разработке |
 | | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства (ТЗ №3), в разработке |
-| Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab` |
-| | `/references/packages` | `catalog.read` | пакеты: `features/catalog/PackagesTab` |
+| Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab`; требуемые специализации, история цен на дату |
+| | `/references/packages` | `catalog.read` | пакеты: `features/catalog/PackagesTab`; проверки состава, «Недоступен для выбора», история цен |
 | | `/references/directions` | `references.read` | направления: `features/references/DirectionsTab`; правка и архив — `directions.manage`, новые не создаются |
 | | `/references/work-units` | `references.read` | единицы работ: `features/references/WorkUnitsTab`; запись — `references.write` |
 | | `/references/specializations` | `employees.read` | специализации: `features/references/SpecializationsTab`; запись — `references.write` |

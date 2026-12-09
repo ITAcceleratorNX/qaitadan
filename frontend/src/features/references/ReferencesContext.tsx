@@ -9,7 +9,7 @@ import {
 import type {
   DirectionResponse,
   EnumLabelsResponse,
-  ReferenceResponse,
+  WorkUnitResponse,
 } from '../../shared/api/schema';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
 import type { SelectOption } from '../../shared/ui/Select';
@@ -22,7 +22,7 @@ export type EnumName = keyof EnumLabelsResponse;
 type ReferencesValue = {
   /** Вместе с архивными */
   directions: DirectionResponse[];
-  workUnits: ReferenceResponse[];
+  workUnits: WorkUnitResponse[];
   /** Русская подпись значения; если её нет — код */
   label: (name: EnumName, code: string) => string;
   options: (name: EnumName) => SelectOption[];

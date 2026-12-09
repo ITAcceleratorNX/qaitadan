@@ -4616,6 +4616,8 @@ export interface components {
              */
             validTo: string | null;
             createdById: string | null;
+            /** @description Имя автора версии; null — учётной записи уже нет */
+            createdByName: string | null;
             /** Format: date-time */
             createdAt: string;
         };

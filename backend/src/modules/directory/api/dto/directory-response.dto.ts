@@ -279,5 +279,6 @@ export class CatalogPriceResponse {
   @ApiProperty(DATE) validFrom!: string;
   @ApiProperty(NULLABLE_DATE) validTo!: string | null;
   @ApiProperty(NULLABLE_TEXT) createdById!: string | null;
+  @ApiProperty(AUTHOR_NAME) createdByName!: string | null;
   @ApiProperty() createdAt!: Date;
 }

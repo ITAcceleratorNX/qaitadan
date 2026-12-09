@@ -10,6 +10,7 @@ interface Price {
   validFrom: string;
   validTo: string | null;
   createdById: string | null;
+  createdByName: string | null;
 }
 interface Service {
   id: string;
@@ -74,6 +75,13 @@ describe('ТЗ03: версии цен и состав пакетов', () => {
       [null, '2020-01-01', '2020-12-31'],
     ]);
     expect(history.every((p) => p.createdById !== null)).toBe(true);
+    const author = await t.prisma.user.findUniqueOrThrow({
+      where: { id: history[0]?.createdById ?? '' },
+      select: { fullName: true },
+    });
+    expect(history.map((p) => p.createdByName)).toEqual(
+      history.map(() => author.fullName),
+    );
     expect(
       dataOf<Page<Price>>(await ops.get(`${path}?date=2020-12-31`).expect(200))
         .items[0]?.amount,
@@ -83,9 +91,8 @@ describe('ТЗ03: версии цен и состав пакетов', () => {
         .items[0]?.amount,
     ).toBe('0.00');
     expect(
-      dataOf<Price>(await ops.get(`${path}/${history[0]?.id}`).expect(200))
-        .amount,
-    ).toBe('123.45');
+      dataOf<Price>(await ops.get(`${path}/${history[0]?.id}`).expect(200)),
+    ).toMatchObject({ amount: '123.45', createdByName: author.fullName });
     await ops
       .patch(`/catalog/services/${service.id}`, {
         version: 3,
