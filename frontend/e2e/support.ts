@@ -24,6 +24,13 @@ export const PROFILES = {
     email: process.env.SMOKE_EMAIL ?? 'ops@qaitadan.local',
     password: DEMO_PASSWORD,
   },
+  /** CEO: единственная демо-роль, которая готовит и активирует финансовый профиль */
+  ceo: {
+    id: 'ceo',
+    name: 'CEO',
+    email: 'ceo@qaitadan.local',
+    password: DEMO_PASSWORD,
+  },
   admin: {
     id: 'admin',
     name: 'администратор',
