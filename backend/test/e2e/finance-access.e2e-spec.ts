@@ -204,6 +204,8 @@ describe('Финансы: личные суммы и отдельное осно
         plannedRevenue: string;
         monthlyAdminExpenses: string;
         taxRate: string;
+        reason: string | null;
+        createdByName: string | null;
       }[];
     }>(await ops.get('/finance/parameter-sets?limit=1').expect(200));
     expect(view.items).toHaveLength(1);
@@ -211,6 +213,11 @@ describe('Финансы: личные суммы и отдельное осно
     expect(view.items[0]?.plannedRevenue).toBe('12800000.00');
     expect(view.items[0]?.monthlyAdminExpenses).toBe('4400000.00');
     expect(view.items[0]?.taxRate).toBe('0.03');
+    // История показывает основание последней правки и имя автора, не только id
+    expect(view.items[0]?.reason).toBe(
+      'Уточнение налоговой ставки и адмрасходов',
+    );
+    expect(view.items[0]?.createdByName).toEqual(expect.any(String));
     const activeId = view.items[0]?.id;
     for (const role of [Role.FINANCIER, Role.ACCOUNTANT]) {
       const api = (await salesActor(t, [role])).api;

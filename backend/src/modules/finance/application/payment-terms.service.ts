@@ -90,6 +90,7 @@ const SELECT = {
   reason: true,
   version: true,
   createdById: true,
+  createdBy: { select: { fullName: true } },
   scheme: true,
   fixedAmount: true,
   perProjectAmount: true,
@@ -703,16 +704,17 @@ export class PaymentTermsService {
     return this.audit.recordChange({
       entityType: 'PaymentTerm',
       entityId: after.id,
-      before,
-      after,
+      before: before && withoutAuthorName(before),
+      after: withoutAuthorName(after),
       reason,
     });
   }
 }
 
-function toView(term: TermRecord) {
+function toView({ createdBy, ...term }: TermRecord) {
   return {
     ...term,
+    createdByName: createdBy?.fullName ?? null,
     fixedAmount: term.fixedAmount?.toFixed(2) ?? null,
     perProjectAmount: term.perProjectAmount?.toFixed(2) ?? null,
     unitRate: term.unitRate?.toFixed(2) ?? null,
@@ -728,3 +730,10 @@ function toView(term: TermRecord) {
 }
 
 type TermView = ReturnType<typeof toView>;
+
+/** В журнале автор — только createdById (§12.4). */
+function withoutAuthorName(view: TermView) {
+  const state: Partial<TermView> = { ...view };
+  delete state.createdByName;
+  return state;
+}

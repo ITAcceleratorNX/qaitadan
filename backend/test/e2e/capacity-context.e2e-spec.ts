@@ -21,6 +21,7 @@ interface Norm {
   context: string;
   isActive: boolean;
   createdById: string | null;
+  createdByName: string | null;
 }
 interface Page {
   items: Norm[];
@@ -101,6 +102,7 @@ describe('ТЗ03-03: контекстные нормативы', () => {
       comment: 'По сложности и правкам',
     });
     expect(project.createdById).not.toBeNull();
+    expect(project.createdByName).toEqual(expect.any(String));
     const list = dataOf<Page>(
       await ops
         .get(

@@ -2150,6 +2150,8 @@ model FinancialParameterSet {
   plannedProjectsCount Int                      @map("planned_projects_count")
   avgAgencyCheck       Decimal                  @map("avg_agency_check") @db.Decimal(14, 2)
   taxRate              Decimal                  @map("tax_rate") @db.Decimal(9, 6)
+  /// Основание создания или последней правки черновика; основание активации — в audit_log
+  reason               String?                  @db.VarChar(1000)
   createdById          String                   @map("created_by_id") @db.Uuid
   approvedById         String?                  @map("approved_by_id") @db.Uuid
   approvedAt           DateTime?                @map("approved_at") @db.Timestamptz(3)

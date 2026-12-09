@@ -11,7 +11,10 @@ import {
   type FinanceFilter,
   type ParametersFilter,
 } from '../application/finance-query';
-import { presentParameters } from '../application/financial-parameters-view';
+import {
+  PARAMETER_INCLUDE,
+  presentParameters,
+} from '../application/financial-parameters-view';
 import { presentAccrual } from './finance-mapping';
 const scopedAccruals = (access: AccessContext) =>
   scopeWhere<Prisma.AccrualWhereInput>(access, P.ACCRUAL_READ, {
@@ -21,9 +24,6 @@ const scopedAccruals = (access: AccessContext) =>
     },
   });
 const INCLUDE = { project: { select: { directionId: true } } } as const;
-const PARAMETER_INCLUDE = {
-  adminItems: { select: { monthlyAmount: true } },
-} as const;
 @Injectable()
 export class PrismaFinanceQuery extends FinanceQuery {
   constructor(

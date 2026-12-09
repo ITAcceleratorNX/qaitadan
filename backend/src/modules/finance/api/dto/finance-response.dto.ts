@@ -52,7 +52,19 @@ export class FinancialParametersResponse {
   @ApiProperty({ enum: ['KZT'] }) currency!: 'KZT';
   @ApiProperty() plannedRevenue!: string;
   @ApiProperty() monthlyAdminExpenses!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Основание создания или последней правки черновика',
+  })
+  reason!: string | null;
   @ApiProperty() createdById!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Имя автора версии; null — учётной записи уже нет',
+  })
+  createdByName!: string | null;
   @ApiProperty() createdAt!: Date;
   @ApiProperty({ type: String, nullable: true }) approvedById!: string | null;
   @ApiProperty({ type: Date, nullable: true }) approvedAt!: Date | null;
@@ -117,6 +129,12 @@ export class PaymentTermResponse {
   @ApiProperty() reason!: string;
   @ApiProperty() version!: number;
   @ApiProperty({ type: String, nullable: true }) createdById!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Имя автора версии; null — учётной записи уже нет',
+  })
+  createdByName!: string | null;
   @ApiProperty({ enum: enumCodes('paymentScheme') }) scheme!: string;
   @ApiProperty({ type: String, nullable: true, example: '400000.00' })
   fixedAmount!: string | null;

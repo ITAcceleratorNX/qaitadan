@@ -8,7 +8,11 @@ import {
   businessDateToUtc,
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
-import { presentParameters } from './financial-parameters-view';
+import {
+  PARAMETER_INCLUDE as include,
+  auditParameters,
+  presentParameters,
+} from './financial-parameters-view';
 
 export interface FinancialParameterFields {
   readonly name: string;
@@ -19,7 +23,6 @@ export interface FinancialParameterFields {
   readonly monthlyAdminExpenses: string;
 }
 
-const include = { adminItems: { select: { monthlyAmount: true } } } as const;
 interface PreviousActiveProfile {
   id: string;
   status: string;
@@ -65,6 +68,7 @@ export class FinancialParametersService {
           plannedProjectsCount: fields.plannedProjectsCount,
           avgAgencyCheck: fields.avgAgencyCheck,
           taxRate: fields.taxRate,
+          reason,
           createdById: access.userId,
           status: 'DRAFT',
           adminItems: { create: this.expense(fields.monthlyAdminExpenses) },
@@ -76,7 +80,7 @@ export class FinancialParametersService {
         entityType: 'FinancialParameterSet',
         entityId: row.id,
         before: null,
-        after: { ...view, reason },
+        after: { ...auditParameters(view), reason },
         reason,
       });
       return view;
@@ -107,6 +111,7 @@ export class FinancialParametersService {
           plannedProjectsCount: fields.plannedProjectsCount,
           avgAgencyCheck: fields.avgAgencyCheck,
           taxRate: fields.taxRate,
+          reason,
           version: { increment: 1 },
           adminItems: {
             deleteMany: {},
@@ -120,8 +125,8 @@ export class FinancialParametersService {
       await this.audit.recordChange({
         entityType: 'FinancialParameterSet',
         entityId: id,
-        before: oldView,
-        after: { ...newView, reason },
+        before: auditParameters(oldView),
+        after: { ...auditParameters(newView), reason },
         reason,
       });
       return newView;

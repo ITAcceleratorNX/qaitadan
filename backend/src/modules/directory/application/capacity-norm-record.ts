@@ -34,6 +34,7 @@ export const SELECT = {
   isActive: true,
   version: true,
   createdById: true,
+  createdBy: { select: { fullName: true } },
   createdAt: true,
   projectRole: REFERENCE_SELECT,
   employee: { select: { id: true, fullName: true } },
@@ -74,9 +75,10 @@ export function visibleNorms(access: AccessContext) {
   });
 }
 
-export function toView(norm: NormRecord) {
+export function toView({ createdBy, ...norm }: NormRecord) {
   return {
     ...norm,
+    createdByName: createdBy?.fullName ?? null,
     value: norm.value?.toString() ?? null,
     minValue: norm.minValue?.toString() ?? null,
     maxValue: norm.maxValue?.toString() ?? null,
@@ -87,10 +89,11 @@ export function toView(norm: NormRecord) {
 
 export type NormView = ReturnType<typeof toView>;
 
-/** В журнале вместо имени сотрудника только id: его можно обезличить (§12.4). */
+/** В журнале вместо имени сотрудника и автора только id: их можно обезличить (§12.4). */
 export function toAudit({ employee, ...state }: NormView) {
   const result = { ...state, employeeId: employee?.id ?? null };
   delete (result as Partial<typeof result>).version;
+  delete (result as Partial<typeof result>).createdByName;
   return result;
 }
 

@@ -57,8 +57,8 @@ Backend ТЗ №3 и №4 реализован и принят 08.12.2026 (`back
 
 | № | Подзадача | Статус |
 |---|---|---|
-| 0 | Backend: автор и причина в ответах | в работе |
-| 1 | Каркас | не начата |
+| 0 | Backend: автор и причина в ответах | готова |
+| 1 | Каркас | следующая |
 | 2 | Простые справочники | не начата |
 | 3 | Услуги и пакеты | не начата |
 | 4 | Нормативы загрузки (базовые) | не начата |
@@ -101,3 +101,25 @@ Backend ТЗ №3 и №4 реализован и принят 08.12.2026 (`back
 ### 09.12.2026 — план
 
 Коммит `c6bc2ba`. Изучены ТЗ, backend-план ТЗ №3–4 и фронтенд; составлен план, получены решения 1–4. Следующий шаг — подзадача 0.
+
+### 09.12.2026 — подзадача 0 (backend: автор и причина)
+
+Коммит — `feat(finance): expose reason and author names in version history` (сразу после `c1c559e`).
+
+Сделано:
+
+- Миграция `20261209120000_financial_parameter_reason`: колонка `financial_parameter_sets.reason`, перенос из `audit_log` (запись `CREATE`); без записи — `NULL`. Триггер `trg_fin_params_locked` на время переноса выключается и после защищает основание утверждённой версии.
+- `FinancialParametersResponse`: новые `reason` (основание создания/правки черновика; основание активации — только в журнале) и `createdByName`.
+- `createdByName` (имя автора, `null` — учётной записи нет) добавлен в `RoleRateCardResponse`, `CapacityNormResponse`, `PaymentTermResponse` и `ApplicablePaymentTermResponse`. В `audit_log` имя не пишется — только `createdById` (§12.4).
+- `RoleRateCardResponse.tiers` описан типом `RateCardTierResponse` (раньше `unknown[]`).
+- OpenAPI и `frontend/src/shared/api/schema.d.ts` обновлены; маршруты не менялись.
+
+Проверки (Node 24.22, Docker): `npm run check` — 0 ошибок (28 прежних предупреждений о длине), 683 backend unit и 112 frontend тестов; `npm run build` — обе сборки; полный backend e2e — 953/953 (76 наборов) до правки триггера в миграции, после правки повторно `migrations`, `db-schema`, `db-roles`, `finance-access` — все прошли; Squawk — 0 замечаний.
+
+Заметки для следующих подзадач:
+
+- `taxRate` в API — **доля** от 0 до 1 (`0.03` = 3 %), а ТЗ просит вводить процент 0–100: форма подзадачи 9 переводит процент в долю и обратно строками, без float.
+- Финансовый профиль: `POST` создаёт черновик, `PATCH` правит только черновик (нужен `version`), `POST /:id/activate` с `reason` публикует; дата новой версии должна быть позже действующей (иначе 409).
+- Перед запуском тестов: `source ~/.nvm/nvm.sh && nvm use` (системный Node 20 не подходит для dependency-cruiser), для e2e нужен запущенный Docker Desktop.
+
+Следующий шаг — подзадача 1 (каркас).

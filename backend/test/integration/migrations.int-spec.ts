@@ -352,3 +352,64 @@ describe('Миграция индивидуальной оплаты', () => {
     }
   });
 });
+
+describe('Миграция основания финансового профиля', () => {
+  it('переносит основание создания из журнала и не выдумывает его', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'financial_parameter_reason' });
+      const [withAudit, withoutAudit] = await prisma.$queryRaw<
+        { id: string }[]
+      >`
+        WITH author AS (
+          INSERT INTO users (id, email, password_hash, full_name, updated_at)
+          VALUES (gen_random_uuid(), 'finance@example.test', 'x', 'Тестовый автор', now())
+          RETURNING id
+        )
+        INSERT INTO financial_parameter_sets
+          (id, version_no, name, effective_from, planned_projects_count,
+           avg_agency_check, tax_rate, created_by_id, updated_at)
+        SELECT gen_random_uuid(), n, 'Профиль ' || n, DATE '2026-01-01' + n,
+          5, 2560000, 0.03, author.id, now()
+        FROM author CROSS JOIN generate_series(1, 2) AS n
+        ORDER BY n
+        RETURNING id
+      `;
+      if (!withAudit || !withoutAudit)
+        throw new Error('pre-migration profiles were not inserted');
+      // Утверждённую версию защищает триггер: перенос не должен на нём упасть
+      await prisma.$executeRaw`
+        UPDATE financial_parameter_sets
+        SET status = 'ACTIVE', approved_by_id = created_by_id, approved_at = now()
+        WHERE id = ${withAudit.id}::uuid
+      `;
+      await prisma.$executeRaw`
+        INSERT INTO audit_log (action, entity_type, entity_id, reason, occurred_at)
+        VALUES
+          ('CREATE', 'FinancialParameterSet', ${withAudit.id}, 'План на год', now() - interval '1 day'),
+          ('STATUS_CHANGE', 'FinancialParameterSet', ${withAudit.id}, 'Активация', now())
+      `;
+      applyMigrations(database.url);
+      const rows = await prisma.financialParameterSet.findMany({
+        select: { id: true, reason: true },
+      });
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          { id: withAudit.id, reason: 'План на год' },
+          { id: withoutAudit.id, reason: null },
+        ]),
+      );
+      // После переноса основание утверждённой версии снова защищено
+      await expect(
+        prisma.$executeRaw`
+          UPDATE financial_parameter_sets SET reason = 'Другое'
+          WHERE id = ${withAudit.id}::uuid
+        `,
+      ).rejects.toThrow(/immutable/);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

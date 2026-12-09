@@ -54,6 +54,7 @@ const SELECT = {
   isActive: true,
   version: true,
   createdById: true,
+  createdBy: { select: { fullName: true } },
   createdAt: true,
 };
 export interface DecimalValue {
@@ -91,6 +92,7 @@ interface RoleRateCardRecord {
   readonly isActive: boolean;
   readonly version: number;
   readonly createdById: string | null;
+  readonly createdBy: { readonly fullName: string } | null;
   readonly createdAt: Date;
 }
 
@@ -252,8 +254,8 @@ export class RoleRateCardsService {
       await this.audit.recordChange({
         entityType: 'RoleRateCard',
         entityId: id,
-        before: this.view(before),
-        after: this.view(after),
+        before: this.auditState(before),
+        after: this.auditState(after),
         reason,
       });
       return this.view(after);
@@ -361,8 +363,8 @@ export class RoleRateCardsService {
         await this.audit.recordChange({
           entityType: 'RoleRateCard',
           entityId: prior.id,
-          before: this.view(prior),
-          after: this.view(ended),
+          before: this.auditState(prior),
+          after: this.auditState(ended),
           reason: fields.reason,
         });
       }
@@ -386,16 +388,24 @@ export class RoleRateCardsService {
         entityType: 'RoleRateCard',
         entityId: created.id,
         before: null,
-        after: this.view(created),
+        after: this.auditState(created),
         reason: fields.reason,
       });
       return this.view(created);
     });
   }
 
-  private view(row: RoleRateCardRecord) {
+  /** В журнале автор — только createdById (§12.4). */
+  private auditState(row: RoleRateCardRecord) {
+    const state = this.view(row);
+    delete (state as Partial<typeof state>).createdByName;
+    return state;
+  }
+
+  private view({ createdBy, ...row }: RoleRateCardRecord) {
     return {
       ...row,
+      createdByName: createdBy?.fullName ?? null,
       baseSalary: row.baseSalary?.toFixed(2) ?? null,
       ratePerProject: row.ratePerProject?.toFixed(2) ?? null,
       plannedProjectsPerPerson:

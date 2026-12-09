@@ -5111,6 +5111,8 @@ export interface components {
             isActive: boolean;
             version: number;
             createdById: string | null;
+            /** @description Имя автора версии; null — учётной записи уже нет */
+            createdByName: string | null;
             /** Format: date-time */
             createdAt: string;
             id: string;
@@ -5187,6 +5189,17 @@ export interface components {
              */
             validFrom: string;
         };
+        RateCardTierResponse: {
+            id: string;
+            /** @example 0.000 */
+            fromVolume: string;
+            /** @description null — без верхней границы */
+            toVolume: string | null;
+            fromInclusive: boolean;
+            toInclusive: boolean;
+            /** @example 15000.00 */
+            rate: string;
+        };
         RoleRateCardResponse: {
             id: string;
             specialization: components["schemas"]["ReferenceRefResponse"] | null;
@@ -5198,7 +5211,7 @@ export interface components {
             plannedProjectsPerPerson: string | null;
             ratePerProject: string | null;
             workUnit: components["schemas"]["ReferenceRefResponse"] | null;
-            tiers: unknown[];
+            tiers: components["schemas"]["RateCardTierResponse"][];
             /**
              * Format: date
              * @example 2026-12-01
@@ -5213,6 +5226,8 @@ export interface components {
             isActive: boolean;
             version: number;
             createdById: string | null;
+            /** @description Имя автора версии; null — учётной записи уже нет */
+            createdByName: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -5772,6 +5787,8 @@ export interface components {
             reason: string;
             version: number;
             createdById: string | null;
+            /** @description Имя автора версии; null — учётной записи уже нет */
+            createdByName: string | null;
             /** @enum {string} */
             scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
             /** @example 400000.00 */
@@ -5803,6 +5820,8 @@ export interface components {
             reason: string;
             version: number;
             createdById: string | null;
+            /** @description Имя автора версии; null — учётной записи уже нет */
+            createdByName: string | null;
             /** @enum {string} */
             scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
             /** @example 400000.00 */
@@ -6008,7 +6027,11 @@ export interface components {
             currency: "KZT";
             plannedRevenue: string;
             monthlyAdminExpenses: string;
+            /** @description Основание создания или последней правки черновика */
+            reason: string | null;
             createdById: string;
+            /** @description Имя автора версии; null — учётной записи уже нет */
+            createdByName: string | null;
             /** Format: date-time */
             createdAt: string;
             approvedById: string | null;
@@ -6466,6 +6489,7 @@ export type EmployeeRefResponse = components['schemas']['EmployeeRefResponse'];
 export type CapacityNormResponse = components['schemas']['CapacityNormResponse'];
 export type CreateCapacityNormVersionDto = components['schemas']['CreateCapacityNormVersionDto'];
 export type CreateCapacityNormDto = components['schemas']['CreateCapacityNormDto'];
+export type RateCardTierResponse = components['schemas']['RateCardTierResponse'];
 export type RoleRateCardResponse = components['schemas']['RoleRateCardResponse'];
 export type RateTierDto = components['schemas']['RateTierDto'];
 export type CreateRoleRateCardDto = components['schemas']['CreateRoleRateCardDto'];

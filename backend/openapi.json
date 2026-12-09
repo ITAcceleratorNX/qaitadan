@@ -37644,6 +37644,11 @@
             "type": "string",
             "nullable": true
           },
+          "createdByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя автора версии; null — учётной записи уже нет"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -37724,6 +37729,7 @@
           "isActive",
           "version",
           "createdById",
+          "createdByName",
           "createdAt",
           "id",
           "projectRole",
@@ -37866,6 +37872,41 @@
           "validFrom"
         ]
       },
+      "RateCardTierResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fromVolume": {
+            "type": "string",
+            "example": "0.000"
+          },
+          "toVolume": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — без верхней границы"
+          },
+          "fromInclusive": {
+            "type": "boolean"
+          },
+          "toInclusive": {
+            "type": "boolean"
+          },
+          "rate": {
+            "type": "string",
+            "example": "15000.00"
+          }
+        },
+        "required": [
+          "id",
+          "fromVolume",
+          "toVolume",
+          "fromInclusive",
+          "toInclusive",
+          "rate"
+        ]
+      },
       "RoleRateCardResponse": {
         "type": "object",
         "properties": {
@@ -37931,7 +37972,10 @@
             ]
           },
           "tiers": {
-            "type": "array"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RateCardTierResponse"
+            }
           },
           "validFrom": {
             "type": "string",
@@ -37957,6 +38001,11 @@
             "type": "string",
             "nullable": true
           },
+          "createdByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя автора версии; null — учётной записи уже нет"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -37979,6 +38028,7 @@
           "isActive",
           "version",
           "createdById",
+          "createdByName",
           "createdAt"
         ]
       },
@@ -39797,6 +39847,11 @@
             "type": "string",
             "nullable": true
           },
+          "createdByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя автора версии; null — учётной записи уже нет"
+          },
           "scheme": {
             "type": "string",
             "enum": [
@@ -39880,6 +39935,7 @@
           "reason",
           "version",
           "createdById",
+          "createdByName",
           "scheme",
           "fixedAmount",
           "perProjectAmount",
@@ -39939,6 +39995,11 @@
           "createdById": {
             "type": "string",
             "nullable": true
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя автора версии; null — учётной записи уже нет"
           },
           "scheme": {
             "type": "string",
@@ -40032,6 +40093,7 @@
           "reason",
           "version",
           "createdById",
+          "createdByName",
           "scheme",
           "fixedAmount",
           "perProjectAmount",
@@ -40536,8 +40598,18 @@
           "monthlyAdminExpenses": {
             "type": "string"
           },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Основание создания или последней правки черновика"
+          },
           "createdById": {
             "type": "string"
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя автора версии; null — учётной записи уже нет"
           },
           "createdAt": {
             "format": "date-time",
@@ -40568,7 +40640,9 @@
           "currency",
           "plannedRevenue",
           "monthlyAdminExpenses",
+          "reason",
           "createdById",
+          "createdByName",
           "createdAt",
           "approvedById",
           "approvedAt"
