@@ -129,28 +129,19 @@ async function ensureDemoTeam(
   }
 }
 
-/** Проект со снимками цен: изменение прайса и ставки не должно его менять. */
-async function ensureSnapshotProject(
+/**
+ * Демо-проект: снимки цен (изменение прайса и ставки его не меняют) и один участник.
+ * По проекту на направление, чтобы на приёмке было видно оба порядка работы (ТЗ проектов).
+ */
+async function ensureDemoProject(
   prisma: PrismaClient,
-  refs: {
-    createdById: string;
-    serviceId: string;
-    packageId: string;
-    employeeId: string;
-  },
+  refs: Parameters<typeof createProjectFixture>[1] & { code: string },
 ) {
   const existing = await prisma.project.findUnique({
-    where: { code: 'DEMO-SNAPSHOT' },
+    where: { code: refs.code },
   });
   if (existing) return existing;
-
-  return prisma.$transaction((tx) =>
-    createProjectFixture(tx, {
-      ...refs,
-      name: 'Демо-проект (снимки цен)',
-      code: 'DEMO-SNAPSHOT',
-    }),
-  );
+  return prisma.$transaction((tx) => createProjectFixture(tx, refs));
 }
 
 export interface DemoSeedResult {
@@ -158,6 +149,7 @@ export interface DemoSeedResult {
   readonly service: string | null;
   readonly package: string | null;
   readonly project: string | null;
+  readonly adwaveProject: string | null;
 }
 
 export async function seedDemoData(
@@ -239,7 +231,7 @@ export async function seedDemoData(
     serviceEmployeeId: smm.id,
     packageEmployeeId: designer.id,
   });
-  await ensureAdwaveCatalog(prisma, designer.id);
+  const adwave = await ensureAdwaveCatalog(prisma, designer.id);
   await ensureDemoTeam(prisma, accounts);
   await ensureDemoEconomics(prisma, admin.id);
   await ensureDemoNorms(prisma, admin.id);
@@ -247,11 +239,23 @@ export async function seedDemoData(
     qaitadan: smm.id,
     adwave: designer.id,
   });
-  const project = await ensureSnapshotProject(prisma, {
+  const project = await ensureDemoProject(prisma, {
     createdById: admin.id,
     serviceId: service.id,
     packageId: pkg.id,
     employeeId: smm.id,
+    name: 'Демо-проект (снимки цен)',
+    code: 'DEMO-SNAPSHOT',
+  });
+  const adwaveProject = await ensureDemoProject(prisma, {
+    createdById: admin.id,
+    serviceId: adwave.service.id,
+    packageId: adwave.pkg.id,
+    employeeId: designer.id,
+    name: 'Демо-проект Adwave (таргет)',
+    code: 'DEMO-ADWAVE',
+    directionCode: 'ADWAVE',
+    projectRoleCode: 'DESIGNER',
   });
 
   return {
@@ -259,5 +263,6 @@ export async function seedDemoData(
     service: service.code,
     package: pkg.code,
     project: project.code,
+    adwaveProject: adwaveProject.code,
   };
 }

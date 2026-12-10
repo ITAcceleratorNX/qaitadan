@@ -9,11 +9,15 @@ interface Refs {
   readonly serviceId: string;
   readonly packageId: string;
   readonly employeeId: string;
+  /** Направление проекта; по умолчанию Qaitadan */
+  readonly directionCode?: string;
+  /** Роль единственного участника; по умолчанию SMM */
+  readonly projectRoleCode?: string;
 }
 /** Только синтетические данные seed/фабрик, без общих записей и без зависимости тестов от seed. */
 export async function createProjectFixture(db: Db, refs: Refs) {
   const direction = await db.direction.findUniqueOrThrow({
-    where: { code: 'QAITADAN' },
+    where: { code: refs.directionCode ?? 'QAITADAN' },
   });
   const client = await db.client.create({
     data: { name: `${refs.name}: клиент`, createdById: refs.createdById },
@@ -50,13 +54,7 @@ export async function createProjectFixture(db: Db, refs: Refs) {
   });
   if (!contract.currentVersionId)
     throw new Error('Fixture contract has no version');
-  await fixtureScope(
-    db,
-    project,
-    period.id,
-    contract.currentVersionId,
-    refs.employeeId,
-  );
+  await fixtureScope(db, project, period.id, contract.currentVersionId, refs);
   return project;
 }
 async function fixtureContract(
@@ -101,7 +99,7 @@ async function fixtureScope(
   project: { id: string },
   periodId: string,
   versionId: string,
-  employeeId: string,
+  { employeeId, projectRoleCode = 'SMM' }: Refs,
 ) {
   const items = await db.contractItem.findMany({
     where: { contractVersionId: versionId },
@@ -122,7 +120,7 @@ async function fixtureScope(
     })),
   });
   const role = await db.projectRole.findUniqueOrThrow({
-    where: { code: 'SMM' },
+    where: { code: projectRoleCode },
   });
   await db.projectAssignment.create({
     data: {

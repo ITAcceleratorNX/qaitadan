@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { today } from '../../shared/lib/format';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/Feedback';
-import { PageHeader } from '../../shared/ui/PageHeader';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
 import { EVENTS_KEY, eventsApi, type CalendarEvent } from './api';
 import { AgendaView } from './AgendaView';
@@ -44,10 +43,6 @@ export default function CalendarPage() {
       : monthTitle.format(new Date(`${period.first}T00:00:00Z`));
   return (
     <>
-      <PageHeader
-        title="Календарь"
-        description="Встречи и стратсессии. Время — по Алматы."
-      />
       <div className="calendar-toolbar">
         <div className="button-row">
           <Button
@@ -81,7 +76,7 @@ export default function CalendarPage() {
           </Button>
         </div>
         <strong aria-live="polite">{title}</strong>
-        <div className="button-row" role="group" aria-label="Масштаб">
+        <div className="view-toggle" role="group" aria-label="Масштаб">
           {(['week', 'month'] as const).map((value) => (
             <Button
               key={value}
@@ -106,6 +101,7 @@ export default function CalendarPage() {
           />
           Только мои
         </label>
+        <span className="muted-line">Время — по Алматы</span>
       </div>
       <ErrorBanner error={events.error} />
       {events.isPending ? (

@@ -25,6 +25,7 @@ import { useRefreshProjects } from '../useRefreshProjects';
 import { HistoryTab } from './HistoryTab';
 import { ScopeTab } from '../scope/ScopeTab';
 import { TeamTab } from '../team/TeamTab';
+import { ChatSection } from './ChatSection';
 import { MainTab } from './MainTab';
 import { StrategyTab } from './StrategyTab';
 
@@ -89,10 +90,15 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
       id: 'main',
       label: 'Основное',
       content: (
-        <MainTab
-          project={project}
-          onComplexity={canWrite ? open('complexity') : undefined}
-        />
+        <>
+          <MainTab
+            project={project}
+            onComplexity={canWrite ? open('complexity') : undefined}
+          />
+          {full && can('project.read') && (
+            <ChatSection projectId={project.id} canWrite={canWrite} />
+          )}
+        </>
       ),
     },
     ...(full && can('team.read')

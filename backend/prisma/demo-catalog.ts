@@ -164,8 +164,9 @@ export async function ensureAdwaveCatalog(
   responsibleEmployeeId: string,
 ) {
   const service = await ensureTargetService(prisma, responsibleEmployeeId);
-  await ensureAdwavePackage(prisma, {
+  const pkg = await ensureAdwavePackage(prisma, {
     serviceId: service.id,
     responsibleId: responsibleEmployeeId,
   });
+  return { service, pkg };
 }
