@@ -10,6 +10,7 @@ import { ensureDemoCatalogExtras } from './demo-catalog-extras';
 import { ensureDemoRole } from './demo-role';
 import { ensureDemoEconomics } from './demo-economics';
 import { ensureDemoNorms } from './demo-norms';
+import { ensureDemoTasks } from './demo-tasks';
 import { DEMO_ACCOUNTS, DEMO_TEAM, type DemoTeamMember } from './demo-team';
 import { hashPassword } from '../src/platform/security/password';
 import {
@@ -257,6 +258,18 @@ export async function seedDemoData(
     directionCode: 'ADWAVE',
     projectRoleCode: 'DESIGNER',
   });
+
+  const editorAccount = accounts.get('editor');
+  const editor = await prisma.employee.findFirst({
+    where: { userId: editorAccount?.id },
+  });
+  if (editorAccount && editor)
+    await ensureDemoTasks(prisma, {
+      projectId: adwaveProject.id,
+      assignerUserId: teamLead.id,
+      employeeId: editor.id,
+      employeeUserId: editorAccount.id,
+    });
 
   return {
     users: [admin, sales, ...accounts.values()].map((user) => user.email),

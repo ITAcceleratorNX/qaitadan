@@ -31,12 +31,16 @@ describe('Демо-seed (SEC-9)', () => {
       services: await prisma.service.count(),
       packageItems: await prisma.packageItem.count(),
       projects: await prisma.project.count(),
+      tasks: await prisma.task.count(),
+      submissions: await prisma.taskSubmission.count(),
     };
   }
 
   it('повторный запуск ничего не дублирует и не меняет пароль администратора', async () => {
     await seedDemoData(prisma, ENV);
     const before = await counts();
+    // Демо-задачи монтажёра: назначенная и сданная на проверку версией 1
+    expect(before).toMatchObject({ tasks: 2, submissions: 1 });
     await prisma.service.updateMany({ data: { unitPrice: '777.00' } });
     const role = await prisma.role.findUniqueOrThrow({
       where: { name: 'Координатор клиентского сервиса (демо)' },

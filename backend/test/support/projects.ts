@@ -87,10 +87,16 @@ export async function projectActor(
   });
   return { ...actor, employee, projectRole, directionId };
 }
+/** Позиция объёма договора: единица работ и объём за период. */
+export interface ScopeLine {
+  readonly name: string;
+  readonly workUnitId: string;
+  readonly volume: string;
+}
 export async function projectContract(
   t: TestApp,
   ops: ApiClient,
-  options: { directionId?: string; ownerId?: string } = {},
+  options: { directionId?: string; ownerId?: string; scope?: ScopeLine[] } = {},
 ) {
   const fixture = await draftContract(t, ops, {
     directionId: options.directionId ?? t.directions.QAITADAN,
@@ -106,26 +112,20 @@ export async function projectContract(
         endsOn: '2026-12-31',
         periodLength: 1,
         periodUnit: 'MONTH',
-        items: [
-          {
-            source: 'MANUAL',
-            name: 'Объём проекта',
-            billingType: 'MONTHLY',
-            workUnitId: unit.id,
-            volume: '8',
-            quantity: '1',
-            unitPrice: '100.25',
-          },
-          {
-            source: 'MANUAL',
-            name: 'Другой объём',
-            billingType: 'MONTHLY',
-            workUnitId: unit.id,
-            volume: '4',
-            quantity: '1',
-            unitPrice: '50',
-          },
-        ],
+        items: (
+          options.scope ?? [
+            { name: 'Объём проекта', workUnitId: unit.id, volume: '8' },
+            { name: 'Другой объём', workUnitId: unit.id, volume: '4' },
+          ]
+        ).map((line, index) => ({
+          source: 'MANUAL',
+          name: line.name,
+          billingType: 'MONTHLY',
+          workUnitId: line.workUnitId,
+          volume: line.volume,
+          quantity: '1',
+          unitPrice: index === 0 ? '100.25' : '50',
+        })),
       })
       .expect(200),
   );
@@ -135,7 +135,11 @@ export async function signedProject(
   t: TestApp,
   ops: ApiClient,
   accountant: ApiClient,
-  options: { directionId?: string; responsibleUserId?: string } = {},
+  options: {
+    directionId?: string;
+    responsibleUserId?: string;
+    scope?: ScopeLine[];
+  } = {},
 ) {
   const fixture = await projectContract(t, ops, options);
   await approveVersion(ops, fixture.version);
