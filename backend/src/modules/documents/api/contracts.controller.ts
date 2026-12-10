@@ -36,7 +36,6 @@ import {
 import {
   ContractResponse,
   CreatedContractResponse,
-  SignedContractResponse,
 } from './dto/contract-response.dto';
 
 @ApiTags('contracts')
@@ -148,7 +147,7 @@ export class ContractsController {
   @Post('contracts/:id/sign')
   @HttpCode(200)
   @RequirePermission(P.CONTRACT_SIGN)
-  @ApiDataResponse(SignedContractResponse)
+  @ApiDataResponse(ContractResponse)
   @ApiOperation({
     summary:
       'Бухгалтер: подписать согласованный договор и перевести сделку в WON',
@@ -158,13 +157,15 @@ export class ContractsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() fields: SignContractDto,
   ) {
-    const { contract, projectLaunch } = await this.contracts.sign(
+    return presentContract(
       access,
-      id,
-      fields.version,
-      fields.signedOn,
-      fields.signedDocumentUrl,
+      await this.contracts.sign(
+        access,
+        id,
+        fields.version,
+        fields.signedOn,
+        fields.signedDocumentId,
+      ),
     );
-    return { ...presentContract(access, contract), projectLaunch };
   }
 }

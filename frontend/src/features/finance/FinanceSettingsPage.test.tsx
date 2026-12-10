@@ -130,7 +130,7 @@ describe('финансовые настройки', () => {
     );
     const dialog = screen.getByRole('dialog', { name: 'Новая версия профиля' });
     expect(within(dialog).getByLabelText(/Налоговая ставка/)).toHaveValue('3');
-    const date = within(dialog).getByLabelText(/Действует с/);
+    const date = within(dialog).getByLabelText(/^Действует с/);
     await user.clear(date);
     await user.type(date, '2027-01-01');
     await user.type(within(dialog).getByLabelText(/Основание/), 'Бюджет 2027');

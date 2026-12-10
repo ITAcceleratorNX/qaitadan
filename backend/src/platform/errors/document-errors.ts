@@ -1,5 +1,36 @@
 /** Коды документов; публичный каталог — error-catalog.ts. */
 export const DOCUMENT_ERRORS = {
+  DOCUMENT_FILE_INVALID: {
+    status: 422,
+    message:
+      'Разрешены безопасные PDF и DOCX до 5 МБ. Проверьте содержимое файла',
+  },
+  DOCUMENT_BINDING_INVALID: {
+    status: 422,
+    message: 'Файл не соответствует сделке, версии или её статусу',
+  },
+  DOCUMENT_FILES_REQUIRED: {
+    status: 422,
+    message: 'Прикрепите редакцию договора и приложение с объёмами',
+  },
+  CONTRACT_SIGNING_INCOMPLETE: {
+    status: 422,
+    message:
+      'Нужны согласованная редакция, приложение, подписанный файл и сроки проекта',
+  },
+  CONTRACT_TEMPLATE_INVALID: {
+    status: 422,
+    message: 'Выберите действующую версию шаблона',
+  },
+  DOCUMENT_RETURN_NOT_APPROVED: {
+    status: 422,
+    message: 'Возврат с согласования договора на 1.7 не утверждён',
+  },
+  CONTRACT_COMMERCIAL_MISMATCH: {
+    status: 422,
+    message:
+      'Цена или состав договора расходятся с подтверждённым КП. Сначала согласуйте коммерческие изменения',
+  },
   CONTRACT_STATE_INVALID: {
     status: 422,
     message: 'Действие недоступно в текущем статусе договора',

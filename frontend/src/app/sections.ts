@@ -145,6 +145,7 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     path: '/documents',
+    page: lazy(() => import('../features/documents/DocumentsPage')),
     label: 'Документы',
     icon: 'documents',
     description: 'Договоры, приложения и согласование.',

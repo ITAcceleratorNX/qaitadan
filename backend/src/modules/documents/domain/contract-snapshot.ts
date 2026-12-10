@@ -13,6 +13,7 @@ export interface ContractLine {
   readonly unitPrice: string;
 }
 export interface VersionFields {
+  readonly templateVersionId?: string | null;
   readonly currency: string;
   readonly fxRateDate?: string | null;
   readonly discountAmount?: string;

@@ -104,10 +104,15 @@ export default function EmployeesTab() {
           label: 'Учётная запись',
           onClick: open('account'),
         },
-      canChange && {
-        label: employee.isActive ? 'В архив' : 'Восстановить',
-        onClick: () => void changeActive(employee),
-      },
+      canChange &&
+        !(
+          employee.isActive &&
+          (employee.id === user?.employeeId ||
+            (employee.account?.id === user?.id && !!user))
+        ) && {
+          label: employee.isActive ? 'В архив' : 'Восстановить',
+          onClick: () => void changeActive(employee),
+        },
       canErase &&
         !employee.isActive &&
         !employee.anonymizedAt && {

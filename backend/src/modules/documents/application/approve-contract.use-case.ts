@@ -1,3 +1,4 @@
+import { DomainError } from '../../../platform/errors/domain-error';
 import { Injectable } from '@nestjs/common';
 import { type AccessContext, P } from '../../../access/policy';
 import { Clock } from '../../../platform/time/clock';
@@ -6,6 +7,7 @@ import { ContractAudit } from './contract-audit';
 import { ContractLocks } from './contract-locks';
 import { ContractRepository } from './contract.repository';
 import type { ContractDecision, ContractRecord } from './contracts.types';
+import { ContractCommercialTerms } from './contract-commercial-terms';
 
 @Injectable()
 export class ApproveContractUseCase {
@@ -14,6 +16,7 @@ export class ApproveContractUseCase {
     private readonly contracts: ContractRepository,
     private readonly audit: ContractAudit,
     private readonly clock: Clock,
+    private readonly commercial: ContractCommercialTerms,
   ) {}
   execute(access: AccessContext, id: string, decision: ContractDecision) {
     return this.locks.withVersion(
@@ -23,7 +26,16 @@ export class ApproveContractUseCase {
       decision.version,
       async (before, head) => {
         assertUnsigned(head);
+        if (decision.decision === 'APPROVED' && !decision.bothPartiesAgreed)
+          throw new DomainError('CONTRACT_SIGNING_INCOMPLETE');
         assertDecision(before.status, decision.decision, decision.comment);
+        if (decision.decision === 'APPROVED')
+          await this.commercial.assert(
+            access,
+            head,
+            before,
+            P.CONTRACT_APPROVE,
+          );
         const at = this.clock.now();
         const role = approverRole(access, head.directionId);
         const approval = await this.contracts.recordDecision(

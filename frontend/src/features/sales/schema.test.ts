@@ -1,11 +1,5 @@
 import { clientValues } from '../clients/schema';
-import {
-  finalProposalBody,
-  finalProposalSchema,
-  loseSchema,
-  newDealSchema,
-  newDealValues,
-} from './schema';
+import { loseSchema, newDealSchema, newDealValues } from './schema';
 import { canLoseAt, DEAL_STAGES, needsDirection, nextStage } from './stages';
 
 describe('этапы воронки', () => {
@@ -59,22 +53,5 @@ describe('формы продаж', () => {
         client: { ...clientValues(null), name: 'ТОО Кофейня' },
       }).success,
     ).toBe(true);
-  });
-
-  it('финальное КП: подтверждение клиента и сумма больше нуля', () => {
-    const value = { scope: 'SMM', amount: '450 000', confirmed: true };
-    expect(finalProposalSchema.safeParse(value).success).toBe(true);
-    expect(
-      finalProposalSchema.safeParse({ ...value, confirmed: false }).success,
-    ).toBe(false);
-    expect(
-      finalProposalSchema.safeParse({ ...value, amount: '0' }).success,
-    ).toBe(false);
-    expect(finalProposalBody(value).items[0]).toMatchObject({
-      source: 'MANUAL',
-      name: 'SMM',
-      quantity: '1',
-      unitPrice: '450000',
-    });
   });
 });

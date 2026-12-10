@@ -1,5 +1,25 @@
 /** Коды модуля продаж; единый публичный каталог — error-catalog.ts. */
 export const SALES_ERRORS = {
+  PROPOSAL_CONFIRMATION_REQUIRED: {
+    status: 422,
+    message:
+      'На этапе 1.7 выберите отправленное финальное КП из расчёта и укажите подтверждение клиента',
+  },
+  PROPOSAL_CONFIRMATION_INVALID: {
+    status: 422,
+    message:
+      'Нужны комментарий клиента и дата подтверждения не позднее сегодняшней',
+  },
+  PROPOSAL_CALCULATION_IMMUTABLE: {
+    status: 422,
+    message:
+      'Цена и состав взяты из расчёта. Для изменений создайте новую версию расчёта и КП',
+  },
+  PROPOSAL_CALCULATION_REPLACED: {
+    status: 422,
+    message:
+      'Расчёт заменён новой версией. Создайте КП на основе актуального расчёта',
+  },
   PACKAGE_NOT_AVAILABLE: { status: 422, message: 'Выберите действующий пакет' },
   CLIENT_IDENTIFIER_INVALID: {
     status: 422,
@@ -72,7 +92,7 @@ export const SALES_ERRORS = {
   DEAL_LOSS_NOT_ALLOWED: {
     status: 422,
     message:
-      'Отказ возможен только на этапах 1.1–1.7. На 1.8 сначала верните сделку на 1.7',
+      'Отказ возможен только на этапах 1.1–1.7. На согласовании и после подписания договора отказ недоступен',
   },
   DEAL_LOSS_REASON_REQUIRED: {
     status: 422,

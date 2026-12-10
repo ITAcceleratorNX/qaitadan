@@ -93,39 +93,43 @@ export function CalculationPanel({ deal }: { deal: DealResponse }) {
 function History({ versions }: { versions: readonly CalculationResponse[] }) {
   const money = (value?: string | null) => (value ? formatMoney(value) : '—');
   return (
-    <table className="data-table calc-history">
-      <caption>История версий</caption>
-      <thead>
-        <tr>
-          <th>№</th>
-          <th>Статус</th>
-          <th>Цена</th>
-          <th>Себестоимость</th>
-          <th>Маржа</th>
-          <th>%</th>
-          <th>Изменён</th>
-        </tr>
-      </thead>
-      <tbody>
-        {versions.map((v) => {
-          const totals = v.result.totals;
-          return (
-            <tr key={v.id} aria-current={v.status === 'FIXED' || undefined}>
-              <td>{v.number}</td>
-              <td>
-                <StatusBadge tone={STATUS[v.status].tone}>
-                  {STATUS[v.status].text}
-                </StatusBadge>
-              </td>
-              <td>{money(v.price)}</td>
-              <td>{money(totals?.costTotal)}</td>
-              <td>{money(totals?.margin)}</td>
-              <td>{totals ? `${totals.marginPct.replace('.', ',')}%` : '—'}</td>
-              <td>{formatDateTime(v.updatedAt)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="calc-table-scroll">
+      <table className="data-table calc-history">
+        <caption>История версий</caption>
+        <thead>
+          <tr>
+            <th>№</th>
+            <th>Статус</th>
+            <th>Цена</th>
+            <th>Себестоимость</th>
+            <th>Маржа</th>
+            <th>%</th>
+            <th>Изменён</th>
+          </tr>
+        </thead>
+        <tbody>
+          {versions.map((v) => {
+            const totals = v.result.totals;
+            return (
+              <tr key={v.id} aria-current={v.status === 'FIXED' || undefined}>
+                <td>{v.number}</td>
+                <td>
+                  <StatusBadge tone={STATUS[v.status].tone}>
+                    {STATUS[v.status].text}
+                  </StatusBadge>
+                </td>
+                <td>{money(v.price)}</td>
+                <td>{money(totals?.costTotal)}</td>
+                <td>{money(totals?.margin)}</td>
+                <td>
+                  {totals ? `${totals.marginPct.replace('.', ',')}%` : '—'}
+                </td>
+                <td>{formatDateTime(v.updatedAt)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

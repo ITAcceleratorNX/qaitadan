@@ -24,6 +24,11 @@ import { presentProposal } from './deal.presenter';
 import { CreateProposalDto, ReplaceProposalDto } from './dto/proposal.dto';
 import { ProposalResponse } from './dto/proposal-response.dto';
 import {
+  CalculatedProposalDto,
+  ConfirmProposalDto,
+} from './dto/calculated-proposal.dto';
+import { ProposalPreviewResponse } from './dto/proposal-preview.dto';
+import {
   ApiErrors,
   ApiDataResponse,
 } from '../../../platform/http/api-data-response.decorator';
@@ -70,6 +75,16 @@ export class ProposalsController {
   ) {
     return presentProposal(await this.service.create(access, id, dto));
   }
+  @Get('proposals/:id/preview')
+  @RequirePermission(P.DEAL_READ)
+  @ApiDataResponse(ProposalPreviewResponse)
+  @ApiOperation({ summary: 'Клиентский просмотр КП без внутренней экономики' })
+  preview(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.preview(access, id);
+  }
   @Put('proposals/:id')
   @RequirePermission(P.DEAL_WRITE)
   @ApiDataResponse(ProposalResponse)
@@ -82,6 +97,19 @@ export class ProposalsController {
     const { version, ...fields } = dto;
     return presentProposal(
       await this.service.update(access, id, version, fields),
+    );
+  }
+  @Post('deals/:dealId/proposals/from-calculation')
+  @RequirePermission(P.DEAL_WRITE)
+  @ApiDataResponse(ProposalResponse, 'one', 201)
+  @ApiOperation({ summary: 'Создать КП из зафиксированной версии расчёта' })
+  async fromCalculation(
+    @CurrentAccess() access: AccessContext,
+    @Param('dealId', ParseUUIDPipe) dealId: string,
+    @Body() dto: CalculatedProposalDto,
+  ) {
+    return presentProposal(
+      await this.service.createFromCalculation(access, dealId, dto),
     );
   }
   @Post('proposals/:id/send')
@@ -121,5 +149,21 @@ export class ProposalsController {
     @Body() dto: VersionDto,
   ) {
     return presentProposal(await this.service.reject(access, id, dto.version));
+  }
+  @Post('proposals/:id/confirm')
+  @HttpCode(200)
+  @RequirePermission(P.DEAL_WRITE)
+  @ApiDataResponse(ProposalResponse)
+  @ApiOperation({
+    summary: 'Подтвердить клиентом финальную версию КП на этапе 1.7',
+  })
+  async confirm(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ConfirmProposalDto,
+  ) {
+    return presentProposal(
+      await this.service.approve(access, id, dto.version, dto),
+    );
   }
 }

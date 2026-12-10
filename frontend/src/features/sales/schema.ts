@@ -2,7 +2,6 @@ import { z } from 'zod';
 import type {
   CreateDealDto,
   CreateDealWithClientDto,
-  CreateProposalDto,
   DealResponse,
 } from '../../shared/api/schema';
 import {
@@ -10,9 +9,7 @@ import {
   money,
   optional,
   orNull,
-  positiveDecimal,
   requiredText,
-  toDecimal,
 } from '../../shared/lib/schema';
 import {
   clientBody,
@@ -126,35 +123,3 @@ export const loseSchema = z.object({
   comment: requiredText(2000),
 });
 export type LoseForm = z.infer<typeof loseSchema>;
-
-/**
- * Финальное КП до модуля КП фиксируется вручную: подтверждённые клиентом объём и сумма.
- * В CRM это одна ручная позиция финальной версии КП, согласованная с клиентом.
- */
-export const finalProposalSchema = z.object({
-  scope: requiredText(200),
-  // Как колонка numeric(14,2) у суммы КП
-  amount: positiveDecimal(12, 2),
-  confirmed: z
-    .boolean()
-    .refine((value) => value, 'Подтвердите, что клиент согласовал КП'),
-});
-export type FinalProposalForm = z.infer<typeof finalProposalSchema>;
-
-export function finalProposalBody(
-  values: FinalProposalForm,
-): CreateProposalDto {
-  return {
-    kind: 'FINAL',
-    currency: 'KZT',
-    items: [
-      {
-        source: 'MANUAL',
-        name: values.scope.trim(),
-        billingType: 'ONE_TIME',
-        quantity: '1',
-        unitPrice: toDecimal(values.amount),
-      },
-    ],
-  };
-}

@@ -68,6 +68,8 @@
 
 ### D1. Запуск проекта по подписанию договора
 
+> **Уточнение 10.12.2026 (слияние с `main`).** Developer 2 добавил надёжное задание запуска: подписание в своей транзакции пишет строку `contract_launches`, `ContractLaunchProcessor` её обрабатывает, статус и повтор — `GET /contracts/:id/launch` и `POST /contracts/:id/launch/retry`. Оба пути объединены: порт `ContractSignedHook` теперь только будит обработчик сразу после фиксации, а обработчик запускает проект через `LaunchProjectUseCase` с той же проверкой готовности. Поле `projectLaunch` из ответа подписания убрано, «заблокирован» — это задание `FAILED` с кодом `PROJECT_LAUNCH_BLOCKED`. Ручной запуск `POST /deals/:id/project` закрывает задание тем же проектом. Схема ниже — исходный вариант.
+
 **Решение.** Documents после фиксации транзакции подписания **основного** договора вызывает порт `ContractSignedHook`. Порт объявлен и экспортирован в `modules/documents/index.ts`. Projects подписывается на него в `onModuleInit` и запускает `LaunchProjectUseCase` в отдельной транзакции. Обратной зависимости Documents → Projects нет, правило dependency-cruiser сохраняется.
 
 ```mermaid

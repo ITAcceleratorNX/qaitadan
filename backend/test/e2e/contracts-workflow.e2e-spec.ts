@@ -1,3 +1,4 @@
+import { uploadDraftFiles } from '../support/document-files';
 import { Role } from '../support/roles';
 import { type TestApp, createTestApp } from '../support/app';
 import {
@@ -49,7 +50,7 @@ describe('Договор: адаптация, согласование, подп
           .post(`/contracts/${fixture.contract.id}/sign`, {
             version: before.version,
             signedOn: '2026-12-01',
-            signedDocumentUrl: 'https://files.test/signed.pdf',
+            signedDocumentId: '00000000-0000-4000-8000-000000000001',
           })
           .expect(422),
       ).code,
@@ -65,8 +66,8 @@ describe('Договор: адаптация, согласование, подп
     expect(signed).toMatchObject({
       status: 'SIGNED',
       signedOn: '2026-12-01',
-      signedDocumentUrl: 'https://files.test/signed.pdf',
     });
+    expect(signed.signedDocumentUrl).toMatch(/^\/api\/v1\/private-files\//);
     expect(signed.signedById).toBeTruthy();
     const deal = await t.prisma.deal.findUniqueOrThrow({
       where: { id: fixture.deal.id },
@@ -102,7 +103,7 @@ describe('Договор: адаптация, согласование, подп
       .post(`/contracts/${signed.id}/sign`, {
         version: signed.version,
         signedOn: '2026-12-02',
-        signedDocumentUrl: 'https://files.test/again.pdf',
+        signedDocumentId: '00000000-0000-4000-8000-000000000001',
       })
       .expect(422);
     expect(
@@ -156,6 +157,7 @@ describe('Договор: адаптация, согласование, подп
         .post(`/contracts/${head.id}/versions`, { version: head.version })
         .expect(201),
     );
+    await uploadDraftFiles(ops, third.id);
     await ops
       .post(`/contract-versions/${third.id}/submit`, { version: 1 })
       .expect(200);
@@ -166,7 +168,7 @@ describe('Договор: адаптация, согласование, подп
       .post(`/contracts/${head.id}/sign`, {
         version: head.version,
         signedOn: '2026-12-01',
-        signedDocumentUrl: 'https://files.test/signed.pdf',
+        signedDocumentId: '00000000-0000-4000-8000-000000000001',
       })
       .expect(422);
     const approvedThird = dataOf<VersionView>(
@@ -174,6 +176,7 @@ describe('Договор: адаптация, согласование, подп
         .post(`/contract-versions/${third.id}/approvals`, {
           version: 2,
           decision: 'APPROVED',
+          bothPartiesAgreed: true,
         })
         .expect(200),
     );

@@ -8,8 +8,6 @@ export {
 export {
   ContractSignedHook,
   type ContractSignedSignal,
-  type LaunchProblem,
-  type ProjectLaunchOutcome,
 } from './application/contract-signed-hook';
 export type {
   AwaitingLaunch,

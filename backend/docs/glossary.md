@@ -1,5 +1,13 @@
 # Глоссарий
 
+## КП из расчёта и подтверждение клиента
+
+| Термин | Что значит | В коде | Таблица | API |
+|---|---|---|---|---|
+| Расчётное КП | Версия КП с общей ценой проекта и составом из конкретного зафиксированного расчёта; цены по услугам не распределяются автоматически | `Proposal.sourceCalculationId` | `proposals` | `POST /deals/:dealId/proposals/from-calculation` |
+| Подтверждение финального КП | Неизменяемая запись даты, комментария клиента и автора фиксации для конкретной отправленной финальной версии на 1.7 | `ProposalConfirmation` | `proposal_confirmations` | `POST /proposals/:id/confirm` |
+| Клиентский просмотр КП | Ответ по белому списку полей: состав и общая цена, без внутренней экономики, ставок и комментариев | `ProposalPreviewResponse` | — | `GET /proposals/:id/preview` |
+
 Один термин — одно понятие в разговоре с ПМ, в ТЗ, в коде, в API и в интерфейсе (§16.1 [плана](TZ01_ARCHITECTURE_AND_PLAN.md)). Новый термин добавляется в том же PR, где он появился в коде. Пути API — без префикса `/api/v1`, полный список — [api-routes.md](api-routes.md). Подписи значений enum для интерфейса отдаёт `GET /references/enums`.
 
 ## Агентство и справочники
@@ -69,7 +77,7 @@
 | Объём работ | Сколько единиц работ положено по договору в периоде | `ScopeItem` | `project_scope_items` | `/projects/:id/scope-items` |
 | Назначение, команда | Сотрудник в роли на проекте с датами участия. История замен сохраняется | `ProjectAssignment` | `project_assignments`, `project_scope_item_assignments` | `/projects/:id/assignments`, `/project-assignments/:id` |
 | Предподбор | Назначение по сделке до подписания договора. После запуска проекта это кандидат: участником он становится только при утверждении состава | `AssignmentStage.PRELIMINARY` | `project_assignments` | `/deals/:id/assignments`, `/preliminary-assignments/:id` |
-| Запуск проекта | Создание проекта по подписанию основного договора: период, объёмы, кандидаты из предподбора. Если данных не хватает, подпись остаётся, а сделка попадает в «Ожидают запуска» | `LaunchProjectUseCase`, `ContractSignedHook`, `assessLaunchReadiness` | `projects` | `/contracts/:id/sign` (`projectLaunch`), `/deals/:id/project` |
+| Запуск проекта | Создание проекта по подписанию основного договора: период, объёмы, кандидаты из предподбора. Если данных не хватает, подпись остаётся, а сделка попадает в «Ожидают запуска» | `LaunchProjectUseCase`, `ContractLaunchProcessor`, `ContractSignedHook`, `assessLaunchReadiness` | `projects` | `/contracts/:id/sign`, `/contracts/:id/launch`, `/deals/:id/project` |
 | Ожидают запуска | Выигранные сделки с подписанным основным договором и без проекта, с перечнем недостающих данных. Это запрос к данным, а не очередь | `LaunchQueue` | — | `/project-launches` |
 | Утверждение состава | Решение опер. директора по каждому кандидату и отметка «Состав утверждён». Условие перехода в «Подготовку» или «В работу» | `ConfirmTeamUseCase` | `projects.team_confirmed_at` | `/projects/:id/team/confirm` |
 | Закреплённые условия оплаты | Версия условий оплаты сотрудника, действующая в назначении. Новые версии справочника её не меняют. Нет условий — «Не согласована», а не ноль | `PaymentTermPins`, `AssignmentRecord.paymentTermId` | `project_assignments.payment_term_id` | `/project-assignments/:id/payment-term` |

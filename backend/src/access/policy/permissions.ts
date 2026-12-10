@@ -26,6 +26,8 @@ export const P = {
   DEAL_TASK_READ: 'deal.task.read',
   CONTRACT_SCOPE_READ: 'contract.scope.read',
   CONTRACT_READ: 'contract.read',
+  DOCUMENT_TEMPLATES_READ: 'document_templates.read',
+  DOCUMENT_TEMPLATES_WRITE: 'document_templates.write',
   CONTRACT_WRITE: 'contract.write',
   CONTRACT_NUMBER_WRITE: 'contract.number.write',
   CONTRACT_SIGN: 'contract.sign',

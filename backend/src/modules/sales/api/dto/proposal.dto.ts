@@ -56,7 +56,7 @@ export class CreateProposalDto implements ProposalFields {
   // Версии расчёта создаёт только калькулятор (calculations.controller).
   @ApiProperty({ enum: PROPOSAL_KINDS })
   @IsIn(PROPOSAL_KINDS)
-  kind!: Exclude<ProposalKind, 'CALCULATION'>;
+  kind!: Exclude<ProposalKind, 'CALCULATION' | 'GENERAL'>;
   @ApiProperty({ example: 'KZT' }) @IsCurrency() currency!: string;
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()

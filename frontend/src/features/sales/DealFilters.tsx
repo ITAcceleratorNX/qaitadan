@@ -1,3 +1,4 @@
+import { DateInput } from '../../shared/ui/DateInput';
 import { useQuery } from '@tanstack/react-query';
 import { Select } from '../../shared/ui/Select';
 import { useAuth } from '../auth/AuthContext';
@@ -82,28 +83,28 @@ export function DealFilterFields({
           options={[{ value: '', label: 'Все ответственные' }, ...responsibles]}
         />
       )}
-      <label className="filter-date">
+      <div className="filter-date">
         <span>Создана с</span>
-        <input
-          type="date"
+        <DateInput
+          label="Создана с"
           value={value.createdFrom}
           max={value.createdTo || undefined}
-          onChange={(event) => {
-            set({ createdFrom: event.target.value });
+          onValueChange={(createdFrom) => {
+            set({ createdFrom });
           }}
         />
-      </label>
-      <label className="filter-date">
+      </div>
+      <div className="filter-date">
         <span>по</span>
-        <input
-          type="date"
+        <DateInput
+          label="Создана по"
           value={value.createdTo}
           min={value.createdFrom || undefined}
-          onChange={(event) => {
-            set({ createdTo: event.target.value });
+          onValueChange={(createdTo) => {
+            set({ createdTo });
           }}
         />
-      </label>
+      </div>
       {table && (
         <>
           <Select

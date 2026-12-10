@@ -81,7 +81,12 @@ export class CreateContractUseCase {
     return parent?.currentVersion && !proposalId
       ? copySnapshot(parent.currentVersion)
       : proposalSnapshot(
-          await this.sales.approvedProposal(access, deal, proposalId),
+          await this.sales.approvedProposal(
+            access,
+            deal,
+            proposalId,
+            P.CONTRACT_WRITE,
+          ),
         );
   }
 }

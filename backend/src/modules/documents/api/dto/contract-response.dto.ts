@@ -19,6 +19,8 @@ export class ContractItemResponse {
   @ApiPropertyOptional() totalPrice?: string;
 }
 export class ContractVersionResponse {
+  @ApiPropertyOptional({ type: String, nullable: true }) templateVersionId?:
+    string | null;
   @ApiProperty() id!: string;
   @ApiProperty() contractId!: string;
   @ApiProperty() versionNo!: number;
@@ -52,6 +54,8 @@ export class ContractVersionResponse {
     string | null;
 }
 export class ContractResponse {
+  @ApiPropertyOptional() clientName?: string;
+  @ApiPropertyOptional() dealTitle?: string;
   @ApiProperty() id!: string;
   @ApiProperty() number!: string;
   @ApiProperty({ enum: enumCodes('contractKind') }) kind!: string;
@@ -104,7 +108,6 @@ export class DocumentResponse {
   @ApiProperty() id!: string;
   @ApiProperty() type!: string;
   @ApiProperty() fileName!: string;
-  @ApiProperty({ type: String, nullable: true }) storageKey!: string | null;
   @ApiProperty({ type: String, nullable: true }) mimeType!: string | null;
   @ApiProperty({ type: Number, nullable: true }) sizeBytes!: number | null;
   @ApiProperty() uploadedAt!: Date;
@@ -113,27 +116,4 @@ export class DocumentResponse {
   @ApiProperty({ type: String, nullable: true }) contractId!: string | null;
   @ApiProperty({ type: String, nullable: true }) contractVersionId!:
     string | null;
-}
-export class LaunchProblemResponse {
-  @ApiProperty({
-    description:
-      'Код ошибки запуска: PROJECT_LAUNCH_START_MISSING, PROJECT_PERIOD_REQUIRED, PROJECT_LAUNCH_SCOPE_EMPTY, INTERNAL…',
-  })
-  code!: string;
-  @ApiPropertyOptional() itemId?: string;
-}
-export class ProjectLaunchResponse {
-  @ApiProperty({ enum: ['CREATED', 'EXISTS', 'BLOCKED'] }) status!: string;
-  @ApiPropertyOptional() projectId?: string;
-  @ApiPropertyOptional({ type: [LaunchProblemResponse] })
-  problems?: LaunchProblemResponse[];
-}
-export class SignedContractResponse extends ContractResponse {
-  @ApiProperty({
-    type: ProjectLaunchResponse,
-    nullable: true,
-    description:
-      'Итог запуска проекта по подписанию основного договора (ADR-27); null — приложение или запуск не подключён',
-  })
-  projectLaunch!: ProjectLaunchResponse | null;
 }

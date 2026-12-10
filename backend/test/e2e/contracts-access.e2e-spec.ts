@@ -71,7 +71,7 @@ describe('Договоры: роли, направления и связанны
           .post(`/contracts/${fixture.contract.id}/sign`, {
             version: 1,
             signedOn: '2026-12-01',
-            signedDocumentUrl: 'https://files.test/signed.pdf',
+            signedDocumentId: '00000000-0000-4000-8000-000000000001',
           })
           .expect(403);
       }

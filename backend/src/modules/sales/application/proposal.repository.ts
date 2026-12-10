@@ -1,9 +1,10 @@
-import type { AccessContext } from '../../../access/policy';
+import type { AccessContext, Permission } from '../../../access/policy';
 import type { Page, PageRequest } from '../../../platform/http/page';
 import type { ProposalStatus } from '../domain/proposal';
 import type { DealRecord, ProposalFields, ProposalRecord } from './sales.types';
 
 export interface ProposalSnapshot extends ProposalFields {
+  readonly sourceCalculationId?: string | null;
   readonly fxRate: string | null;
   readonly totalAmount: string;
   readonly items:
@@ -14,7 +15,16 @@ export interface ProposalSnapshot extends ProposalFields {
       })[];
 }
 export abstract class ProposalRepository {
-  abstract get(access: AccessContext, id: string): Promise<ProposalRecord>;
+  abstract confirm(
+    id: string,
+    actorId: string,
+    fields: { confirmedOn: string; comment: string },
+  ): Promise<void>;
+  abstract get(
+    access: AccessContext,
+    id: string,
+    permission?: Permission,
+  ): Promise<ProposalRecord>;
   abstract list(
     dealId: string,
     page: PageRequest,

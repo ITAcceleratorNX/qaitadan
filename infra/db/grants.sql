@@ -50,7 +50,7 @@ REVOKE UPDATE, DELETE ON payment_terms, payment_term_tiers FROM app_runtime;
 GRANT UPDATE (valid_to, version, updated_at) ON payment_terms TO app_runtime;
 
 -- История этапов неизменяема: исправления — новым событием.
-REVOKE UPDATE, DELETE ON "deal_stage_history", "deal_notes", "contract_approvals" FROM app_runtime;
+REVOKE UPDATE, DELETE ON "deal_stage_history", "deal_notes", "contract_approvals", "proposal_confirmations" FROM app_runtime;
 
 -- Условия периода и история назначений не удаляются приложением.
 REVOKE UPDATE, DELETE ON project_scope_items FROM app_runtime;
@@ -94,3 +94,10 @@ REVOKE DELETE ON tasks, events, communication_channels FROM app_runtime;
 -- Неизменяемые снимки экономики и журнал начислений (PR-7).
 REVOKE UPDATE, DELETE ON economics_calculations, economics_fot_lines FROM app_runtime;
 REVOKE DELETE ON accruals, financial_parameter_sets FROM app_runtime;
+
+-- Private document bytes, metadata and history are append-only.
+REVOKE UPDATE, DELETE ON documents, document_contents, proposal_document_info, contract_reviews, project_launch_events FROM app_runtime;
+REVOKE UPDATE, DELETE ON contract_templates FROM app_runtime;
+GRANT UPDATE (is_active, version) ON contract_templates TO app_runtime;
+
+GRANT UPDATE (title, client_snapshot) ON proposal_document_info TO app_runtime;

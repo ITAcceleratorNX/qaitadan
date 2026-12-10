@@ -172,12 +172,13 @@ describe('DealCard', () => {
   });
 
   it('журнал выделяет внешние данные, история показывает было → стало словами', async () => {
-    renderCard(deal({ stage: 'SECOND_CALL' }), SALES_HEAD);
+    const { user } = renderCard(deal({ stage: 'SECOND_CALL' }), SALES_HEAD);
     expect(await screen.findByText('Смета подрядчика: 400 000')).toBeVisible();
     expect(screen.getByText('Внешние данные')).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Добавить запись' }),
     ).toBeVisible();
+    await user.click(screen.getByText('История сделки'));
     expect(await screen.findByText('Айгерим Нурлановна')).toBeVisible();
     expect(screen.getAllByText('1.4 Расчёт проекта').length).toBeGreaterThan(0);
   });

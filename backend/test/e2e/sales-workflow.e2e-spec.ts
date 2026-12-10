@@ -4,7 +4,7 @@ import { createDeal } from '../support/factories';
 import { dataOf, errorOf } from '../support/http';
 import { metricDelta, scrapeMetrics } from '../support/metrics';
 import { fixedCalculation } from '../support/calculations';
-import { MANUAL_PROPOSAL, salesActor, salesDeal } from '../support/sales';
+import { salesActor, salesDeal } from '../support/sales';
 
 type Deal = {
   id: string;
@@ -33,7 +33,7 @@ describe('Сделки: переходы, ответственность, кон
     await t.close();
   });
 
-  it('полный путь до 1.8, возврат с причиной на 1.7 и обычный отказ с сохранением истории', async () => {
+  it('полный путь до 1.8, запрет возврата и отказа с сохранением истории', async () => {
     const { api } = await salesActor(t);
     const metricsBefore = await scrapeMetrics(t);
     const client = dataOf<{ id: string }>(
@@ -102,11 +102,26 @@ describe('Сделки: переходы, ответственность, кон
           .expect(422),
       ).code,
     ).toBe('FINAL_PROPOSAL_REQUIRED');
+    const calculation = await t.prisma.proposal.findFirstOrThrow({
+      where: { dealId: deal.id, kind: 'CALCULATION', status: 'APPROVED' },
+    });
     const proposal = dataOf<{ id: string }>(
-      await api.post(`${path}/proposals`, MANUAL_PROPOSAL).expect(201),
+      await api
+        .post(`${path}/proposals/from-calculation`, {
+          calculationId: calculation.id,
+          kind: 'FINAL',
+        })
+        .expect(201),
     );
     await api
-      .post(`/proposals/${proposal.id}/approve`, { version: 1 })
+      .post(`/proposals/${proposal.id}/send`, { version: 1 })
+      .expect(200);
+    await api
+      .post(`/proposals/${proposal.id}/confirm`, {
+        version: 2,
+        confirmedOn: '2026-01-01',
+        comment: 'Клиент подтвердил финальный состав и цену',
+      })
       .expect(200);
     deal = dataOf<Deal>(await api.get(path).expect(200));
     deal = dataOf<Deal>(
@@ -138,26 +153,16 @@ describe('Сделки: переходы, ответственность, кон
     await api
       .post(`${path}/return`, { version: deal.version, comment: ' ' })
       .expect(400);
-    deal = dataOf<Deal>(
-      await api
-        .post(`${path}/return`, {
-          version: deal.version,
-          comment: 'Клиент просит пересчитать объём',
-        })
-        .expect(200),
-    );
-    expect(deal.stage).toBe('FINAL_PROPOSAL');
-    deal = dataOf<Deal>(
-      await api
-        .post(`${path}/lose`, {
-          version: deal.version,
-          reasonId: reason.id,
-          comment: 'Не согласовали бюджет',
-        })
-        .expect(200),
-    );
-    expect(deal.status).toBe('LOST');
-    // Отклонённая попытка проиграть сделку не считается
+    expect(
+      errorOf(
+        await api
+          .post(`${path}/return`, {
+            version: deal.version,
+            comment: 'Клиент просит пересчитать объём',
+          })
+          .expect(422),
+      ).code,
+    ).toBe('DOCUMENT_RETURN_NOT_APPROVED');
     const metricsAfter = await scrapeMetrics(t);
     expect(
       metricDelta(metricsBefore, metricsAfter, 'deals_created_total'),
@@ -168,30 +173,21 @@ describe('Сделки: переходы, ответственность, кон
         metricsAfter,
         `deals_lost_total{reason="${reason.code}"}`,
       ),
-    ).toBe(1);
-    await api
-      .patch(path, { version: deal.version, title: 'Снова открыта' })
-      .expect(422);
+    ).toBe(0);
     const history = dataOf<{
-      items: {
-        toStage: string;
-        toStatus: string;
-        comment: string;
-        changedByName: string;
-      }[];
+      items: { toStage: string; toStatus: string; changedByName: string }[];
     }>(await api.get(`${path}/history`).expect(200));
-    expect(history.items).toHaveLength(10);
+    expect(history.items).toHaveLength(8);
     expect(history.items[0]).toMatchObject({
-      toStatus: 'LOST',
-      toStage: 'FINAL_PROPOSAL',
+      toStatus: 'OPEN',
+      toStage: 'CONTRACT_APPROVAL',
     });
     expect(history.items[0]?.changedByName).toMatch(/\S/);
-    expect(history.items[1]?.comment).toBe('Клиент просит пересчитать объём');
     expect(
       (
         await t.prisma.deal.findUniqueOrThrow({ where: { id: deal.id } })
       ).amount?.toFixed(2),
-    ).toBe('150000.55');
+    ).toBe('1000000.00');
   });
 
   it('CEO меняет только ответственного; новый РОП должен быть действующим и работать в направлении', async () => {

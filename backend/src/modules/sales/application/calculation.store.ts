@@ -76,6 +76,8 @@ export abstract class CalculationStore {
   ): Promise<CalculationService[]>;
   abstract list(dealId: string): Promise<CalculationRecord[]>;
   abstract get(id: string): Promise<CalculationRecord>;
+  /** Номер расчёта в сделке, как в карточке: №1, №2… (без КП). */
+  abstract number(record: CalculationRecord): Promise<number>;
   abstract claim(id: string, version: number): Promise<void>;
   abstract create(
     dealId: string,

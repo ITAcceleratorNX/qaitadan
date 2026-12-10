@@ -117,6 +117,7 @@ export const ENUM_LABELS = {
     COMMENT: 'Комментарий',
   },
   proposalKind: {
+    GENERAL: 'Общее КП',
     CALCULATION: 'Расчёт',
     INDIVIDUAL: 'Индивидуальное КП',
     FINAL: 'Финальное КП',

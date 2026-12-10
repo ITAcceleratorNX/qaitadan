@@ -1,3 +1,6 @@
+import { ContractLaunchService } from './application/contract-launch.service';
+import { ContractLaunchProcessor } from './application/contract-launch.processor';
+import { ContractLaunchController } from './api/contract-launch.controller';
 import { ScopeFacts } from './infrastructure/scope-facts.reader';
 import { SalesModule } from '../sales';
 import { ProjectWorkFacade } from './application/project-work.facade';
@@ -43,6 +46,7 @@ import { ProjectHistory } from './application/project-history';
   imports: [DirectoryModule, DocumentsModule, FinanceModule, SalesModule],
   controllers: [
     ProjectsController,
+    ContractLaunchController,
     ProjectPeriodsController,
     ProjectScopeController,
     ProjectAssignmentsController,
@@ -61,6 +65,8 @@ import { ProjectHistory } from './application/project-history';
     LaunchQueue,
     TeamCandidates,
     PreliminaryTeams,
+    ContractLaunchProcessor,
+    ContractLaunchService,
     ProjectMetrics,
     ReturnProjectDealUseCase,
     ProjectQueries,

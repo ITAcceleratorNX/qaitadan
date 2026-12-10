@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { type TestDatabase, createEmptyDatabase } from '../support/database';
 import { applyMigrations } from '../support/migrations';
+import { createUser, createClient, createDeal } from '../support/factories';
 
 /**
  * Миграции настоящей командой `prisma migrate deploy` на пустой базе (§8 плана).
@@ -633,6 +634,110 @@ describe('Миграция пункта стратсессии и событий
       ]);
       expect(sessions[0]?.heldAt).toBeInstanceOf(Date);
       expect(await prisma.event.count({ where: { allDay: true } })).toBe(0);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция связи КП с расчётом', () => {
+  it('сохраняет отправленное КП, цены и позиции без придуманной привязки к расчёту', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'proposal_calculation_source' });
+      const user = await createUser(prisma);
+      const client = await createClient(prisma);
+      const deal = await createDeal(prisma, {
+        clientId: client.id,
+        responsibleUserId: user.id,
+      });
+      const [before] = await prisma.$queryRaw<{ id: string }[]>`
+        INSERT INTO proposals (id, deal_id, version_no, kind, status, total_amount, locked_at, updated_at)
+        VALUES (gen_random_uuid(), ${deal.id}::uuid, 1, 'FINAL', 'DRAFT', 123456.78, NULL, now()) RETURNING id`;
+      if (!before) throw new Error('pre-migration proposal missing');
+      await prisma.$executeRaw`
+        INSERT INTO proposal_items (id, proposal_id, line_no, source, name, billing_type, quantity, unit_price, total_price)
+        VALUES (gen_random_uuid(), ${before.id}::uuid, 1, 'MANUAL', 'Исторический состав', 'MONTHLY', 1, 123456.78, 123456.78)`;
+      await prisma.$executeRaw`UPDATE proposals SET status = 'SENT', locked_at = now() WHERE id = ${before.id}::uuid`;
+      applyMigrations(database.url);
+      const after = await prisma.proposal.findUniqueOrThrow({
+        where: { id: before.id },
+        include: { items: true },
+      });
+      expect(after).toMatchObject({
+        status: 'SENT',
+        sourceCalculationId: null,
+        versionNo: 1,
+      });
+      expect(after.totalAmount.toFixed(2)).toBe('123456.78');
+      expect(after.items).toHaveLength(1);
+      expect(after.items[0]?.name).toBe('Исторический состав');
+      expect(after.items[0]?.totalPrice.toFixed(2)).toBe('123456.78');
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция документооборота', () => {
+  it('сохраняет прежние файлы, состав и сумму редакции договора', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'document_workflow' });
+      const client = await createClient(prisma);
+      const owner = await createUser(prisma);
+      const deal = await createDeal(prisma, {
+        clientId: client.id,
+        responsibleUserId: owner.id,
+      });
+      const head = await prisma.contract.create({
+        data: { dealId: deal.id, clientId: client.id, number: 'OLD-DOCUMENT' },
+        select: { id: true },
+      });
+      const version = await prisma.contractVersion.create({
+        data: {
+          contractId: head.id,
+          dealId: deal.id,
+          versionNo: 1,
+          amount: '123456.78',
+          items: {
+            create: {
+              lineNo: 1,
+              source: 'MANUAL',
+              name: 'Исходная позиция',
+              billingType: 'MONTHLY',
+              quantity: '1',
+              unitPrice: '123456.78',
+              totalPrice: '123456.78',
+            },
+          },
+        },
+        select: { id: true },
+      });
+      const document = await prisma.document.create({
+        data: {
+          type: 'CONTRACT',
+          fileName: 'old.pdf',
+          storageKey: 'private/old.pdf',
+          dealId: deal.id,
+          contractVersionId: version.id,
+        },
+      });
+      applyMigrations(database.url);
+      const after = await prisma.contractVersion.findUniqueOrThrow({
+        where: { id: version.id },
+        include: { items: true },
+      });
+      expect(after.templateVersionId).toBeNull();
+      expect(after.amount.toFixed(2)).toBe('123456.78');
+      expect(after.items[0]?.name).toBe('Исходная позиция');
+      expect(
+        await prisma.document.findUniqueOrThrow({ where: { id: document.id } }),
+      ).toEqual(document);
     } finally {
       await prisma.$disconnect();
       await database.drop();

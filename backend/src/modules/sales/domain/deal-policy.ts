@@ -86,7 +86,7 @@ export function returnDeal(deal: DealState, comment: string): DealStage {
   assertOpen(deal);
   if (deal.stage !== 'CONTRACT_APPROVAL' || !comment.trim())
     throw new DomainError('DEAL_STAGE_INVALID');
-  return 'FINAL_PROPOSAL';
+  throw new DomainError('DOCUMENT_RETURN_NOT_APPROVED');
 }
 
 /** Подписание вызывается только после проверенного договора, из публичного фасада. */

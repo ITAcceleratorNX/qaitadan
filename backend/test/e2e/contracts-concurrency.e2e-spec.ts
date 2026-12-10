@@ -1,3 +1,4 @@
+import { signedFile } from '../support/document-files';
 import { Role } from '../support/roles';
 import { FixedClock } from '../../src/platform/time/clock';
 import { type TestApp, createTestApp } from '../support/app';
@@ -172,6 +173,7 @@ describe('Договоры: номера, конкурентные решени�
         ops.post(`/contract-versions/${version.id}/approvals`, {
           version: sent.version,
           decision,
+          bothPartiesAgreed: decision === 'APPROVED',
           comment: 'Решение',
         }),
       ),
@@ -183,7 +185,7 @@ describe('Договоры: номера, конкурентные решени�
       }),
     ).toBe(1);
   });
-  it('возврат РОП закрывает все неподписанные договоры в одной транзакции; чужая сделка недоступна', async () => {
+  it('запрет возврата не меняет согласованный договор; чужая сделка недоступна', async () => {
     const owner = await salesActor(t);
     const { contract, version, deal } = await draftContract(t, ops, {
       ownerId: owner.user.id,
@@ -192,48 +194,29 @@ describe('Договоры: номера, конкурентные решени�
     const before = await t.prisma.deal.findUniqueOrThrow({
       where: { id: deal.id },
     });
-    const next = dataOf<{ stage: string; version: number }>(
-      await owner.api
-        .post(`/deals/${deal.id}/return`, {
-          version: before.version,
-          comment: 'Согласовать другой бюджет',
-        })
-        .expect(200),
-    );
-    expect(next.stage).toBe('FINAL_PROPOSAL');
+    const contracts = await t.prisma.contract.findMany({
+      where: { dealId: deal.id },
+    });
+    await owner.api
+      .post(`/deals/${deal.id}/return`, {
+        version: before.version,
+        comment: 'Пересчитать',
+      })
+      .expect(422);
+    expect(
+      await t.prisma.contract.findMany({ where: { dealId: deal.id } }),
+    ).toEqual(contracts);
     expect(
       (
         await t.prisma.contract.findUniqueOrThrow({
           where: { id: contract.id },
         })
       ).status,
-    ).toBe('TERMINATED');
-    expect(
-      (
-        await t.prisma.contractVersion.findUniqueOrThrow({
-          where: { id: version.id },
-        })
-      ).status,
-    ).toBe('APPROVED');
-    await accountant
-      .post(`/contracts/${contract.id}/sign`, {
-        version: 4,
-        signedOn: '2026-12-01',
-        signedDocumentUrl: 'https://files.test/scan.pdf',
-      })
-      .expect(422);
-    const history = await t.prisma.dealStageHistory.findMany({
-      where: { dealId: deal.id },
-    });
-    expect(history.at(-1)).toMatchObject({
-      fromStage: 'CONTRACT_APPROVAL',
-      toStage: 'FINAL_PROPOSAL',
-      comment: 'Согласовать другой бюджет',
-    });
+    ).toBe('ON_APPROVAL');
     const stranger = await salesActor(t);
     await stranger.api
       .post(`/deals/${deal.id}/return`, {
-        version: next.version,
+        version: before.version,
         comment: 'Чужой возврат',
       })
       .expect(404);
@@ -254,7 +237,7 @@ describe('Договоры: номера, конкурентные решени�
       accountant.post(`/contracts/${contract.id}/sign`, {
         version: head.version,
         signedOn: '2026-12-01',
-        signedDocumentUrl: 'https://files.test/signed.pdf',
+        signedDocumentId: await signedFile(accountant, contract.id),
       }),
       owner.api.post(`/deals/${deal.id}/return`, {
         version: currentDeal.version,

@@ -2,7 +2,7 @@ import type { PageRequest } from '../../../platform/http/page';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { type AccessContext, type Permission } from '../../../access/policy';
+import { type AccessContext, type Permission, P } from '../../../access/policy';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
@@ -70,9 +70,11 @@ export class SalesFacadeImpl extends SalesFacade {
     access: AccessContext,
     deal: DealRecord,
     proposalId = deal.approvedProposalId ?? '',
+    permission: Permission = P.DEAL_READ,
   ) {
+    await this.deals.get(access, deal.id, permission);
     if (!proposalId) throw new DomainError('FINAL_PROPOSAL_REQUIRED');
-    const proposal = await this.proposals.get(access, proposalId);
+    const proposal = await this.proposals.get(access, proposalId, permission);
     if (
       proposal.dealId !== deal.id ||
       proposal.status !== 'APPROVED' ||

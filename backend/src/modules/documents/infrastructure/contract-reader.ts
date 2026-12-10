@@ -125,13 +125,13 @@ export class ContractReader {
       }),
       db.contract.count({ where }),
     ]);
-    // toHead раскладывает поля сделки в договор: подписи сделки туда не передаются
     const launches = rows.map(({ deal, ...row }) => ({
       contract: toContract({
         ...row,
         deal: {
           responsibleUserId: deal.responsibleUserId,
           directionId: deal.directionId,
+          title: deal.title,
         },
       }),
       dealNumber: deal.number,
@@ -251,7 +251,6 @@ export class ContractReader {
           id: true,
           type: true,
           fileName: true,
-          storageKey: true,
           mimeType: true,
           sizeBytes: true,
           uploadedAt: true,

@@ -22,6 +22,8 @@ export interface ContractFilter extends PageRequest {
   readonly kind?: ContractKind;
 }
 export interface ContractHead {
+  readonly clientName?: string;
+  readonly dealTitle?: string;
   readonly id: string;
   readonly dealId: string;
   readonly clientId: string;
@@ -100,6 +102,7 @@ export interface ContractChange {
 export interface ContractDecision {
   readonly version: number;
   readonly decision: 'APPROVED' | 'REJECTED';
+  readonly bothPartiesAgreed?: boolean;
   readonly comment?: string | null;
 }
 
@@ -121,7 +124,6 @@ export interface DocumentRecord {
   readonly id: string;
   readonly type: string;
   readonly fileName: string;
-  readonly storageKey: string | null;
   readonly mimeType: string | null;
   readonly sizeBytes: number | null;
   readonly uploadedAt: Date;

@@ -120,10 +120,10 @@ describe('Правила сделки (§5.4 №3–5, №26)', () => {
       assertCalculable({ ...open('SECOND_CALL'), status: 'LOST' });
     }).toThrow(new DomainError('CALCULATION_STAGE_INVALID'));
   });
-  it('возврат только с 1.8 на 1.7 с непустой причиной', () => {
-    expect(returnDeal(open('CONTRACT_APPROVAL'), 'Доработать КП')).toBe(
-      'FINAL_PROPOSAL',
-    );
+  it('возврат с 1.8 на 1.7 запрещён до отдельного утверждения', () => {
+    expect(() =>
+      returnDeal(open('CONTRACT_APPROVAL'), 'Доработать КП'),
+    ).toThrow('DOCUMENT_RETURN_NOT_APPROVED');
     expect(() => returnDeal(open(), 'Причина')).toThrow();
     expect(() => returnDeal(open('CONTRACT_APPROVAL'), ' ')).toThrow();
   });

@@ -7,6 +7,7 @@ import {
   type VersionView,
   draftContract,
   approveVersion,
+  launchedProjectId,
   signApproved,
 } from './contracts';
 export interface PeriodView {
@@ -140,9 +141,7 @@ export async function signedProject(
   await approveVersion(ops, fixture.version);
   // Проект запускается подписанием (ADR-27): ручного создания в обычном пути нет
   const contract = await signApproved(accountant, fixture.contract.id);
-  expect(contract.projectLaunch).toMatchObject({ status: 'CREATED' });
-  const projectId = contract.projectLaunch?.projectId;
-  if (!projectId) throw new Error('Project was not launched on signing');
+  const projectId = await launchedProjectId(ops, contract.id);
   let project = dataOf<ProjectView>(
     await ops.get(`/projects/${projectId}`).expect(200),
   );

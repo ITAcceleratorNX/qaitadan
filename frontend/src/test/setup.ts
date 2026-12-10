@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { setAccessToken } from '../shared/api/session';
 import { server } from './server';
+
+// Страницы загружаются лениво: при полном параллельном прогоне первый рендер
+// страницы по адресу бывает дольше секунды по умолчанию.
+configure({ asyncUtilTimeout: 3000 });
 
 // В jsdom у <dialog> нет showModal и close: окну в тестах хватает атрибута open
 const dialog: object = HTMLDialogElement.prototype;

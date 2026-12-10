@@ -1,3 +1,4 @@
+import { seedDraftFiles, uploadDraftFiles, signedFile } from './document-files';
 import { Role } from './roles';
 import { Money } from '../../src/platform/money/money';
 import type { TestApp } from './app';
@@ -15,11 +16,6 @@ export interface ContractView {
   version: number;
   status: string;
   kind: string;
-  projectLaunch?: {
-    status: string;
-    projectId?: string;
-    problems?: { code: string; itemId?: string }[];
-  } | null;
   dealId: string;
   currentVersionId: string | null;
   currentVersion: VersionView | null;
@@ -114,6 +110,18 @@ export async function draftContract(
     contract: ContractView;
     initialVersion: VersionView;
   }>(await operator.post('/contracts', { dealId: ready.deal.id }).expect(201));
+  await t.prisma.contractVersion.update({
+    where: { id: created.initialVersion.id },
+    data: { startsOn: new Date('2026-12-01'), endsOn: new Date('2027-02-28') },
+  });
+  created.initialVersion.startsOn = '2026-12-01';
+  created.initialVersion.endsOn = '2027-02-28';
+  await seedDraftFiles(
+    t,
+    created.contract.id,
+    created.initialVersion.id,
+    ready.deal.id,
+  );
   return {
     ...ready,
     contract: created.contract,
@@ -121,6 +129,7 @@ export async function draftContract(
   };
 }
 export async function approveVersion(api: ApiClient, version: VersionView) {
+  await uploadDraftFiles(api, version.id);
   const sent = dataOf<VersionView>(
     await api
       .post(`/contract-versions/${version.id}/submit`, {
@@ -133,6 +142,7 @@ export async function approveVersion(api: ApiClient, version: VersionView) {
       .post(`/contract-versions/${version.id}/approvals`, {
         version: sent.version,
         decision: 'APPROVED',
+        bothPartiesAgreed: true,
       })
       .expect(200),
   );
@@ -146,10 +156,30 @@ export async function signApproved(api: ApiClient, id: string) {
       .post(`/contracts/${id}/sign`, {
         version: current.version,
         signedOn: '2026-12-01',
-        signedDocumentUrl: 'https://files.test/signed.pdf',
+        signedDocumentId: await signedFile(api, id),
       })
       .expect(200),
   );
+}
+export interface LaunchView {
+  state: 'NOT_REQUESTED' | 'PENDING' | 'FAILED' | 'SUCCEEDED';
+  attempts: number;
+  projectId: string | null;
+  errorCode: string | null;
+  canRetry: boolean;
+}
+/** Задание запуска проекта по подписанию основного договора (ADR-27). */
+export async function launchOf(api: ApiClient, contractId: string) {
+  return dataOf<LaunchView>(
+    await api.get(`/contracts/${contractId}/launch`).expect(200),
+  );
+}
+/** Проект, запущенный подписанием: `api` должен видеть проект (опер. директор). */
+export async function launchedProjectId(api: ApiClient, contractId: string) {
+  const launch = await launchOf(api, contractId);
+  expect(launch).toMatchObject({ state: 'SUCCEEDED', errorCode: null });
+  if (!launch.projectId) throw new Error('Project was not launched on signing');
+  return launch.projectId;
 }
 export const CONTRACT_FIELDS = {
   currency: 'KZT',

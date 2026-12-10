@@ -3,7 +3,11 @@ import { FixedClock } from '../../src/platform/time/clock';
 import { type TestApp, createTestApp } from '../support/app';
 import { type ApiClient, dataOf } from '../support/http';
 import { salesActor } from '../support/sales';
-import { approveVersion, signApproved } from '../support/contracts';
+import {
+  approveVersion,
+  launchedProjectId,
+  signApproved,
+} from '../support/contracts';
 import {
   type ProjectView,
   type AssignmentView,
@@ -57,9 +61,8 @@ describe('Проекты: откат конвертации и совмещен�
       data: { isActive: false },
     });
     await approveVersion(ops, fixture.version);
-    const signed = await signApproved(accountant, fixture.contract.id);
-    const projectId = signed.projectLaunch?.projectId;
-    if (!projectId) throw new Error('No project');
+    await signApproved(accountant, fixture.contract.id);
+    const projectId = await launchedProjectId(ops, fixture.contract.id);
     const before = await t.prisma.project.findUniqueOrThrow({
       where: { id: projectId },
     });
