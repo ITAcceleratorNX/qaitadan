@@ -40,7 +40,7 @@ describe('Задачник: системная задача стратсесси
     return page.items.filter((task) => task.type === 'STRATEGY_SESSION');
   }
 
-  it('поставлена организатору → в работе → после отмены ждёт даты → проведена и принята', async () => {
+  it('поставлена организатору → в работе → после отмены снова поставлена → проведена и принята', async () => {
     const f = await workFixture(t, ops, accountant);
     const [created] = await systemTask(f.owner.api, f.project.id);
     expect(created).toMatchObject({
@@ -80,7 +80,7 @@ describe('Задачник: системная задача стратсесси
       })
       .expect(200);
     expect((await systemTask(f.owner.api, f.project.id))[0]?.status).toBe(
-      'IN_PROGRESS',
+      'ASSIGNED',
     );
 
     const next = dataOf<EventView>(
@@ -110,7 +110,7 @@ describe('Задачник: системная задача стратсесси
       await t.prisma.auditLog.count({
         where: { entityType: 'Task', entityId: created.id },
       }),
-    ).toBe(3);
+    ).toBe(5);
   });
 
   it('новый ответственный получает ту же задачу', async () => {

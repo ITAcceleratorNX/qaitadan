@@ -244,4 +244,34 @@ describe('Работа: связи, переходы и неизменяемая
       'fk_task_history_task',
     );
   });
+
+  it('в «Поставлена» из работы возвращается только задача стратсессии, и она одна на проект', async () => {
+    const f = await fixture();
+    const ordinary = await task(f);
+    await db.task.update({
+      where: { id: ordinary.id },
+      data: { status: 'IN_PROGRESS' },
+    });
+    await expect(
+      db.task.update({
+        where: { id: ordinary.id },
+        data: { status: 'ASSIGNED' },
+      }),
+    ).rejects.toThrow(/Invalid task transition/);
+    const system = await task(f, {
+      type: 'STRATEGY_SESSION',
+      projectPeriodId: null,
+    });
+    await db.task.update({
+      where: { id: system.id },
+      data: { status: 'IN_PROGRESS' },
+    });
+    await db.task.update({
+      where: { id: system.id },
+      data: { status: 'ASSIGNED' },
+    });
+    await expect(
+      task(f, { type: 'STRATEGY_SESSION', projectPeriodId: null }),
+    ).rejects.toThrow(/uq_tasks_strategy_session|23505|Unique/);
+  });
 });

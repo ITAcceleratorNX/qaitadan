@@ -18,7 +18,7 @@ import {
  * |---|---|
  * | Требуется | Поставлена организатору |
  * | Назначена | В работе |
- * | Событие отменено | Остаётся в работе: организатор ищет новую дату |
+ * | Событие отменено | Снова поставлена: организатор ищет новую дату |
  * | Проведена | Версия без объёма и приёмка организатором |
  *
  * Новый организатор получает ту же задачу. Организатор без карточки сотрудника задачи не
@@ -55,6 +55,11 @@ export class StrategySessionTasks implements OnModuleInit {
     if (session.status !== 'REQUIRED' && task.status === 'ASSIGNED')
       task = await this.step(task, (t) =>
         this.store.move(t, 'IN_PROGRESS', owner),
+      );
+    // Отмена события: задача ждёт новой даты (переход разрешён только этому типу)
+    if (session.status === 'REQUIRED' && task.status === 'IN_PROGRESS')
+      task = await this.step(task, (t) =>
+        this.store.move(t, 'ASSIGNED', owner),
       );
     if (session.status === 'HELD' && task.status === 'IN_PROGRESS')
       await this.step(task, (t) =>
