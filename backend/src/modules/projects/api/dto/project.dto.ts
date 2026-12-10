@@ -125,3 +125,8 @@ export class ProlongationDto extends VersionDto implements ProlongationFields {
 export class ScopeItemQueryDto extends PageQueryDto {
   @ApiPropertyOptional() @Omittable() @IsUUID() periodId?: string;
 }
+export class TeamCandidatesQueryDto extends PageQueryDto {
+  @ApiProperty({ description: 'Роль в проекте, на которую подбирают' })
+  @IsUUID()
+  projectRoleId!: string;
+}

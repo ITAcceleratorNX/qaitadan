@@ -89,6 +89,19 @@ export const PROJECT_ERRORS = {
     message:
       'Тимлид назначает только таргетолога своей команды в переданный проект',
   },
+  ASSIGNMENT_PAYMENT_TERM_INVALID: {
+    status: 422,
+    message:
+      'Выберите условия оплаты этого сотрудника, действующие на дату назначения',
+  },
+  ASSIGNMENT_REPLACEMENT_REASON_REQUIRED: {
+    status: 422,
+    message: 'Укажите причину замены',
+  },
+  PROJECT_ALREADY_CLAIMED: {
+    status: 409,
+    message: 'Проект уже взял в работу другой тимлид',
+  },
   ASSIGNMENT_EMPLOYEE_INVALID: {
     status: 422,
     message:

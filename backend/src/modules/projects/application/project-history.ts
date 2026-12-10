@@ -33,8 +33,11 @@ const FIELDS = {
     'validFrom',
     'validTo',
     'endReason',
+    'endComment',
   ],
 } as const;
+/** Закреплённые условия оплаты — только при compensation.read (ADR-27 D5). */
+const COMPENSATION_FIELDS = ['paymentTermId'] as const;
 const PROLONGATION_FIELDS = [
   'prolongationDueOn',
   'prolongationResult',
@@ -64,6 +67,11 @@ export class ProjectHistory {
     const project = await this.projects.get(access, projectId, P.PROJECT_READ);
     const scope = { ASSIGNED: project.assigned };
     const team = access.allows(P.TEAM_READ, project.directionId, scope);
+    const compensation = access.allows(
+      P.COMPENSATION_READ,
+      project.directionId,
+      scope,
+    );
     const prolongation = access.allows(
       P.PROLONGATION_READ,
       project.directionId,
@@ -99,6 +107,9 @@ export class ProjectHistory {
         ...FIELDS[type],
         ...(type === 'ProjectPeriod' && prolongation
           ? PROLONGATION_FIELDS
+          : []),
+        ...(type === 'ProjectAssignment' && compensation
+          ? COMPENSATION_FIELDS
           : []),
       ];
       return { entry, type, changes: fieldChanges(entry.changes, fields) };

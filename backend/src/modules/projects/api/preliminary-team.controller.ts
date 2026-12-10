@@ -22,9 +22,17 @@ import {
 import { PageQueryDto } from '../../../platform/http/page';
 import { AssignmentsService } from '../application/assignments.service';
 import { ProjectQueries } from '../application/project-queries';
-import { AssignmentDto, EndAssignmentDto } from './dto/assignment.dto';
-import { AssignmentResponse } from './dto/assignment-response.dto';
+import {
+  AssignmentDto,
+  EndAssignmentDto,
+  ReplaceAssignmentDto,
+} from './dto/assignment.dto';
+import {
+  AssignmentResponse,
+  PreliminaryTeamResponse,
+} from './dto/assignment-response.dto';
 import { presentAssignment } from './project.presenter';
+import { PreliminaryTeams } from '../application/preliminary-teams';
 @ApiTags('preliminary-team')
 @ApiBearerAuth()
 @ApiErrors()
@@ -33,7 +41,18 @@ export class PreliminaryTeamController {
   constructor(
     private readonly assignments: AssignmentsService,
     private readonly queries: ProjectQueries,
+    private readonly teamsAwaiting: PreliminaryTeams,
   ) {}
+  @Get('preliminary-teams')
+  @RequirePermission(P.PRELIMINARY_TEAM_READ)
+  @ApiDataResponse(PreliminaryTeamResponse, 'page')
+  @ApiOperation({
+    summary:
+      'Сделки на согласовании договора: подбор команды до подписания и число кандидатов',
+  })
+  teams(@CurrentAccess() access: AccessContext, @Query() dto: PageQueryDto) {
+    return this.teamsAwaiting.list(access, dto);
+  }
   @Get('deals/:id/assignments')
   @RequirePermission(P.PRELIMINARY_TEAM_READ)
   @ApiDataResponse(AssignmentResponse, 'page')
@@ -72,7 +91,7 @@ export class PreliminaryTeamController {
   async replace(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AssignmentDto,
+    @Body() dto: ReplaceAssignmentDto,
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
@@ -100,8 +119,7 @@ export class PreliminaryTeamController {
         access,
         id,
         dto.version,
-        dto.endsOn,
-        dto.reason,
+        dto,
         P.PRELIMINARY_TEAM_WRITE,
       ),
     );

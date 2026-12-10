@@ -8,7 +8,10 @@ import {
   type Permission,
   scopeWhere,
   ownProjectAssignment,
+  activeAssignmentPeriod,
+  projectsInScope,
 } from '../../../access/policy';
+import type { EmployeeLoad } from '../application/project.types';
 import { DomainError } from '../../../platform/errors/domain-error';
 import {
   type PageRequest,
@@ -25,6 +28,58 @@ export class AssignmentReader {
     private readonly projects: ProjectReader,
     private readonly docs: DocumentsFacade,
   ) {}
+  /**
+   * Действующие подтверждённые участия сотрудников на бизнес-дату. Число — по всем проектам
+   * (это занятость человека), названия — только проектов, которые читатель видит.
+   */
+  async loads(access: AccessContext, employeeIds: readonly string[]) {
+    const result = new Map<string, EmployeeLoad>(
+      employeeIds.map((id) => [id, { activeProjects: 0, visibleProjects: [] }]),
+    );
+    if (!employeeIds.length) return result;
+    const active = {
+      employeeId: { in: [...employeeIds] },
+      stage: 'CONFIRMED' as const,
+      project: {
+        status: { notIn: ['COMPLETED' as const, 'TERMINATED' as const] },
+      },
+    };
+    const [counts, visible] = await Promise.all([
+      this.txHost.tx.projectAssignment.findMany({
+        where: { AND: [active, activeAssignmentPeriod(access)] },
+        select: { employeeId: true, projectId: true },
+        distinct: ['employeeId', 'projectId'],
+      }),
+      this.txHost.tx.projectAssignment.findMany({
+        where: {
+          AND: [
+            active,
+            activeAssignmentPeriod(access),
+            { project: projectsInScope(access, P.PROJECT_LINK_READ) },
+          ],
+        },
+        select: {
+          employeeId: true,
+          project: { select: { id: true, name: true } },
+        },
+        distinct: ['employeeId', 'projectId'],
+        orderBy: { project: { name: 'asc' } },
+      }),
+    ]);
+    const projects = new Map<string, { id: string; name: string }[]>();
+    for (const row of visible)
+      if (row.project)
+        projects.set(row.employeeId, [
+          ...(projects.get(row.employeeId) ?? []),
+          row.project,
+        ]);
+    for (const id of employeeIds)
+      result.set(id, {
+        activeProjects: counts.filter((row) => row.employeeId === id).length,
+        visibleProjects: projects.get(id) ?? [],
+      });
+    return result;
+  }
   async get(access: AccessContext, id: string, permission: Permission) {
     const row = await this.txHost.tx.projectAssignment.findUnique({
       where: { id },

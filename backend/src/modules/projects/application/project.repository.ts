@@ -10,6 +10,7 @@ import type {
   PeriodRecord,
   ScopeItemRecord,
   AssignmentRecord,
+  EmployeeLoad,
   NewAssignment,
   ProlongationFields,
 } from './project.types';
@@ -91,6 +92,10 @@ export abstract class ProjectRepository {
     dealId: string | null,
     page: PageRequest,
   ): Promise<Page<AssignmentRecord>>;
+  abstract loads(
+    access: AccessContext,
+    employeeIds: readonly string[],
+  ): Promise<Map<string, EmployeeLoad>>;
   abstract createAssignment(
     actorId: string,
     fields: NewAssignment,
@@ -99,9 +104,17 @@ export abstract class ProjectRepository {
     id: string,
     endsOn: string,
     reason: AssignmentEnd,
-    replacementId?: string,
+    comment?: string | null,
+  ): Promise<AssignmentRecord>;
+  abstract setPaymentTerm(
+    id: string,
+    paymentTermId: string | null,
   ): Promise<AssignmentRecord>;
   abstract preliminary(dealId: string): Promise<AssignmentRecord[]>;
+  /** Действующих кандидатов подбора по каждой сделке. */
+  abstract preliminaryCounts(
+    dealIds: readonly string[],
+  ): Promise<Map<string, number>>;
   abstract setReplacement(
     id: string,
     replacementId: string,

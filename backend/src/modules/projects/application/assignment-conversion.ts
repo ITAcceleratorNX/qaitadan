@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type AccessContext } from '../../../access/policy';
 import { ProjectDirectory } from '../../directory';
+import { PaymentTermPins } from '../../finance';
 import { ProjectRepository } from './project.repository';
 import { ProjectAudit } from './project-audit';
 import { requestDate } from './project-bootstrap';
@@ -11,6 +12,7 @@ export class AssignmentConversion {
     private readonly projects: ProjectRepository,
     private readonly directory: ProjectDirectory,
     private readonly audit: ProjectAudit,
+    private readonly terms: PaymentTermPins,
   ) {}
   /**
    * Кандидат из подбора становится подтверждённым участником со ссылкой на источник.
@@ -27,7 +29,7 @@ export class AssignmentConversion {
       await this.close(before, before.validTo, 'COMPLETED');
       return null;
     }
-    await this.directory.assignment(
+    const selection = await this.directory.assignment(
       before.employeeId,
       before.projectRoleId,
       project.directionId,
@@ -41,6 +43,12 @@ export class AssignmentConversion {
       validFrom: from,
       validTo: before.validTo,
       sourceAssignmentId: before.id,
+      paymentTermId: await this.terms.pinnable(
+        before.employeeId,
+        selection.specializationId,
+        project.directionId,
+        from,
+      ),
     });
     await this.audit.assignment(null, created);
     await this.close(before, from, 'CONVERTED');

@@ -77,6 +77,7 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'project_assignments.ck_assignments_single_binding',
   'project_assignments.ck_assignments_period',
   'project_assignments.ck_assignments_end',
+  'project_assignments.ck_assignments_end_comment',
   'project_assignments.ex_assignments_no_overlap',
   'project_assignments.ex_preliminary_assignments_no_overlap',
   'project_scope_item_assignments.ck_scope_assignments_volume',

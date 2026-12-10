@@ -100,6 +100,9 @@ export interface ScopeItemRecord {
   readonly workUnitId: string | null;
   readonly plannedVolume: string | null;
   readonly ownVolume?: string | null;
+  /** Пик одновременно распределённого объёма; показывается тем, кто видит весь объём */
+  readonly allocatedVolume?: string;
+  readonly unallocatedVolume?: string | null;
   readonly quantity: string;
   readonly unitPrice: string;
   readonly totalPrice: string;
@@ -146,6 +149,10 @@ export interface AssignmentRecord {
   readonly validFrom: string;
   readonly validTo: string | null;
   readonly endReason: AssignmentEnd | null;
+  /** Причина замены или снятия */
+  readonly endComment: string | null;
+  /** Закреплённые условия оплаты; показываются только при compensation.read */
+  readonly paymentTermId: string | null;
   readonly replacedByAssignmentId: string | null;
   readonly sourceAssignmentId: string | null;
   readonly assignedById: string | null;
@@ -157,12 +164,27 @@ export interface AssignmentFields {
   readonly validFrom?: string;
   readonly validTo?: string | null;
 }
+/** Текущая занятость сотрудника: все действующие участия и проекты, видимые читателю. */
+export interface EmployeeLoad {
+  readonly activeProjects: number;
+  readonly visibleProjects: readonly { id: string; name: string }[];
+}
+/** Замена: новый участник и причина (ТЗ проектов §5). */
+export interface ReplacementFields extends AssignmentFields {
+  readonly comment: string;
+}
+export interface EndFields {
+  readonly endsOn?: string;
+  readonly reason: 'REMOVED' | 'COMPLETED';
+  readonly comment?: string | null;
+}
 export interface NewAssignment extends AssignmentFields {
   readonly stage: 'PRELIMINARY' | 'CONFIRMED';
   readonly projectId?: string;
   readonly dealId?: string;
   readonly validFrom: string;
   readonly sourceAssignmentId?: string;
+  readonly paymentTermId?: string | null;
 }
 export interface ProlongationFields {
   readonly result: 'EXTENDED' | 'NOT_EXTENDED' | 'NOT_APPLICABLE';

@@ -8,6 +8,17 @@ export class ScopeItemResponse {
   @ApiProperty({ type: String, nullable: true }) workUnitId!: string | null;
   @ApiProperty({ type: String, nullable: true }) plannedVolume!: string | null;
   @ApiPropertyOptional() completedVolume?: string;
+  @ApiPropertyOptional({
+    description:
+      'Распределено исполнителям (максимум одновременно); только тем, кто видит весь объём',
+  })
+  allocatedVolume?: string;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Нераспределённый остаток; null — у позиции нет объёма',
+  })
+  unallocatedVolume?: string | null;
   @ApiProperty() quantity!: string;
   @ApiPropertyOptional() unitPrice?: string;
   @ApiPropertyOptional() totalPrice?: string;

@@ -1,3 +1,4 @@
+import type { PinnedPaymentTerm } from '../../finance';
 import { type AccessContext, P } from '../../../access/policy';
 import { periodStatus } from '../domain/project-policy';
 import type {
@@ -89,6 +90,12 @@ export function presentScopeItem(
     billingType: item.billingType,
     workUnitId: item.workUnitId,
     plannedVolume: all ? item.plannedVolume : (item.ownVolume ?? null),
+    ...(all && item.allocatedVolume !== undefined
+      ? {
+          allocatedVolume: item.allocatedVolume,
+          unallocatedVolume: item.unallocatedVolume ?? null,
+        }
+      : {}),
     ...(p.assigned || access.allows(P.PROJECT_SCOPE_ALL_READ, p.directionId, {})
       ? { completedVolume: item.completedVolume }
       : {}),
@@ -145,6 +152,20 @@ export function presentPeriod(
       : {}),
   };
 }
+/** Назначение в команде; terms — условия оплаты, если читателю они видны. */
+export function presentTeamAssignment(
+  row: AssignmentRecord,
+  terms: ReadonlyMap<string, PinnedPaymentTerm> | null,
+) {
+  if (!terms) return presentAssignment(row);
+  const paymentTerm =
+    (row.paymentTermId && terms.get(row.paymentTermId)) || null;
+  return {
+    ...presentAssignment(row),
+    paymentTerm,
+    rateStatus: paymentTerm ? 'AGREED' : 'NOT_AGREED',
+  };
+}
 export function presentAssignment(row: AssignmentRecord) {
   return {
     id: row.id,
@@ -159,6 +180,7 @@ export function presentAssignment(row: AssignmentRecord) {
     validFrom: row.validFrom,
     validTo: row.validTo,
     endReason: row.endReason,
+    endComment: row.endComment,
     replacedByAssignmentId: row.replacedByAssignmentId,
     sourceAssignmentId: row.sourceAssignmentId,
     assignedById: row.assignedById,

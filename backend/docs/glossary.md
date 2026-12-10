@@ -72,6 +72,9 @@
 | Запуск проекта | Создание проекта по подписанию основного договора: период, объёмы, кандидаты из предподбора. Если данных не хватает, подпись остаётся, а сделка попадает в «Ожидают запуска» | `LaunchProjectUseCase`, `ContractSignedHook`, `assessLaunchReadiness` | `projects` | `/contracts/:id/sign` (`projectLaunch`), `/deals/:id/project` |
 | Ожидают запуска | Выигранные сделки с подписанным основным договором и без проекта, с перечнем недостающих данных. Это запрос к данным, а не очередь | `LaunchQueue` | — | `/project-launches` |
 | Утверждение состава | Решение опер. директора по каждому кандидату и отметка «Состав утверждён». Условие перехода в «Подготовку» или «В работу» | `ConfirmTeamUseCase` | `projects.team_confirmed_at` | `/projects/:id/team/confirm` |
+| Закреплённые условия оплаты | Версия условий оплаты сотрудника, действующая в назначении. Новые версии справочника её не меняют. Нет условий — «Не согласована», а не ноль | `PaymentTermPins`, `AssignmentRecord.paymentTermId` | `project_assignments.payment_term_id` | `/project-assignments/:id/payment-term` |
+| Подбор команды | Открытые сделки на согласовании договора с числом кандидатов предподбора | `PreliminaryTeams` | `project_assignments` (`PRELIMINARY`) | `/preliminary-teams` |
+| Остаток объёма | Договорный объём позиции минус максимум одновременно распределённого исполнителям | `scopeRemainder()` | `project_scope_item_assignments` | `/projects/:id/scope-items` (`allocatedVolume`, `unallocatedVolume`) |
 | Норматив загрузки | Сколько проектов или единиц в месяц может вести роль или сотрудник | `CapacityNorm`, `CapacityMetric` | `capacity_norms` | `/capacity-norms` |
 | Задача | Работа исполнителя по сделке или проекту | `Task`, `TaskType`, `TaskStatus` | `tasks`, `task_status_history` | `/tasks` |
 | Сдача на проверку | Исполнитель закончил, постановщик проверяет | `TaskStatus.ON_REVIEW` | `tasks` | `/tasks/:id` |

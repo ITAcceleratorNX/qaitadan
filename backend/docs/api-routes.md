@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 231.
+Всего маршрутов: 235.
 
 ## audit
 
@@ -220,6 +220,7 @@
 
 | Маршрут | Доступ | Назначение |
 |---|---|---|
+| `GET /preliminary-teams` | `preliminary_team.read` | Сделки на согласовании договора: подбор команды до подписания и число кандидатов |
 | `GET /deals/:id/assignments` | `preliminary_team.read` | Предподбор команды на этапе согласования договора |
 | `POST /deals/:id/assignments` | `preliminary_team.write` | Опер. директор: предподбор; version — сделки |
 | `POST /preliminary-assignments/:id/replace` | `preliminary_team.write` | Опер. директор: заменить предподобранного участника |
@@ -246,8 +247,11 @@
 
 | Маршрут | Доступ | Назначение |
 |---|---|---|
-| `GET /projects/:id/assignments` | `team.read` | Команда проекта с историей назначений, без ставок |
+| `GET /projects/:id/candidates` | `project.team.write` | Опер. директор: доступные специалисты для роли, их текущие проекты и норматив |
+| `GET /projects/:id/target-candidates` | `project.target.assign` | Тимлид: таргетологи своей команды для переданного проекта |
+| `GET /projects/:id/assignments` | `team.read` | Команда проекта с историей назначений; условия оплаты — только при compensation.read |
 | `POST /projects/:id/assignments` | `project.team.write` | Опер. директор: назначить участника; version — проекта |
+| `PUT /project-assignments/:id/payment-term` | `compensation.write` | Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения) |
 | `POST /projects/:id/target-assignments` | `project.target.assign` | Тимлид: взять переданный проект и назначить своего таргетолога |
 | `POST /project-assignments/:id/replace` | `project.team.write` | Опер. директор: заменить участника, сохранив прежнее назначение |
 | `POST /project-assignments/:id/replace-target` | `project.target.assign` | Тимлид: заменить только своего таргетолога |
@@ -386,7 +390,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 183.
+Всего кодов: 186.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -396,7 +400,9 @@
 | `ASSIGNMENT_CLOSED` | 422 | Назначение уже закрыто. Его история не изменяется |
 | `ASSIGNMENT_EMPLOYEE_INVALID` | 422 | Выберите действующего сотрудника нужного направления и специализации |
 | `ASSIGNMENT_OVERLAP` | 409 | У сотрудника уже есть назначение на эту роль в указанный срок |
+| `ASSIGNMENT_PAYMENT_TERM_INVALID` | 422 | Выберите условия оплаты этого сотрудника, действующие на дату назначения |
 | `ASSIGNMENT_PERIOD_INVALID` | 422 | Проверьте срок назначения |
+| `ASSIGNMENT_REPLACEMENT_REASON_REQUIRED` | 422 | Укажите причину замены |
 | `BAD_REQUEST` | 400 | Некорректный запрос |
 | `BASE_RATE_EXISTS` | 409 | Базовая ставка с этой даты уже существует в этой области |
 | `BASE_RATE_FIELDS_INVALID` | 422 | Суммы и плановое число проектов не соответствуют выбранной схеме |
@@ -493,6 +499,7 @@
 | `PAYMENT_SCHEME_NOT_SUPPORTED` | 422 | Схема оплаты пока не поддерживается |
 | `PAYMENT_TERMS_EXIST` | 409 | Оклад или тариф этой области уже действует в указанном периоде. Выберите другую дату или область |
 | `PAYMENT_TERMS_FIELDS_INVALID` | 422 | Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий |
+| `PROJECT_ALREADY_CLAIMED` | 409 | Проект уже взял в работу другой тимлид |
 | `PROJECT_ALREADY_EXISTS_FOR_DEAL` | 409 | По этой сделке проект уже создан |
 | `PROJECT_CLOSED` | 422 | Проект завершён: изменения недоступны |
 | `PROJECT_COMPLEXITY_INVALID` | 422 | Выберите уровень сложности из шкалы направления проекта |

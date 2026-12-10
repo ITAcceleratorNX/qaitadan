@@ -12,7 +12,12 @@ import {
   type WorkAnchor,
 } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
-import { pageWindow, toPage } from '../../../platform/http/page';
+import {
+  type PageRequest,
+  pageWindow,
+  toPage,
+} from '../../../platform/http/page';
+import type { DealStage, DealStatus } from '../domain/deal-policy';
 import { assertSelectable, claimVersion } from '../../../platform/records';
 import {
   businessDateToUtc,
@@ -103,6 +108,25 @@ export class PrismaDealRepository extends DealRepository {
       db.deal.count({ where }),
     ]);
     return toPage(rows.map(toDeal), total, filter);
+  }
+  async atStage(
+    access: AccessContext,
+    permission: Permission,
+    stage: { stage: DealStage; status: DealStatus },
+    page: PageRequest,
+  ) {
+    const where = {
+      AND: [stage, dealsInScope(access, permission)],
+    };
+    const [rows, total] = await Promise.all([
+      this.txHost.tx.deal.findMany({
+        where,
+        orderBy: [{ number: 'asc' }],
+        ...pageWindow(page),
+      }),
+      this.txHost.tx.deal.count({ where }),
+    ]);
+    return toPage(rows.map(toDeal), total, page);
   }
   async get(access: AccessContext, id: string, permission: Permission) {
     const row = await this.txHost.tx.deal.findFirst({

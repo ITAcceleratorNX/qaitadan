@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { type AccessContext, P, type Permission } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { ProjectDirectory } from '../../directory';
+import { PaymentTermPins } from '../../finance';
 import {
   assertOpenProject,
   assertAssignmentOpen,
@@ -14,8 +15,10 @@ import { ProjectAudit } from './project-audit';
 import { requestDate } from './project-bootstrap';
 import type {
   AssignmentFields,
+  EndFields,
   ProjectRecord,
   AssignmentRecord,
+  ReplacementFields,
 } from './project.types';
 @Injectable()
 export class AssignmentsService {
@@ -24,6 +27,7 @@ export class AssignmentsService {
     private readonly projects: ProjectRepository,
     private readonly directory: ProjectDirectory,
     private readonly audit: ProjectAudit,
+    private readonly terms: PaymentTermPins,
   ) {}
   create(
     access: AccessContext,
@@ -60,8 +64,50 @@ export class AssignmentsService {
           ...fields,
           projectId: id,
           stage: 'CONFIRMED',
+          paymentTermId: await this.pin(
+            fields,
+            selection.specializationId,
+            project.directionId,
+            access,
+          ),
         });
         await this.audit.assignment(null, after);
+        return after;
+      },
+    );
+  }
+  /**
+   * Опер. директор выбирает условия оплаты назначения: базовые сотрудника или
+   * индивидуальные этого назначения (ручная ставка). null — «Не согласована».
+   */
+  setPaymentTerm(
+    access: AccessContext,
+    id: string,
+    version: number,
+    paymentTermId: string | null,
+    reason: string,
+  ) {
+    return this.locks.withAssignment(
+      access,
+      id,
+      P.COMPENSATION_WRITE,
+      version,
+      async (before, project) => {
+        assertAssignmentOpen(before.endReason);
+        if (!project || before.stage !== 'CONFIRMED')
+          throw new DomainError('NOT_FOUND');
+        assertOpenProject(project.status);
+        if (paymentTermId)
+          await this.terms.assertPinnable(
+            before.employeeId,
+            paymentTermId,
+            before.id,
+            before.validFrom > requestDate(access)
+              ? before.validFrom
+              : requestDate(access),
+          );
+        const after = await this.projects.setPaymentTerm(id, paymentTermId);
+        await this.audit.assignment(before, after, reason);
         return after;
       },
     );
@@ -103,9 +149,12 @@ export class AssignmentsService {
     access: AccessContext,
     id: string,
     version: number,
-    fields: AssignmentFields,
+    fields: ReplacementFields,
     permission: Permission,
   ) {
+    const comment = fields.comment.trim();
+    if (!comment)
+      throw new DomainError('ASSIGNMENT_REPLACEMENT_REASON_REQUIRED');
     return this.locks.withAssignment(
       access,
       id,
@@ -133,13 +182,23 @@ export class AssignmentsService {
         const from = fields.validFrom ?? requestDate(access);
         assertAssignmentPeriod(before.validFrom, from);
         // Закрытие выполняется до вставки, чтобы EXCLUDE допускал замену тем же сотрудником.
-        await this.projects.closeAssignment(id, from, 'REPLACED');
+        await this.projects.closeAssignment(id, from, 'REPLACED', comment);
         const after = await this.insert(access, {
-          ...fields,
+          employeeId: fields.employeeId,
+          projectRoleId: fields.projectRoleId,
+          validTo: fields.validTo,
           validFrom: from,
           stage: before.stage,
           ...(before.projectId
-            ? { projectId: before.projectId }
+            ? {
+                projectId: before.projectId,
+                paymentTermId: await this.pin(
+                  { ...fields, validFrom: from },
+                  selected.specializationId,
+                  directionId,
+                  access,
+                ),
+              }
             : { dealId: requiredDealId(before) }),
         });
         const linked = await this.projects.setReplacement(id, after.id);
@@ -153,8 +212,7 @@ export class AssignmentsService {
     access: AccessContext,
     id: string,
     version: number,
-    endsOn: string | undefined,
-    reason: 'REMOVED' | 'COMPLETED',
+    { endsOn, reason, comment }: EndFields,
     permission: Permission,
   ) {
     return this.locks.withAssignment(
@@ -169,10 +227,29 @@ export class AssignmentsService {
           this.target(access, project, before);
         const end = endsOn ?? requestDate(access);
         assertAssignmentPeriod(before.validFrom, end);
-        const after = await this.projects.closeAssignment(id, end, reason);
+        const after = await this.projects.closeAssignment(
+          id,
+          end,
+          reason,
+          comment?.trim() || null,
+        );
         await this.audit.assignment(before, after);
         return after;
       },
+    );
+  }
+  /** Действующие на начало назначения базовые условия, если они однозначны (D5). */
+  private pin(
+    fields: AssignmentFields,
+    specializationId: string | null,
+    directionId: string,
+    access: AccessContext,
+  ) {
+    return this.terms.pinnable(
+      fields.employeeId,
+      specializationId,
+      directionId,
+      fields.validFrom ?? requestDate(access),
     );
   }
   private insert(
@@ -181,6 +258,7 @@ export class AssignmentsService {
       projectId?: string;
       dealId?: string;
       stage: 'PRELIMINARY' | 'CONFIRMED';
+      paymentTermId?: string | null;
     },
   ) {
     const from = fields.validFrom ?? requestDate(access);
@@ -204,8 +282,17 @@ export class AssignmentsService {
     );
     return project;
   }
+  /**
+   * Тимлид берёт переданный проект (Adwave). Проект под блокировкой версии, поэтому из двух
+   * тимлидов берёт один, второй получает PROJECT_ALREADY_CLAIMED (решение ПМ В6).
+   */
   private async takeLead(access: AccessContext, project: ProjectRecord) {
     if (await this.projects.ownLeadAssignment(access, project.id)) return;
+    if (
+      project.responsibleUserId &&
+      project.responsibleUserId !== access.userId
+    )
+      throw new DomainError('PROJECT_ALREADY_CLAIMED');
     if (!access.employeeId)
       throw new DomainError('ASSIGNMENT_EMPLOYEE_INVALID');
     const roleId = await this.directory.roleId('TEAM_LEAD');

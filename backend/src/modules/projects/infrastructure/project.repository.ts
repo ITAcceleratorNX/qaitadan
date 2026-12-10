@@ -137,6 +137,9 @@ export class PrismaProjectRepository extends ProjectRepository {
   ) {
     return this.assignmentReads.list(access, projectId, dealId, page);
   }
+  loads(access: AccessContext, employeeIds: readonly string[]) {
+    return this.assignmentReads.loads(access, employeeIds);
+  }
   createAssignment(actorId: string, fields: NewAssignment) {
     return this.assignmentWrites.create(actorId, fields);
   }
@@ -144,9 +147,12 @@ export class PrismaProjectRepository extends ProjectRepository {
     id: string,
     endsOn: string,
     reason: AssignmentEnd,
-    replacementId?: string,
+    comment?: string | null,
   ) {
-    return this.assignmentWrites.close(id, endsOn, reason, replacementId);
+    return this.assignmentWrites.close(id, endsOn, reason, comment);
+  }
+  setPaymentTerm(id: string, paymentTermId: string | null) {
+    return this.assignmentWrites.setPaymentTerm(id, paymentTermId);
   }
   async idForDeal(dealId: string) {
     const row = await this.txHost.tx.project.findUnique({
@@ -154,6 +160,22 @@ export class PrismaProjectRepository extends ProjectRepository {
       select: { id: true },
     });
     return row?.id ?? null;
+  }
+  async preliminaryCounts(dealIds: readonly string[]) {
+    const rows = await this.txHost.tx.projectAssignment.groupBy({
+      by: ['dealId'],
+      where: {
+        dealId: { in: [...dealIds] },
+        stage: 'PRELIMINARY',
+        endReason: null,
+      },
+      _count: { _all: true },
+    });
+    return new Map(
+      rows.flatMap((row) =>
+        row.dealId ? [[row.dealId, row._count._all] as const] : [],
+      ),
+    );
   }
   preliminary(dealId: string) {
     return this.assignmentWrites.preliminary(dealId);

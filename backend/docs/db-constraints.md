@@ -8,11 +8,11 @@
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 167 |
+| CHECK | 168 |
 | EXCLUDE | 12 |
 | UNIQUE | 0 |
 | UNIQUE (индекс) | 58 |
-| FK | 211 |
+| FK | 212 |
 | Триггер | 26 |
 
 ## accruals
@@ -495,6 +495,7 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_assignments_end` | CHECK | `CHECK ((((end_reason IS NULL) OR (valid_to IS NOT NULL)) AND ((replaced_by_assignment_id IS NULL) OR ((end_reason = 'REPLACED'::"AssignmentEndReason") AND (replaced_by_assignment_id <> id))) AND ((source_assignment_id IS NULL) OR ((stage = 'CONFIRMED'::"AssignmentStage") AND (source_assignment_id <> id)))))` |
+| `ck_assignments_end_comment` | CHECK | `CHECK ((((end_comment IS NULL) OR ((end_reason IS NOT NULL) AND (btrim((end_comment)::text) <> ''::text))) AND ((end_reason IS DISTINCT FROM 'REPLACED'::"AssignmentEndReason") OR (end_comment IS NOT NULL))))` |
 | `ck_assignments_period` | CHECK | `CHECK (((valid_to IS NULL) OR (valid_to > valid_from) OR ((valid_to = valid_from) AND (end_reason IS NOT NULL))))` |
 | `ck_assignments_single_binding` | CHECK | `CHECK ((((stage = 'PRELIMINARY'::"AssignmentStage") AND (deal_id IS NOT NULL) AND (project_id IS NULL)) OR ((stage = 'CONFIRMED'::"AssignmentStage") AND (project_id IS NOT NULL) AND (deal_id IS NULL))))` |
 | `ex_assignments_no_overlap` | EXCLUDE | `EXCLUDE USING gist (project_id WITH =, employee_id WITH =, project_role_id WITH =, daterange(valid_from, valid_to, '[)'::text) WITH &&) WHERE ((project_id IS NOT NULL))` |
@@ -503,6 +504,7 @@
 | `uq_assignments_source` | UNIQUE (индекс) | `(source_assignment_id)` |
 | `fk_assignments_assigned_by_id` | FK | `FOREIGN KEY (assigned_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_assignments_deal_id` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_assignments_payment_term_employee` | FK | `FOREIGN KEY (payment_term_id, employee_id) REFERENCES payment_terms(id, employee_id) ON DELETE RESTRICT` |
 | `fk_assignments_project_id` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_assignments_replacement_id` | FK | `FOREIGN KEY (replaced_by_assignment_id) REFERENCES project_assignments(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_assignments_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |

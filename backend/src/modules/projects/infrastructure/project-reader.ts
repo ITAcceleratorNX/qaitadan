@@ -1,3 +1,5 @@
+import { scopeRemainder } from '../domain/scope-allocation';
+import { utcToBusinessDate } from '../../../platform/time/business-date';
 import { ScopeFacts } from './scope-facts.reader';
 import { scopeItemInclude } from './scope-facts';
 import { Injectable } from '@nestjs/common';
@@ -200,10 +202,49 @@ export class ProjectReader {
       }),
       this.txHost.tx.projectScopeItem.count({ where }),
     ]);
+    const items = await this.facts.items(access, rows.map(toScopeItem));
+    const remainders = await this.remainders(items.map((item) => item.id));
     return toPage(
-      await this.facts.items(access, rows.map(toScopeItem)),
+      items.map((item) => ({ ...item, ...remainders.get(item.id) })),
       total,
       page,
+    );
+  }
+  /** Распределено и остаток по позициям (ТЗ проектов §5): все связи, без области читателя. */
+  private async remainders(itemIds: readonly string[]) {
+    if (!itemIds.length)
+      return new Map<string, ReturnType<typeof scopeRemainder>>();
+    const rows = await this.txHost.tx.projectScopeItem.findMany({
+      where: { id: { in: [...itemIds] } },
+      select: {
+        id: true,
+        plannedVolume: true,
+        period: { select: { startsOn: true, endsOn: true } },
+        assignments: {
+          select: {
+            plannedVolume: true,
+            assignment: { select: { validFrom: true, validTo: true } },
+          },
+        },
+      },
+    });
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        scopeRemainder(
+          row.plannedVolume?.toString() ?? null,
+          {
+            startsOn: utcToBusinessDate(row.period.startsOn),
+            endsOn: utcToBusinessDate(row.period.endsOn),
+          },
+          row.assignments.map(({ plannedVolume, assignment }) => ({
+            validFrom: utcToBusinessDate(assignment.validFrom),
+            validTo:
+              assignment.validTo && utcToBusinessDate(assignment.validTo),
+            volume: plannedVolume?.toString() ?? null,
+          })),
+        ),
+      ]),
     );
   }
 }
