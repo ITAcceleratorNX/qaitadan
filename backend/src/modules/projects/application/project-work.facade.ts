@@ -92,6 +92,15 @@ export class ProjectWorkFacade {
       planned,
     );
   }
+  /** Распределения периода с остатками для формы постановки задачи. */
+  async allocationVolumes(
+    projectId: string,
+    periodId: string | null,
+    day: Date,
+  ) {
+    const rows = await this.volumes.allocations(projectId, periodId, null, day);
+    return rows.map((row) => ({ ...row, ...volumeBalance(row) }));
+  }
   /** Остатки позиции по назначению для формы постановки и экранов. */
   async balance(scopeItemId: string, assignmentId: string) {
     return volumeBalance(await this.volumes.figures(scopeItemId, assignmentId));

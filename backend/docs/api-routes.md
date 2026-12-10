@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 255.
+Всего маршрутов: 258.
 
 ## audit
 
@@ -265,6 +265,7 @@
 | Маршрут | Доступ | Назначение |
 |---|---|---|
 | `GET /projects/:id/scope-items` | `project.scope.read` | План и факт по объёмам; исполнитель видит только свои позиции |
+| `GET /projects/:id/volumes` | `project.scope.read` | Объёмы по назначениям: план, принято, в работе, остаток и доступное; исполнитель видит свои |
 | `PUT /projects/:id/scope-assignments` | `project.scope.assign` | Опер. директор: связать объём с назначением своего проекта |
 | `PUT /projects/:id/target-scope-assignments` | `project.target.assign` | Тимлид: распределить объём своему таргетологу |
 
@@ -401,14 +402,16 @@
 |---|---|---|
 | `GET /tasks` | `task.read` | Доступные задачи, включая личные без доступа к родителю |
 | `POST /tasks` | `task.create` | Поставить задачу по проекту или сделке |
+| `GET /tasks/:id` | `task.read` | Задача и минимальный контекст |
+| `PATCH /tasks/:id` | `task.review` | Изменить название, описание, срок или план открытой задачи (постановщик) |
+| `DELETE /tasks/:id` | `task.delete` | Удалить ошибочную неначатую задачу с сохранением аудита |
 | `POST /tasks/:id/start` | `task.execute` | Начать свою задачу или вернуться к ней после доработки |
 | `POST /tasks/:id/submit` | `task.execute` | Сдать новую версию результата: описание, ссылки, файлы, количество и длительности |
 | `POST /tasks/:id/rework` | `task.review` | Вернуть на доработку как текущий постановщик |
 | `POST /tasks/:id/accept` | `task.review` | Принять текущую версию результата; объём — её количество, повтор возвращает ту же приёмку |
 | `POST /tasks/:id/cancel` | `task.cancel` | Отменить начатую задачу с причиной |
-| `GET /tasks/:id` | `task.read` | Задача и минимальный контекст |
-| `DELETE /tasks/:id` | `task.delete` | Удалить ошибочную неначатую задачу с сохранением аудита |
 | `POST /tasks/:id/reassign-assigner` | `task.reassign` | Передать задачу уволенного или отключённого постановщика |
+| `GET /tasks/options` | `task.create` | Форма постановки: кому можно поставить задачу и доступный объём их распределений |
 | `GET /tasks/:id/history` | `task.read` | История статусов задачи |
 | `GET /tasks/:id/acceptance` | `task.read` | Зафиксированная приёмка задачи |
 | `GET /tasks/:id/submissions` | `task.read` | Версии результата задачи, новые сначала |

@@ -17,6 +17,7 @@ export const PROJECT_ACCESS = {
   'PATCH /project-periods/:id': 'project.period.write',
   'POST /project-periods/:id/prolongation': 'prolongation.write',
   'GET /projects/:id/scope-items': 'project.scope.read',
+  'GET /projects/:id/volumes': 'project.scope.read',
   'PUT /projects/:id/scope-assignments': 'project.scope.assign',
   'PUT /projects/:id/target-scope-assignments': 'project.target.assign',
   'GET /projects/:id/assignments': 'team.read',

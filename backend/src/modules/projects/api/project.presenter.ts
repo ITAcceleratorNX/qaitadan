@@ -76,15 +76,20 @@ export function presentProject(access: AccessContext, p: ProjectRecord) {
       : {}),
   };
 }
+/** Весь объём проекта, а не только свои позиции. */
+export function seesAllScope(access: AccessContext, p: ProjectRecord) {
+  return (
+    access.allows(P.PROJECT_SCOPE_ALL_READ, p.directionId, {
+      ASSIGNED: p.assigned,
+    }) || distribution(access, p)
+  );
+}
 export function presentScopeItem(
   access: AccessContext,
   item: ScopeItemRecord,
   p: ProjectRecord,
 ) {
-  const all =
-    access.allows(P.PROJECT_SCOPE_ALL_READ, p.directionId, {
-      ASSIGNED: p.assigned,
-    }) || distribution(access, p);
+  const all = seesAllScope(access, p);
   return {
     id: item.id,
     projectPeriodId: item.projectPeriodId,

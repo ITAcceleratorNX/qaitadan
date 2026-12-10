@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type AccessContext, P } from '../../../access/policy';
+import type { AccessContext } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
 import { WorkDirectory } from '../../directory';
@@ -12,6 +12,7 @@ import {
   submittedQuantity,
 } from '../domain/task-policy';
 import { businessDay } from './business-day';
+import { assertTaskReviewer } from './task-reviewer';
 import { TaskLocks } from './task-locks';
 import { TaskRepository } from './task.repository';
 import { TaskAudit } from './task-audit';
@@ -89,7 +90,7 @@ export class TaskActionsService {
   }
   review(access: AccessContext, id: string, version: number, comment: string) {
     return this.locks.run(access, id, async (before) => {
-      this.reviewer(access, before);
+      assertTaskReviewer(access, before);
       this.version(before, version);
       assertTaskReason(comment);
       assertTaskTransition(before.status, 'REWORK');
@@ -109,7 +110,7 @@ export class TaskActionsService {
       access,
       id,
       async (before) => {
-        this.reviewer(access, before);
+        assertTaskReviewer(access, before);
         // Повтор запроса возвращает прежнюю приёмку и не считается
         if (before.acceptance)
           return { acceptance: before.acceptance, created: false };
@@ -148,7 +149,7 @@ export class TaskActionsService {
   }
   cancel(access: AccessContext, id: string, version: number, reason: string) {
     return this.locks.run(access, id, async (before) => {
-      this.reviewer(access, before);
+      assertTaskReviewer(access, before);
       this.version(before, version);
       assertTaskReason(reason);
       assertTaskTransition(before.status, 'CANCELLED');
@@ -167,7 +168,7 @@ export class TaskActionsService {
   }
   remove(access: AccessContext, id: string, version: number) {
     return this.locks.run(access, id, async (before) => {
-      this.reviewer(access, before);
+      assertTaskReviewer(access, before);
       this.version(before, version);
       assertTaskDeletable(before.status);
       const after = await this.tasks.change(access, id, version, {
@@ -211,16 +212,6 @@ export class TaskActionsService {
   private version(task: TaskRecord, expected: number) {
     if (task.version !== expected)
       throw new DomainError('CONCURRENT_MODIFICATION');
-  }
-  private reviewer(access: AccessContext, task: TaskRecord) {
-    if (
-      task.assignerUserId !== access.userId ||
-      (task.projectId &&
-        !task.parent.actorMember &&
-        // Вне команды принимает только тот, кто видит все задачи направления
-        !access.allows(P.TASK_READ, task.parent.directionId, {}))
-    )
-      throw new DomainError('TASK_REVIEW_FORBIDDEN');
   }
   private async change(
     access: AccessContext,

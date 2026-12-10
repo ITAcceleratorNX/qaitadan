@@ -105,6 +105,49 @@ export class WorkDirectory {
       ),
     };
   }
+  /**
+   * Кандидаты в получатели задачи для формы: в проекте — действующие участники команды,
+   * по сделке — действующие сотрудники (не больше 200). Права проверяет вызывающий.
+   */
+  async candidates(
+    access: AccessContext,
+    projectId: string | null,
+  ): Promise<(WorkEmployee & { readonly fullName: string })[]> {
+    const rows = await this.txHost.tx.employee.findMany({
+      where: {
+        isActive: true,
+        anonymizedAt: null,
+        ...(projectId && {
+          assignments: {
+            some: {
+              AND: [
+                { projectId, stage: 'CONFIRMED' },
+                activeAssignmentPeriod(access),
+              ],
+            },
+          },
+        }),
+      },
+      select: { ...employeeSelect(projectId), fullName: true },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      take: 200,
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      userId: row.userId,
+      fullName: row.fullName,
+      active: true,
+      projectMember: !!projectId,
+      hadMembership: row.assignments.length > 0,
+      codes: row.specializations.flatMap((s) =>
+        s.specialization.isSystem &&
+        s.specialization.isActive &&
+        s.specialization.code
+          ? [s.specialization.code]
+          : [],
+      ),
+    }));
+  }
   assertQuantity(workUnitId: string | null, volume?: string | null) {
     return assertWorkQuantities(this.txHost.tx, [{ workUnitId, volume }]);
   }

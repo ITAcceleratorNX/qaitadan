@@ -12,12 +12,18 @@ import {
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
 import { TaskRepository } from '../application/task.repository';
-import { TaskQueryDto, TaskHistoryQueryDto } from './dto/task.dto';
+import { TaskOptionsQuery } from '../application/task-options.query';
+import {
+  TaskQueryDto,
+  TaskHistoryQueryDto,
+  TaskOptionsQueryDto,
+} from './dto/task.dto';
 import {
   TaskResponse,
   TaskHistoryResponse,
   TaskAcceptanceResponse,
   TaskSubmissionResponse,
+  TaskOptionResponse,
 } from './dto/work-response.dto';
 import {
   presentTask,
@@ -29,7 +35,10 @@ import {
 @ApiErrors()
 @Controller('tasks')
 export class TaskQueriesController {
-  constructor(private readonly tasks: TaskRepository) {}
+  constructor(
+    private readonly tasks: TaskRepository,
+    private readonly optionsQuery: TaskOptionsQuery,
+  ) {}
   @Get()
   @RequirePermission(P.TASK_READ)
   @ApiDataResponse(TaskResponse, 'page')
@@ -42,6 +51,19 @@ export class TaskQueriesController {
   ) {
     const page = await this.tasks.list(access, query);
     return { ...page, items: page.items.map(presentTask) };
+  }
+  @Get('options')
+  @RequirePermission(P.TASK_CREATE)
+  @ApiDataResponse(TaskOptionResponse, 'list')
+  @ApiOperation({
+    summary:
+      'Форма постановки: кому можно поставить задачу и доступный объём их распределений',
+  })
+  options(
+    @CurrentAccess() access: AccessContext,
+    @Query() dto: TaskOptionsQueryDto,
+  ) {
+    return this.optionsQuery.options(access, dto);
   }
   @Get(':id')
   @RequirePermission(P.TASK_READ)

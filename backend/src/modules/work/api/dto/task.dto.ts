@@ -24,6 +24,7 @@ import type {
   NewTask,
   TaskFilter,
   AcceptTask,
+  EditTask,
   SubmitTask,
   SubmissionItemInput,
 } from '../../application/task.types';
@@ -75,6 +76,33 @@ export class NewTaskDto implements NewTask {
   @IsOptional()
   @IsUUID()
   workUnitId?: string | null;
+}
+export class EditTaskDto extends VersionDto implements EditTask {
+  @ApiPropertyOptional() @Omittable() @Text(300) title?: string;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @NullableText(4000)
+  description?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsInstant()
+  dueAt?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'План в единицах задачи; у учитываемой задачи обязателен и не больше доступного',
+  })
+  @IsOptional()
+  @IsPositiveDecimal({ integer: 11, fraction: 3 })
+  plannedVolume?: string | null;
+}
+export class TaskOptionsQueryDto {
+  @ApiPropertyOptional() @Omittable() @IsUUID() projectId?: string;
+  @ApiPropertyOptional() @Omittable() @IsUUID() dealId?: string;
+  @ApiPropertyOptional({ description: 'Период проекта; без него — последний' })
+  @Omittable()
+  @IsUUID()
+  periodId?: string;
 }
 export class TaskQueryDto extends PageQueryDto implements TaskFilter {
   @ApiPropertyOptional() @Omittable() @Text(200) q?: string;

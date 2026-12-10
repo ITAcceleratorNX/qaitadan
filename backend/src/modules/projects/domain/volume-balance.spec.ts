@@ -1,5 +1,6 @@
 import type { DomainError } from '../../../platform/errors/domain-error';
 import {
+  assertAllocationCovers,
   assertReservable,
   volumeBalance,
   type VolumeFigures,
@@ -112,4 +113,29 @@ describe('assertReservable', () => {
       );
     },
   );
+});
+
+describe('assertAllocationCovers', () => {
+  const check = (planned: string | null) => {
+    try {
+      assertAllocationCovers({ accepted: '2', reserved: '3' }, planned);
+    } catch (e) {
+      return e as DomainError;
+    }
+    return null;
+  };
+  it('разрешает план не меньше принятого и резерва', () => {
+    expect(check('5')).toBeNull();
+    expect(check('7')).toBeNull();
+  });
+  it.each(['4.999', null])('запрещает сократить до %s', (planned) => {
+    const error = check(planned);
+    expect(error?.code).toBe('PROJECT_SCOPE_BELOW_COMMITTED');
+    expect(error?.details).toEqual({ committed: '5' });
+  });
+  it('без задач план можно снять', () => {
+    expect(() => {
+      assertAllocationCovers({ accepted: '0', reserved: '0' }, null);
+    }).not.toThrow();
+  });
 });

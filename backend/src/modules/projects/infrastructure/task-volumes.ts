@@ -5,6 +5,7 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { DomainError } from '../../../platform/errors/domain-error';
 import type { VolumeFigures } from '../domain/volume-balance';
 import {
+  type AllocationVolumeRow,
   type AssignmentState,
   OPEN_TASK_STATUSES,
   TaskVolumeReader,
@@ -138,5 +139,76 @@ export class TaskVolumes extends TaskVolumeReader {
       acceptedAll: row.acceptedAll.toString(),
       reservedAll: row.reservedAll.toString(),
     };
+  }
+
+  async allocations(
+    projectId: string,
+    periodId: string | null,
+    employeeId: string | null,
+    day: Date,
+  ): Promise<AllocationVolumeRow[]> {
+    const rows = await this.txHost.tx.$queryRaw<
+      {
+        scopeItemId: string;
+        itemName: string;
+        workUnitId: string | null;
+        assignmentId: string;
+        employeeId: string;
+        employeeName: string;
+        active: boolean;
+        contractPlan: Prisma.Decimal | null;
+        allocated: Prisma.Decimal | null;
+        accepted: Prisma.Decimal;
+        reserved: Prisma.Decimal;
+        acceptedAll: Prisma.Decimal;
+        reservedAll: Prisma.Decimal;
+      }[]
+    >`
+      WITH period AS (
+        SELECT id FROM project_periods
+        WHERE project_id = ${projectId}::uuid
+          AND (${periodId}::uuid IS NULL OR id = ${periodId}::uuid)
+        ORDER BY starts_on DESC
+        LIMIT 1
+      ),
+      accepted AS (
+        SELECT a.scope_item_id, a.assignment_id, sum(a.accepted_volume) AS volume
+        FROM task_acceptances a
+        JOIN project_scope_items si ON si.id = a.scope_item_id
+        WHERE si.project_period_id = (SELECT id FROM period)
+        GROUP BY a.scope_item_id, a.assignment_id
+      ),
+      reserved AS (
+        SELECT t.scope_item_id, t.assignment_id, sum(t.planned_volume) AS volume
+        FROM tasks t
+        WHERE t.project_period_id = (SELECT id FROM period) AND t.scope_item_id IS NOT NULL
+          AND t.status::text = ANY(${OPEN_TASK_STATUSES}) AND t.deleted_at IS NULL
+        GROUP BY t.scope_item_id, t.assignment_id
+      )
+      SELECT si.id AS "scopeItemId", si.name_snapshot AS "itemName", si.work_unit_id AS "workUnitId",
+        sa.assignment_id AS "assignmentId", pa.employee_id AS "employeeId", e.full_name AS "employeeName",
+        (pa.stage = 'CONFIRMED' AND pa.valid_from <= ${day}::date
+          AND (pa.valid_to IS NULL OR pa.valid_to > ${day}::date)) AS "active",
+        si.planned_volume AS "contractPlan", sa.planned_volume AS "allocated",
+        COALESCE((SELECT volume FROM accepted x WHERE x.scope_item_id = si.id AND x.assignment_id = sa.assignment_id), 0) AS "accepted",
+        COALESCE((SELECT volume FROM reserved x WHERE x.scope_item_id = si.id AND x.assignment_id = sa.assignment_id), 0) AS "reserved",
+        COALESCE((SELECT sum(volume) FROM accepted x WHERE x.scope_item_id = si.id), 0) AS "acceptedAll",
+        COALESCE((SELECT sum(volume) FROM reserved x WHERE x.scope_item_id = si.id), 0) AS "reservedAll"
+      FROM project_scope_items si
+      JOIN project_scope_item_assignments sa ON sa.scope_item_id = si.id
+      JOIN project_assignments pa ON pa.id = sa.assignment_id
+      JOIN employees e ON e.id = pa.employee_id
+      WHERE si.project_period_id = (SELECT id FROM period) AND si.work_unit_id IS NOT NULL
+        AND (${employeeId}::uuid IS NULL OR pa.employee_id = ${employeeId}::uuid)
+      ORDER BY si.name_snapshot, si.id, e.full_name, sa.assignment_id`;
+    return rows.map((row) => ({
+      ...row,
+      contractPlan: row.contractPlan?.toString() ?? null,
+      allocated: row.allocated?.toString() ?? null,
+      accepted: row.accepted.toString(),
+      reserved: row.reserved.toString(),
+      acceptedAll: row.acceptedAll.toString(),
+      reservedAll: row.reservedAll.toString(),
+    }));
   }
 }

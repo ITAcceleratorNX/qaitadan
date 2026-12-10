@@ -87,6 +87,14 @@ export interface TaskMutation {
   readonly deletedById?: string;
   readonly assignerUserId?: string;
 }
+/** Правка постановщиком (ADR-28 D6): только эти поля и только у открытой задачи. */
+export interface EditTask {
+  readonly version: number;
+  readonly title?: string;
+  readonly description?: string | null;
+  readonly dueAt?: string | null;
+  readonly plannedVolume?: string | null;
+}
 export interface AcceptTask {
   readonly version: number;
   readonly comment?: string | null;

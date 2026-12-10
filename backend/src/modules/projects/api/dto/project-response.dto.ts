@@ -216,3 +216,38 @@ export class LaunchQueueItemResponse {
   })
   problems!: LaunchQueueProblemResponse[];
 }
+export class ProjectVolumeResponse {
+  @ApiProperty() scopeItemId!: string;
+  @ApiProperty() itemName!: string;
+  @ApiProperty({ type: String, nullable: true }) workUnitId!: string | null;
+  @ApiProperty() assignmentId!: string;
+  @ApiProperty() employeeId!: string;
+  @ApiProperty() employeeName!: string;
+  @ApiProperty({ description: 'Назначение действует сегодня' })
+  active!: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Договорный план позиции',
+  })
+  contractPlan!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Персональный план',
+  })
+  allocated!: string | null;
+  @ApiProperty({ description: 'Принято по назначению' }) accepted!: string;
+  @ApiProperty({ description: 'В работе: план незакрытых задач' })
+  reserved!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Остаток исполнения: персональный план минус принятое',
+  })
+  executionRemainder!: string | null;
+  @ApiProperty({ description: 'Доступно для постановки с учётом обоих планов' })
+  available!: string;
+  @ApiProperty({ type: String, nullable: true }) completionPercent!:
+    string | null;
+}

@@ -1,11 +1,13 @@
 /** Независимая таблица HTTP-прав PR-6. */
 export const WORK_ACCESS = {
   'GET /tasks': 'task.read',
+  'GET /tasks/options': 'task.create',
   'GET /tasks/:id': 'task.read',
   'GET /tasks/:id/history': 'task.read',
   'GET /tasks/:id/acceptance': 'task.read',
   'GET /tasks/:id/submissions': 'task.read',
   'POST /tasks': 'task.create',
+  'PATCH /tasks/:id': 'task.review',
   'POST /tasks/:id/start': 'task.execute',
   'POST /tasks/:id/submit': 'task.execute',
   'POST /tasks/:id/rework': 'task.review',

@@ -87,3 +87,18 @@ export function assertReservable(f: VolumeFigures, extra: string) {
       ).toString(),
     });
 }
+
+/**
+ * Персональный план нельзя опустить ниже принятого и поставленного в работу (ADR-28 D2):
+ * иначе задачи назначения превысили бы план задним числом. `null` — строка без плана.
+ */
+export function assertAllocationCovers(
+  f: Pick<VolumeFigures, 'accepted' | 'reserved'>,
+  planned: string | null,
+) {
+  const committed = new MoneyDecimal(f.accepted).add(f.reserved);
+  if (committed.gt(0) && dec(planned).lt(committed))
+    throw new DomainError('PROJECT_SCOPE_BELOW_COMMITTED', {
+      committed: committed.toString(),
+    });
+}

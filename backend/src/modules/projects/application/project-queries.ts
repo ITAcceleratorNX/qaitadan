@@ -5,12 +5,21 @@ import { ProjectDirectory } from '../../directory';
 import { PaymentTermPins, type PinnedPaymentTerm } from '../../finance';
 import { ProjectRepository } from './project.repository';
 import type { ProjectFilter } from './project.types';
+import { TaskVolumeReader } from './task-volume.reader';
+import { volumeBalance } from '../domain/volume-balance';
+import { Clock } from '../../../platform/time/clock';
+import {
+  businessDateToUtc,
+  toBusinessDate,
+} from '../../../platform/time/business-date';
 @Injectable()
 export class ProjectQueries {
   constructor(
     private readonly projects: ProjectRepository,
     private readonly terms: PaymentTermPins,
     private readonly directory: ProjectDirectory,
+    private readonly taskVolumes: TaskVolumeReader,
+    private readonly clock: Clock,
   ) {}
   /** Кого опер. директор может выбрать ответственным: проверка та же, что при сохранении. */
   async responsibleCandidates(access: AccessContext, id: string) {
@@ -63,6 +72,36 @@ export class ProjectQueries {
         P.PROJECT_SCOPE_READ,
       ),
     };
+  }
+  /**
+   * Объёмы позиций периода по назначениям (ADR-28 D2): план, принято, в работе, остатки.
+   * `employeeId` ограничивает строками своего назначения.
+   */
+  async volumes(
+    access: AccessContext,
+    projectId: string,
+    periodId: string | null,
+    employeeId: string | null,
+  ) {
+    const day = businessDateToUtc(
+      access.businessDate ?? toBusinessDate(this.clock.now()),
+    );
+    const rows = await this.taskVolumes.allocations(
+      projectId,
+      periodId,
+      employeeId,
+      day,
+    );
+    return rows.map((row) => ({
+      scopeItemId: row.scopeItemId,
+      itemName: row.itemName,
+      workUnitId: row.workUnitId,
+      assignmentId: row.assignmentId,
+      employeeId: row.employeeId,
+      employeeName: row.employeeName,
+      active: row.active,
+      ...volumeBalance(row),
+    }));
   }
   scopeItems(
     access: AccessContext,

@@ -5,6 +5,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -21,9 +22,11 @@ import {
 import { VersionDto } from '../../../platform/http/version.dto';
 import { CreateTaskUseCase } from '../application/create-task.use-case';
 import { TaskActionsService } from '../application/task-actions.service';
+import { TaskEditService } from '../application/task-edit.service';
 import { TransferTaskUseCase } from '../application/transfer-task.use-case';
 import {
   NewTaskDto,
+  EditTaskDto,
   AcceptTaskDto,
   SubmitTaskDto,
   TaskReasonDto,
@@ -45,6 +48,7 @@ export class TasksController {
     private readonly creation: CreateTaskUseCase,
     private readonly actions: TaskActionsService,
     private readonly transfer: TransferTaskUseCase,
+    private readonly editing: TaskEditService,
   ) {}
   @Post()
   @RequirePermission(P.TASK_CREATE)
@@ -55,6 +59,20 @@ export class TasksController {
     @Body() body: NewTaskDto,
   ) {
     return presentTask(await this.creation.execute(access, body));
+  }
+  @Patch(':id')
+  @RequirePermission(P.TASK_REVIEW)
+  @ApiDataResponse(TaskResponse)
+  @ApiOperation({
+    summary:
+      'Изменить название, описание, срок или план открытой задачи (постановщик)',
+  })
+  async edit(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: EditTaskDto,
+  ) {
+    return presentTask(await this.editing.edit(access, id, body));
   }
   @Post(':id/start')
   @HttpCode(200)

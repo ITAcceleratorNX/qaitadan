@@ -20,11 +20,14 @@ import {
 } from '../../../platform/http/api-data-response.decorator';
 import { ProjectQueries } from '../application/project-queries';
 import { ProjectScopeService } from '../application/project-scope.service';
-import { ScopeItemQueryDto } from './dto/project.dto';
+import { ProjectVolumesQueryDto, ScopeItemQueryDto } from './dto/project.dto';
 import { ScopeAssignmentDto } from './dto/assignment.dto';
-import { ScopeItemResponse } from './dto/project-response.dto';
+import {
+  ProjectVolumeResponse,
+  ScopeItemResponse,
+} from './dto/project-response.dto';
 import { ScopeAssignmentResponse } from './dto/assignment-response.dto';
-import { presentScopeItem } from './project.presenter';
+import { presentScopeItem, seesAllScope } from './project.presenter';
 @ApiTags('project-scope')
 @ApiBearerAuth()
 @ApiErrors()
@@ -51,6 +54,29 @@ export class ProjectScopeController {
       ...page,
       items: page.items.map((i) => presentScopeItem(access, i, project)),
     };
+  }
+  @Get(':id/volumes')
+  @RequirePermission(P.PROJECT_SCOPE_READ)
+  @ApiDataResponse(ProjectVolumeResponse, 'list')
+  @ApiOperation({
+    summary:
+      'Объёмы по назначениям: план, принято, в работе, остаток и доступное; исполнитель видит свои',
+  })
+  async volumes(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() dto: ProjectVolumesQueryDto,
+  ) {
+    const project = await this.queries.get(access, id);
+    const all = seesAllScope(access, project);
+    // Без всего объёма — только свои строки; без карточки сотрудника — ничего
+    if (!all && !access.employeeId) return [];
+    return this.queries.volumes(
+      access,
+      id,
+      dto.periodId ?? null,
+      all ? null : (access.employeeId ?? null),
+    );
   }
   @Put(':id/scope-assignments')
   @RequirePermission(P.PROJECT_SCOPE_ASSIGN)

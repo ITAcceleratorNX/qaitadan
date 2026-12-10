@@ -17,6 +17,18 @@ export interface AssignmentState {
   readonly paymentTermId: string | null;
 }
 
+/** Строка распределения периода с цифрами для экрана объёмов. */
+export interface AllocationVolumeRow extends VolumeFigures {
+  readonly scopeItemId: string;
+  readonly itemName: string;
+  readonly workUnitId: string | null;
+  readonly assignmentId: string;
+  readonly employeeId: string;
+  readonly employeeName: string;
+  /** Подтверждённое назначение действует на дату запроса. */
+  readonly active: boolean;
+}
+
 /**
  * Объёмы задач проекта. Projects не импортирует Work (ADR-24): реализация читает
  * таблицы задач и приёмок SQL read-моделью, как `ScopeFacts`.
@@ -43,4 +55,14 @@ export abstract class TaskVolumeReader {
     assignmentId: string,
     excludeTaskId?: string,
   ): Promise<VolumeFigures>;
+  /**
+   * Распределения позиций периода (без него — последнего) с цифрами. `employeeId` —
+   * только назначения этого сотрудника.
+   */
+  abstract allocations(
+    projectId: string,
+    periodId: string | null,
+    employeeId: string | null,
+    day: Date,
+  ): Promise<AllocationVolumeRow[]>;
 }
