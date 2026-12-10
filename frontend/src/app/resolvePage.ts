@@ -32,10 +32,20 @@ export function resolvePage(pathname: string, allows: Allows): PageMatch {
   const rest = path.slice(section.path.length);
 
   if (!section.tabs) {
-    if (rest !== '') return { kind: 'not-found' };
-    return allows(section.anyOf)
+    // `/раздел/<id>` — карточка записи, если она у раздела есть
+    const [, recordId, ...extra] = rest.split('/');
+    if (
+      rest !== '' &&
+      (!section.detail ||
+        recordId === undefined ||
+        extra.length > 0 ||
+        !RECORD_ID.test(recordId))
+    )
+      return { kind: 'not-found' };
+    if (!allows(section.anyOf)) return { kind: 'forbidden' };
+    return recordId === undefined
       ? { kind: 'page', section }
-      : { kind: 'forbidden' };
+      : { kind: 'page', section, recordId };
   }
 
   const open = section.tabs.filter((tab) => allows(tab.anyOf));

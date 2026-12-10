@@ -730,8 +730,25 @@ form > .check-line {
   background: var(--success);
 }
 
-.col-pip.archived {
+.col-pip.archived,
+.col-pip.neutral {
   background: var(--neutral);
+}
+
+.col-pip.success {
+  background: var(--success);
+}
+
+.col-pip.info {
+  background: var(--info);
+}
+
+.col-pip.warning {
+  background: var(--warn);
+}
+
+.col-pip.danger {
+  background: var(--danger);
 }
 
 .col-count {

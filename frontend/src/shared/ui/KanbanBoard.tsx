@@ -2,28 +2,39 @@ import { useState, type DragEvent, type ReactNode } from 'react';
 
 export type KanbanColumnId = 'active' | 'archived';
 
-export type KanbanColumn<T> = {
-  id: KanbanColumnId;
+/** Цвет метки колонки: активное и архив у справочников, тона статусов — у остальных досок. */
+export type KanbanTone =
+  'active' | 'archived' | 'info' | 'warning' | 'danger' | 'neutral' | 'success';
+
+export type KanbanColumn<T, Id extends string = KanbanColumnId> = {
+  id: Id;
   title: string;
-  tone: 'active' | 'archived';
+  tone: KanbanTone;
   items: T[];
 };
 
-export function KanbanBoard<T extends { id: string }>({
+/**
+ * Доска карточек по колонкам. Колонки задаёт экран: «Действует / Архив» у справочников,
+ * статусы — у задач. Без canDrag карточки не перетаскиваются.
+ */
+export function KanbanBoard<
+  T extends { id: string },
+  Id extends string = KanbanColumnId,
+>({
   columns,
   renderCard,
   emptyText = 'Нет карточек',
   canDrag = false,
   onMove,
 }: {
-  columns: KanbanColumn<T>[];
+  columns: KanbanColumn<T, Id>[];
   renderCard: (item: T) => ReactNode;
   emptyText?: string;
   canDrag?: boolean;
-  onMove?: (itemId: string, to: KanbanColumnId) => void | Promise<void>;
+  onMove?: (itemId: string, to: Id) => void | Promise<void>;
 }) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [overColumn, setOverColumn] = useState<KanbanColumnId | null>(null);
+  const [overColumn, setOverColumn] = useState<Id | null>(null);
 
   function onDragStart(e: DragEvent, itemId: string) {
     if (!canDrag) return;
@@ -37,14 +48,14 @@ export function KanbanBoard<T extends { id: string }>({
     setOverColumn(null);
   }
 
-  function onDragOver(e: DragEvent, columnId: KanbanColumnId) {
+  function onDragOver(e: DragEvent, columnId: Id) {
     if (!canDrag) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setOverColumn(columnId);
   }
 
-  async function onDrop(e: DragEvent, columnId: KanbanColumnId) {
+  async function onDrop(e: DragEvent, columnId: Id) {
     if (!canDrag || !onMove) return;
     e.preventDefault();
     const itemId = e.dataTransfer.getData('text/plain');

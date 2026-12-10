@@ -55,7 +55,7 @@ function Workspace({
   if (match.kind === 'not-found') return <NotFoundPage />;
   const { section, tab, recordId } = match;
   // Карточка записи: заголовок с названием записи и возвратом к списку рисует она сама
-  const Detail = recordId === undefined ? undefined : tab?.detail;
+  const Detail = recordId === undefined ? undefined : (tab ?? section).detail;
   if (Detail && recordId !== undefined)
     return (
       <>

@@ -40,7 +40,7 @@ npm run dev -w frontend
 | Продажи | `/sales` | `deal.read` | воронка и таблица сделок, карточка сделки: `features/sales/SalesPage`; выбор направления |
 | Клиенты | `/clients` | `client.minimal.read` | реестр и карточка клиента: `features/clients/ClientsPage` |
 | Проекты | `/projects` | `project.read`, `project.scope.read` | в разработке, выбор направления |
-| Задачи | `/tasks` | `task.read` | в разработке |
+| Задачи | `/tasks` | `task.read` | задачник: `features/tasks/TasksPage`; пресеты «Мои», «Поставленные мной», «Все», доска по статусам и список; постановка — `task.create`, объём — из свободного остатка позиции исполнителя |
 | Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab`; карточка `/team/employees/:id` — `EmployeeCardPage`, вкладка в адресе: `?tab=norms`, `?tab=payment`, `?tab=history` |
 | | `/team/workload` | `workload.read` | в разработке |
 | Календарь | `/calendar` | `event.read` | в разработке |
