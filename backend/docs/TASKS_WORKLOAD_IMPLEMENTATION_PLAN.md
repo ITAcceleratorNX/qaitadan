@@ -417,8 +417,8 @@ features/workload/
 | `a4079ff feat(frontend): project tasks and volumes, employee and team workload` | TSK-8 |
 | `60de535 test(work): end-to-end acceptance scenario and demo tasks` | TSK-10 (без отчёта) |
 | `be66b79 feat(work): shoots in the calendar with an approver` | TSK-9: D7 |
-| `feat(work): strategy session task in the task list` | TSK-9: D8 |
-| `docs(work): tasks and workload report` | TSK-10: отчёт |
+| `8b3eea8 feat(work): strategy session task in the task list` | TSK-9: D8 |
+| `docs(work): tasks and workload report` | TSK-10: отчёт [TASKS_REPORT.md](TASKS_REPORT.md) |
 
 ### Риски
 
