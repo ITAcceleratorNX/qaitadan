@@ -94,9 +94,11 @@ describe('каркас CRM', () => {
       route: '/team',
       session: sessionWith(['workload.read']),
     });
+    server.use(http.get(`${API}/workload`, () => ok(page([]))));
 
     expect(await title()).toHaveTextContent('Команда');
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+    // Страница «Загрузка» загружается по требованию
+    expect(await screen.findByRole('heading', { level: 2 })).toHaveTextContent(
       'Загрузка',
     );
     // Одна вкладка: переключать нечего

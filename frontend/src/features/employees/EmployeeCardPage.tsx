@@ -12,6 +12,7 @@ import {
   type RecordTab,
 } from '../../shared/ui/RecordPage';
 import { useAuth } from '../auth/AuthContext';
+import { EmployeeWorkloadTab } from '../workload/EmployeeWorkloadTab';
 import { EmployeeNorms } from '../capacity/EmployeeNorms';
 import { PaymentTab } from '../compensation/PaymentTab';
 import { useReferences } from '../references/ReferencesContext';
@@ -89,6 +90,15 @@ export default function EmployeeCardPage() {
             id: 'norms',
             label: 'Нормативы',
             content: <EmployeeNorms employee={employee} />,
+          },
+        ]
+      : []),
+    ...(canSeeNorms(employee)
+      ? [
+          {
+            id: 'workload',
+            label: 'Загрузка',
+            content: <EmployeeWorkloadTab employeeId={employee.id} />,
           },
         ]
       : []),

@@ -14,6 +14,7 @@ import { Section } from '../card/Section';
 import { isClosed } from '../statuses';
 import { scopeKey, teamApi } from '../teamApi';
 import { AllocationModal } from './AllocationModal';
+import { AssignmentVolumes } from './AssignmentVolumes';
 
 const quantity = (value: string | null | undefined) =>
   value ? formatQuantity(value) : <NotSet />;
@@ -98,42 +99,45 @@ export function ScopeTab({ project }: { project: Project }) {
       : []),
   ];
   return (
-    <Section id="project-scope" title="Объёмы периода">
-      <ErrorBanner error={scope.error} />
-      <DataTable
-        label="Объёмы"
-        columns={columns}
-        rows={items}
-        rowKey={({ id }) => id}
-        loading={scope.isPending}
-        actions={
-          manage || lead
-            ? (row) =>
-                row.plannedVolume && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setItem(row);
-                    }}
-                  >
-                    Распределить
-                  </Button>
-                )
-            : undefined
-        }
-        empty={<EmptyState title="Позиций нет" />}
-      />
-      {item && (
-        <AllocationModal
-          project={project}
-          item={item}
-          target={lead}
-          onClose={() => {
-            setItem(undefined);
-          }}
+    <>
+      <Section id="project-scope" title="Объёмы периода">
+        <ErrorBanner error={scope.error} />
+        <DataTable
+          label="Объёмы"
+          columns={columns}
+          rows={items}
+          rowKey={({ id }) => id}
+          loading={scope.isPending}
+          actions={
+            manage || lead
+              ? (row) =>
+                  row.plannedVolume && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setItem(row);
+                      }}
+                    >
+                      Распределить
+                    </Button>
+                  )
+              : undefined
+          }
+          empty={<EmptyState title="Позиций нет" />}
         />
-      )}
-    </Section>
+        {item && (
+          <AllocationModal
+            project={project}
+            item={item}
+            target={lead}
+            onClose={() => {
+              setItem(undefined);
+            }}
+          />
+        )}
+      </Section>
+      <AssignmentVolumes projectId={project.id} />
+    </>
   );
 }

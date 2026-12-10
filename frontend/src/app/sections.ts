@@ -94,6 +94,7 @@ export const SECTIONS: readonly Section[] = [
         label: 'Загрузка',
         description: 'Загрузка сотрудников по проектам и нормативам.',
         anyOf: ['workload.read'],
+        page: lazy(() => import('../features/workload/WorkloadTab')),
       },
     ],
   },

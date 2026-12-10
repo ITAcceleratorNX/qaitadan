@@ -28,6 +28,7 @@ import { TeamTab } from '../team/TeamTab';
 import { ChatSection } from './ChatSection';
 import { MainTab } from './MainTab';
 import { StrategyTab } from './StrategyTab';
+import { ProjectTasksTab } from '../../tasks/ProjectTasksTab';
 
 const BACK = { backTo: '/projects/list', backLabel: 'К списку проектов' };
 
@@ -116,6 +117,15 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
             id: 'scope',
             label: 'Объёмы',
             content: <ScopeTab project={project} />,
+          },
+        ]
+      : []),
+    ...(can('task.read')
+      ? [
+          {
+            id: 'tasks',
+            label: 'Задачи',
+            content: <ProjectTasksTab project={project} />,
           },
         ]
       : []),
