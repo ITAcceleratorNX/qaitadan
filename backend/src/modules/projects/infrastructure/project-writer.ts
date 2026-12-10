@@ -12,6 +12,7 @@ import { BusinessCalendar } from '../../../platform/time/business-calendar';
 import type { ContractSnapshot, DocumentDeal } from '../../documents';
 import type {
   ProjectFields,
+  ProjectUpdate,
   ProjectRecord,
   PeriodRecord,
   ProlongationFields,
@@ -20,7 +21,6 @@ import {
   periodStatus,
   prolongationDate,
   type PeriodDates,
-  type ProjectStatus,
 } from '../domain/project-policy';
 import { PERIOD_INCLUDE, toPeriod } from './project-mapping';
 @Injectable()
@@ -51,16 +51,7 @@ export class ProjectWriter {
       select: { id: true },
     });
   }
-  async update(
-    actorId: string,
-    id: string,
-    fields: ProjectFields & {
-      status?: ProjectStatus;
-      handedOverAt?: Date;
-      launchedAt?: Date;
-      closedAt?: Date;
-    },
-  ) {
+  async update(actorId: string, id: string, fields: ProjectUpdate) {
     await this.txHost.tx.project.update({
       where: { id },
       data: { ...fields, updatedById: actorId },

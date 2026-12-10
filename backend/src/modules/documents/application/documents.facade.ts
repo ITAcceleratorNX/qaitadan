@@ -1,6 +1,11 @@
 import type { AccessContext, Permission } from '../../../access/policy';
 import type { SalesDeal } from '../../sales';
-import type { ContractRecord, VersionRecord } from './contracts.types';
+import type { Page, PageRequest } from '../../../platform/http/page';
+import type {
+  AwaitingLaunch,
+  ContractRecord,
+  VersionRecord,
+} from './contracts.types';
 export type DocumentDeal = SalesDeal;
 /** Сквозные сценарии Projects открывают транзакцию и сначала блокируют сделку. */
 export abstract class DocumentsFacade {
@@ -32,6 +37,11 @@ export abstract class DocumentsFacade {
     dealId: string,
     permission: Permission,
   ): Promise<VersionRecord>;
+  abstract awaitingLaunch(
+    access: AccessContext,
+    permission: Permission,
+    page: PageRequest,
+  ): Promise<Page<AwaitingLaunch>>;
   abstract completeReturn(
     access: AccessContext,
     before: DocumentDeal,

@@ -2,7 +2,7 @@ import { createRole, loginWithRole } from '../support/role-settings';
 import { randomUUID } from 'node:crypto';
 import { PDFDocument } from 'pdf-lib';
 import { FixedClock } from '../../src/platform/time/clock';
-import { CreateProjectUseCase } from '../../src/modules/projects/application/create-project.use-case';
+import { LaunchProjectUseCase } from '../../src/modules/projects/application/launch-project.use-case';
 import { createTestApp, type TestApp } from '../support/app';
 import { dataOf, errorOf, type ApiClient } from '../support/http';
 import { salesActor, salesDeal } from '../support/sales';
@@ -350,6 +350,10 @@ describe('Документы: полный сценарий и приватны�
           signedDocumentId: draftFile.id,
         })
         .expect(422);
+      // Запуск проекта сразу после подписания падает: подпись остаётся, задание — FAILED
+      const failure = jest
+        .spyOn(t.app.get(LaunchProjectUseCase), 'execute')
+        .mockRejectedValueOnce(new Error('Temporary integration failure'));
       await accountant.api
         .post(`/contracts/${head.id}/sign`, {
           version: head.version,
@@ -357,22 +361,17 @@ describe('Документы: полный сценарий и приватны�
           signedDocumentId: signedFile.id,
         })
         .expect(200);
+      failure.mockRestore();
       await expect(
         t.prisma.documentContent.update({
           where: { documentId: signedFile.id },
           data: { bytes: Buffer.from('changed') },
         }),
       ).rejects.toThrow();
-      const failure = jest
-        .spyOn(t.app.get(CreateProjectUseCase), 'execute')
-        .mockRejectedValueOnce(new Error('Temporary integration failure'));
       const first = dataOf<{ state: string; attempts: number }>(
-        await accountant.api
-          .post(`/contracts/${head.id}/launch/retry`, { attempts: 0 })
-          .expect(200),
+        await accountant.api.get(`/contracts/${head.id}/launch`).expect(200),
       );
-      failure.mockRestore();
-      expect(first.state).toBe('FAILED');
+      expect(first).toMatchObject({ state: 'FAILED', attempts: 1 });
       expect(
         (await t.prisma.contract.findUniqueOrThrow({ where: { id: head.id } }))
           .status,

@@ -6,6 +6,7 @@ import { SalesModule } from '../sales';
 import { ProjectWorkFacade } from './application/project-work.facade';
 import { Module } from '@nestjs/common';
 import { DirectoryModule } from '../directory';
+import { FinanceModule } from '../finance';
 import { DocumentsModule } from '../documents';
 import { ProjectsController } from './api/projects.controller';
 import { ProjectPeriodsController } from './api/project-periods.controller';
@@ -19,7 +20,10 @@ import { ProjectLocks } from './application/project-locks';
 import { ProjectAudit } from './application/project-audit';
 import { ProjectBootstrap } from './application/project-bootstrap';
 import { AssignmentConversion } from './application/assignment-conversion';
-import { CreateProjectUseCase } from './application/create-project.use-case';
+import { LaunchProjectUseCase } from './application/launch-project.use-case';
+import { LaunchQueue } from './application/launch-queue';
+import { TeamCandidates } from './application/team-candidates';
+import { PreliminaryTeams } from './application/preliminary-teams';
 import { ProjectMetrics } from './application/project-metrics';
 import { ReturnProjectDealUseCase } from './application/return-project-deal.use-case';
 import { ProjectQueries } from './application/project-queries';
@@ -34,8 +38,12 @@ import { ProjectWriter } from './infrastructure/project-writer';
 import { AssignmentReader } from './infrastructure/assignment-reader';
 import { AssignmentWriter } from './infrastructure/assignment-writer';
 import { ScopeLinkWriter } from './infrastructure/scope-link-writer';
+import { StrategySessions } from './application/strategy-sessions';
+import { ProjectLifecycle } from './application/project-lifecycle';
+import { ConfirmTeamUseCase } from './application/confirm-team.use-case';
+import { ProjectHistory } from './application/project-history';
 @Module({
-  imports: [DirectoryModule, DocumentsModule, SalesModule],
+  imports: [DirectoryModule, DocumentsModule, FinanceModule, SalesModule],
   controllers: [
     ProjectsController,
     ContractLaunchController,
@@ -53,13 +61,20 @@ import { ScopeLinkWriter } from './infrastructure/scope-link-writer';
     ProjectAudit,
     ProjectBootstrap,
     AssignmentConversion,
-    CreateProjectUseCase,
+    LaunchProjectUseCase,
+    LaunchQueue,
+    TeamCandidates,
+    PreliminaryTeams,
     ContractLaunchProcessor,
     ContractLaunchService,
     ProjectMetrics,
     ReturnProjectDealUseCase,
     ProjectQueries,
     ProjectsService,
+    ProjectLifecycle,
+    StrategySessions,
+    ConfirmTeamUseCase,
+    ProjectHistory,
     ProjectPeriodsService,
     ProlongationSource,
     AssignmentsService,

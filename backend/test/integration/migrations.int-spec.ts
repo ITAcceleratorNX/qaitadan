@@ -53,9 +53,9 @@ describe('Миграции на пустой базе (§8.3)', () => {
       {
         code: 'QAITADAN',
         owner: 'OPERATIONS_MARKETER',
-        levels: [1, 2, 3, 4, 5],
+        levels: [1, 2, 3],
       },
-      { code: 'ADWAVE', owner: 'TEAM_LEAD', levels: [1, 2, 3, 4, 5] },
+      { code: 'ADWAVE', owner: 'TEAM_LEAD', levels: [1, 2, 3] },
     ]);
 
     expect(
@@ -408,6 +408,232 @@ describe('Миграция основания финансового профи�
           WHERE id = ${withAudit.id}::uuid
         `,
       ).rejects.toThrow(/immutable/);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграции жизненного цикла и шкалы сложности проектов', () => {
+  /** Проект до миграций ADR-27: статус «Запуск» и уровень сложности `level`. */
+  async function legacyProject(prisma: PrismaClient, level: number) {
+    const [row] = await prisma.$queryRaw<{ id: string }[]>`
+      WITH author AS (
+        INSERT INTO users (id, email, password_hash, full_name, updated_at)
+        VALUES (gen_random_uuid(), 'projects@example.test', 'x', 'Автор', now())
+        RETURNING id
+      ), client AS (
+        INSERT INTO clients (id, name, updated_at)
+        VALUES (gen_random_uuid(), 'Клиент', now())
+        RETURNING id
+      ), direction AS (
+        SELECT id FROM directions WHERE code = 'QAITADAN'
+      ), deal AS (
+        INSERT INTO deals (id, title, client_id, responsible_user_id, direction_id, updated_at)
+        SELECT gen_random_uuid(), 'Сделка', client.id, author.id, direction.id, now()
+        FROM client, author, direction
+        RETURNING id, client_id, direction_id
+      )
+      INSERT INTO projects (id, client_id, deal_id, direction_id, complexity_level_id, name, updated_at)
+      SELECT gen_random_uuid(), deal.client_id, deal.id, deal.direction_id, l.id, 'Проект', now()
+      FROM deal
+      JOIN project_complexity_levels l ON l.direction_id = deal.direction_id AND l.level = ${level}
+      RETURNING id
+    `;
+    if (!row) throw new Error('legacy project was not inserted');
+    return row.id;
+  }
+
+  it('сохраняет проект: «Запуск» становится «Формированием команды», уровень 2 — «Средняя»', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'project_lifecycle' });
+      const id = await legacyProject(prisma, 2);
+      applyMigrations(database.url);
+      const project = await prisma.project.findUniqueOrThrow({
+        where: { id },
+        include: { complexity: true },
+      });
+      expect(project).toMatchObject({
+        status: 'TEAM_FORMING',
+        teamConfirmedAt: null,
+        complexityComment: null,
+        complexity: { level: 2, name: 'Средняя' },
+      });
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+
+  it('останавливается, если проект ссылается на удаляемый уровень 4–5', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'project_lifecycle' });
+      await legacyProject(prisma, 5);
+      expect(() => {
+        applyMigrations(database.url);
+      }).toThrow();
+      expect(await prisma.projectComplexityLevel.count()).toBe(10);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция причины замены и условий оплаты назначений', () => {
+  it('сохраняет назначения, прежней замене пишет явную пометку, а не причину', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, {
+        before: 'assignment_reason_payment_term',
+      });
+      const [row] = await prisma.$queryRaw<{ old: string; next: string }[]>`
+        WITH author AS (
+          INSERT INTO users (id, email, password_hash, full_name, updated_at)
+          VALUES (gen_random_uuid(), 'team@example.test', 'x', 'Автор', now())
+          RETURNING id
+        ), client AS (
+          INSERT INTO clients (id, name, updated_at)
+          VALUES (gen_random_uuid(), 'Клиент', now()) RETURNING id
+        ), direction AS (
+          SELECT id FROM directions WHERE code = 'QAITADAN'
+        ), deal AS (
+          INSERT INTO deals (id, title, client_id, responsible_user_id, direction_id, updated_at)
+          SELECT gen_random_uuid(), 'Сделка', client.id, author.id, direction.id, now()
+          FROM client, author, direction RETURNING id
+        ), employee AS (
+          INSERT INTO employees (id, full_name, updated_at)
+          VALUES (gen_random_uuid(), 'Исполнитель', now()) RETURNING id
+        ), role AS (
+          SELECT id FROM project_roles WHERE code = 'SMM'
+        ), old AS (
+          INSERT INTO project_assignments
+            (id, deal_id, employee_id, project_role_id, stage, valid_from,
+             valid_to, end_reason, updated_at)
+          SELECT gen_random_uuid(), deal.id, employee.id, role.id, 'PRELIMINARY',
+            DATE '2026-11-01', DATE '2026-11-10', 'REPLACED', now()
+          FROM deal, employee, role RETURNING id, deal_id, employee_id, project_role_id
+        ), next AS (
+          INSERT INTO project_assignments
+            (id, deal_id, employee_id, project_role_id, stage, valid_from, updated_at)
+          SELECT gen_random_uuid(), old.deal_id, old.employee_id, old.project_role_id,
+            'PRELIMINARY', DATE '2026-11-10', now()
+          FROM old RETURNING id
+        )
+        SELECT old.id AS old, next.id AS next FROM old, next
+      `;
+      if (!row) throw new Error('legacy assignments were not inserted');
+      await prisma.$executeRaw`
+        UPDATE project_assignments
+        SET replaced_by_assignment_id = ${row.next}::uuid
+        WHERE id = ${row.old}::uuid
+      `;
+      applyMigrations(database.url);
+      const rows = await prisma.projectAssignment.findMany({
+        where: { id: { in: [row.old, row.next] } },
+        select: {
+          id: true,
+          endReason: true,
+          endComment: true,
+          paymentTermId: true,
+        },
+      });
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          {
+            id: row.old,
+            endReason: 'REPLACED',
+            endComment: 'Причина не записана: замена до обязательной причины',
+            paymentTermId: null,
+          },
+          {
+            id: row.next,
+            endReason: null,
+            endComment: null,
+            paymentTermId: null,
+          },
+        ]),
+      );
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция пункта стратсессии и событий на целый день', () => {
+  it('проведённая стратсессия становится пунктом «Проведена», события остаются по времени', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'strategy_sessions_all_day' });
+      const [row] = await prisma.$queryRaw<
+        { project: string; idle: string; author: string; held: string }[]
+      >`
+        WITH author AS (
+          INSERT INTO users (id, email, password_hash, full_name, updated_at)
+          VALUES (gen_random_uuid(), 'strategy@example.test', 'x', 'Маркетолог', now())
+          RETURNING id
+        ), client AS (
+          INSERT INTO clients (id, name, updated_at)
+          VALUES (gen_random_uuid(), 'Клиент', now()) RETURNING id
+        ), direction AS (
+          SELECT id FROM directions WHERE code = 'QAITADAN'
+        ), deals AS (
+          INSERT INTO deals (id, title, client_id, responsible_user_id, direction_id, updated_at)
+          SELECT gen_random_uuid(), 'Сделка ' || n, client.id, author.id, direction.id, now()
+          FROM client, author, direction, generate_series(1, 2) n
+          RETURNING id, client_id, direction_id, title
+        ), projects AS (
+          INSERT INTO projects (id, client_id, deal_id, direction_id, responsible_user_id, name, updated_at)
+          SELECT gen_random_uuid(), d.client_id, d.id, d.direction_id,
+            CASE WHEN d.title = 'Сделка 1' THEN (SELECT id FROM author) END, d.title, now()
+          FROM deals d
+          RETURNING id, client_id, responsible_user_id
+        ), cancelled AS (
+          INSERT INTO events (id, type, status, project_id, client_id, title, starts_at,
+            cancel_reason, created_by_id, updated_by_id, created_at, updated_at)
+          SELECT gen_random_uuid(), 'STRATEGY_SESSION', 'CANCELLED', p.id, p.client_id, 'Первая',
+            TIMESTAMPTZ '2026-11-01 10:00+05', 'Перенос', p.responsible_user_id,
+            p.responsible_user_id, TIMESTAMPTZ '2026-10-20 10:00+05', now()
+          FROM projects p WHERE p.responsible_user_id IS NOT NULL
+          RETURNING id
+        ), held AS (
+          INSERT INTO events (id, type, status, project_id, client_id, title, starts_at,
+            approved_by_id, approved_at, created_by_id, updated_by_id, created_at, updated_at)
+          SELECT gen_random_uuid(), 'STRATEGY_SESSION', 'COMPLETED', p.id, p.client_id, 'Вторая',
+            TIMESTAMPTZ '2026-11-10 10:00+05', p.responsible_user_id, now(),
+            p.responsible_user_id, p.responsible_user_id, TIMESTAMPTZ '2026-10-25 10:00+05', now()
+          FROM projects p WHERE p.responsible_user_id IS NOT NULL
+          RETURNING id
+        )
+        SELECT
+          (SELECT id FROM projects WHERE responsible_user_id IS NOT NULL) AS project,
+          (SELECT id FROM projects WHERE responsible_user_id IS NULL) AS idle,
+          (SELECT id FROM author) AS author,
+          (SELECT id FROM held) AS held
+        FROM cancelled
+      `;
+      if (!row) throw new Error('legacy strategy sessions were not inserted');
+      applyMigrations(database.url);
+      const sessions = await prisma.projectStrategySession.findMany();
+      expect(sessions).toEqual([
+        expect.objectContaining({
+          projectId: row.project,
+          status: 'HELD',
+          ownerUserId: row.author,
+          eventId: row.held,
+          heldById: row.author,
+        }),
+      ]);
+      expect(sessions[0]?.heldAt).toBeInstanceOf(Date);
+      expect(await prisma.event.count({ where: { allDay: true } })).toBe(0);
     } finally {
       await prisma.$disconnect();
       await database.drop();

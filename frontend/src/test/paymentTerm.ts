@@ -8,6 +8,7 @@ export function termFixture(
   return {
     id: 'term-1',
     employeeId: employeeFixture().id,
+    assignmentId: null,
     specialization: null,
     direction: null,
     baseRateCardId: null,

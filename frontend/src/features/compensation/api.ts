@@ -31,6 +31,21 @@ export const paymentTermsApi = {
         signal,
       }),
     ),
+  /** Индивидуальные условия одного назначения в проекте (ручная ставка) */
+  forAssignment: (
+    employeeId: string,
+    assignmentId: string,
+    signal?: AbortSignal,
+  ) =>
+    unwrap(
+      api.GET('/api/v1/employees/{employeeId}/payment-terms', {
+        params: {
+          ...path(employeeId),
+          query: { assignmentId, page: 1, limit: 100 },
+        },
+        signal,
+      }),
+    ),
   history: (
     employeeId: string,
     id: string,

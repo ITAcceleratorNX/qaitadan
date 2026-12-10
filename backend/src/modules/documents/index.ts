@@ -5,7 +5,12 @@ export {
   DocumentsFacade,
   type DocumentDeal,
 } from './application/documents.facade';
+export {
+  ContractSignedHook,
+  type ContractSignedSignal,
+} from './application/contract-signed-hook';
 export type {
+  AwaitingLaunch,
   ContractRecord,
   ContractSnapshot,
   VersionRecord,

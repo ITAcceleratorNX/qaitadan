@@ -206,7 +206,7 @@ describe('Области видимости и email на реальной БД'
     it('CEO видит всё, а право на все записи в одном направлении — только его', async () => {
       expect(
         await visible(ownLevels(accessFor([Role.CEO]), P.DEAL_READ)),
-      ).toHaveLength(10);
+      ).toHaveLength(6);
       expect(
         await visible(
           ownLevels(
@@ -216,7 +216,7 @@ describe('Области видимости и email на реальной БД'
             P.CATALOG_READ,
           ),
         ),
-      ).toEqual([1, 2, 3, 4, 5].map((level) => `QAITADAN-${level}`));
+      ).toEqual([1, 2, 3].map((level) => `QAITADAN-${level}`));
     });
   });
 

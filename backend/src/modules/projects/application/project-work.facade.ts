@@ -11,6 +11,7 @@ import {
 import { DomainError } from '../../../platform/errors/domain-error';
 import { claimVersion } from '../../../platform/records';
 import { SalesFacade } from '../../sales';
+import { StrategySessions } from './strategy-sessions';
 export interface WorkProject {
   readonly id: string;
   readonly projectId: string;
@@ -29,7 +30,24 @@ export class ProjectWorkFacade {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly sales: SalesFacade,
+    private readonly sessions: StrategySessions,
   ) {}
+  /** Пункт стратсессии проекта (D8). Вызывается под блокировкой проекта (`claim`). */
+  strategySession(projectId: string) {
+    return this.sessions.find(projectId);
+  }
+  /** Событие назначено: REQUIRED → SCHEDULED; второе событие — STRATEGY_SESSION_EXISTS. */
+  attachStrategyEvent(projectId: string, eventId: string) {
+    return this.sessions.attach(projectId, eventId);
+  }
+  /** Событие пункта проведено: SCHEDULED → HELD. Прочие события пункт не меняют. */
+  markStrategyHeld(projectId: string, eventId: string, actorId: string) {
+    return this.sessions.held(actorId, projectId, eventId);
+  }
+  /** Событие пункта отменено: пункт снова ждёт назначения. */
+  releaseStrategyEvent(projectId: string, eventId: string) {
+    return this.sessions.cancelled(projectId, eventId);
+  }
   read(access: AccessContext, id: string, permission: Permission) {
     return this.context(access, id, permission);
   }

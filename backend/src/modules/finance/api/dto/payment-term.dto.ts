@@ -163,11 +163,21 @@ export class CreatePaymentTermDto
   })
   @IsBusinessDate()
   validFrom!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Назначение в проекте: индивидуальная ставка вместо базовых условий. Её затем выбирают в назначении',
+  })
+  @IsOptional()
+  @IsUUID()
+  assignmentId?: string | null;
 }
 
 export class CreatePaymentTermVersionDto extends OmitType(
   CreatePaymentTermDto,
-  ['specializationId', 'directionId'] as const,
+  ['specializationId', 'directionId', 'assignmentId'] as const,
 ) {}
 
 export class PaymentTermQueryDto
@@ -178,6 +188,14 @@ export class PaymentTermQueryDto
   @Omittable()
   @IsBusinessDate()
   date?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Индивидуальные условия этого назначения; без него — базовые условия сотрудника',
+  })
+  @Omittable()
+  @IsUUID()
+  assignmentId?: string;
 
   @ApiPropertyOptional()
   @Omittable()

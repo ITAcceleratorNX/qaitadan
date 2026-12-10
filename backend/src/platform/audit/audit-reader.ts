@@ -6,6 +6,8 @@ export interface AuditFilter {
   /** Несколько типов — события всех этих сущностей вместе. */
   readonly entityType: string | readonly string[];
   readonly entityId?: string;
+  /** События любой из этих записей: журнал проекта собирает его периоды и назначения. */
+  readonly entityIds?: readonly string[];
 }
 
 /** Чтение частями, новые события сверху (§11.8): пока читают, в начало могут добавиться новые. */
@@ -30,7 +32,10 @@ export class AuditReader {
           typeof filter.entityType === 'string'
             ? filter.entityType
             : { in: [...filter.entityType] },
-        entityId: filter.entityId,
+        entityId:
+          filter.entityIds === undefined
+            ? filter.entityId
+            : { in: [...filter.entityIds] },
         id: after === undefined ? undefined : { lt: BigInt(after) },
       },
       orderBy: { id: 'desc' },

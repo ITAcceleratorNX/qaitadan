@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { enumCodes } from '../../../directory';
 export class AssignmentResponse {
   @ApiProperty() id!: string;
@@ -14,6 +14,12 @@ export class AssignmentResponse {
   @ApiProperty({ type: String, nullable: true }) validTo!: string | null;
   @ApiProperty({ enum: enumCodes('assignmentEndReason'), nullable: true })
   endReason!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Причина замены или снятия',
+  })
+  endComment!: string | null;
   @ApiProperty({ type: String, nullable: true }) replacedByAssignmentId!:
     string | null;
   @ApiProperty({ type: String, nullable: true }) sourceAssignmentId!:
@@ -21,8 +27,71 @@ export class AssignmentResponse {
   @ApiProperty({ type: String, nullable: true }) assignedById!: string | null;
   @ApiProperty() version!: number;
 }
+export class PinnedPaymentTermResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: enumCodes('paymentScheme') }) scheme!: string;
+  @ApiProperty({ type: String, nullable: true }) fixedAmount!: string | null;
+  @ApiProperty({ type: String, nullable: true }) perProjectAmount!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true }) unitRate!: string | null;
+  @ApiProperty({ type: String, nullable: true }) workUnitId!: string | null;
+  @ApiProperty() currency!: string;
+  @ApiProperty({ format: 'date' }) validFrom!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'date' }) validTo!:
+    string | null;
+  @ApiProperty({ description: 'Ручная ставка этого назначения' })
+  individual!: boolean;
+}
+export class TeamAssignmentResponse extends AssignmentResponse {
+  @ApiPropertyOptional({
+    type: PinnedPaymentTermResponse,
+    nullable: true,
+    description: 'Только при compensation.read; null — ставка не согласована',
+  })
+  paymentTerm?: PinnedPaymentTermResponse | null;
+  @ApiPropertyOptional({
+    enum: ['AGREED', 'NOT_AGREED'],
+    description: 'Только при compensation.read',
+  })
+  rateStatus?: string;
+}
 export class ScopeAssignmentResponse {
   @ApiProperty() scopeItemId!: string;
   @ApiProperty() assignmentId!: string;
   @ApiProperty({ type: String, nullable: true }) plannedVolume!: string | null;
+}
+export class CandidateProjectResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+}
+export class TeamCandidateResponse {
+  @ApiProperty() employeeId!: string;
+  @ApiProperty() fullName!: string;
+  @ApiProperty({ enum: enumCodes('employeeCategory') }) category!: string;
+  @ApiProperty({ type: String, nullable: true }) position!: string | null;
+  @ApiProperty({ description: 'Действующих участий во всех проектах' })
+  activeProjects!: number;
+  @ApiProperty({
+    type: [CandidateProjectResponse],
+    description: 'Проекты из этого числа, которые видит читатель',
+  })
+  visibleProjects!: CandidateProjectResponse[];
+  @ApiProperty({ description: 'Уже участник этого проекта' })
+  inProject!: boolean;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Норматив «проектов одновременно»; только при workload.read, null — норматива нет. Ориентир, не запрет',
+  })
+  maxActiveProjects?: string | null;
+}
+export class PreliminaryTeamResponse {
+  @ApiProperty() dealId!: string;
+  @ApiProperty() dealNumber!: number;
+  @ApiProperty() dealTitle!: string;
+  @ApiProperty() clientId!: string;
+  @ApiProperty({ type: String, nullable: true }) directionId!: string | null;
+  @ApiProperty({ description: 'Действующих кандидатов подбора' })
+  candidates!: number;
 }

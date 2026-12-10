@@ -1,4 +1,5 @@
 import {
+  eventTiming,
   assertEventDates,
   assertStrategySession,
   assertEventOpen,
@@ -82,5 +83,54 @@ describe('Календарь и ссылки на чаты', () => {
     expect(() => {
       assertChannel({ externalId: '-12345' });
     }).not.toThrow();
+  });
+});
+
+describe('eventTiming: событие на целый день (ADR-27 D9)', () => {
+  it('дни целиком — полночь первого дня и полночь после последнего в Алматы', () => {
+    expect(
+      eventTiming({
+        allDay: true,
+        startsOn: '2026-12-15',
+        endsOn: '2026-12-16',
+      }),
+    ).toEqual({
+      allDay: true,
+      startsAt: '2026-12-14T19:00:00.000Z',
+      endsAt: '2026-12-16T19:00:00.000Z',
+    });
+  });
+  it('один день, если конец не указан', () => {
+    expect(eventTiming({ startsOn: '2026-12-15' })?.endsAt).toBe(
+      '2026-12-15T19:00:00.000Z',
+    );
+  });
+  it('точное время остаётся как есть', () => {
+    expect(
+      eventTiming({ startsAt: '2026-12-15T05:00:00.000Z', endsAt: null }),
+    ).toEqual({
+      allDay: false,
+      startsAt: '2026-12-15T05:00:00.000Z',
+      endsAt: null,
+    });
+  });
+  it('нет времени — правка без переноса', () => {
+    expect(eventTiming({})).toBeNull();
+  });
+  it.each([
+    [
+      'оба способа сразу',
+      { startsAt: '2026-12-15T05:00:00Z', startsOn: '2026-12-15' },
+    ],
+    ['целый день без первого дня', { allDay: true }],
+    [
+      'целый день с точным временем',
+      { allDay: true, startsAt: '2026-12-15T05:00:00Z' },
+    ],
+    ['конец раньше начала', { startsOn: '2026-12-15', endsOn: '2026-12-14' }],
+    ['не целый день без времени', { allDay: false }],
+    ['не целый день с днями', { allDay: false, startsOn: '2026-12-15' }],
+  ] as const)('%s — EVENT_DATES_INVALID', (_name, fields) => {
+    expect(() => eventTiming(fields)).toThrow('EVENT_DATES_INVALID');
   });
 });

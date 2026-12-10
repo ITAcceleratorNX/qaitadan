@@ -120,12 +120,12 @@ describe('Справочники: ограничения и начальные �
   });
 
   it.each([
-    ['ck_complexity_level_range', 'SET "level" = 6'],
+    ['ck_complexity_level_range', 'SET "level" = 4'],
     ['ck_complexity_coefficient_positive', 'SET "coefficient" = 0'],
   ])('%s', async (constraint, change) => {
     await expect(
       prisma.$executeRawUnsafe(
-        `UPDATE "project_complexity_levels" ${change} WHERE "level" = 5`,
+        `UPDATE "project_complexity_levels" ${change} WHERE "level" = 3`,
       ),
     ).rejects.toThrow(constraint);
   });
@@ -133,7 +133,7 @@ describe('Справочники: ограничения и начальные �
   it('у направления не может быть двух одинаковых уровней', async () => {
     await expect(
       prisma.$executeRawUnsafe(
-        `UPDATE "project_complexity_levels" SET "level" = 4 WHERE "level" = 5`,
+        `UPDATE "project_complexity_levels" SET "level" = 2 WHERE "level" = 3`,
       ),
     ).rejects.toThrow('direction_id, level');
   });

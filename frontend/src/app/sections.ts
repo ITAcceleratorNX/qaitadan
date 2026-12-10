@@ -23,10 +23,7 @@ export type Tab = {
   /** Вкладка видна, если есть хотя бы одно из прав */
   anyOf: readonly Need[];
   page?: Page;
-  /**
-   * Карточка записи по адресу `<раздел>/<вкладка>/<id>`: прямая ссылка и обновление
-   * страницы открывают её же. Id карточка берёт из useRecordId().
-   */
+  /** Карточка записи `<раздел>/<вкладка>/<id>`; id она берёт из useRecordId(). */
   detail?: Page;
 };
 
@@ -80,8 +77,32 @@ export const SECTIONS: readonly Section[] = [
     label: 'Проекты',
     icon: 'projects',
     description: 'Карточки проектов, команда, объёмы, пролонгация.',
-    anyOf: ['project.read', 'project.scope.read'],
     byDirection: true,
+    tabs: [
+      {
+        slug: 'list',
+        label: 'Проекты',
+        description:
+          'Реестр проектов: статус, сроки, ответственный, сложность и команда.',
+        anyOf: ['project.read', 'project.scope.read', 'project.link.read'],
+        page: lazy(() => import('../features/projects/ProjectsTab')),
+        detail: lazy(() => import('../features/projects/card/ProjectCardPage')),
+      },
+      {
+        slug: 'launch',
+        label: 'Ожидают запуска',
+        description: 'Подписанные договоры без проекта и чего не хватает.',
+        anyOf: ['project.create'],
+        page: lazy(() => import('../features/projects/LaunchQueueTab')),
+      },
+      {
+        slug: 'preliminary',
+        label: 'Подбор команды',
+        description: 'Кандидаты в команду до подписания договора.',
+        anyOf: ['preliminary_team.read'],
+        page: lazy(() => import('../features/projects/PreliminaryTeamsTab')),
+      },
+    ],
   },
   {
     path: '/tasks',
@@ -120,6 +141,7 @@ export const SECTIONS: readonly Section[] = [
     icon: 'calendar',
     description: 'Встречи, стратсессии и события.',
     anyOf: ['event.read'],
+    page: lazy(() => import('../features/calendar/CalendarPage')),
   },
   {
     path: '/documents',
@@ -148,7 +170,6 @@ export const SECTIONS: readonly Section[] = [
         ],
       },
       {
-        // ТЗ №3 §2: финансовые настройки — страница «Финансов», не пункт меню
         slug: 'settings',
         label: 'Финансовые настройки',
         description:

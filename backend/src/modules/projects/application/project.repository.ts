@@ -1,18 +1,16 @@
 import type { AccessContext, Permission } from '../../../access/policy';
 import type { Page, PageRequest } from '../../../platform/http/page';
 import type { DocumentDeal, ContractSnapshot } from '../../documents';
-import type {
-  PeriodDates,
-  ProjectStatus,
-  AssignmentEnd,
-} from '../domain/project-policy';
+import type { PeriodDates, AssignmentEnd } from '../domain/project-policy';
 import type {
   ProjectFields,
+  ProjectUpdate,
   ProjectFilter,
   ProjectRecord,
   PeriodRecord,
   ScopeItemRecord,
   AssignmentRecord,
+  EmployeeLoad,
   NewAssignment,
   ProlongationFields,
 } from './project.types';
@@ -21,11 +19,16 @@ export abstract class ProjectRepository {
     access: AccessContext,
     filter: ProjectFilter,
   ): Promise<Page<ProjectRecord>>;
+  abstract responsibles(
+    access: AccessContext,
+  ): Promise<{ id: string; fullName: string }[]>;
   abstract get(
     access: AccessContext,
     id: string,
     permission: Permission,
   ): Promise<ProjectRecord>;
+  /** Проект сделки без проверки области: только для идемпотентного запуска. */
+  abstract idForDeal(dealId: string): Promise<string | null>;
   abstract claim(
     access: AccessContext,
     id: string,
@@ -41,12 +44,7 @@ export abstract class ProjectRepository {
   abstract update(
     actorId: string,
     id: string,
-    fields: ProjectFields & {
-      status?: ProjectStatus;
-      handedOverAt?: Date;
-      launchedAt?: Date;
-      closedAt?: Date;
-    },
+    fields: ProjectUpdate,
   ): Promise<void>;
   abstract periods(
     access: AccessContext,
@@ -97,6 +95,10 @@ export abstract class ProjectRepository {
     dealId: string | null,
     page: PageRequest,
   ): Promise<Page<AssignmentRecord>>;
+  abstract loads(
+    access: AccessContext,
+    employeeIds: readonly string[],
+  ): Promise<Map<string, EmployeeLoad>>;
   abstract createAssignment(
     actorId: string,
     fields: NewAssignment,
@@ -105,9 +107,17 @@ export abstract class ProjectRepository {
     id: string,
     endsOn: string,
     reason: AssignmentEnd,
-    replacementId?: string,
+    comment?: string | null,
+  ): Promise<AssignmentRecord>;
+  abstract setPaymentTerm(
+    id: string,
+    paymentTermId: string | null,
   ): Promise<AssignmentRecord>;
   abstract preliminary(dealId: string): Promise<AssignmentRecord[]>;
+  /** Действующих кандидатов подбора по каждой сделке. */
+  abstract preliminaryCounts(
+    dealIds: readonly string[],
+  ): Promise<Map<string, number>>;
   abstract setReplacement(
     id: string,
     replacementId: string,

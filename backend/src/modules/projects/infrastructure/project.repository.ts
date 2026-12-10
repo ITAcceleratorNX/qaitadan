@@ -9,14 +9,11 @@ import {
 import { claimVersion } from '../../../platform/records';
 import type { PageRequest } from '../../../platform/http/page';
 import type { DocumentDeal, ContractSnapshot } from '../../documents';
-import type {
-  PeriodDates,
-  ProjectStatus,
-  AssignmentEnd,
-} from '../domain/project-policy';
+import type { PeriodDates, AssignmentEnd } from '../domain/project-policy';
 import { ProjectRepository } from '../application/project.repository';
 import type {
   ProjectFields,
+  ProjectUpdate,
   ProjectFilter,
   ProjectRecord,
   PeriodRecord,
@@ -42,6 +39,9 @@ export class PrismaProjectRepository extends ProjectRepository {
   }
   list(access: AccessContext, filter: ProjectFilter) {
     return this.reads.list(access, filter);
+  }
+  responsibles(access: AccessContext) {
+    return this.reads.responsibles(access);
   }
   get(access: AccessContext, id: string, permission: Permission) {
     return this.reads.get(access, id, permission);
@@ -73,16 +73,7 @@ export class PrismaProjectRepository extends ProjectRepository {
   ) {
     return this.writes.create(actorId, deal, contractId, fields);
   }
-  update(
-    actorId: string,
-    id: string,
-    fields: ProjectFields & {
-      status?: ProjectStatus;
-      handedOverAt?: Date;
-      launchedAt?: Date;
-      closedAt?: Date;
-    },
-  ) {
+  update(actorId: string, id: string, fields: ProjectUpdate) {
     return this.writes.update(actorId, id, fields);
   }
   periods(access: AccessContext, projectId: string, page: PageRequest) {
@@ -149,6 +140,9 @@ export class PrismaProjectRepository extends ProjectRepository {
   ) {
     return this.assignmentReads.list(access, projectId, dealId, page);
   }
+  loads(access: AccessContext, employeeIds: readonly string[]) {
+    return this.assignmentReads.loads(access, employeeIds);
+  }
   createAssignment(actorId: string, fields: NewAssignment) {
     return this.assignmentWrites.create(actorId, fields);
   }
@@ -156,9 +150,35 @@ export class PrismaProjectRepository extends ProjectRepository {
     id: string,
     endsOn: string,
     reason: AssignmentEnd,
-    replacementId?: string,
+    comment?: string | null,
   ) {
-    return this.assignmentWrites.close(id, endsOn, reason, replacementId);
+    return this.assignmentWrites.close(id, endsOn, reason, comment);
+  }
+  setPaymentTerm(id: string, paymentTermId: string | null) {
+    return this.assignmentWrites.setPaymentTerm(id, paymentTermId);
+  }
+  async idForDeal(dealId: string) {
+    const row = await this.txHost.tx.project.findUnique({
+      where: { dealId },
+      select: { id: true },
+    });
+    return row?.id ?? null;
+  }
+  async preliminaryCounts(dealIds: readonly string[]) {
+    const rows = await this.txHost.tx.projectAssignment.groupBy({
+      by: ['dealId'],
+      where: {
+        dealId: { in: [...dealIds] },
+        stage: 'PRELIMINARY',
+        endReason: null,
+      },
+      _count: { _all: true },
+    });
+    return new Map(
+      rows.flatMap((row) =>
+        row.dealId ? [[row.dealId, row._count._all] as const] : [],
+      ),
+    );
   }
   preliminary(dealId: string) {
     return this.assignmentWrites.preliminary(dealId);

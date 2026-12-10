@@ -1,5 +1,5 @@
 import type { AccessContext, Permission } from '../../../access/policy';
-import type { Page } from '../../../platform/http/page';
+import type { Page, PageRequest } from '../../../platform/http/page';
 import type { DealStage, DealStatus } from '../domain/deal-policy';
 import type {
   DealFields,
@@ -39,6 +39,12 @@ export abstract class DealRepository {
   abstract list(
     access: AccessContext,
     filter: DealFilter,
+  ): Promise<Page<DealRecord>>;
+  abstract atStage(
+    access: AccessContext,
+    permission: Permission,
+    where: { stage: DealStage; status: DealStatus },
+    page: PageRequest,
   ): Promise<Page<DealRecord>>;
   abstract get(
     access: AccessContext,

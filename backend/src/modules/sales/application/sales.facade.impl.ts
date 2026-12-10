@@ -1,3 +1,4 @@
+import type { PageRequest } from '../../../platform/http/page';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
@@ -39,6 +40,18 @@ export class SalesFacadeImpl extends SalesFacade {
     await this.deals.claimProject(access, id, projectId, permission);
     // Родитель уже проверен через область проекта; чтение не должно подменять её областью сделки.
     return this.deals.forProject(access, id, projectId, permission);
+  }
+  awaitingTeam(
+    access: AccessContext,
+    permission: Permission,
+    page: PageRequest,
+  ) {
+    return this.deals.atStage(
+      access,
+      permission,
+      { stage: 'CONTRACT_APPROVAL', status: 'OPEN' },
+      page,
+    );
   }
   readDeal(access: AccessContext, id: string, permission: Permission) {
     return this.deals.get(access, id, permission);

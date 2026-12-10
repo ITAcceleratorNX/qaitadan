@@ -7,7 +7,20 @@ import {
 } from '../../../platform/time/business-date';
 
 export type ProjectStatus =
-  'LAUNCH' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'TERMINATED';
+  | 'TEAM_FORMING'
+  | 'PREPARATION'
+  | 'ACTIVE'
+  | 'ON_HOLD'
+  | 'COMPLETED'
+  | 'TERMINATED';
+/** Факты проекта, от которых зависят переходы жизненного цикла (ADR-27, D2). */
+export interface LifecycleFacts {
+  /** Правило направления, а не его код */
+  readonly requiresStrategySession: boolean;
+  readonly hasResponsible: boolean;
+  readonly teamConfirmed: boolean;
+  readonly strategySessionHeld: boolean;
+}
 export type AssignmentEnd = 'COMPLETED' | 'REPLACED' | 'REMOVED' | 'CONVERTED';
 export interface PeriodDates {
   readonly startsOn: string;
@@ -79,18 +92,52 @@ export function periodStatus(
       : 'ACTIVE';
 }
 const TRANSITIONS: Readonly<Record<ProjectStatus, readonly ProjectStatus[]>> = {
-  LAUNCH: ['ACTIVE', 'ON_HOLD', 'TERMINATED'],
+  TEAM_FORMING: ['PREPARATION', 'ACTIVE', 'ON_HOLD', 'TERMINATED'],
+  PREPARATION: ['ACTIVE', 'ON_HOLD', 'TERMINATED'],
   ACTIVE: ['ON_HOLD', 'COMPLETED', 'TERMINATED'],
-  ON_HOLD: ['ACTIVE', 'COMPLETED', 'TERMINATED'],
+  ON_HOLD: ['PREPARATION', 'ACTIVE', 'COMPLETED', 'TERMINATED'],
   COMPLETED: [],
   TERMINATED: [],
 };
+/**
+ * Подготовка — только у направлений со стратсессией. Операционная работа начинается после
+ * ответственного и утверждённого состава, а при стратсессии — после её проведения.
+ * Закрытие по календарной дате не предусмотрено: COMPLETED ставят вручную.
+ */
 export function assertStatusChange(
   before: ProjectStatus,
   after: ProjectStatus,
+  facts: LifecycleFacts,
 ) {
   if (!TRANSITIONS[before].includes(after))
     throw new DomainError('PROJECT_STATUS_INVALID');
+  if (after === 'PREPARATION') {
+    if (!facts.requiresStrategySession)
+      throw new DomainError('PROJECT_STATUS_INVALID');
+    assertTeamReady(facts);
+  }
+  if (after === 'ACTIVE') {
+    assertTeamReady(facts);
+    if (facts.requiresStrategySession && !facts.strategySessionHeld)
+      throw new DomainError('PROJECT_STRATEGY_SESSION_REQUIRED');
+  }
+}
+function assertTeamReady(facts: LifecycleFacts) {
+  if (!facts.hasResponsible)
+    throw new DomainError('PROJECT_RESPONSIBLE_REQUIRED');
+  if (!facts.teamConfirmed) throw new DomainError('PROJECT_TEAM_NOT_CONFIRMED');
+}
+/** Формирование команды само переходит в подготовку, как только выполнено последнее условие. */
+export function automaticStatus(
+  status: ProjectStatus,
+  facts: LifecycleFacts,
+): ProjectStatus | null {
+  return status === 'TEAM_FORMING' &&
+    facts.requiresStrategySession &&
+    facts.hasResponsible &&
+    facts.teamConfirmed
+    ? 'PREPARATION'
+    : null;
 }
 export function assertAssignmentPeriod(start: string, end: string | null) {
   if (end !== null && end < start)

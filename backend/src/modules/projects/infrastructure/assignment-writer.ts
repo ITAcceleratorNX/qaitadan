@@ -31,7 +31,7 @@ export class AssignmentWriter {
     id: string,
     endsOn: string,
     reason: AssignmentEnd,
-    replacementId?: string,
+    comment?: string | null,
   ) {
     return toAssignment(
       await this.txHost.tx.projectAssignment.update({
@@ -39,7 +39,7 @@ export class AssignmentWriter {
         data: {
           validTo: businessDateToUtc(endsOn),
           endReason: reason,
-          replacedByAssignmentId: replacementId,
+          endComment: comment ?? null,
         },
         include: ASSIGNMENT_INCLUDE,
       }),
@@ -64,6 +64,15 @@ export class AssignmentWriter {
           ],
         },
       })) > 0
+    );
+  }
+  async setPaymentTerm(id: string, paymentTermId: string | null) {
+    return toAssignment(
+      await this.txHost.tx.projectAssignment.update({
+        where: { id },
+        data: { paymentTermId },
+        include: ASSIGNMENT_INCLUDE,
+      }),
     );
   }
   async setReplacement(id: string, replacementId: string) {

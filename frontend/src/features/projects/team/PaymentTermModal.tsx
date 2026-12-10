@@ -1,0 +1,176 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQueries } from '@tanstack/react-query';
+import { useForm, useWatch } from 'react-hook-form';
+import { Modal } from '../../../shared/ui/Modal';
+import {
+  DecimalField,
+  Form,
+  FormActions,
+  SelectField,
+  TextAreaField,
+} from '../../../shared/ui/form';
+import { useToast } from '../../../shared/ui/Toast';
+import { paymentTermsApi } from '../../compensation/api';
+import { scopeText } from '../../compensation/format';
+import { useReferences } from '../../references/ReferencesContext';
+import {
+  individualTermBody,
+  paymentTermSchema,
+  type PaymentTermForm,
+} from '../schema';
+import { teamApi, type TeamRow } from '../teamApi';
+import { useRefreshTeam } from './useRefreshTeam';
+
+/**
+ * Условия оплаты участника (ADR-27 D5): условия сотрудника на начало назначения, его
+ * индивидуальная ставка или новая индивидуальная ставка с начала назначения. Новые версии
+ * справочника выбранное значение не меняют.
+ */
+export function PaymentTermModal({
+  row,
+  onClose,
+}: {
+  row: TeamRow;
+  onClose: () => void;
+}) {
+  const toast = useToast();
+  const refresh = useRefreshTeam();
+  const { label } = useReferences();
+  const key = paymentTermsApi.key(row.employeeId);
+  const [base, own] = useQueries({
+    queries: [
+      {
+        queryKey: [...key, 'on', row.validFrom],
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          paymentTermsApi.list(
+            row.employeeId,
+            row.validFrom,
+            { page: 1, limit: 100 },
+            signal,
+          ),
+      },
+      {
+        queryKey: [...key, 'assignment', row.id],
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          paymentTermsApi.forAssignment(row.employeeId, row.id, signal),
+      },
+    ],
+  });
+  const form = useForm<PaymentTermForm>({
+    resolver: zodResolver(paymentTermSchema),
+    defaultValues: {
+      mode: 'pick',
+      paymentTermId: row.paymentTerm?.id ?? '',
+      scheme: 'FIXED',
+      amount: '',
+      comment: '',
+      reason: '',
+    },
+  });
+  const [mode, scheme] = useWatch({
+    control: form.control,
+    name: ['mode', 'scheme'],
+  });
+  const save = useMutation({
+    mutationFn: async (values: PaymentTermForm) => {
+      const termId =
+        values.mode === 'individual'
+          ? (
+              await paymentTermsApi.create(
+                row.employeeId,
+                individualTermBody(values, row.id, row.validFrom),
+              )
+            ).id
+          : values.paymentTermId || null;
+      return teamApi.paymentTerm(
+        row.id,
+        row.version,
+        termId,
+        values.reason.trim(),
+      );
+    },
+    onSuccess: async () => {
+      await refresh();
+      toast.success('Условия оплаты сохранены');
+      onClose();
+    },
+    onError: () => refresh(),
+  });
+  const option = (
+    term: NonNullable<typeof base.data>['items'][number],
+    prefix = '',
+  ) => ({
+    value: term.id,
+    label: `${prefix}${label('paymentScheme', term.scheme)} · ${scopeText(term)}`,
+  });
+  return (
+    <Modal title={`Ставка: ${row.employeeName}`} onClose={onClose}>
+      <Form form={form} onSubmit={save.mutateAsync}>
+        <SelectField
+          control={form.control}
+          name="mode"
+          label="Как задать"
+          required
+          options={[
+            { value: 'pick', label: 'Выбрать из условий сотрудника' },
+            { value: 'individual', label: 'Новая индивидуальная ставка' },
+          ]}
+        />
+        {mode === 'pick' ? (
+          <SelectField
+            control={form.control}
+            name="paymentTermId"
+            label="Условия оплаты"
+            placeholder="Не согласована"
+            options={[
+              { value: '', label: 'Не согласована' },
+              ...(own.data?.items ?? []).map((term) =>
+                option(term, 'Индивидуальная · '),
+              ),
+              ...(base.data?.items ?? []).map((term) => option(term)),
+            ]}
+          />
+        ) : (
+          <>
+            <SelectField
+              control={form.control}
+              name="scheme"
+              label="Схема"
+              required
+              options={(['FIXED', 'PER_PROJECT', 'MANUAL'] as const).map(
+                (value) => ({ value, label: label('paymentScheme', value) }),
+              )}
+            />
+            {scheme !== 'MANUAL' && (
+              <DecimalField
+                control={form.control}
+                name="amount"
+                label={scheme === 'FIXED' ? 'Оклад' : 'За проект'}
+                required
+              />
+            )}
+            <TextAreaField
+              control={form.control}
+              name="comment"
+              label="Как считается"
+              required={scheme === 'MANUAL'}
+              maxLength={500}
+            />
+            <p className="hint">
+              Ставка действует с начала назначения и заменяет прежнюю
+              индивидуальную.
+            </p>
+          </>
+        )}
+        <TextAreaField
+          control={form.control}
+          name="reason"
+          label="Основание"
+          required
+          maxLength={1000}
+        />
+        <FormActions onCancel={onClose} submitLabel="Сохранить" />
+      </Form>
+    </Modal>
+  );
+}

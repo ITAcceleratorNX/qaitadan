@@ -5,6 +5,23 @@ export const PROJECT_ERRORS = {
     message:
       'Создайте проект из выигранной сделки с подписанным основным договором',
   },
+  PROJECT_LAUNCH_BLOCKED: {
+    status: 422,
+    message:
+      'Проект нельзя запустить: в договоре не хватает данных (список — в details.problems)',
+  },
+  PROJECT_LAUNCH_START_MISSING: {
+    status: 422,
+    message: 'В договоре нет даты начала и даты подписания',
+  },
+  PROJECT_LAUNCH_SCOPE_EMPTY: {
+    status: 422,
+    message: 'В согласованной версии договора нет позиций работ',
+  },
+  PROJECT_LAUNCH_UNIT_MISSING: {
+    status: 422,
+    message: 'У позиции договора с объёмом не указана единица работ',
+  },
   PROJECT_ALREADY_EXISTS_FOR_DEAL: {
     status: 409,
     message: 'По этой сделке проект уже создан',
@@ -38,6 +55,30 @@ export const PROJECT_ERRORS = {
     status: 422,
     message: 'Такой переход статуса проекта недоступен',
   },
+  PROJECT_RESPONSIBLE_REQUIRED: {
+    status: 422,
+    message: 'Сначала назначьте ответственного за проект',
+  },
+  PROJECT_TEAM_NOT_CONFIRMED: {
+    status: 422,
+    message: 'Сначала утвердите состав команды',
+  },
+  PROJECT_TEAM_UNDECIDED: {
+    status: 422,
+    message: 'Примите решение по каждому кандидату из подбора',
+  },
+  PROJECT_TEAM_EMPTY: {
+    status: 422,
+    message: 'Утвердить можно только состав хотя бы из одного участника',
+  },
+  PROJECT_COMPLEXITY_INVALID: {
+    status: 422,
+    message: 'Выберите уровень сложности из шкалы направления проекта',
+  },
+  PROJECT_STRATEGY_SESSION_REQUIRED: {
+    status: 422,
+    message: 'Сначала проведите стратсессию',
+  },
   PROJECT_RESPONSIBLE_INVALID: {
     status: 422,
     message:
@@ -47,6 +88,33 @@ export const PROJECT_ERRORS = {
     status: 403,
     message:
       'Тимлид назначает только таргетолога своей команды в переданный проект',
+  },
+  ASSIGNMENT_PAYMENT_TERM_INVALID: {
+    status: 422,
+    message:
+      'Выберите условия оплаты этого сотрудника, действующие на дату назначения',
+  },
+  ASSIGNMENT_REPLACEMENT_REASON_REQUIRED: {
+    status: 422,
+    message: 'Укажите причину замены',
+  },
+  STRATEGY_SESSION_EXISTS: {
+    status: 409,
+    message:
+      'У проекта уже есть событие стратсессии: перенесите его, а не создавайте новое',
+  },
+  STRATEGY_SESSION_STATE_INVALID: {
+    status: 422,
+    message: 'Состояние стратсессии не согласуется с её событием',
+  },
+  STRATEGY_SESSION_OWNER_REQUIRED: {
+    status: 422,
+    message:
+      'Стратсессию назначают после того, как у проекта появился ответственный',
+  },
+  PROJECT_ALREADY_CLAIMED: {
+    status: 409,
+    message: 'Проект уже взял в работу другой тимлид',
   },
   ASSIGNMENT_EMPLOYEE_INVALID: {
     status: 422,

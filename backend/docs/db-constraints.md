@@ -4,15 +4,15 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 74.
+Таблиц с ограничениями: 75.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 170 |
+| CHECK | 176 |
 | EXCLUDE | 12 |
-| UNIQUE | 0 |
+| UNIQUE | 3 |
 | UNIQUE (индекс) | 64 |
-| FK | 219 |
+| FK | 227 |
 | Триггер | 27 |
 
 ## accruals
@@ -390,11 +390,13 @@
 
 | Имя | Вид | Определение |
 |---|---|---|
+| `ck_events_all_day` | CHECK | `CHECK (((NOT all_day) OR ((ends_at IS NOT NULL) AND (ends_at > starts_at))))` |
 | `ck_events_approval` | CHECK | `CHECK ((((approved_by_id IS NULL) = (approved_at IS NULL)) AND ((status <> ALL (ARRAY['CONFIRMED'::"EventStatus", 'COMPLETED'::"EventStatus"])) OR (approved_at IS NOT NULL))))` |
 | `ck_events_cancel_reason` | CHECK | `CHECK ((((status = 'CANCELLED'::"EventStatus") AND (cancel_reason IS NOT NULL) AND (btrim((cancel_reason)::text) <> ''::text)) OR ((status <> 'CANCELLED'::"EventStatus") AND (cancel_reason IS NULL))))` |
 | `ck_events_dates` | CHECK | `CHECK (((ends_at IS NULL) OR (ends_at >= starts_at)))` |
 | `ck_events_single_binding` | CHECK | `CHECK ((num_nonnulls(deal_id, project_id) = 1))` |
 | `ck_events_version` | CHECK | `CHECK ((version > 0))` |
+| `uq_events_id_project` | UNIQUE | `UNIQUE (id, project_id)` |
 | `fk_events_approved_by` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_events_client` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_events_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
@@ -529,6 +531,7 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_assignments_end` | CHECK | `CHECK ((((end_reason IS NULL) OR (valid_to IS NOT NULL)) AND ((replaced_by_assignment_id IS NULL) OR ((end_reason = 'REPLACED'::"AssignmentEndReason") AND (replaced_by_assignment_id <> id))) AND ((source_assignment_id IS NULL) OR ((stage = 'CONFIRMED'::"AssignmentStage") AND (source_assignment_id <> id)))))` |
+| `ck_assignments_end_comment` | CHECK | `CHECK ((((end_comment IS NULL) OR ((end_reason IS NOT NULL) AND (btrim((end_comment)::text) <> ''::text))) AND ((end_reason IS DISTINCT FROM 'REPLACED'::"AssignmentEndReason") OR (end_comment IS NOT NULL))))` |
 | `ck_assignments_period` | CHECK | `CHECK (((valid_to IS NULL) OR (valid_to > valid_from) OR ((valid_to = valid_from) AND (end_reason IS NOT NULL))))` |
 | `ck_assignments_single_binding` | CHECK | `CHECK ((((stage = 'PRELIMINARY'::"AssignmentStage") AND (deal_id IS NOT NULL) AND (project_id IS NULL)) OR ((stage = 'CONFIRMED'::"AssignmentStage") AND (project_id IS NOT NULL) AND (deal_id IS NULL))))` |
 | `ex_assignments_no_overlap` | EXCLUDE | `EXCLUDE USING gist (project_id WITH =, employee_id WITH =, project_role_id WITH =, daterange(valid_from, valid_to, '[)'::text) WITH &&) WHERE ((project_id IS NOT NULL))` |
@@ -537,6 +540,7 @@
 | `uq_assignments_source` | UNIQUE (индекс) | `(source_assignment_id)` |
 | `fk_assignments_assigned_by_id` | FK | `FOREIGN KEY (assigned_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_assignments_deal_id` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_assignments_payment_term_employee` | FK | `FOREIGN KEY (payment_term_id, employee_id) REFERENCES payment_terms(id, employee_id) ON DELETE RESTRICT` |
 | `fk_assignments_project_id` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_assignments_replacement_id` | FK | `FOREIGN KEY (replaced_by_assignment_id) REFERENCES project_assignments(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_assignments_role_id` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
@@ -549,7 +553,7 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_complexity_coefficient_positive` | CHECK | `CHECK ((coefficient > (0)::numeric))` |
-| `ck_complexity_level_range` | CHECK | `CHECK (((level >= 1) AND (level <= 5)))` |
+| `ck_complexity_level_range` | CHECK | `CHECK (((level >= 1) AND (level <= 3)))` |
 | `uq_complexity_direction_level` | UNIQUE (индекс) | `(direction_id, level)` |
 | `fk_project_complexity_levels_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
@@ -611,19 +615,37 @@
 | `fk_scope_items_service_id` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_scope_items_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
+## project_strategy_sessions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_strategy_sessions_state` | CHECK | `CHECK ((((status = 'REQUIRED'::"StrategySessionStatus") = (event_id IS NULL)) AND ((status = 'HELD'::"StrategySessionStatus") = (held_at IS NOT NULL)) AND ((held_at IS NULL) = (held_by_id IS NULL))))` |
+| `ck_strategy_sessions_version` | CHECK | `CHECK ((version > 0))` |
+| `uq_strategy_sessions_event` | UNIQUE | `UNIQUE (event_id)` |
+| `uq_strategy_sessions_task` | UNIQUE | `UNIQUE (task_id)` |
+| `fk_strategy_sessions_event_project` | FK | `FOREIGN KEY (event_id, project_id) REFERENCES events(id, project_id) ON DELETE RESTRICT` |
+| `fk_strategy_sessions_held_by` | FK | `FOREIGN KEY (held_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_strategy_sessions_owner` | FK | `FOREIGN KEY (owner_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_strategy_sessions_project` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_strategy_sessions_task` | FK | `FOREIGN KEY (task_id) REFERENCES tasks(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
 ## projects
 
 | Имя | Вид | Определение |
 |---|---|---|
+| `ck_projects_complexity_assessment` | CHECK | `CHECK ((((complexity_assessed_at IS NULL) = (complexity_assessed_by_id IS NULL)) AND ((complexity_comment IS NULL) OR (complexity_level_id IS NOT NULL)) AND ((complexity_comment IS NULL) OR (btrim((complexity_comment)::text) <> ''::text))))` |
 | `ck_projects_dates` | CHECK | `CHECK ((((start_date IS NULL) AND (end_date IS NULL)) OR ((start_date IS NOT NULL) AND (end_date IS NOT NULL) AND (end_date >= start_date))))` |
 | `ck_projects_lifecycle` | CHECK | `CHECK ((((status <> ALL (ARRAY['COMPLETED'::"ProjectStatus", 'TERMINATED'::"ProjectStatus"])) OR (closed_at IS NOT NULL)) AND ((status <> 'ACTIVE'::"ProjectStatus") OR (launched_at IS NOT NULL))))` |
+| `ck_projects_team_confirmed` | CHECK | `CHECK (((team_confirmed_at IS NULL) = (team_confirmed_by_id IS NULL)))` |
 | `projects_code_key` | UNIQUE (индекс) | `(code)` |
 | `uq_projects_deal_id` | UNIQUE (индекс) | `(deal_id)` |
+| `fk_projects_complexity_assessed_by_id` | FK | `FOREIGN KEY (complexity_assessed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_projects_complexity_direction` | FK | `FOREIGN KEY (complexity_level_id, direction_id) REFERENCES project_complexity_levels(id, direction_id) ON DELETE RESTRICT` |
 | `fk_projects_contract_deal` | FK | `FOREIGN KEY (contract_id, deal_id) REFERENCES contracts(id, deal_id) ON DELETE RESTRICT` |
 | `fk_projects_deal_direction` | FK | `FOREIGN KEY (deal_id, direction_id, client_id) REFERENCES deals(id, direction_id, client_id) ON DELETE RESTRICT` |
 | `fk_projects_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_projects_responsible_id` | FK | `FOREIGN KEY (responsible_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_projects_team_confirmed_by_id` | FK | `FOREIGN KEY (team_confirmed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_projects_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `projects_client_id_fkey` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `projects_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |

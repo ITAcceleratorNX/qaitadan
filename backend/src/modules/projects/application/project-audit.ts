@@ -24,10 +24,15 @@ export class ProjectAudit {
       after: periodState(after),
     });
   }
-  assignment(before: AssignmentRecord | null, after: AssignmentRecord) {
+  assignment(
+    before: AssignmentRecord | null,
+    after: AssignmentRecord,
+    reason?: string,
+  ) {
     return this.audit.recordChange({
       entityType: 'ProjectAssignment',
       entityId: after.id,
+      reason,
       before: before && assignmentState(before),
       after: assignmentState(after),
     });
@@ -43,6 +48,11 @@ function headState(row: ProjectRecord) {
     contractId: row.contractId,
     responsibleUserId: row.responsibleUserId,
     complexityLevelId: row.complexityLevelId,
+    complexityComment: row.complexityComment,
+    complexityAssessedAt: row.complexityAssessedAt,
+    complexityAssessedById: row.complexityAssessedById,
+    teamConfirmedAt: row.teamConfirmedAt,
+    teamConfirmedById: row.teamConfirmedById,
     status: row.status,
     handedOverAt: row.handedOverAt,
     startDate: row.startDate,
@@ -62,6 +72,8 @@ function assignmentState(row: AssignmentRecord) {
     validFrom: row.validFrom,
     validTo: row.validTo,
     endReason: row.endReason,
+    endComment: row.endComment,
+    paymentTermId: row.paymentTermId,
     replacedByAssignmentId: row.replacedByAssignmentId,
     sourceAssignmentId: row.sourceAssignmentId,
     assignedById: row.assignedById,

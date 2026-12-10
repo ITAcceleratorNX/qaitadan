@@ -2155,6 +2155,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/project-launches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Опер. директор: подписанные договоры без проекта («Ожидают запуска») и чего не хватает */
+        get: operations["ProjectsController_launchQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/project-responsibles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ответственные проектов, видимых читателю полностью: варианты фильтра реестра */
+        get: operations["ProjectsController_responsibles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects": {
         parameters: {
             query?: never;
@@ -2199,8 +2233,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Опер. директор: создать проект из подписанной сделки */
+        /** Опер. директор: запустить проект из подписанной сделки вручную (повтор после исправления данных) */
         post: operations["ProjectsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/responsible-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Опер. директор: кого можно назначить ответственным проекта (роль и направление) */
+        get: operations["ProjectsController_responsibleCandidates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2235,6 +2286,66 @@ export interface paths {
         put?: never;
         /** Опер. директор: передать проект тимлидам на распределение */
         post: operations["ProjectsController_handover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/complexity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Опер. директор: оценить сложность проекта с комментарием
+         * @description Уровень — из шкалы направления; null возвращает «Не определена». Прежние оценки — в журнале.
+         */
+        put: operations["ProjectsController_complexity"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/team/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Опер. директор: утвердить состав команды
+         * @description Решение по каждому кандидату из подбора на этапе договора; без решения кандидат не становится участником.
+         */
+        post: operations["ProjectsController_confirmTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Журнал проекта: карточка, периоды и назначения, новые первыми
+         * @description Только чтение. Назначения — с team.read, пролонгация — с prolongation.read; цены и ставки не входят.
+         */
+        get: operations["ProjectsController_historyOf"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2376,6 +2487,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Опер. директор: доступные специалисты для роли, их текущие проекты и норматив */
+        get: operations["ProjectAssignmentsController_teamCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/target-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Тимлид: таргетологи своей команды для переданного проекта */
+        get: operations["ProjectAssignmentsController_targetCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/assignments": {
         parameters: {
             query?: never;
@@ -2383,11 +2528,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Команда проекта с историей назначений, без ставок */
+        /** Команда проекта с историей назначений; условия оплаты — только при compensation.read */
         get: operations["ProjectAssignmentsController_list"];
         put?: never;
         /** Опер. директор: назначить участника; version — проекта */
         post: operations["ProjectAssignmentsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/project-assignments/{id}/payment-term": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения) */
+        put: operations["ProjectAssignmentsController_paymentTerm"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2473,6 +2635,23 @@ export interface paths {
         put?: never;
         /** Тимлид: снять своего таргетолога, сохранив историю */
         post: operations["ProjectAssignmentsController_endTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/preliminary-teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Сделки на согласовании договора: подбор команды до подписания и число кандидатов */
+        get: operations["PreliminaryTeamController_teams"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2806,23 +2985,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/reporting/periods": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List reporting periods (stub) */
-        get: operations["ReportingController_periods"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/finance/invoices": {
         parameters: {
             query?: never;
@@ -3089,6 +3251,23 @@ export interface paths {
         put?: never;
         /** Активировать финансовый профиль */
         post: operations["AccrualsController_activateParameter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List reporting periods (stub) */
+        get: operations["ReportingController_periods"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4699,7 +4878,7 @@ export interface components {
             }[];
             projectStatus: {
                 /** @enum {string} */
-                code: "LAUNCH" | "ACTIVE" | "ON_HOLD" | "COMPLETED" | "TERMINATED";
+                code: "TEAM_FORMING" | "PREPARATION" | "ACTIVE" | "ON_HOLD" | "COMPLETED" | "TERMINATED";
                 labelRu: string;
             }[];
             projectPeriodStatus: {
@@ -5660,6 +5839,30 @@ export interface components {
              */
             sortOrder?: number;
         };
+        LaunchQueueProblemResponse: {
+            /** @description PROJECT_LAUNCH_START_MISSING, PROJECT_PERIOD_REQUIRED, PROJECT_LAUNCH_SCOPE_EMPTY, PROJECT_LAUNCH_UNIT_MISSING */
+            code: string;
+            /** @description Позиция договора */
+            itemId?: string;
+        };
+        LaunchQueueItemResponse: {
+            dealId: string;
+            dealNumber: number;
+            dealTitle: string;
+            clientId: string;
+            clientName: string;
+            directionId: string | null;
+            contractId: string;
+            contractNumber: string;
+            /** Format: date */
+            signedOn: string | null;
+            /** @description Пусто — запуск пройдёт; иначе данные исправляют в договоре */
+            problems: components["schemas"]["LaunchQueueProblemResponse"][];
+        };
+        ResponsibleCandidateResponse: {
+            id: string;
+            fullName: string;
+        };
         ProjectClientResponse: {
             id: string;
             name: string;
@@ -5673,6 +5876,10 @@ export interface components {
             workUnitId: string | null;
             plannedVolume: string | null;
             completedVolume?: string;
+            /** @description Распределено исполнителям (максимум одновременно); только тем, кто видит весь объём */
+            allocatedVolume?: string;
+            /** @description Нераспределённый остаток; null — у позиции нет объёма */
+            unallocatedVolume?: string | null;
             quantity: string;
             unitPrice?: string;
             totalPrice?: string;
@@ -5703,6 +5910,46 @@ export interface components {
             fxRate?: string | null;
             fxRateDate?: string | null;
             contractVersionId?: string | null;
+            /** @description Согласованная сумма версии договора периода, в её валюте */
+            amount?: string | null;
+        };
+        ProjectComplexityResponse: {
+            levelId: string | null;
+            /** @description null — «Не определена» */
+            name: string | null;
+            comment: string | null;
+            /** Format: date-time */
+            assessedAt: string | null;
+            assessedById: string | null;
+        };
+        ProjectRulesResponse: {
+            requiresStrategySession: boolean;
+            /** @enum {string} */
+            teamAssignmentMode: "OPERATIONS_DIRECTOR" | "TEAM_LEADS";
+        };
+        ProjectTeamMemberResponse: {
+            employeeId: string;
+            employeeName: string;
+            roleName: string;
+        };
+        ProjectTeamResponse: {
+            /** @description Действующих участников на сегодня */
+            count: number;
+            /** @description Первые пять; весь состав — /projects/:id/assignments */
+            members: components["schemas"]["ProjectTeamMemberResponse"][];
+        };
+        ProjectStrategySessionResponse: {
+            /**
+             * @description Требуется назначение, назначена, проведена
+             * @enum {string}
+             */
+            status: "REQUIRED" | "SCHEDULED" | "HELD";
+            /** @description Организатор — ответственный проекта */
+            ownerUserId: string;
+            eventId: string | null;
+            /** Format: date-time */
+            heldAt: string | null;
+            heldById: string | null;
         };
         ProjectResponse: {
             id: string;
@@ -5710,7 +5957,7 @@ export interface components {
             client?: components["schemas"]["ProjectClientResponse"];
             directionId?: string;
             /** @enum {string} */
-            status?: "LAUNCH" | "ACTIVE" | "ON_HOLD" | "COMPLETED" | "TERMINATED";
+            status?: "TEAM_FORMING" | "PREPARATION" | "ACTIVE" | "ON_HOLD" | "COMPLETED" | "TERMINATED";
             startDate?: string | null;
             endDate?: string | null;
             version?: number;
@@ -5720,7 +5967,16 @@ export interface components {
             description?: string | null;
             code?: string | null;
             responsibleUserId?: string | null;
+            responsibleName?: string | null;
             complexityLevelId?: string | null;
+            complexity?: components["schemas"]["ProjectComplexityResponse"];
+            rules?: components["schemas"]["ProjectRulesResponse"];
+            /** @description Только с team.read в области проекта */
+            team?: components["schemas"]["ProjectTeamResponse"];
+            /** Format: date-time */
+            teamConfirmedAt?: string | null;
+            /** @description Пункт «Стратсессия»: null, если не требуется или ответственного ещё нет */
+            strategySession?: components["schemas"]["ProjectStrategySessionResponse"] | null;
             /** Format: date-time */
             handedOverAt?: string | null;
             /** Format: date-time */
@@ -5736,7 +5992,6 @@ export interface components {
             name?: string;
             description?: string | null;
             responsibleUserId?: string | null;
-            complexityLevelId?: string | null;
             startsOn?: string;
             endsOn?: string;
         };
@@ -5744,7 +5999,6 @@ export interface components {
             name?: string;
             description?: string | null;
             responsibleUserId?: string | null;
-            complexityLevelId?: string | null;
             /**
              * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
              * @example 1
@@ -5758,7 +6012,49 @@ export interface components {
              */
             version: number;
             /** @enum {string} */
-            status: "LAUNCH" | "ACTIVE" | "ON_HOLD" | "COMPLETED" | "TERMINATED";
+            status: "TEAM_FORMING" | "PREPARATION" | "ACTIVE" | "ON_HOLD" | "COMPLETED" | "TERMINATED";
+        };
+        ProjectComplexityDto: {
+            /**
+             * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
+             * @example 1
+             */
+            version: number;
+            /** @description Уровень шкалы направления; null — «Не определена» */
+            complexityLevelId: string | null;
+            comment?: string | null;
+        };
+        ConfirmTeamDto: {
+            /**
+             * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
+             * @example 1
+             */
+            version: number;
+            /** @description Кандидаты из подбора, которые становятся участниками */
+            accept?: string[];
+            /** @description Кандидаты из подбора, которых не берут в проект */
+            reject?: string[];
+        };
+        ProjectFieldChangeResponse: {
+            field: string;
+            from: string | null;
+            to: string | null;
+            fromLabel?: string | null;
+            toLabel?: string | null;
+        };
+        ProjectChangeResponse: {
+            /** @description Курсор, целое строкой */
+            id: string;
+            /** @enum {string} */
+            action: "CREATE" | "UPDATE" | "DELETE";
+            /** Format: date-time */
+            occurredAt: string;
+            /** @enum {string} */
+            entityType: "Project" | "ProjectPeriod" | "ProjectAssignment";
+            entityId: string;
+            actorUserId: string | null;
+            actorName: string | null;
+            changes: components["schemas"]["ProjectFieldChangeResponse"][];
         };
         LaunchResponse: {
             /** @enum {string} */
@@ -5813,6 +6109,70 @@ export interface components {
             assignmentId: string;
             plannedVolume?: string | null;
         };
+        CandidateProjectResponse: {
+            id: string;
+            name: string;
+        };
+        TeamCandidateResponse: {
+            employeeId: string;
+            fullName: string;
+            /** @enum {string} */
+            category: "STAFF" | "FREELANCER";
+            position: string | null;
+            /** @description Действующих участий во всех проектах */
+            activeProjects: number;
+            /** @description Проекты из этого числа, которые видит читатель */
+            visibleProjects: components["schemas"]["CandidateProjectResponse"][];
+            /** @description Уже участник этого проекта */
+            inProject: boolean;
+            /** @description Норматив «проектов одновременно»; только при workload.read, null — норматива нет. Ориентир, не запрет */
+            maxActiveProjects?: string | null;
+        };
+        PinnedPaymentTermResponse: {
+            id: string;
+            /** @enum {string} */
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            fixedAmount: string | null;
+            perProjectAmount: string | null;
+            unitRate: string | null;
+            workUnitId: string | null;
+            currency: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string | null;
+            /** @description Ручная ставка этого назначения */
+            individual: boolean;
+        };
+        TeamAssignmentResponse: {
+            id: string;
+            projectId: string | null;
+            dealId: string | null;
+            employeeId: string;
+            employeeName: string;
+            projectRoleId: string;
+            roleCode: string;
+            roleName: string;
+            /** @enum {string} */
+            stage: "PRELIMINARY" | "CONFIRMED";
+            validFrom: string;
+            validTo: string | null;
+            /** @enum {string|null} */
+            endReason: "COMPLETED" | "REPLACED" | "REMOVED" | "CONVERTED" | null;
+            /** @description Причина замены или снятия */
+            endComment: string | null;
+            replacedByAssignmentId: string | null;
+            sourceAssignmentId: string | null;
+            assignedById: string | null;
+            version: number;
+            /** @description Только при compensation.read; null — ставка не согласована */
+            paymentTerm?: components["schemas"]["PinnedPaymentTermResponse"] | null;
+            /**
+             * @description Только при compensation.read
+             * @enum {string}
+             */
+            rateStatus?: "AGREED" | "NOT_AGREED";
+        };
         AssignmentResponse: {
             id: string;
             projectId: string | null;
@@ -5828,10 +6188,23 @@ export interface components {
             validTo: string | null;
             /** @enum {string|null} */
             endReason: "COMPLETED" | "REPLACED" | "REMOVED" | "CONVERTED" | null;
+            /** @description Причина замены или снятия */
+            endComment: string | null;
             replacedByAssignmentId: string | null;
             sourceAssignmentId: string | null;
             assignedById: string | null;
             version: number;
+        };
+        PaymentTermChoiceDto: {
+            /**
+             * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
+             * @example 1
+             */
+            version: number;
+            /** @description Условия оплаты сотрудника: базовые или индивидуальные этого назначения; null — «Не согласована» */
+            paymentTermId: string | null;
+            /** @description Основание изменения */
+            reason: string;
         };
         AssignmentDto: {
             /**
@@ -5843,6 +6216,19 @@ export interface components {
             projectRoleId: string;
             validFrom?: string;
             validTo?: string | null;
+        };
+        ReplaceAssignmentDto: {
+            /**
+             * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
+             * @example 1
+             */
+            version: number;
+            employeeId: string;
+            projectRoleId: string;
+            validFrom?: string;
+            validTo?: string | null;
+            /** @description Причина замены, видна в истории команды */
+            comment: string;
         };
         EndAssignmentDto: {
             /**
@@ -5856,6 +6242,17 @@ export interface components {
              * @enum {string}
              */
             reason?: "REMOVED" | "COMPLETED";
+            /** @description Причина */
+            comment?: string | null;
+        };
+        PreliminaryTeamResponse: {
+            dealId: string;
+            dealNumber: number;
+            dealTitle: string;
+            clientId: string;
+            directionId: string | null;
+            /** @description Действующих кандидатов подбора */
+            candidates: number;
         };
         ReturnDealDto: {
             /**
@@ -6128,11 +6525,6 @@ export interface components {
             mimeType: string;
             base64: string;
         };
-        ReportingPeriodsResponse: {
-            /** @description Пока всегда пусто */
-            items: Record<string, never>[];
-            message: string;
-        };
         InvoiceResponse: {
             id: string;
             projectId: string;
@@ -6179,6 +6571,8 @@ export interface components {
         PaymentTermResponse: {
             id: string;
             employeeId: string;
+            /** @description Назначение индивидуальной ставки; пусто — базовые условия */
+            assignmentId: string | null;
             specialization: components["schemas"]["PaymentTermSpecializationResponse"] | null;
             direction: components["schemas"]["ReferenceRefResponse"] | null;
             baseRateCardId: string | null;
@@ -6212,6 +6606,8 @@ export interface components {
         ApplicablePaymentTermResponse: {
             id: string;
             employeeId: string;
+            /** @description Назначение индивидуальной ставки; пусто — базовые условия */
+            assignmentId: string | null;
             specialization: components["schemas"]["PaymentTermSpecializationResponse"] | null;
             direction: components["schemas"]["ReferenceRefResponse"] | null;
             baseRateCardId: string | null;
@@ -6295,6 +6691,8 @@ export interface components {
              * @example 2026-12-01
              */
             validFrom: string;
+            /** @description Назначение в проекте: индивидуальная ставка вместо базовых условий. Её затем выбирают в назначении */
+            assignmentId?: string | null;
         };
         PaymentTermDto: {
             specializationId?: string | null;
@@ -6467,6 +6865,11 @@ export interface components {
         FinancialParametersReasonDto: {
             reason: string;
         };
+        ReportingPeriodsResponse: {
+            /** @description Пока всегда пусто */
+            items: Record<string, never>[];
+            message: string;
+        };
         TaskContextResponse: {
             id: string;
             type: string;
@@ -6587,10 +6990,13 @@ export interface components {
             userId: string | null;
             employeeId: string | null;
             contactId: string | null;
+            /** @description Имя сотрудника или пользователя; у контакта клиента — null */
+            name: string | null;
         };
         EventResponse: {
             id: string;
             title: string;
+            projectName: string | null;
             /** @enum {string} */
             type: "MEETING" | "CALL" | "STRATEGY_SESSION" | "REPORT_CALL" | "OTHER";
             /** @enum {string} */
@@ -6601,6 +7007,18 @@ export interface components {
             startsAt: string;
             /** Format: date-time */
             endsAt: string | null;
+            /** @description Событие на целый день */
+            allDay: boolean;
+            /**
+             * Format: date
+             * @description Первый день события на целый день
+             */
+            startsOn: string | null;
+            /**
+             * Format: date
+             * @description Последний день события на целый день, включительно
+             */
+            endsOn: string | null;
             locationOrUrl: string | null;
             approvedById: string | null;
             /** Format: date-time */
@@ -6621,16 +7039,42 @@ export interface components {
         };
         NewEventDto: {
             title: string;
-            startsAt: string;
+            /** @description Начало; не вместе с startsOn */
+            startsAt?: string;
             endsAt?: string | null;
+            /** @description Событие на целый день */
+            allDay?: boolean;
+            /**
+             * Format: date
+             * @description Первый день
+             */
+            startsOn?: string;
+            /**
+             * Format: date
+             * @description Последний день включительно; по умолчанию — первый
+             */
+            endsOn?: string | null;
             locationOrUrl?: string | null;
             projectId: string;
             participants?: components["schemas"]["EventParticipantDto"][];
         };
         ScheduleEventDto: {
             title?: string;
+            /** @description Начало; не вместе с startsOn */
             startsAt?: string;
             endsAt?: string | null;
+            /** @description Событие на целый день */
+            allDay?: boolean;
+            /**
+             * Format: date
+             * @description Первый день
+             */
+            startsOn?: string;
+            /**
+             * Format: date
+             * @description Последний день включительно; по умолчанию — первый
+             */
+            endsOn?: string | null;
             locationOrUrl?: string | null;
             /**
              * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
@@ -6713,7 +7157,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCIAL_RECORD_IMMUTABLE" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -6724,7 +7168,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -6910,13 +7354,25 @@ export type UpdateWorkUnitDto = components['schemas']['UpdateWorkUnitDto'];
 export type ReferenceResponse = components['schemas']['ReferenceResponse'];
 export type CreateReferenceDto = components['schemas']['CreateReferenceDto'];
 export type UpdateReferenceDto = components['schemas']['UpdateReferenceDto'];
+export type LaunchQueueProblemResponse = components['schemas']['LaunchQueueProblemResponse'];
+export type LaunchQueueItemResponse = components['schemas']['LaunchQueueItemResponse'];
+export type ResponsibleCandidateResponse = components['schemas']['ResponsibleCandidateResponse'];
 export type ProjectClientResponse = components['schemas']['ProjectClientResponse'];
 export type ScopeItemResponse = components['schemas']['ScopeItemResponse'];
 export type ProjectPeriodResponse = components['schemas']['ProjectPeriodResponse'];
+export type ProjectComplexityResponse = components['schemas']['ProjectComplexityResponse'];
+export type ProjectRulesResponse = components['schemas']['ProjectRulesResponse'];
+export type ProjectTeamMemberResponse = components['schemas']['ProjectTeamMemberResponse'];
+export type ProjectTeamResponse = components['schemas']['ProjectTeamResponse'];
+export type ProjectStrategySessionResponse = components['schemas']['ProjectStrategySessionResponse'];
 export type ProjectResponse = components['schemas']['ProjectResponse'];
 export type CreateProjectDto = components['schemas']['CreateProjectDto'];
 export type UpdateProjectDto = components['schemas']['UpdateProjectDto'];
 export type ProjectStatusDto = components['schemas']['ProjectStatusDto'];
+export type ProjectComplexityDto = components['schemas']['ProjectComplexityDto'];
+export type ConfirmTeamDto = components['schemas']['ConfirmTeamDto'];
+export type ProjectFieldChangeResponse = components['schemas']['ProjectFieldChangeResponse'];
+export type ProjectChangeResponse = components['schemas']['ProjectChangeResponse'];
 export type LaunchResponse = components['schemas']['LaunchResponse'];
 export type RetryLaunchDto = components['schemas']['RetryLaunchDto'];
 export type PeriodDatesDto = components['schemas']['PeriodDatesDto'];
@@ -6924,9 +7380,16 @@ export type ProlongationResponse = components['schemas']['ProlongationResponse']
 export type ProlongationDto = components['schemas']['ProlongationDto'];
 export type ScopeAssignmentResponse = components['schemas']['ScopeAssignmentResponse'];
 export type ScopeAssignmentDto = components['schemas']['ScopeAssignmentDto'];
+export type CandidateProjectResponse = components['schemas']['CandidateProjectResponse'];
+export type TeamCandidateResponse = components['schemas']['TeamCandidateResponse'];
+export type PinnedPaymentTermResponse = components['schemas']['PinnedPaymentTermResponse'];
+export type TeamAssignmentResponse = components['schemas']['TeamAssignmentResponse'];
 export type AssignmentResponse = components['schemas']['AssignmentResponse'];
+export type PaymentTermChoiceDto = components['schemas']['PaymentTermChoiceDto'];
 export type AssignmentDto = components['schemas']['AssignmentDto'];
+export type ReplaceAssignmentDto = components['schemas']['ReplaceAssignmentDto'];
 export type EndAssignmentDto = components['schemas']['EndAssignmentDto'];
+export type PreliminaryTeamResponse = components['schemas']['PreliminaryTeamResponse'];
 export type ReturnDealDto = components['schemas']['ReturnDealDto'];
 export type ContractItemResponse = components['schemas']['ContractItemResponse'];
 export type ContractVersionResponse = components['schemas']['ContractVersionResponse'];
@@ -6948,7 +7411,6 @@ export type ReviewDto = components['schemas']['ReviewDto'];
 export type PrivateFileResponse = components['schemas']['PrivateFileResponse'];
 export type UploadFileDto = components['schemas']['UploadFileDto'];
 export type FileDownloadResponse = components['schemas']['FileDownloadResponse'];
-export type ReportingPeriodsResponse = components['schemas']['ReportingPeriodsResponse'];
 export type InvoiceResponse = components['schemas']['InvoiceResponse'];
 export type PaymentResponse = components['schemas']['PaymentResponse'];
 export type ScheduleResponse = components['schemas']['ScheduleResponse'];
@@ -6966,6 +7428,7 @@ export type FinancialParametersResponse = components['schemas']['FinancialParame
 export type FinancialParametersInputDto = components['schemas']['FinancialParametersInputDto'];
 export type UpdateFinancialParametersDto = components['schemas']['UpdateFinancialParametersDto'];
 export type FinancialParametersReasonDto = components['schemas']['FinancialParametersReasonDto'];
+export type ReportingPeriodsResponse = components['schemas']['ReportingPeriodsResponse'];
 export type TaskContextResponse = components['schemas']['TaskContextResponse'];
 export type TaskAcceptanceResponse = components['schemas']['TaskAcceptanceResponse'];
 export type TaskResponse = components['schemas']['TaskResponse'];
@@ -19456,6 +19919,174 @@ export interface operations {
             };
         };
     };
+    ProjectsController_launchQueue: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["LaunchQueueItemResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectsController_responsibles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ResponsibleCandidateResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     ProjectsController_list: {
         parameters: {
             query?: {
@@ -19463,7 +20094,8 @@ export interface operations {
                 limit?: number;
                 q?: string;
                 directionId?: string;
-                status?: "LAUNCH" | "ACTIVE" | "ON_HOLD" | "COMPLETED" | "TERMINATED";
+                status?: "TEAM_FORMING" | "PREPARATION" | "ACTIVE" | "ON_HOLD" | "COMPLETED" | "TERMINATED";
+                responsibleUserId?: string;
             };
             header?: never;
             path?: never;
@@ -19799,6 +20431,87 @@ export interface operations {
             };
         };
     };
+    ProjectsController_responsibleCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ResponsibleCandidateResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     ProjectsController_status: {
         parameters: {
             query?: never;
@@ -19908,6 +20621,262 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["ProjectResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectsController_complexity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectComplexityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProjectResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectsController_confirmTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmTeamDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProjectResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectsController_historyOf: {
+        parameters: {
+            query?: {
+                after?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProjectChangeResponse"][];
+                            nextCursor: string | null;
+                        };
                     };
                 };
             };
@@ -20739,6 +21708,192 @@ export interface operations {
             };
         };
     };
+    ProjectAssignmentsController_teamCandidates: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                /** @description Роль в проекте, на которую подбирают */
+                projectRoleId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["TeamCandidateResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectAssignmentsController_targetCandidates: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                /** @description Роль в проекте, на которую подбирают */
+                projectRoleId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["TeamCandidateResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     ProjectAssignmentsController_list: {
         parameters: {
             query?: {
@@ -20762,7 +21917,7 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: {
-                            items: components["schemas"]["AssignmentResponse"][];
+                            items: components["schemas"]["TeamAssignmentResponse"][];
                             meta: {
                                 page: number;
                                 limit: number;
@@ -20846,6 +22001,91 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AssignmentResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectAssignmentsController_paymentTerm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentTermChoiceDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21011,7 +22251,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AssignmentDto"];
+                "application/json": components["schemas"]["ReplaceAssignmentDto"];
             };
         };
         responses: {
@@ -21096,7 +22336,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AssignmentDto"];
+                "application/json": components["schemas"]["ReplaceAssignmentDto"];
             };
         };
         responses: {
@@ -21279,6 +22519,95 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["AssignmentResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    PreliminaryTeamController_teams: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["PreliminaryTeamResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
                     };
                 };
             };
@@ -21527,7 +22856,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AssignmentDto"];
+                "application/json": components["schemas"]["ReplaceAssignmentDto"];
             };
         };
         responses: {
@@ -23755,85 +25084,6 @@ export interface operations {
             };
         };
     };
-    ReportingController_periods: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: true;
-                        data: components["schemas"]["ReportingPeriodsResponse"];
-                    };
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError400"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError401"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError403"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError404"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError409"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError422"];
-                };
-            };
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError429"];
-                };
-            };
-        };
-    };
     FinanceController_invoices: {
         parameters: {
             query?: {
@@ -24110,6 +25360,8 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 date?: string;
+                /** @description Индивидуальные условия этого назначения; без него — базовые условия сотрудника */
+                assignmentId?: string;
                 specializationId?: string;
                 directionId?: string;
                 scheme?: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
@@ -25481,6 +26733,85 @@ export interface operations {
             };
         };
     };
+    ReportingController_periods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ReportingPeriodsResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     TaskQueriesController_list: {
         parameters: {
             query?: {
@@ -26514,6 +27845,8 @@ export interface operations {
                 to?: string;
                 q?: string;
                 status?: "PLANNED" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+                /** @description me — события, где участвует текущий пользователь */
+                participant?: "me";
             };
             header?: never;
             path?: never;

@@ -20064,6 +20064,286 @@
         ]
       }
     },
+    "/api/v1/project-launches": {
+      "get": {
+        "operationId": "ProjectsController_launchQueue",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/LaunchQueueItemResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опер. директор: подписанные договоры без проекта («Ожидают запуска») и чего не хватает",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/project-responsibles": {
+      "get": {
+        "operationId": "ProjectsController_responsibles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ResponsibleCandidateResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ответственные проектов, видимых читателю полностью: варианты фильтра реестра",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/api/v1/projects": {
       "get": {
         "operationId": "ProjectsController_list",
@@ -20112,12 +20392,21 @@
             "schema": {
               "type": "string",
               "enum": [
-                "LAUNCH",
+                "TEAM_FORMING",
+                "PREPARATION",
                 "ACTIVE",
                 "ON_HOLD",
                 "COMPLETED",
                 "TERMINATED"
               ]
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -20635,7 +20924,131 @@
             "bearer": []
           }
         ],
-        "summary": "Опер. директор: создать проект из подписанной сделки",
+        "summary": "Опер. директор: запустить проект из подписанной сделки вручную (повтор после исправления данных)",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/responsible-candidates": {
+      "get": {
+        "operationId": "ProjectsController_responsibleCandidates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ResponsibleCandidateResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опер. директор: кого можно назначить ответственным проекта (роль и направление)",
         "tags": [
           "projects"
         ]
@@ -20898,6 +21311,416 @@
           }
         ],
         "summary": "Опер. директор: передать проект тимлидам на распределение",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/complexity": {
+      "put": {
+        "description": "Уровень — из шкалы направления; null возвращает «Не определена». Прежние оценки — в журнале.",
+        "operationId": "ProjectsController_complexity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectComplexityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опер. директор: оценить сложность проекта с комментарием",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/team/confirm": {
+      "post": {
+        "description": "Решение по каждому кандидату из подбора на этапе договора; без решения кандидат не становится участником.",
+        "operationId": "ProjectsController_confirmTeam",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опер. директор: утвердить состав команды",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/history": {
+      "get": {
+        "description": "Только чтение. Назначения — с team.read, пролонгация — с prolongation.read; цены и ставки не входят.",
+        "operationId": "ProjectsController_historyOf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "nextCursor"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProjectChangeResponse"
+                          }
+                        },
+                        "nextCursor": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Журнал проекта: карточка, периоды и назначения, новые первыми",
         "tags": [
           "projects"
         ]
@@ -22150,9 +22973,9 @@
         ]
       }
     },
-    "/api/v1/projects/{id}/assignments": {
+    "/api/v1/projects/{id}/candidates": {
       "get": {
-        "operationId": "ProjectAssignmentsController_list",
+        "operationId": "ProjectAssignmentsController_teamCandidates",
         "parameters": [
           {
             "name": "id",
@@ -22181,6 +23004,15 @@
               "maximum": 100,
               "default": 20,
               "type": "number"
+            }
+          },
+          {
+            "name": "projectRoleId",
+            "required": true,
+            "in": "query",
+            "description": "Роль в проекте, на которую подбирают",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -22212,7 +23044,7 @@
                         "items": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/AssignmentResponse"
+                            "$ref": "#/components/schemas/TeamCandidateResponse"
                           }
                         },
                         "meta": {
@@ -22317,7 +23149,362 @@
             "bearer": []
           }
         ],
-        "summary": "Команда проекта с историей назначений, без ставок",
+        "summary": "Опер. директор: доступные специалисты для роли, их текущие проекты и норматив",
+        "tags": [
+          "project-team"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/target-candidates": {
+      "get": {
+        "operationId": "ProjectAssignmentsController_targetCandidates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "projectRoleId",
+            "required": true,
+            "in": "query",
+            "description": "Роль в проекте, на которую подбирают",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/TeamCandidateResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Тимлид: таргетологи своей команды для переданного проекта",
+        "tags": [
+          "project-team"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/assignments": {
+      "get": {
+        "operationId": "ProjectAssignmentsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/TeamAssignmentResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Команда проекта с историей назначений; условия оплаты — только при compensation.read",
         "tags": [
           "project-team"
         ]
@@ -22447,6 +23634,137 @@
           }
         ],
         "summary": "Опер. директор: назначить участника; version — проекта",
+        "tags": [
+          "project-team"
+        ]
+      }
+    },
+    "/api/v1/project-assignments/{id}/payment-term": {
+      "put": {
+        "operationId": "ProjectAssignmentsController_paymentTerm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentTermChoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssignmentResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения)",
         "tags": [
           "project-team"
         ]
@@ -22601,7 +23919,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AssignmentDto"
+                "$ref": "#/components/schemas/ReplaceAssignmentDto"
               }
             }
           }
@@ -22732,7 +24050,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AssignmentDto"
+                "$ref": "#/components/schemas/ReplaceAssignmentDto"
               }
             }
           }
@@ -23107,6 +24425,171 @@
         ]
       }
     },
+    "/api/v1/preliminary-teams": {
+      "get": {
+        "operationId": "PreliminaryTeamController_teams",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PreliminaryTeamResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Сделки на согласовании договора: подбор команды до подписания и число кандидатов",
+        "tags": [
+          "preliminary-team"
+        ]
+      }
+    },
     "/api/v1/deals/{id}/assignments": {
       "get": {
         "operationId": "PreliminaryTeamController_list",
@@ -23427,7 +24910,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AssignmentDto"
+                "$ref": "#/components/schemas/ReplaceAssignmentDto"
               }
             }
           }
@@ -27106,118 +28589,6 @@
         ]
       }
     },
-    "/api/v1/reporting/periods": {
-      "get": {
-        "operationId": "ReportingController_periods",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ReportingPeriodsResponse"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError400"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError401"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError403"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError404"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError409"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError422"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError429"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List reporting periods (stub)",
-        "tags": [
-          "reporting"
-        ]
-      }
-    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -27777,6 +29148,15 @@
             "in": "query",
             "schema": {
               "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignmentId",
+            "required": false,
+            "in": "query",
+            "description": "Индивидуальные условия этого назначения; без него — базовые условия сотрудника",
+            "schema": {
               "type": "string"
             }
           },
@@ -30137,6 +31517,118 @@
         ]
       }
     },
+    "/api/v1/reporting/periods": {
+      "get": {
+        "operationId": "ReportingController_periods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportingPeriodsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List reporting periods (stub)",
+        "tags": [
+          "reporting"
+        ]
+      }
+    },
     "/api/v1/tasks": {
       "post": {
         "operationId": "TasksController_create",
@@ -31867,6 +33359,18 @@
                 "CONFIRMED",
                 "COMPLETED",
                 "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "participant",
+            "required": false,
+            "in": "query",
+            "description": "me — события, где участвует текущий пользователь",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "me"
               ]
             }
           }
@@ -37952,7 +39456,8 @@
                 "code": {
                   "type": "string",
                   "enum": [
-                    "LAUNCH",
+                    "TEAM_FORMING",
+                    "PREPARATION",
                     "ACTIVE",
                     "ON_HOLD",
                     "COMPLETED",
@@ -40927,6 +42432,91 @@
           }
         }
       },
+      "LaunchQueueProblemResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "PROJECT_LAUNCH_START_MISSING, PROJECT_PERIOD_REQUIRED, PROJECT_LAUNCH_SCOPE_EMPTY, PROJECT_LAUNCH_UNIT_MISSING"
+          },
+          "itemId": {
+            "type": "string",
+            "description": "Позиция договора"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "LaunchQueueItemResponse": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string"
+          },
+          "dealNumber": {
+            "type": "number"
+          },
+          "dealTitle": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "contractId": {
+            "type": "string"
+          },
+          "contractNumber": {
+            "type": "string"
+          },
+          "signedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "problems": {
+            "description": "Пусто — запуск пройдёт; иначе данные исправляют в договоре",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LaunchQueueProblemResponse"
+            }
+          }
+        },
+        "required": [
+          "dealId",
+          "dealNumber",
+          "dealTitle",
+          "clientId",
+          "clientName",
+          "directionId",
+          "contractId",
+          "contractNumber",
+          "signedOn",
+          "problems"
+        ]
+      },
+      "ResponsibleCandidateResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName"
+        ]
+      },
       "ProjectClientResponse": {
         "type": "object",
         "properties": {
@@ -40971,6 +42561,15 @@
           },
           "completedVolume": {
             "type": "string"
+          },
+          "allocatedVolume": {
+            "type": "string",
+            "description": "Распределено исполнителям (максимум одновременно); только тем, кто видит весь объём"
+          },
+          "unallocatedVolume": {
+            "type": "string",
+            "nullable": true,
+            "description": "Нераспределённый остаток; null — у позиции нет объёма"
           },
           "quantity": {
             "type": "string"
@@ -41086,6 +42685,11 @@
           "contractVersionId": {
             "type": "string",
             "nullable": true
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true,
+            "description": "Согласованная сумма версии договора периода, в её валюте"
           }
         },
         "required": [
@@ -41097,6 +42701,136 @@
           "status",
           "version",
           "items"
+        ]
+      },
+      "ProjectComplexityResponse": {
+        "type": "object",
+        "properties": {
+          "levelId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — «Не определена»"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "assessedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "assessedById": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "levelId",
+          "name",
+          "comment",
+          "assessedAt",
+          "assessedById"
+        ]
+      },
+      "ProjectRulesResponse": {
+        "type": "object",
+        "properties": {
+          "requiresStrategySession": {
+            "type": "boolean"
+          },
+          "teamAssignmentMode": {
+            "type": "string",
+            "enum": [
+              "OPERATIONS_DIRECTOR",
+              "TEAM_LEADS"
+            ]
+          }
+        },
+        "required": [
+          "requiresStrategySession",
+          "teamAssignmentMode"
+        ]
+      },
+      "ProjectTeamMemberResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "employeeId",
+          "employeeName",
+          "roleName"
+        ]
+      },
+      "ProjectTeamResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Действующих участников на сегодня"
+          },
+          "members": {
+            "description": "Первые пять; весь состав — /projects/:id/assignments",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectTeamMemberResponse"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "members"
+        ]
+      },
+      "ProjectStrategySessionResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "REQUIRED",
+              "SCHEDULED",
+              "HELD"
+            ],
+            "description": "Требуется назначение, назначена, проведена"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "Организатор — ответственный проекта"
+          },
+          "eventId": {
+            "type": "string",
+            "nullable": true
+          },
+          "heldAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "heldById": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "ownerUserId",
+          "eventId",
+          "heldAt",
+          "heldById"
         ]
       },
       "ProjectResponse": {
@@ -41117,7 +42851,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "LAUNCH",
+              "TEAM_FORMING",
+              "PREPARATION",
               "ACTIVE",
               "ON_HOLD",
               "COMPLETED",
@@ -41163,9 +42898,42 @@
             "type": "string",
             "nullable": true
           },
+          "responsibleName": {
+            "type": "string",
+            "nullable": true
+          },
           "complexityLevelId": {
             "type": "string",
             "nullable": true
+          },
+          "complexity": {
+            "$ref": "#/components/schemas/ProjectComplexityResponse"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/ProjectRulesResponse"
+          },
+          "team": {
+            "description": "Только с team.read в области проекта",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectTeamResponse"
+              }
+            ]
+          },
+          "teamConfirmedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "strategySession": {
+            "nullable": true,
+            "description": "Пункт «Стратсессия»: null, если не требуется или ответственного ещё нет",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectStrategySessionResponse"
+              }
+            ]
           },
           "handedOverAt": {
             "format": "date-time",
@@ -41209,10 +42977,6 @@
             "type": "string",
             "nullable": true
           },
-          "complexityLevelId": {
-            "type": "string",
-            "nullable": true
-          },
           "startsOn": {
             "type": "string"
           },
@@ -41232,10 +42996,6 @@
             "nullable": true
           },
           "responsibleUserId": {
-            "type": "string",
-            "nullable": true
-          },
-          "complexityLevelId": {
             "type": "string",
             "nullable": true
           },
@@ -41260,7 +43020,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "LAUNCH",
+              "TEAM_FORMING",
+              "PREPARATION",
               "ACTIVE",
               "ON_HOLD",
               "COMPLETED",
@@ -41271,6 +43032,141 @@
         "required": [
           "version",
           "status"
+        ]
+      },
+      "ProjectComplexityDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "complexityLevelId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Уровень шкалы направления; null — «Не определена»"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "version",
+          "complexityLevelId"
+        ]
+      },
+      "ConfirmTeamDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "accept": {
+            "description": "Кандидаты из подбора, которые становятся участниками",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reject": {
+            "description": "Кандидаты из подбора, которых не берут в проект",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ProjectFieldChangeResponse": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "toLabel": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "field",
+          "from",
+          "to"
+        ]
+      },
+      "ProjectChangeResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Курсор, целое строкой"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "UPDATE",
+              "DELETE"
+            ]
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "Project",
+              "ProjectPeriod",
+              "ProjectAssignment"
+            ]
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "actorUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "actorName": {
+            "type": "string",
+            "nullable": true
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectFieldChangeResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "occurredAt",
+          "entityType",
+          "entityId",
+          "actorUserId",
+          "actorName",
+          "changes"
         ]
       },
       "LaunchResponse": {
@@ -41445,6 +43341,246 @@
           "assignmentId"
         ]
       },
+      "CandidateProjectResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "TeamCandidateResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "STAFF",
+              "FREELANCER"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "nullable": true
+          },
+          "activeProjects": {
+            "type": "number",
+            "description": "Действующих участий во всех проектах"
+          },
+          "visibleProjects": {
+            "description": "Проекты из этого числа, которые видит читатель",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateProjectResponse"
+            }
+          },
+          "inProject": {
+            "type": "boolean",
+            "description": "Уже участник этого проекта"
+          },
+          "maxActiveProjects": {
+            "type": "string",
+            "nullable": true,
+            "description": "Норматив «проектов одновременно»; только при workload.read, null — норматива нет. Ориентир, не запрет"
+          }
+        },
+        "required": [
+          "employeeId",
+          "fullName",
+          "category",
+          "position",
+          "activeProjects",
+          "visibleProjects",
+          "inProject"
+        ]
+      },
+      "PinnedPaymentTermResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PER_PROJECT",
+              "FIXED_PLUS_PER_PROJECT",
+              "PER_UNIT",
+              "MANUAL"
+            ]
+          },
+          "fixedAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "perProjectAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitRate": {
+            "type": "string",
+            "nullable": true
+          },
+          "workUnitId": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "individual": {
+            "type": "boolean",
+            "description": "Ручная ставка этого назначения"
+          }
+        },
+        "required": [
+          "id",
+          "scheme",
+          "fixedAmount",
+          "perProjectAmount",
+          "unitRate",
+          "workUnitId",
+          "currency",
+          "validFrom",
+          "validTo",
+          "individual"
+        ]
+      },
+      "TeamAssignmentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dealId": {
+            "type": "string",
+            "nullable": true
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "projectRoleId": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "PRELIMINARY",
+              "CONFIRMED"
+            ]
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validTo": {
+            "type": "string",
+            "nullable": true
+          },
+          "endReason": {
+            "type": "string",
+            "enum": [
+              "COMPLETED",
+              "REPLACED",
+              "REMOVED",
+              "CONVERTED"
+            ],
+            "nullable": true
+          },
+          "endComment": {
+            "type": "string",
+            "nullable": true,
+            "description": "Причина замены или снятия"
+          },
+          "replacedByAssignmentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceAssignmentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "assignedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "paymentTerm": {
+            "nullable": true,
+            "description": "Только при compensation.read; null — ставка не согласована",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PinnedPaymentTermResponse"
+              }
+            ]
+          },
+          "rateStatus": {
+            "type": "string",
+            "enum": [
+              "AGREED",
+              "NOT_AGREED"
+            ],
+            "description": "Только при compensation.read"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "dealId",
+          "employeeId",
+          "employeeName",
+          "projectRoleId",
+          "roleCode",
+          "roleName",
+          "stage",
+          "validFrom",
+          "validTo",
+          "endReason",
+          "endComment",
+          "replacedByAssignmentId",
+          "sourceAssignmentId",
+          "assignedById",
+          "version"
+        ]
+      },
       "AssignmentResponse": {
         "type": "object",
         "properties": {
@@ -41498,6 +43634,11 @@
             ],
             "nullable": true
           },
+          "endComment": {
+            "type": "string",
+            "nullable": true,
+            "description": "Причина замены или снятия"
+          },
           "replacedByAssignmentId": {
             "type": "string",
             "nullable": true
@@ -41527,10 +43668,35 @@
           "validFrom",
           "validTo",
           "endReason",
+          "endComment",
           "replacedByAssignmentId",
           "sourceAssignmentId",
           "assignedById",
           "version"
+        ]
+      },
+      "PaymentTermChoiceDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "paymentTermId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Условия оплаты сотрудника: базовые или индивидуальные этого назначения; null — «Не согласована»"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Основание изменения"
+          }
+        },
+        "required": [
+          "version",
+          "paymentTermId",
+          "reason"
         ]
       },
       "AssignmentDto": {
@@ -41561,6 +43727,39 @@
           "projectRoleId"
         ]
       },
+      "ReplaceAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "projectRoleId": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validTo": {
+            "type": "string",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "description": "Причина замены, видна в истории команды"
+          }
+        },
+        "required": [
+          "version",
+          "employeeId",
+          "projectRoleId",
+          "comment"
+        ]
+      },
       "EndAssignmentDto": {
         "type": "object",
         "properties": {
@@ -41579,10 +43778,48 @@
               "COMPLETED"
             ],
             "default": "REMOVED"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true,
+            "description": "Причина"
           }
         },
         "required": [
           "version"
+        ]
+      },
+      "PreliminaryTeamResponse": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string"
+          },
+          "dealNumber": {
+            "type": "number"
+          },
+          "dealTitle": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "candidates": {
+            "type": "number",
+            "description": "Действующих кандидатов подбора"
+          }
+        },
+        "required": [
+          "dealId",
+          "dealNumber",
+          "dealTitle",
+          "clientId",
+          "directionId",
+          "candidates"
         ]
       },
       "ReturnDealDto": {
@@ -42515,25 +44752,6 @@
           "base64"
         ]
       },
-      "ReportingPeriodsResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object"
-            },
-            "description": "Пока всегда пусто"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "items",
-          "message"
-        ]
-      },
       "InvoiceResponse": {
         "type": "object",
         "properties": {
@@ -42715,6 +44933,11 @@
           "employeeId": {
             "type": "string"
           },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение индивидуальной ставки; пусто — базовые условия"
+          },
           "specialization": {
             "nullable": true,
             "type": "object",
@@ -42832,6 +45055,7 @@
         "required": [
           "id",
           "employeeId",
+          "assignmentId",
           "specialization",
           "direction",
           "baseRateCardId",
@@ -42863,6 +45087,11 @@
           },
           "employeeId": {
             "type": "string"
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение индивидуальной ставки; пусто — базовые условия"
           },
           "specialization": {
             "nullable": true,
@@ -42990,6 +45219,7 @@
         "required": [
           "id",
           "employeeId",
+          "assignmentId",
           "specialization",
           "direction",
           "baseRateCardId",
@@ -43126,6 +45356,11 @@
             "type": "string",
             "example": "2026-12-01",
             "description": "Прежние условия закончатся накануне"
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение в проекте: индивидуальная ставка вместо базовых условий. Её затем выбирают в назначении"
           }
         },
         "required": [
@@ -43653,6 +45888,25 @@
           "reason"
         ]
       },
+      "ReportingPeriodsResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Пока всегда пусто"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "message"
+        ]
+      },
       "TaskContextResponse": {
         "type": "object",
         "properties": {
@@ -44070,13 +46324,19 @@
           "contactId": {
             "type": "string",
             "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя сотрудника или пользователя; у контакта клиента — null"
           }
         },
         "required": [
           "id",
           "userId",
           "employeeId",
-          "contactId"
+          "contactId",
+          "name"
         ]
       },
       "EventResponse": {
@@ -44087,6 +46347,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "projectName": {
+            "type": "string",
+            "nullable": true
           },
           "type": {
             "type": "string",
@@ -44123,6 +46387,22 @@
             "format": "date-time",
             "type": "string",
             "nullable": true
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "Событие на целый день"
+          },
+          "startsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Первый день события на целый день"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Последний день события на целый день, включительно"
           },
           "locationOrUrl": {
             "type": "string",
@@ -44165,12 +46445,16 @@
         "required": [
           "id",
           "title",
+          "projectName",
           "type",
           "status",
           "projectId",
           "dealId",
           "startsAt",
           "endsAt",
+          "allDay",
+          "startsOn",
+          "endsOn",
           "locationOrUrl",
           "approvedById",
           "approvedAt",
@@ -44206,11 +46490,27 @@
             "type": "string"
           },
           "startsAt": {
-            "type": "string"
+            "type": "string",
+            "description": "Начало; не вместе с startsOn"
           },
           "endsAt": {
             "type": "string",
             "nullable": true
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "Событие на целый день"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Первый день"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Последний день включительно; по умолчанию — первый"
           },
           "locationOrUrl": {
             "type": "string",
@@ -44228,7 +46528,6 @@
         },
         "required": [
           "title",
-          "startsAt",
           "projectId"
         ]
       },
@@ -44239,11 +46538,27 @@
             "type": "string"
           },
           "startsAt": {
-            "type": "string"
+            "type": "string",
+            "description": "Начало; не вместе с startsOn"
           },
           "endsAt": {
             "type": "string",
             "nullable": true
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "Событие на целый день"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Первый день"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Последний день включительно; по умолчанию — первый"
           },
           "locationOrUrl": {
             "type": "string",
@@ -44542,6 +46857,8 @@
                   "FINANCIAL_RECORD_IMMUTABLE",
                   "PROJECT_ALREADY_EXISTS_FOR_DEAL",
                   "PROJECT_PERIOD_OVERLAP",
+                  "STRATEGY_SESSION_EXISTS",
+                  "PROJECT_ALREADY_CLAIMED",
                   "ASSIGNMENT_OVERLAP",
                   "TASK_ACCEPTANCE_IMMUTABLE",
                   "ROLE_NAME_TAKEN",
@@ -44600,13 +46917,27 @@
                   "PAYMENT_SCHEME_NOT_SUPPORTED",
                   "ACCRUAL_BASIS_INVALID",
                   "PROJECT_SIGNED_CONTRACT_REQUIRED",
+                  "PROJECT_LAUNCH_BLOCKED",
+                  "PROJECT_LAUNCH_START_MISSING",
+                  "PROJECT_LAUNCH_SCOPE_EMPTY",
+                  "PROJECT_LAUNCH_UNIT_MISSING",
                   "PROJECT_DIRECTION_MISMATCH",
                   "PROJECT_PERIOD_INVALID",
                   "PROJECT_PERIOD_REQUIRED",
                   "PROJECT_PERIOD_DECIDED",
                   "PROJECT_CLOSED",
                   "PROJECT_STATUS_INVALID",
+                  "PROJECT_RESPONSIBLE_REQUIRED",
+                  "PROJECT_TEAM_NOT_CONFIRMED",
+                  "PROJECT_TEAM_UNDECIDED",
+                  "PROJECT_TEAM_EMPTY",
+                  "PROJECT_COMPLEXITY_INVALID",
+                  "PROJECT_STRATEGY_SESSION_REQUIRED",
                   "PROJECT_RESPONSIBLE_INVALID",
+                  "ASSIGNMENT_PAYMENT_TERM_INVALID",
+                  "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED",
+                  "STRATEGY_SESSION_STATE_INVALID",
+                  "STRATEGY_SESSION_OWNER_REQUIRED",
                   "ASSIGNMENT_EMPLOYEE_INVALID",
                   "ASSIGNMENT_PERIOD_INVALID",
                   "ASSIGNMENT_CLOSED",
@@ -44666,6 +46997,7 @@
                   "EMPLOYEE_ACTIVE",
                   "EMPLOYEE_ANONYMIZED",
                   "PAYMENT_TERMS_FIELDS_INVALID",
+                  "PAYMENT_TERMS_ASSIGNMENT_INVALID",
                   "CAPACITY_NORM_SUBJECT_REQUIRED",
                   "CAPACITY_NORM_UNIT_INVALID",
                   "CAPACITY_NORM_SCOPE_INVALID",

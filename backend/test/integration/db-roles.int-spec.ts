@@ -28,6 +28,7 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   projects: ['SELECT', 'INSERT', 'UPDATE'],
   project_periods: ['SELECT', 'INSERT', 'UPDATE'],
   project_assignments: ['SELECT', 'INSERT', 'UPDATE'],
+  project_strategy_sessions: ['SELECT', 'INSERT', 'UPDATE'],
   roles: ['SELECT', 'INSERT', 'UPDATE'],
   _prisma_migrations: ['SELECT'],
   // UPDATE — только для колонки changes, это проверяется отдельно

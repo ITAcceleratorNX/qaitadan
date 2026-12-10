@@ -132,3 +132,10 @@ export interface DocumentRecord {
   readonly contractId: string | null;
   readonly contractVersionId: string | null;
 }
+/** Строка «Ожидают запуска»: подписанный договор без проекта и подписи сделки. */
+export interface AwaitingLaunch {
+  readonly contract: ContractRecord;
+  readonly dealNumber: number;
+  readonly dealTitle: string;
+  readonly clientName: string;
+}

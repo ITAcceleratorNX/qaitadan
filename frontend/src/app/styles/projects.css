@@ -1,0 +1,90 @@
+/* Проекты и календарь (ТЗ проектов §8) */
+
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.check-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.team-member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.agenda {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.agenda-day h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.agenda-day ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.agenda-event {
+  display: grid;
+  grid-template-columns: 8rem 1fr auto;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+@media (max-width: 640px) {
+  .agenda-event {
+    grid-template-columns: 1fr;
+  }
+}
+
+.event-details {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-details p,
+.event-details h4 {
+  margin: 0;
+}
+
+.calendar-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}

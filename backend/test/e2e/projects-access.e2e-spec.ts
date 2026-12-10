@@ -122,6 +122,7 @@ describe('Проекты: права, свои объёмы и мгновенн�
           version: a.version,
           employeeId: next.employee.id,
           projectRoleId: next.projectRole.id,
+          comment: 'Ушёл в другой проект',
         })
         .expect(200),
     );
@@ -130,6 +131,7 @@ describe('Проекты: права, свои объёмы и мгновенн�
     });
     expect(history).toMatchObject({
       endReason: 'REPLACED',
+      endComment: 'Ушёл в другой проект',
       replacedByAssignmentId: replacement.id,
       validTo: new Date('2026-12-02'),
     });

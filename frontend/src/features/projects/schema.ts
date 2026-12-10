@@ -1,0 +1,132 @@
+import { z } from 'zod';
+import {
+  decimalOrNull,
+  money,
+  optional,
+  optionalText,
+  orNull,
+  positiveDecimal,
+  requiredText,
+  toDecimal,
+} from '../../shared/lib/schema';
+
+/** Размеры полей — как в backend (project.dto.ts). */
+export const editProjectSchema = z.object({
+  name: requiredText(200),
+  description: optionalText(2000),
+  responsibleUserId: z.string(),
+});
+export type EditProjectForm = z.infer<typeof editProjectSchema>;
+
+export const statusSchema = z.object({
+  status: z.string().min(1, 'Выберите статус'),
+});
+export type StatusForm = z.infer<typeof statusSchema>;
+
+/** Уровень пустой — «Не определена»; комментарий имеет смысл только с уровнем. */
+export const complexitySchema = z.object({
+  complexityLevelId: z.string(),
+  comment: optionalText(2000),
+});
+export type ComplexityForm = z.infer<typeof complexitySchema>;
+export const complexityBody = (values: ComplexityForm) => ({
+  complexityLevelId: values.complexityLevelId || null,
+  comment: values.complexityLevelId ? orNull(values.comment) : null,
+});
+
+/** Ручной запуск: окончание нужно, только если в договоре нет срока. */
+export const launchSchema = z
+  .object({ startsOn: z.string(), endsOn: z.string() })
+  .refine(
+    ({ startsOn, endsOn }) => !startsOn || !endsOn || startsOn <= endsOn,
+    { path: ['endsOn'], error: 'Окончание не раньше начала' },
+  );
+export type LaunchForm = z.infer<typeof launchSchema>;
+
+/** Назначение участника: роль и человек из подбора; начало — по умолчанию сегодня. */
+export const assignSchema = z.object({
+  projectRoleId: z.string().min(1, 'Выберите роль'),
+  employeeId: z.string().min(1, 'Выберите специалиста'),
+  validFrom: z.string(),
+});
+export type AssignForm = z.infer<typeof assignSchema>;
+
+/** Замена: причина обязательна, она видна в истории команды. */
+export const replaceSchema = z.object({
+  projectRoleId: z.string().min(1, 'Выберите роль'),
+  employeeId: z.string().min(1, 'Выберите специалиста'),
+  comment: requiredText(1000),
+});
+export type ReplaceForm = z.infer<typeof replaceSchema>;
+
+export const endSchema = z.object({
+  reason: z.enum(['REMOVED', 'COMPLETED']),
+  endsOn: z.string(),
+  comment: optionalText(1000),
+});
+export type EndForm = z.infer<typeof endSchema>;
+export const endBody = (values: EndForm) => ({
+  reason: values.reason,
+  ...(values.endsOn ? { endsOn: values.endsOn } : {}),
+  comment: orNull(values.comment),
+});
+
+/**
+ * Условия оплаты участника: выбрать из имеющихся (пусто — «Не согласована») или завести
+ * индивидуальную ставку назначения. Основание обязательно в обоих случаях.
+ */
+export const paymentTermSchema = z
+  .object({
+    mode: z.enum(['pick', 'individual']),
+    paymentTermId: z.string(),
+    scheme: z.enum(['FIXED', 'PER_PROJECT', 'MANUAL']),
+    amount: z.string(),
+    comment: optionalText(500),
+    reason: requiredText(1000),
+  })
+  .superRefine((values, ctx) => {
+    if (values.mode !== 'individual') return;
+    if (values.scheme === 'MANUAL') {
+      if (!values.comment.trim())
+        ctx.addIssue({
+          code: 'custom',
+          path: ['comment'],
+          message: 'Опишите, как считается ставка',
+        });
+      return;
+    }
+    if (!money().safeParse(values.amount).success || !values.amount.trim())
+      ctx.addIssue({
+        code: 'custom',
+        path: ['amount'],
+        message: 'Сумма: число, до 2 знаков после точки',
+      });
+  });
+export type PaymentTermForm = z.infer<typeof paymentTermSchema>;
+
+/** Тело создания индивидуальной ставки: с начала назначения, чтобы её можно было выбрать. */
+export const individualTermBody = (
+  values: PaymentTermForm,
+  assignmentId: string,
+  validFrom: string,
+) => {
+  const amount = toDecimal(values.amount);
+  return {
+    assignmentId,
+    validFrom,
+    scheme: values.scheme,
+    reason: values.reason.trim(),
+    ...(values.scheme === 'FIXED' ? { fixedAmount: amount } : {}),
+    ...(values.scheme === 'PER_PROJECT' ? { perProjectAmount: amount } : {}),
+    ...(values.scheme === 'MANUAL' ? { comment: values.comment.trim() } : {}),
+  };
+};
+
+/** Объём исполнителю: пусто — снять распределение. До 3 знаков, как у колонки. */
+export const allocationSchema = z.object({
+  assignmentId: z.string().min(1, 'Выберите исполнителя'),
+  plannedVolume: optional(positiveDecimal(9, 3)),
+});
+export type AllocationForm = z.infer<typeof allocationSchema>;
+export const allocationVolume = (values: AllocationForm) =>
+  decimalOrNull(values.plannedVolume);

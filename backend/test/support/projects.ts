@@ -7,6 +7,7 @@ import {
   type VersionView,
   draftContract,
   approveVersion,
+  launchedProjectId,
   signApproved,
 } from './contracts';
 export interface PeriodView {
@@ -138,17 +139,21 @@ export async function signedProject(
 ) {
   const fixture = await projectContract(t, ops, options);
   await approveVersion(ops, fixture.version);
+  // Проект запускается подписанием (ADR-27): ручного создания в обычном пути нет
   const contract = await signApproved(accountant, fixture.contract.id);
-  const project = dataOf<ProjectView>(
-    await ops
-      .post(
-        `/deals/${fixture.deal.id}/project`,
-        options.responsibleUserId
-          ? { responsibleUserId: options.responsibleUserId }
-          : {},
-      )
-      .expect(201),
+  const projectId = await launchedProjectId(ops, contract.id);
+  let project = dataOf<ProjectView>(
+    await ops.get(`/projects/${projectId}`).expect(200),
   );
+  if (options.responsibleUserId)
+    project = dataOf<ProjectView>(
+      await ops
+        .patch(`/projects/${projectId}`, {
+          version: project.version,
+          responsibleUserId: options.responsibleUserId,
+        })
+        .expect(200),
+    );
   return { ...fixture, contract, project };
 }
 export async function assignProject(

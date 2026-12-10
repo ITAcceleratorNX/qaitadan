@@ -14,12 +14,16 @@ import {
 
 type SectionCheck = { label: string; path: string; tabs?: string[] };
 
+const PROJECT_TABS = ['Проекты', 'Ожидают запуска', 'Подбор команды'];
+/** Разделы без вкладок, у которых уже есть страница */
+const BUILT = ['/sales', '/clients', '/calendar', '/documents'];
+
 /** Меню CRM (§3 ТЗ): адрес раздела с вкладками — его первая вкладка. */
 const SECTIONS: SectionCheck[] = [
   { label: 'Главная', path: '/' },
   { label: 'Продажи', path: '/sales' },
   { label: 'Клиенты', path: '/clients' },
-  { label: 'Проекты', path: '/projects' },
+  { label: 'Проекты', path: '/projects/list', tabs: PROJECT_TABS },
   { label: 'Задачи', path: '/tasks' },
   {
     label: 'Команда',
@@ -67,10 +71,7 @@ test('все 11 разделов и вкладки, обновление стр�
 
   for (const section of SECTIONS) {
     await openSection(page, section);
-    if (
-      !section.tabs &&
-      !['/sales', '/clients', '/documents'].includes(section.path)
-    ) {
+    if (!section.tabs && !BUILT.includes(section.path)) {
       await expect(
         page.getByRole('heading', { name: 'Раздел в разработке' }),
       ).toBeVisible();

@@ -86,6 +86,28 @@ describe('Демо-seed (SEC-9)', () => {
     );
     const service = await prisma.service.findFirstOrThrow();
     expect(service.unitPrice?.toFixed(2)).toBe('777.00');
+    // Демо-проекты обоих направлений, каждый с участником
+    const projects = await prisma.project.findMany({
+      where: { code: { in: ['DEMO-SNAPSHOT', 'DEMO-ADWAVE'] } },
+      select: {
+        code: true,
+        direction: { select: { code: true } },
+        _count: { select: { assignments: true } },
+      },
+      orderBy: { code: 'asc' },
+    });
+    expect(projects).toEqual([
+      {
+        code: 'DEMO-ADWAVE',
+        direction: { code: 'ADWAVE' },
+        _count: { assignments: 1 },
+      },
+      {
+        code: 'DEMO-SNAPSHOT',
+        direction: { code: 'QAITADAN' },
+        _count: { assignments: 1 },
+      },
+    ]);
   });
 
   it('не возвращает пароли в результате (он печатается в лог)', async () => {

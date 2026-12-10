@@ -11,6 +11,7 @@ import { Money } from '../../../platform/money/money';
 import { assertCanSign, assertUnsigned } from '../domain/contract-policy';
 import { assertContractAmount } from '../domain/contract-snapshot';
 import { ContractAudit } from './contract-audit';
+import { ContractSignedHook } from './contract-signed-hook';
 import { ContractLocks } from './contract-locks';
 import { ContractRepository } from './contract.repository';
 import { ContractCommercialTerms } from './contract-commercial-terms';
@@ -22,6 +23,7 @@ export class ContractsService {
     private readonly contracts: ContractRepository,
     private readonly audit: ContractAudit,
     private readonly sales: SalesFacade,
+    private readonly signed: ContractSignedHook,
     private readonly commercial: ContractCommercialTerms,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly artifacts: ContractArtifacts,
@@ -65,7 +67,30 @@ export class ContractsService {
       },
     );
   }
+  /**
+   * Подписание. Задание запуска проекта пишется в той же транзакции (`contract_launches`),
+   * после фиксации Projects обрабатывает его сразу (ADR-27). Подпись от итога запуска не
+   * зависит: незавершённое задание повторяет фоновый обработчик или «Повторить запуск».
+   */
   async sign(
+    access: AccessContext,
+    id: string,
+    version: number,
+    signedOn: string,
+    signedDocumentId: string,
+  ) {
+    const contract = await this.signContract(
+      access,
+      id,
+      version,
+      signedOn,
+      signedDocumentId,
+    );
+    if (contract.kind !== 'CONTRACT') return contract;
+    await this.signed.notify({ dealId: contract.dealId, contractId: id });
+    return this.contracts.get(access, id, P.CONTRACT_READ);
+  }
+  private async signContract(
     access: AccessContext,
     id: string,
     version: number,

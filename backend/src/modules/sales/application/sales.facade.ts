@@ -1,4 +1,5 @@
 import type { AccessContext, Permission } from '../../../access/policy';
+import type { Page, PageRequest } from '../../../platform/http/page';
 import type { DealRecord, ProposalRecord } from './sales.types';
 
 /** Публичная граница продаж. Запись выполняется в транзакции вызывающего use case-а. */
@@ -25,6 +26,12 @@ export abstract class SalesFacade {
     permission: Permission,
     version?: number,
   ): Promise<DealRecord>;
+  /** Открытые сделки на согласовании договора: этап подбора команды (ТЗ проектов §3). */
+  abstract awaitingTeam(
+    access: AccessContext,
+    permission: Permission,
+    page: PageRequest,
+  ): Promise<Page<DealRecord>>;
   abstract approvedProposal(
     access: AccessContext,
     deal: DealRecord,

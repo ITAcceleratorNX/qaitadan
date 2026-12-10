@@ -7,21 +7,27 @@ import { DomainError } from '../../../platform/errors/domain-error';
 import { RequestContext } from '../../../platform/context/request-context';
 import { Clock } from '../../../platform/time/clock';
 import { toBusinessDate } from '../../../platform/time/business-date';
-import { CreateProjectUseCase } from './create-project.use-case';
+import { ContractSignedHook } from '../../documents';
+import { LaunchProjectUseCase } from './launch-project.use-case';
 
-/** Обрабатывает только задания, атомарно записанные при подписании. Полномочия не выдаются пользователю. */
+/**
+ * Обрабатывает только задания, атомарно записанные при подписании (ADR-27): сразу по сигналу
+ * подписания и фоном — незавершённые. Полномочия запуска не выдаются пользователю.
+ */
 @Injectable()
 export class ContractLaunchProcessor implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private running = false;
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
-    private readonly createProject: CreateProjectUseCase,
+    private readonly launching: LaunchProjectUseCase,
+    private readonly signed: ContractSignedHook,
     private readonly cls: ClsService,
     private readonly context: RequestContext,
     private readonly clock: Clock,
   ) {}
   onModuleInit() {
+    this.signed.register(({ contractId }) => this.process(contractId));
     if (process.env.NODE_ENV !== 'test') {
       this.timer = setInterval(() => {
         void this.drain().catch(() => undefined);
@@ -95,8 +101,7 @@ export class ContractLaunchProcessor implements OnModuleInit, OnModuleDestroy {
           )
             throw new DomainError('PROJECT_SIGNED_CONTRACT_REQUIRED');
           const project =
-            existing ??
-            (await this.createProject.execute(access, job.dealId, {}));
+            existing ?? (await this.launching.execute(access, job.dealId, {}));
           await this.txHost.tx.contractLaunch.update({
             where: { contractId },
             data: {

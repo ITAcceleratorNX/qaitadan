@@ -19,14 +19,17 @@ import { DirectoryModule } from '../directory';
 import { FinanceController } from './api/finance.controller';
 import { PaymentTermsController } from './api/payment-terms.controller';
 import { PaymentTermsService } from './application/payment-terms.service';
+import { PaymentTermPins } from './application/payment-term-pins';
 import { FinancialParametersService } from './application/financial-parameters.service';
 
 /** Финансы (§4.1 плана): условия оплаты. Чтение финансового фундамента, запись — после финансового ТЗ. */
 @Module({
   imports: [DirectoryModule],
   controllers: [FinanceController, PaymentTermsController, AccrualsController],
+  exports: [PaymentTermPins],
   providers: [
     PaymentTermsService,
+    PaymentTermPins,
     FinancialParametersService,
     AccrualStrategyRegistry,
     { provide: FinanceQuery, useClass: PrismaFinanceQuery },

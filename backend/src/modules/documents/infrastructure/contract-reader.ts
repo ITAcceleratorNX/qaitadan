@@ -16,7 +16,11 @@ import {
   searchFilter,
   toPage,
 } from '../../../platform/http/page';
-import type { ContractFilter } from '../application/contracts.types';
+import type {
+  ContractFilter,
+  ContractRecord,
+  ContractSnapshot,
+} from '../application/contracts.types';
 import {
   CONTRACT_INCLUDE,
   VERSION_INCLUDE,
@@ -37,6 +41,19 @@ const APPROVAL_SELECT = {
   decidedAt: true,
   createdAt: true,
 } satisfies Prisma.ContractApprovalSelect;
+
+/** Текущая версия договора с объёмами из снимка (ContractVolumes). */
+function withSnapshot(
+  head: ContractRecord,
+  snapshots: ReadonlyMap<string, ContractSnapshot>,
+): ContractRecord {
+  return {
+    ...head,
+    currentVersion: head.currentVersion
+      ? (snapshots.get(head.currentVersion.id) ?? head.currentVersion)
+      : null,
+  };
+}
 
 @Injectable()
 export class ContractReader {
@@ -64,14 +81,77 @@ export class ContractReader {
       ),
     );
     return toPage(
-      contracts.map((head) => ({
-        ...head,
-        currentVersion: head.currentVersion
-          ? (snapshots.get(head.currentVersion.id) ?? head.currentVersion)
-          : null,
-      })),
+      contracts.map((head) => withSnapshot(head, snapshots)),
       total,
       filter,
+    );
+  }
+  /**
+   * Подписанные основные договоры выигранных сделок, по которым проекта ещё нет
+   * (ADR-27, «Ожидают запуска»): список выводится из данных, очереди нет.
+   */
+  async awaitingLaunch(
+    access: AccessContext,
+    permission: Permission,
+    page: PageRequest,
+  ) {
+    const where = {
+      AND: [
+        {
+          kind: 'CONTRACT' as const,
+          status: 'SIGNED' as const,
+          deal: { status: 'WON' as const, projects: { none: {} } },
+        },
+        contractsInScope(access, permission),
+      ],
+    };
+    const db = this.txHost.tx;
+    const [rows, total] = await Promise.all([
+      db.contract.findMany({
+        where,
+        include: {
+          ...CONTRACT_INCLUDE,
+          deal: {
+            select: {
+              ...CONTRACT_INCLUDE.deal.select,
+              number: true,
+              title: true,
+              client: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: [{ signedOn: 'asc' }, { id: 'asc' }],
+        ...pageWindow(page),
+      }),
+      db.contract.count({ where }),
+    ]);
+    const launches = rows.map(({ deal, ...row }) => ({
+      contract: toContract({
+        ...row,
+        deal: {
+          responsibleUserId: deal.responsibleUserId,
+          directionId: deal.directionId,
+          title: deal.title,
+        },
+      }),
+      dealNumber: deal.number,
+      dealTitle: deal.title,
+      clientName: deal.client.name,
+    }));
+    const contracts = launches.map(({ contract }) => contract);
+    const snapshots = await this.volumes.project(
+      access,
+      contracts.flatMap((head) =>
+        head.currentVersion ? [{ head, snapshot: head.currentVersion }] : [],
+      ),
+    );
+    return toPage(
+      launches.map((launch) => ({
+        ...launch,
+        contract: withSnapshot(launch.contract, snapshots),
+      })),
+      total,
+      page,
     );
   }
   async get(access: AccessContext, id: string, permission: Permission) {

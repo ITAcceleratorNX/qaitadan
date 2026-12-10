@@ -25,6 +25,20 @@ export function eventQuery(
             ],
           }
         : {},
+      query.participant === 'me'
+        ? {
+            participants: {
+              some: {
+                OR: [
+                  { userId: access.userId },
+                  ...(access.employeeId
+                    ? [{ employeeId: access.employeeId }]
+                    : []),
+                ],
+              },
+            },
+          }
+        : {},
       query.to ? { startsAt: { lt: new Date(query.to) } } : {},
       query.from
         ? {

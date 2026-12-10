@@ -161,6 +161,26 @@ export async function signApproved(api: ApiClient, id: string) {
       .expect(200),
   );
 }
+export interface LaunchView {
+  state: 'NOT_REQUESTED' | 'PENDING' | 'FAILED' | 'SUCCEEDED';
+  attempts: number;
+  projectId: string | null;
+  errorCode: string | null;
+  canRetry: boolean;
+}
+/** Задание запуска проекта по подписанию основного договора (ADR-27). */
+export async function launchOf(api: ApiClient, contractId: string) {
+  return dataOf<LaunchView>(
+    await api.get(`/contracts/${contractId}/launch`).expect(200),
+  );
+}
+/** Проект, запущенный подписанием: `api` должен видеть проект (опер. директор). */
+export async function launchedProjectId(api: ApiClient, contractId: string) {
+  const launch = await launchOf(api, contractId);
+  expect(launch).toMatchObject({ state: 'SUCCEEDED', errorCode: null });
+  if (!launch.projectId) throw new Error('Project was not launched on signing');
+  return launch.projectId;
+}
 export const CONTRACT_FIELDS = {
   currency: 'KZT',
   startsOn: '2026-12-01',

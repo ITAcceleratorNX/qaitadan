@@ -1,6 +1,6 @@
 import type { AccessContext } from '../../../access/policy';
 import type { Page } from '../../../platform/http/page';
-import type { ParticipantFields } from '../domain/event-policy';
+import type { EventTiming, ParticipantFields } from '../domain/event-policy';
 import type { WorkParent } from './work-parent';
 import type {
   EventRecord,
@@ -18,6 +18,7 @@ export abstract class EventRepository {
     access: AccessContext,
     parent: WorkParent,
     fields: NewEvent,
+    timing: EventTiming,
   ): Promise<EventRecord>;
   abstract change(
     access: AccessContext,

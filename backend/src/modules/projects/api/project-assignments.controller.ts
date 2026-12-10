@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -22,9 +23,20 @@ import {
 import { PageQueryDto } from '../../../platform/http/page';
 import { AssignmentsService } from '../application/assignments.service';
 import { ProjectQueries } from '../application/project-queries';
-import { AssignmentDto, EndAssignmentDto } from './dto/assignment.dto';
-import { AssignmentResponse } from './dto/assignment-response.dto';
-import { presentAssignment } from './project.presenter';
+import { TeamCandidates } from '../application/team-candidates';
+import { TeamCandidatesQueryDto } from './dto/project.dto';
+import {
+  AssignmentDto,
+  EndAssignmentDto,
+  PaymentTermChoiceDto,
+  ReplaceAssignmentDto,
+} from './dto/assignment.dto';
+import {
+  AssignmentResponse,
+  TeamAssignmentResponse,
+  TeamCandidateResponse,
+} from './dto/assignment-response.dto';
+import { presentAssignment, presentTeamAssignment } from './project.presenter';
 @ApiTags('project-team')
 @ApiBearerAuth()
 @ApiErrors()
@@ -33,20 +45,74 @@ export class ProjectAssignmentsController {
   constructor(
     private readonly assignments: AssignmentsService,
     private readonly queries: ProjectQueries,
+    private readonly candidates: TeamCandidates,
   ) {}
+  @Get('projects/:id/candidates')
+  @RequirePermission(P.PROJECT_TEAM_WRITE)
+  @ApiDataResponse(TeamCandidateResponse, 'page')
+  @ApiOperation({
+    summary:
+      'Опер. директор: доступные специалисты для роли, их текущие проекты и норматив',
+  })
+  teamCandidates(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() dto: TeamCandidatesQueryDto,
+  ) {
+    return this.candidates.list(access, id, dto.projectRoleId, dto);
+  }
+  @Get('projects/:id/target-candidates')
+  @RequirePermission(P.PROJECT_TARGET_ASSIGN)
+  @ApiDataResponse(TeamCandidateResponse, 'page')
+  @ApiOperation({
+    summary: 'Тимлид: таргетологи своей команды для переданного проекта',
+  })
+  targetCandidates(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() dto: TeamCandidatesQueryDto,
+  ) {
+    return this.candidates.list(access, id, dto.projectRoleId, dto, true);
+  }
   @Get('projects/:id/assignments')
   @RequirePermission(P.TEAM_READ)
-  @ApiDataResponse(AssignmentResponse, 'page')
+  @ApiDataResponse(TeamAssignmentResponse, 'page')
   @ApiOperation({
-    summary: 'Команда проекта с историей назначений, без ставок',
+    summary:
+      'Команда проекта с историей назначений; условия оплаты — только при compensation.read',
   })
   async list(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() dto: PageQueryDto,
   ) {
-    const page = await this.queries.assignments(access, id, null, dto);
-    return { ...page, items: page.items.map(presentAssignment) };
+    const { terms, ...page } = await this.queries.team(access, id, dto);
+    return {
+      ...page,
+      items: page.items.map((row) => presentTeamAssignment(row, terms)),
+    };
+  }
+  @Put('project-assignments/:id/payment-term')
+  @RequirePermission(P.COMPENSATION_WRITE)
+  @ApiDataResponse(AssignmentResponse)
+  @ApiOperation({
+    summary:
+      'Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения)',
+  })
+  async paymentTerm(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PaymentTermChoiceDto,
+  ) {
+    return presentAssignment(
+      await this.assignments.setPaymentTerm(
+        access,
+        id,
+        dto.version,
+        dto.paymentTermId ?? null,
+        dto.reason,
+      ),
+    );
   }
   @Post('projects/:id/assignments')
   @RequirePermission(P.PROJECT_TEAM_WRITE)
@@ -90,7 +156,7 @@ export class ProjectAssignmentsController {
   async replace(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AssignmentDto,
+    @Body() dto: ReplaceAssignmentDto,
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
@@ -111,7 +177,7 @@ export class ProjectAssignmentsController {
   async replaceTarget(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AssignmentDto,
+    @Body() dto: ReplaceAssignmentDto,
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
@@ -139,8 +205,7 @@ export class ProjectAssignmentsController {
         access,
         id,
         dto.version,
-        dto.endsOn,
-        dto.reason,
+        dto,
         P.PROJECT_TEAM_WRITE,
       ),
     );
@@ -162,8 +227,7 @@ export class ProjectAssignmentsController {
         access,
         id,
         dto.version,
-        dto.endsOn,
-        dto.reason,
+        dto,
         P.PROJECT_TARGET_ASSIGN,
       ),
     );
