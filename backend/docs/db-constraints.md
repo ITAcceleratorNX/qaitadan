@@ -4,15 +4,15 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 67.
+Таблиц с ограничениями: 68.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 168 |
+| CHECK | 171 |
 | EXCLUDE | 12 |
-| UNIQUE | 0 |
+| UNIQUE | 3 |
 | UNIQUE (индекс) | 58 |
-| FK | 212 |
+| FK | 217 |
 | Триггер | 26 |
 
 ## accruals
@@ -356,11 +356,13 @@
 
 | Имя | Вид | Определение |
 |---|---|---|
+| `ck_events_all_day` | CHECK | `CHECK (((NOT all_day) OR ((ends_at IS NOT NULL) AND (ends_at > starts_at))))` |
 | `ck_events_approval` | CHECK | `CHECK ((((approved_by_id IS NULL) = (approved_at IS NULL)) AND ((status <> ALL (ARRAY['CONFIRMED'::"EventStatus", 'COMPLETED'::"EventStatus"])) OR (approved_at IS NOT NULL))))` |
 | `ck_events_cancel_reason` | CHECK | `CHECK ((((status = 'CANCELLED'::"EventStatus") AND (cancel_reason IS NOT NULL) AND (btrim((cancel_reason)::text) <> ''::text)) OR ((status <> 'CANCELLED'::"EventStatus") AND (cancel_reason IS NULL))))` |
 | `ck_events_dates` | CHECK | `CHECK (((ends_at IS NULL) OR (ends_at >= starts_at)))` |
 | `ck_events_single_binding` | CHECK | `CHECK ((num_nonnulls(deal_id, project_id) = 1))` |
 | `ck_events_version` | CHECK | `CHECK ((version > 0))` |
+| `uq_events_id_project` | UNIQUE | `UNIQUE (id, project_id)` |
 | `fk_events_approved_by` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_events_client` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_events_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
@@ -572,6 +574,20 @@
 | `fk_scope_items_project_id` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_scope_items_service_id` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_scope_items_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## project_strategy_sessions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_strategy_sessions_state` | CHECK | `CHECK ((((status = 'REQUIRED'::"StrategySessionStatus") = (event_id IS NULL)) AND ((status = 'HELD'::"StrategySessionStatus") = (held_at IS NOT NULL)) AND ((held_at IS NULL) = (held_by_id IS NULL))))` |
+| `ck_strategy_sessions_version` | CHECK | `CHECK ((version > 0))` |
+| `uq_strategy_sessions_event` | UNIQUE | `UNIQUE (event_id)` |
+| `uq_strategy_sessions_task` | UNIQUE | `UNIQUE (task_id)` |
+| `fk_strategy_sessions_event_project` | FK | `FOREIGN KEY (event_id, project_id) REFERENCES events(id, project_id) ON DELETE RESTRICT` |
+| `fk_strategy_sessions_held_by` | FK | `FOREIGN KEY (held_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_strategy_sessions_owner` | FK | `FOREIGN KEY (owner_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_strategy_sessions_project` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_strategy_sessions_task` | FK | `FOREIGN KEY (task_id) REFERENCES tasks(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## projects
 

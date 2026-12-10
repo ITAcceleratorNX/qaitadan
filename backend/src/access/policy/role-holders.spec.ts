@@ -69,6 +69,18 @@ describe('rolesGrantingWhere: выбор людей по праву, а не п�
     });
   });
 
+  it('фильтр областей: «во всех проектах» не включает «где назначен»', () => {
+    const where = rolesGrantingWhere(P.STRATEGY_SESSION_WRITE, 'qaitadan', [
+      'ALL',
+    ]);
+    expect(where.OR?.[0]).toEqual({
+      role: { isSystem: true, code: { in: ['CEO'] } },
+    });
+    const grants = JSON.stringify(where);
+    expect(grants).toContain('"scope":{"in":["ALL"]}');
+    expect(grants).not.toContain('ASSIGNED');
+  });
+
   it('личные области (участник, своё) действуют без направлений', () => {
     const where = rolesGrantingWhere(P.TASK_EXECUTE, 'qaitadan');
 

@@ -75,6 +75,9 @@
 | Закреплённые условия оплаты | Версия условий оплаты сотрудника, действующая в назначении. Новые версии справочника её не меняют. Нет условий — «Не согласована», а не ноль | `PaymentTermPins`, `AssignmentRecord.paymentTermId` | `project_assignments.payment_term_id` | `/project-assignments/:id/payment-term` |
 | Подбор команды | Открытые сделки на согласовании договора с числом кандидатов предподбора | `PreliminaryTeams` | `project_assignments` (`PRELIMINARY`) | `/preliminary-teams` |
 | Остаток объёма | Договорный объём позиции минус максимум одновременно распределённого исполнителям | `scopeRemainder()` | `project_scope_item_assignments` | `/projects/:id/scope-items` (`allocatedVolume`, `unallocatedVolume`) |
+| Пункт «Стратсессия» | Обязательный системный пункт проекта направления со стратсессией: требуется назначение, назначена, проведена. У пункта одно открытое событие, перенос его не дублирует | `StrategySessions`, `ProjectRecord.strategySession` | `project_strategy_sessions` | `/projects/:id` (`strategySession`), `/events` |
+| Согласующий стратсессии | Пользователь с правом на стратсессии во всех проектах направления (по умолчанию CEO). Его приглашают по умолчанию, он согласует дату | `WorkDirectory.strategyApprovers()` | `role_grants` | `/events/:id/approve` |
+| Событие на целый день | Событие без времени: хранится от полуночи первого дня до полуночи после последнего в поясе Asia/Almaty | `eventTiming()` | `events.all_day` | `/events` (`allDay`, `startsOn`, `endsOn`) |
 | Норматив загрузки | Сколько проектов или единиц в месяц может вести роль или сотрудник | `CapacityNorm`, `CapacityMetric` | `capacity_norms` | `/capacity-norms` |
 | Задача | Работа исполнителя по сделке или проекту | `Task`, `TaskType`, `TaskStatus` | `tasks`, `task_status_history` | `/tasks` |
 | Сдача на проверку | Исполнитель закончил, постановщик проверяет | `TaskStatus.ON_REVIEW` | `tasks` | `/tasks/:id` |

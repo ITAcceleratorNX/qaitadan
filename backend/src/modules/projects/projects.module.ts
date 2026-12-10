@@ -35,6 +35,7 @@ import { ProjectWriter } from './infrastructure/project-writer';
 import { AssignmentReader } from './infrastructure/assignment-reader';
 import { AssignmentWriter } from './infrastructure/assignment-writer';
 import { ScopeLinkWriter } from './infrastructure/scope-link-writer';
+import { StrategySessions } from './application/strategy-sessions';
 import { ProjectLifecycle } from './application/project-lifecycle';
 import { ConfirmTeamUseCase } from './application/confirm-team.use-case';
 import { ProjectHistory } from './application/project-history';
@@ -65,6 +66,7 @@ import { ProjectHistory } from './application/project-history';
     ProjectQueries,
     ProjectsService,
     ProjectLifecycle,
+    StrategySessions,
     ConfirmTeamUseCase,
     ProjectHistory,
     ProjectPeriodsService,

@@ -56,6 +56,7 @@ export function presentProject(access: AccessContext, p: ProjectRecord) {
             assessedById: p.complexityAssessedById,
           },
           teamConfirmedAt: p.teamConfirmedAt,
+          strategySession: p.strategySession,
           ...(access.allows(P.TEAM_READ, p.directionId, {
             ASSIGNED: p.assigned,
           })

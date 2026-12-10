@@ -1,4 +1,9 @@
 import { DomainError } from '../../../platform/errors/domain-error';
+import {
+  addDays,
+  businessDayStart,
+  type BusinessDate,
+} from '../../../platform/time/business-date';
 export type EventStatus = 'PLANNED' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
 export type ChannelProvider = 'TELEGRAM' | 'WHATSAPP' | 'OTHER';
 export function assertEventDates(
@@ -42,4 +47,51 @@ export function assertChannel(fields: {
 }) {
   if (!fields.externalId?.trim() && !fields.url?.trim())
     throw new DomainError('CHANNEL_ADDRESS_REQUIRED');
+}
+
+/** Время события: точное (`startsAt`/`endsAt`) или дни целиком (`startsOn`/`endsOn`). */
+export interface EventTimingFields {
+  readonly allDay?: boolean;
+  readonly startsAt?: string;
+  readonly endsAt?: string | null;
+  readonly startsOn?: BusinessDate;
+  readonly endsOn?: BusinessDate | null;
+}
+export interface EventTiming {
+  readonly allDay: boolean;
+  readonly startsAt: string;
+  readonly endsAt: string | null;
+}
+/**
+ * Приводит запрос к колонкам (ADR-27 D9). Событие на целый день хранится как полночь
+ * первого дня в поясе бизнеса и полночь после последнего (конец не входит). Два способа
+ * сразу — ошибка: иначе непонятно, какой из них имел в виду пользователь.
+ * Возвращает null, если время не передано (правка без переноса).
+ */
+export function eventTiming(fields: EventTimingFields): EventTiming | null {
+  const exact = fields.startsAt !== undefined || fields.endsAt !== undefined;
+  const days = fields.startsOn !== undefined || fields.endsOn !== undefined;
+  if (exact && days) throw new DomainError('EVENT_DATES_INVALID');
+  if (fields.allDay === true || days) {
+    if (fields.allDay === false || !fields.startsOn)
+      throw new DomainError('EVENT_DATES_INVALID');
+    const last = fields.endsOn ?? fields.startsOn;
+    if (last < fields.startsOn) throw new DomainError('EVENT_DATES_INVALID');
+    return {
+      allDay: true,
+      startsAt: businessDayStart(fields.startsOn).toISOString(),
+      endsAt: businessDayStart(addDays(last, 1)).toISOString(),
+    };
+  }
+  if (!exact) {
+    if (fields.allDay === false) throw new DomainError('EVENT_DATES_INVALID');
+    return null;
+  }
+  if (!fields.startsAt) throw new DomainError('EVENT_DATES_INVALID');
+  assertEventDates(fields.startsAt, fields.endsAt);
+  return {
+    allDay: false,
+    startsAt: fields.startsAt,
+    endsAt: fields.endsAt ?? null,
+  };
 }

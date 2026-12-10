@@ -73,6 +73,14 @@ export interface ProjectRecord {
   readonly teamConfirmedById: string | null;
   /** Проведена ли стратсессия: факт для перехода в работу */
   readonly strategySessionHeld: boolean;
+  /** Пункт «Стратсессия» (D8); null — не требуется или ответственного ещё нет */
+  readonly strategySession: {
+    readonly status: 'REQUIRED' | 'SCHEDULED' | 'HELD';
+    readonly ownerUserId: string;
+    readonly eventId: string | null;
+    readonly heldAt: Date | null;
+    readonly heldById: string | null;
+  } | null;
   /** Действующий подтверждённый состав на бизнес-дату запроса */
   readonly team: TeamSummary;
   readonly startDate: string | null;

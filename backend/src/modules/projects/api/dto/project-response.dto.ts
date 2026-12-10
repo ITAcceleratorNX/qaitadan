@@ -98,6 +98,18 @@ export class ProjectRulesResponse {
   @ApiProperty({ enum: enumCodes('teamAssignmentMode') })
   teamAssignmentMode!: string;
 }
+export class ProjectStrategySessionResponse {
+  @ApiProperty({
+    enum: ['REQUIRED', 'SCHEDULED', 'HELD'],
+    description: 'Требуется назначение, назначена, проведена',
+  })
+  status!: string;
+  @ApiProperty({ description: 'Организатор — ответственный проекта' })
+  ownerUserId!: string;
+  @ApiProperty({ type: String, nullable: true }) eventId!: string | null;
+  @ApiProperty({ type: Date, nullable: true }) heldAt!: Date | null;
+  @ApiProperty({ type: String, nullable: true }) heldById!: string | null;
+}
 export class ProjectResponse {
   @ApiProperty() id!: string;
   @ApiPropertyOptional() name?: string;
@@ -133,6 +145,13 @@ export class ProjectResponse {
   team?: ProjectTeamResponse;
   @ApiPropertyOptional({ type: Date, nullable: true })
   teamConfirmedAt?: Date | null;
+  @ApiPropertyOptional({
+    type: ProjectStrategySessionResponse,
+    nullable: true,
+    description:
+      'Пункт «Стратсессия»: null, если не требуется или ответственного ещё нет',
+  })
+  strategySession?: ProjectStrategySessionResponse | null;
   @ApiPropertyOptional({ type: Date, nullable: true })
   handedOverAt?: Date | null;
   @ApiPropertyOptional({ type: Date, nullable: true }) launchedAt?: Date | null;

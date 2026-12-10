@@ -76,6 +76,21 @@ export class EventResponse {
   @ApiProperty({ type: String, nullable: true }) dealId!: string | null;
   @ApiProperty() startsAt!: Date;
   @ApiProperty({ type: Date, nullable: true }) endsAt!: Date | null;
+  @ApiProperty({ description: 'Событие на целый день' }) allDay!: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'date',
+    description: 'Первый день события на целый день',
+  })
+  startsOn!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'date',
+    description: 'Последний день события на целый день, включительно',
+  })
+  endsOn!: string | null;
   @ApiProperty({ type: String, nullable: true }) locationOrUrl!: string | null;
   @ApiProperty({ type: String, nullable: true }) approvedById!: string | null;
   @ApiProperty({ type: Date, nullable: true }) approvedAt!: Date | null;

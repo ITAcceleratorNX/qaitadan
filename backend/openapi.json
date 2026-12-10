@@ -30846,6 +30846,18 @@
                 "CANCELLED"
               ]
             }
+          },
+          {
+            "name": "participant",
+            "required": false,
+            "in": "query",
+            "description": "me — события, где участвует текущий пользователь",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "me"
+              ]
+            }
           }
         ],
         "responses": {
@@ -39957,6 +39969,44 @@
           "members"
         ]
       },
+      "ProjectStrategySessionResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "REQUIRED",
+              "SCHEDULED",
+              "HELD"
+            ],
+            "description": "Требуется назначение, назначена, проведена"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "Организатор — ответственный проекта"
+          },
+          "eventId": {
+            "type": "string",
+            "nullable": true
+          },
+          "heldAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "heldById": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "ownerUserId",
+          "eventId",
+          "heldAt",
+          "heldById"
+        ]
+      },
       "ProjectResponse": {
         "type": "object",
         "properties": {
@@ -40044,6 +40094,16 @@
             "format": "date-time",
             "type": "string",
             "nullable": true
+          },
+          "strategySession": {
+            "nullable": true,
+            "description": "Пункт «Стратсессия»: null, если не требуется или ответственного ещё нет",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectStrategySessionResponse"
+              }
+            ]
           },
           "handedOverAt": {
             "format": "date-time",
@@ -43305,6 +43365,22 @@
             "type": "string",
             "nullable": true
           },
+          "allDay": {
+            "type": "boolean",
+            "description": "Событие на целый день"
+          },
+          "startsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Первый день события на целый день"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Последний день события на целый день, включительно"
+          },
           "locationOrUrl": {
             "type": "string",
             "nullable": true
@@ -43352,6 +43428,9 @@
           "dealId",
           "startsAt",
           "endsAt",
+          "allDay",
+          "startsOn",
+          "endsOn",
           "locationOrUrl",
           "approvedById",
           "approvedAt",
@@ -43387,11 +43466,27 @@
             "type": "string"
           },
           "startsAt": {
-            "type": "string"
+            "type": "string",
+            "description": "Начало; не вместе с startsOn"
           },
           "endsAt": {
             "type": "string",
             "nullable": true
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "Событие на целый день"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Первый день"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Последний день включительно; по умолчанию — первый"
           },
           "locationOrUrl": {
             "type": "string",
@@ -43409,7 +43504,6 @@
         },
         "required": [
           "title",
-          "startsAt",
           "projectId"
         ]
       },
@@ -43420,11 +43514,27 @@
             "type": "string"
           },
           "startsAt": {
-            "type": "string"
+            "type": "string",
+            "description": "Начало; не вместе с startsOn"
           },
           "endsAt": {
             "type": "string",
             "nullable": true
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "Событие на целый день"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Первый день"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Последний день включительно; по умолчанию — первый"
           },
           "locationOrUrl": {
             "type": "string",
@@ -43723,6 +43833,7 @@
                   "FINANCIAL_RECORD_IMMUTABLE",
                   "PROJECT_ALREADY_EXISTS_FOR_DEAL",
                   "PROJECT_PERIOD_OVERLAP",
+                  "STRATEGY_SESSION_EXISTS",
                   "PROJECT_ALREADY_CLAIMED",
                   "ASSIGNMENT_OVERLAP",
                   "TASK_ACCEPTANCE_IMMUTABLE",
@@ -43801,6 +43912,8 @@
                   "PROJECT_RESPONSIBLE_INVALID",
                   "ASSIGNMENT_PAYMENT_TERM_INVALID",
                   "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED",
+                  "STRATEGY_SESSION_STATE_INVALID",
+                  "STRATEGY_SESSION_OWNER_REQUIRED",
                   "ASSIGNMENT_EMPLOYEE_INVALID",
                   "ASSIGNMENT_PERIOD_INVALID",
                   "ASSIGNMENT_CLOSED",

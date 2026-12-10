@@ -16,6 +16,7 @@ import type {
   NewEvent,
   EventMutation,
 } from '../application/event.types';
+import type { EventTiming } from '../domain/event-policy';
 import type { WorkParent } from '../application/work-parent';
 const INCLUDE = {
   participants: { orderBy: { id: 'asc' } },
@@ -74,13 +75,19 @@ export class PrismaEventRepository extends EventRepository {
     ]);
     return toPage(rows.map(mapEvent), total, query);
   }
-  async create(access: AccessContext, parent: WorkParent, fields: NewEvent) {
+  async create(
+    access: AccessContext,
+    parent: WorkParent,
+    fields: NewEvent,
+    timing: EventTiming,
+  ) {
     const row = await this.txHost.tx.event.create({
       data: {
         type: 'STRATEGY_SESSION',
         title: fields.title,
-        startsAt: new Date(fields.startsAt),
-        endsAt: fields.endsAt ? new Date(fields.endsAt) : null,
+        allDay: timing.allDay,
+        startsAt: new Date(timing.startsAt),
+        endsAt: timing.endsAt ? new Date(timing.endsAt) : null,
         locationOrUrl: fields.locationOrUrl,
         projectId: parent.projectId,
         clientId: parent.clientId,
@@ -118,6 +125,7 @@ export class PrismaEventRepository extends EventRepository {
       approvedById: fields.approvedById,
       approvedAt: fields.approvedAt,
       cancelReason: fields.cancelReason,
+      allDay: fields.allDay,
       startsAt: fields.startsAt ? new Date(fields.startsAt) : undefined,
       endsAt:
         fields.endsAt === undefined

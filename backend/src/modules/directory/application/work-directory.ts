@@ -8,6 +8,7 @@ import {
   type Permission,
   USER_ROLES_SELECT,
   assignmentsOf,
+  rolesGrantingWhere,
 } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { assertSelectable } from '../../../platform/records';
@@ -160,5 +161,25 @@ export class WorkDirectory {
     const member = await this.employee(access, row.employee.id, projectId);
     if (!member.active || !member.projectMember)
       throw new DomainError('EVENT_PARTICIPANT_INVALID');
+  }
+  /**
+   * Согласующие стратсессии: действующие пользователи с правом на стратсессии во всех
+   * проектах направления (ADR-27 D8). Выбор по праву, а не по коду роли CEO (ADR-26).
+   */
+  async strategyApprovers(directionId: string): Promise<string[]> {
+    const rows = await this.txHost.tx.user.findMany({
+      where: {
+        isActive: true,
+        roles: {
+          some: rolesGrantingWhere(P.STRATEGY_SESSION_WRITE, directionId, [
+            'ALL',
+          ]),
+        },
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+      take: 50,
+    });
+    return rows.map((row) => row.id);
   }
 }

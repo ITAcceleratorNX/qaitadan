@@ -52,7 +52,8 @@ export const WORK_ERRORS = {
   },
   EVENT_DATES_INVALID: {
     status: 422,
-    message: 'Окончание события не может быть раньше начала',
+    message:
+      'Время события указано неверно: окончание раньше начала, нет начала или указаны и время, и дни целиком',
   },
   STRATEGY_SESSION_NOT_REQUIRED: {
     status: 422,

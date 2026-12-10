@@ -25,10 +25,14 @@ export function projectInclude(access: AccessContext) {
     client: { select: { name: true } },
     complexity: { select: { name: true } },
     // Проведённая стратсессия — условие перехода в работу (ADR-27, D2)
-    workEvents: {
-      where: { type: 'STRATEGY_SESSION', status: 'COMPLETED' },
-      select: { id: true },
-      take: 1,
+    strategySession: {
+      select: {
+        status: true,
+        ownerUserId: true,
+        eventId: true,
+        heldAt: true,
+        heldById: true,
+      },
     },
     direction: {
       include: { prolongationOwnerRole: { select: { code: true } } },
@@ -106,7 +110,8 @@ export function toProject(
     ...row,
     clientName: row.client.name,
     complexityName: row.complexity?.name ?? null,
-    strategySessionHeld: row.workEvents.length > 0,
+    strategySessionHeld: row.strategySession?.status === 'HELD',
+    strategySession: row.strategySession,
     // Состав подставляет ProjectReader одним запросом на страницу
     team: { count: 0, members: [] },
     assigned: row.assignments.length > 0,

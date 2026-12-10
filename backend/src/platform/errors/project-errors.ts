@@ -98,6 +98,20 @@ export const PROJECT_ERRORS = {
     status: 422,
     message: 'Укажите причину замены',
   },
+  STRATEGY_SESSION_EXISTS: {
+    status: 409,
+    message:
+      'У проекта уже есть событие стратсессии: перенесите его, а не создавайте новое',
+  },
+  STRATEGY_SESSION_STATE_INVALID: {
+    status: 422,
+    message: 'Состояние стратсессии не согласуется с её событием',
+  },
+  STRATEGY_SESSION_OWNER_REQUIRED: {
+    status: 422,
+    message:
+      'Стратсессию назначают после того, как у проекта появился ответственный',
+  },
   PROJECT_ALREADY_CLAIMED: {
     status: 409,
     message: 'Проект уже взял в работу другой тимлид',

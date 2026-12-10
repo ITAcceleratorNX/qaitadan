@@ -54,7 +54,7 @@ REVOKE UPDATE, DELETE ON "deal_stage_history", "deal_notes", "contract_approvals
 
 -- Условия периода и история назначений не удаляются приложением.
 REVOKE UPDATE, DELETE ON project_scope_items FROM app_runtime;
-REVOKE DELETE ON projects, project_periods, project_assignments FROM app_runtime;
+REVOKE DELETE ON projects, project_periods, project_assignments, project_strategy_sessions FROM app_runtime;
 
 -- Роли только архивируются: у их держателей и в журнале остаются ссылки (ADR-26).
 -- Системные роли не меняются и через UPDATE — это запрещает триггер trg_roles_protected.

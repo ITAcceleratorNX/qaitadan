@@ -3,18 +3,30 @@ import { type AccessContext, P } from '../../../access/policy';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { Clock } from '../../../platform/time/clock';
 import { DomainError } from '../../../platform/errors/domain-error';
+import { addDays, toBusinessDate } from '../../../platform/time/business-date';
+import { WorkDirectory } from '../../directory';
+import { ProjectWorkFacade } from '../../projects';
 import {
   assertEventOpen,
-  assertEventDates,
   assertEventCompletion,
   assertStrategySession,
+  eventTiming,
+  type EventTimingFields,
   type ParticipantFields,
 } from '../domain/event-policy';
 import { EventRepository } from './event.repository';
 import { EventParticipants } from './event-participants';
 import { WorkParents, type WorkParent } from './work-parent';
-import type { EventRecord, NewEvent, ScheduleEvent } from './event.types';
-/** Лишь стратсессии: остальные виды закрыты по допущению §19.2 №16. */
+import type {
+  EventMutation,
+  EventRecord,
+  NewEvent,
+  ScheduleEvent,
+} from './event.types';
+/**
+ * Лишь стратсессии: остальные виды закрыты по допущению §19.2 №16. Событие связано с
+ * пунктом «Стратсессия» проекта (ADR-27 D8): у пункта одно открытое событие.
+ */
 @Injectable()
 export class EventsService {
   constructor(
@@ -23,6 +35,8 @@ export class EventsService {
     private readonly people: EventParticipants,
     private readonly audit: AuditWriter,
     private readonly clock: Clock,
+    private readonly projects: ProjectWorkFacade,
+    private readonly directory: WorkDirectory,
   ) {}
   create(access: AccessContext, fields: NewEvent) {
     return this.parents.withParent(
@@ -31,12 +45,27 @@ export class EventsService {
       P.STRATEGY_SESSION_WRITE,
       async (parent) => {
         this.authorize(access, parent);
-        assertEventDates(fields.startsAt, fields.endsAt);
+        const timing = eventTiming(fields);
+        if (!timing) throw new DomainError('EVENT_DATES_INVALID');
         if (['COMPLETED', 'TERMINATED'].includes(parent.status))
           throw new DomainError('PROJECT_CLOSED');
-        for (const person of fields.participants ?? [])
+        const projectId = requiredProject(parent.projectId);
+        const session = await this.projects.strategySession(projectId);
+        if (!session) throw new DomainError('STRATEGY_SESSION_OWNER_REQUIRED');
+        if (session.eventId) throw new DomainError('STRATEGY_SESSION_EXISTS');
+        // Не указали участников — организатор и согласующие (решение ПМ В5)
+        const participants =
+          fields.participants ??
+          (await this.defaultParticipants(parent, session.ownerUserId));
+        for (const person of participants)
           await this.people.validate(access, parent, person);
-        const event = await this.events.create(access, parent, fields);
+        const event = await this.events.create(
+          access,
+          parent,
+          { ...fields, participants },
+          timing,
+        );
+        await this.projects.attachStrategyEvent(projectId, event.id);
         await this.record(null, event);
         return event;
       },
@@ -81,6 +110,10 @@ export class EventsService {
         status,
         ...(reason ? { cancelReason: reason } : {}),
       });
+      const projectId = requiredProject(before.projectId);
+      if (status === 'COMPLETED')
+        await this.projects.markStrategyHeld(projectId, id, access.userId);
+      else await this.projects.releaseStrategyEvent(projectId, id);
       await this.record(before, after);
       return after;
     });
@@ -125,24 +158,42 @@ export class EventsService {
       },
     );
   }
-  private revisedSchedule(before: EventRecord, fields: Partial<ScheduleEvent>) {
-    const starts = fields.startsAt ?? before.startsAt.toISOString();
-    const ends =
-      fields.endsAt === undefined
-        ? before.endsAt?.toISOString()
-        : fields.endsAt;
-    assertEventDates(starts, ends);
+  /**
+   * Перенос: новое время по тем же правилам, что при создании. Изменение времени или места
+   * сбрасывает согласование, перенос того же события дубля не создаёт.
+   */
+  private revisedSchedule(
+    before: EventRecord,
+    fields: Partial<ScheduleEvent>,
+  ): EventMutation {
+    const timing = eventTiming(completeTiming(before, fields));
     const changed =
-      Date.parse(starts) !== before.startsAt.getTime() ||
-      (ends ? Date.parse(ends) : null) !== (before.endsAt?.getTime() ?? null) ||
+      (timing !== null &&
+        (timing.allDay !== before.allDay ||
+          Date.parse(timing.startsAt) !== before.startsAt.getTime() ||
+          (timing.endsAt ? Date.parse(timing.endsAt) : null) !==
+            (before.endsAt?.getTime() ?? null))) ||
       (fields.locationOrUrl !== undefined &&
         fields.locationOrUrl !== before.locationOrUrl);
     return {
-      ...fields,
+      title: fields.title,
+      locationOrUrl: fields.locationOrUrl,
+      ...(timing ?? {}),
       ...(changed
         ? { status: 'PLANNED' as const, approvedById: null, approvedAt: null }
         : {}),
     };
+  }
+  private async defaultParticipants(
+    parent: WorkParent,
+    ownerUserId: string,
+  ): Promise<ParticipantFields[]> {
+    const approvers = parent.directionId
+      ? await this.directory.strategyApprovers(parent.directionId)
+      : [];
+    return [...new Set([ownerUserId, ...approvers])].map((userId) => ({
+      userId,
+    }));
   }
   private authorize(access: AccessContext, parent: WorkParent) {
     assertStrategySession(
@@ -180,4 +231,50 @@ export class EventsService {
       after: snapshot(after),
     });
   }
+}
+
+function requiredProject(projectId: string | null): string {
+  if (!projectId) throw new DomainError('WORK_BINDING_INVALID');
+  return projectId;
+}
+
+/** Недостающие поля переноса берутся из события, если способ времени тот же. */
+function completeTiming(
+  before: EventRecord,
+  fields: Partial<ScheduleEvent>,
+): EventTimingFields {
+  const days =
+    fields.allDay === true ||
+    fields.startsOn !== undefined ||
+    fields.endsOn !== undefined;
+  const exact = fields.startsAt !== undefined || fields.endsAt !== undefined;
+  if (days && !exact) {
+    const sameWay = before.allDay && before.endsAt;
+    return {
+      allDay: fields.allDay,
+      startsOn:
+        fields.startsOn ??
+        (sameWay ? toBusinessDate(before.startsAt) : undefined),
+      endsOn:
+        fields.endsOn !== undefined || fields.startsOn !== undefined || !sameWay
+          ? fields.endsOn
+          : addDays(toBusinessDate(sameWay), -1),
+    };
+  }
+  if (exact && !days)
+    return {
+      allDay: fields.allDay,
+      startsAt:
+        fields.startsAt ??
+        (before.allDay ? undefined : before.startsAt.toISOString()),
+      endsAt:
+        fields.endsAt !== undefined
+          ? fields.endsAt
+          : before.allDay
+            ? null
+            : (before.endsAt?.toISOString() ?? null),
+    };
+  // allDay: false без нового времени у события и так не на целый день — переноса нет
+  if (fields.allDay === false && !before.allDay && !days && !exact) return {};
+  return fields;
 }

@@ -7,6 +7,7 @@ import { launchStart } from '../domain/launch-readiness';
 import { periodDates, assertPeriodDates } from '../domain/project-policy';
 import { ProjectRepository } from './project.repository';
 import { ProjectAudit } from './project-audit';
+import { StrategySessions } from './strategy-sessions';
 import type { CreateProject } from './project.types';
 export function requestDate(access: AccessContext): string {
   if (!access.businessDate)
@@ -21,6 +22,7 @@ export class ProjectBootstrap {
     private readonly projects: ProjectRepository,
     private readonly directory: ProjectDirectory,
     private readonly audit: ProjectAudit,
+    private readonly sessions: StrategySessions,
   ) {}
   async execute(
     access: AccessContext,
@@ -69,6 +71,7 @@ export class ProjectBootstrap {
     await this.audit.period(null, period);
     const after = await this.projects.get(access, head.id, P.PROJECT_CREATE);
     await this.audit.head(null, after);
+    await this.sessions.sync(after);
     return after;
   }
 }

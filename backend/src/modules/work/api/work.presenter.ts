@@ -1,3 +1,4 @@
+import { addDays, toBusinessDate } from '../../../platform/time/business-date';
 import type { TaskRecord, AcceptanceRecord } from '../application/task.types';
 import type { EventRecord } from '../application/event.types';
 import type { ChannelRecord } from '../application/channel.repository';
@@ -48,6 +49,14 @@ export function presentTask(row: TaskRecord) {
     acceptance: row.acceptance && presentAcceptance(row.acceptance),
   };
 }
+/** Дни события на целый день включительно — так их показывают и вводят. */
+function eventDays(row: EventRecord) {
+  if (!row.allDay || !row.endsAt) return { startsOn: null, endsOn: null };
+  return {
+    startsOn: toBusinessDate(row.startsAt),
+    endsOn: addDays(toBusinessDate(row.endsAt), -1),
+  };
+}
 export function presentEvent(row: EventRecord) {
   return {
     id: row.id,
@@ -58,6 +67,8 @@ export function presentEvent(row: EventRecord) {
     dealId: row.dealId,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
+    allDay: row.allDay,
+    ...eventDays(row),
     locationOrUrl: row.locationOrUrl,
     approvedById: row.approvedById,
     approvedAt: row.approvedAt,

@@ -1,10 +1,13 @@
 import type { PageRequest } from '../../../platform/http/page';
-import type { EventStatus, ParticipantFields } from '../domain/event-policy';
+import type {
+  EventStatus,
+  EventTimingFields,
+  ParticipantFields,
+} from '../domain/event-policy';
 import type { WorkParent } from './work-parent';
-export interface ScheduleEvent {
+/** Время — точное или дни целиком (`eventTiming()`, ADR-27 D9). */
+export interface ScheduleEvent extends EventTimingFields {
   readonly title: string;
-  readonly startsAt: string;
-  readonly endsAt?: string | null;
   readonly locationOrUrl?: string | null;
 }
 export interface NewEvent extends ScheduleEvent {
@@ -18,6 +21,8 @@ export interface EventFilter extends PageRequest {
   readonly to?: string;
   readonly q?: string;
   readonly status?: EventStatus;
+  /** me — где текущий пользователь или его карточка сотрудника участвует */
+  readonly participant?: 'me';
 }
 export interface EventPerson {
   readonly id: string;
@@ -25,10 +30,10 @@ export interface EventPerson {
   readonly employeeId: string | null;
   readonly contactId: string | null;
 }
-export interface EventRecord extends Omit<
-  ScheduleEvent,
-  'startsAt' | 'endsAt'
-> {
+export interface EventRecord {
+  readonly title: string;
+  readonly locationOrUrl: string | null;
+  readonly allDay: boolean;
   readonly id: string;
   readonly type:
     'MEETING' | 'CALL' | 'STRATEGY_SESSION' | 'REPORT_CALL' | 'OTHER';
@@ -52,6 +57,7 @@ export interface EventMutation {
   readonly title?: string;
   readonly startsAt?: string;
   readonly endsAt?: string | null;
+  readonly allDay?: boolean;
   readonly locationOrUrl?: string | null;
   readonly status?: EventStatus;
   readonly approvedById?: string | null;
