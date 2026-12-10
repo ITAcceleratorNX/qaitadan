@@ -23,6 +23,8 @@ export abstract class ProjectRepository {
     id: string,
     permission: Permission,
   ): Promise<ProjectRecord>;
+  /** Проект сделки без проверки области: только для идемпотентного запуска. */
+  abstract idForDeal(dealId: string): Promise<string | null>;
   abstract claim(
     access: AccessContext,
     id: string,

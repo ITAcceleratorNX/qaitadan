@@ -68,7 +68,10 @@
 | Пролонгация | Решение продлить или не продлить период; при отказе нужна причина | `ProlongationResult` | `project_periods` | `POST /project-periods/:id/prolongation` |
 | Объём работ | Сколько единиц работ положено по договору в периоде | `ScopeItem` | `project_scope_items` | `/projects/:id/scope-items` |
 | Назначение, команда | Сотрудник в роли на проекте с датами участия. История замен сохраняется | `ProjectAssignment` | `project_assignments`, `project_scope_item_assignments` | `/projects/:id/assignments`, `/project-assignments/:id` |
-| Предподбор | Назначение по сделке до подписания договора | `AssignmentStage.PRELIMINARY` | `project_assignments` | `/deals/:id/assignments`, `/preliminary-assignments/:id` |
+| Предподбор | Назначение по сделке до подписания договора. После запуска проекта это кандидат: участником он становится только при утверждении состава | `AssignmentStage.PRELIMINARY` | `project_assignments` | `/deals/:id/assignments`, `/preliminary-assignments/:id` |
+| Запуск проекта | Создание проекта по подписанию основного договора: период, объёмы, кандидаты из предподбора. Если данных не хватает, подпись остаётся, а сделка попадает в «Ожидают запуска» | `LaunchProjectUseCase`, `ContractSignedHook`, `assessLaunchReadiness` | `projects` | `/contracts/:id/sign` (`projectLaunch`), `/deals/:id/project` |
+| Ожидают запуска | Выигранные сделки с подписанным основным договором и без проекта, с перечнем недостающих данных. Это запрос к данным, а не очередь | `LaunchQueue` | — | `/project-launches` |
+| Утверждение состава | Решение опер. директора по каждому кандидату и отметка «Состав утверждён». Условие перехода в «Подготовку» или «В работу» | `ConfirmTeamUseCase` | `projects.team_confirmed_at` | `/projects/:id/team/confirm` |
 | Норматив загрузки | Сколько проектов или единиц в месяц может вести роль или сотрудник | `CapacityNorm`, `CapacityMetric` | `capacity_norms` | `/capacity-norms` |
 | Задача | Работа исполнителя по сделке или проекту | `Task`, `TaskType`, `TaskStatus` | `tasks`, `task_status_history` | `/tasks` |
 | Сдача на проверку | Исполнитель закончил, постановщик проверяет | `TaskStatus.ON_REVIEW` | `tasks` | `/tasks/:id` |

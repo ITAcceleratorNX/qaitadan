@@ -1,3 +1,4 @@
+import type { PageRequest } from '../../../platform/http/page';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
@@ -32,6 +33,13 @@ export class DocumentsFacadeImpl extends DocumentsFacade {
     version?: number,
   ) {
     return this.sales.claimDeal(access, id, permission, version);
+  }
+  awaitingLaunch(
+    access: AccessContext,
+    permission: Permission,
+    page: PageRequest,
+  ) {
+    return this.contracts.awaitingLaunch(access, permission, page);
   }
   readDeal(access: AccessContext, id: string, permission: Permission) {
     return this.sales.readDeal(access, id, permission);

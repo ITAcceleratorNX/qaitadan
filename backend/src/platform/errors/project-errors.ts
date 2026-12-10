@@ -5,6 +5,23 @@ export const PROJECT_ERRORS = {
     message:
       'Создайте проект из выигранной сделки с подписанным основным договором',
   },
+  PROJECT_LAUNCH_BLOCKED: {
+    status: 422,
+    message:
+      'Проект нельзя запустить: в договоре не хватает данных (список — в details.problems)',
+  },
+  PROJECT_LAUNCH_START_MISSING: {
+    status: 422,
+    message: 'В договоре нет даты начала и даты подписания',
+  },
+  PROJECT_LAUNCH_SCOPE_EMPTY: {
+    status: 422,
+    message: 'В согласованной версии договора нет позиций работ',
+  },
+  PROJECT_LAUNCH_UNIT_MISSING: {
+    status: 422,
+    message: 'У позиции договора с объёмом не указана единица работ',
+  },
   PROJECT_ALREADY_EXISTS_FOR_DEAL: {
     status: 409,
     message: 'По этой сделке проект уже создан',

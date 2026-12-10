@@ -22,11 +22,13 @@ import {
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
 import { VersionDto } from '../../../platform/http/version.dto';
-import { CreateProjectUseCase } from '../application/create-project.use-case';
+import { LaunchProjectUseCase } from '../application/launch-project.use-case';
 import { ProjectQueries } from '../application/project-queries';
 import { ProjectsService } from '../application/projects.service';
 import { ConfirmTeamUseCase } from '../application/confirm-team.use-case';
 import { ProjectHistory } from '../application/project-history';
+import { LaunchQueue } from '../application/launch-queue';
+import { PageQueryDto } from '../../../platform/http/page';
 import {
   ConfirmTeamDto,
   ProjectComplexityDto,
@@ -37,6 +39,7 @@ import {
   ProjectStatusDto,
 } from './dto/project.dto';
 import {
+  LaunchQueueItemResponse,
   ProjectChangeResponse,
   ProjectResponse,
 } from './dto/project-response.dto';
@@ -48,11 +51,25 @@ import { presentProject } from './project.presenter';
 export class ProjectsController {
   constructor(
     private readonly queries: ProjectQueries,
-    private readonly creating: CreateProjectUseCase,
+    private readonly creating: LaunchProjectUseCase,
     private readonly projects: ProjectsService,
     private readonly team: ConfirmTeamUseCase,
     private readonly history: ProjectHistory,
+    private readonly launches: LaunchQueue,
   ) {}
+  @Get('project-launches')
+  @RequirePermission(P.PROJECT_CREATE)
+  @ApiDataResponse(LaunchQueueItemResponse, 'page')
+  @ApiOperation({
+    summary:
+      'Опер. директор: подписанные договоры без проекта («Ожидают запуска») и чего не хватает',
+  })
+  launchQueue(
+    @CurrentAccess() access: AccessContext,
+    @Query() query: PageQueryDto,
+  ) {
+    return this.launches.list(access, query);
+  }
   @Get('projects')
   @RequirePermission(P.PROJECT_LINK_READ)
   @ApiDataResponse(ProjectResponse, 'page')
@@ -80,7 +97,8 @@ export class ProjectsController {
   @RequirePermission(P.PROJECT_CREATE)
   @ApiDataResponse(ProjectResponse, 'one', 201)
   @ApiOperation({
-    summary: 'Опер. директор: создать проект из подписанной сделки',
+    summary:
+      'Опер. директор: запустить проект из подписанной сделки вручную (повтор после исправления данных)',
   })
   async create(
     @CurrentAccess() access: AccessContext,

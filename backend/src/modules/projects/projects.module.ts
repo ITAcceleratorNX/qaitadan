@@ -16,7 +16,8 @@ import { ProjectLocks } from './application/project-locks';
 import { ProjectAudit } from './application/project-audit';
 import { ProjectBootstrap } from './application/project-bootstrap';
 import { AssignmentConversion } from './application/assignment-conversion';
-import { CreateProjectUseCase } from './application/create-project.use-case';
+import { LaunchProjectUseCase } from './application/launch-project.use-case';
+import { LaunchQueue } from './application/launch-queue';
 import { ProjectMetrics } from './application/project-metrics';
 import { ReturnProjectDealUseCase } from './application/return-project-deal.use-case';
 import { ProjectQueries } from './application/project-queries';
@@ -52,7 +53,8 @@ import { ProjectHistory } from './application/project-history';
     ProjectAudit,
     ProjectBootstrap,
     AssignmentConversion,
-    CreateProjectUseCase,
+    LaunchProjectUseCase,
+    LaunchQueue,
     ProjectMetrics,
     ReturnProjectDealUseCase,
     ProjectQueries,

@@ -19171,6 +19171,171 @@
         ]
       }
     },
+    "/api/v1/project-launches": {
+      "get": {
+        "operationId": "ProjectsController_launchQueue",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/LaunchQueueItemResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опер. директор: подписанные договоры без проекта («Ожидают запуска») и чего не хватает",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/api/v1/projects": {
       "get": {
         "operationId": "ProjectsController_list",
@@ -19751,7 +19916,7 @@
             "bearer": []
           }
         ],
-        "summary": "Опер. директор: создать проект из подписанной сделки",
+        "summary": "Опер. директор: запустить проект из подписанной сделки вручную (повтор после исправления данных)",
         "tags": [
           "projects"
         ]
@@ -24018,7 +24183,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/ContractResponse"
+                      "$ref": "#/components/schemas/SignedContractResponse"
                     }
                   }
                 }
@@ -38784,6 +38949,76 @@
           }
         }
       },
+      "LaunchQueueProblemResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "PROJECT_LAUNCH_START_MISSING, PROJECT_PERIOD_REQUIRED, PROJECT_LAUNCH_SCOPE_EMPTY, PROJECT_LAUNCH_UNIT_MISSING"
+          },
+          "itemId": {
+            "type": "string",
+            "description": "Позиция договора"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "LaunchQueueItemResponse": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string"
+          },
+          "dealNumber": {
+            "type": "number"
+          },
+          "dealTitle": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "contractId": {
+            "type": "string"
+          },
+          "contractNumber": {
+            "type": "string"
+          },
+          "signedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "problems": {
+            "description": "Пусто — запуск пройдёт; иначе данные исправляют в договоре",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LaunchQueueProblemResponse"
+            }
+          }
+        },
+        "required": [
+          "dealId",
+          "dealNumber",
+          "dealTitle",
+          "clientId",
+          "clientName",
+          "directionId",
+          "contractId",
+          "contractNumber",
+          "signedOn",
+          "problems"
+        ]
+      },
       "ProjectClientResponse": {
         "type": "object",
         "properties": {
@@ -40026,6 +40261,162 @@
         "required": [
           "version",
           "number"
+        ]
+      },
+      "LaunchProblemResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Код ошибки запуска: PROJECT_LAUNCH_START_MISSING, PROJECT_PERIOD_REQUIRED, PROJECT_LAUNCH_SCOPE_EMPTY, INTERNAL…"
+          },
+          "itemId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ProjectLaunchResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "EXISTS",
+              "BLOCKED"
+            ]
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LaunchProblemResponse"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "SignedContractResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CONTRACT",
+              "APPENDIX"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ON_APPROVAL",
+              "SIGNED",
+              "COMPLETED",
+              "TERMINATED"
+            ]
+          },
+          "directionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "parentContractId": {
+            "type": "string",
+            "nullable": true
+          },
+          "appendixNo": {
+            "type": "number",
+            "nullable": true
+          },
+          "currentVersionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "currentVersion": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContractVersionResponse"
+              }
+            ]
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "dealId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "signedOn": {
+            "type": "string",
+            "nullable": true
+          },
+          "signedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "signedDocumentUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdById": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectLaunch": {
+            "nullable": true,
+            "description": "Итог запуска проекта по подписанию основного договора (ADR-27); null — приложение или запуск не подключён",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectLaunchResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "status",
+          "directionId",
+          "parentContractId",
+          "appendixNo",
+          "currentVersionId",
+          "version",
+          "projectLaunch"
         ]
       },
       "SignContractDto": {
@@ -42380,6 +42771,10 @@
                   "PAYMENT_SCHEME_NOT_SUPPORTED",
                   "ACCRUAL_BASIS_INVALID",
                   "PROJECT_SIGNED_CONTRACT_REQUIRED",
+                  "PROJECT_LAUNCH_BLOCKED",
+                  "PROJECT_LAUNCH_START_MISSING",
+                  "PROJECT_LAUNCH_SCOPE_EMPTY",
+                  "PROJECT_LAUNCH_UNIT_MISSING",
                   "PROJECT_DIRECTION_MISMATCH",
                   "PROJECT_PERIOD_INVALID",
                   "PROJECT_PERIOD_REQUIRED",

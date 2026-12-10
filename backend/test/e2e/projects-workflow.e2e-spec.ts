@@ -28,7 +28,7 @@ describe('Проекты: создание, периоды, назначения
   afterAll(async () => {
     await t.close();
   });
-  it('создаёт проект ровно один раз, наследует направление и переносит предподбор с историей', async () => {
+  it('подписание запускает проект один раз, наследует направление и оставляет подбор кандидатами', async () => {
     const fixture = await projectContract(t, ops);
     await ops.post(`/deals/${fixture.deal.id}/project`, {}).expect(422);
     const member = await projectActor(t, Role.OPERATIONS_MARKETER);
@@ -45,16 +45,22 @@ describe('Проекты: создание, периоды, назначения
         .expect(201),
     );
     await approveVersion(ops, fixture.version);
-    await signApproved(accountant, fixture.contract.id);
-    const results = await Promise.all([
-      ops.post(`/deals/${deal.id}/project`, {}),
-      ops.post(`/deals/${deal.id}/project`, {}),
-    ]);
-    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
-    const created = results.find((r) => r.status === 201);
-    if (!created) throw new Error('No project');
-    const project = dataOf<ProjectView>(created);
-    expect(project.directionId).toBe(t.directions.QAITADAN);
+    const signed = await signApproved(accountant, fixture.contract.id);
+    expect(signed.status).toBe('SIGNED');
+    expect(signed.projectLaunch).toMatchObject({ status: 'CREATED' });
+    const projectId = signed.projectLaunch?.projectId;
+    if (!projectId) throw new Error('No project');
+    // Повтор вручную не создаёт второй проект
+    expect(
+      errorOf(await ops.post(`/deals/${deal.id}/project`, {}).expect(409)).code,
+    ).toBe('PROJECT_ALREADY_EXISTS_FOR_DEAL');
+    const project = dataOf<ProjectView>(
+      await ops.get(`/projects/${projectId}`).expect(200),
+    );
+    expect(project).toMatchObject({
+      directionId: t.directions.QAITADAN,
+      status: 'TEAM_FORMING',
+    });
     expect(project.latestPeriod).toMatchObject({
       startsOn: '2026-12-01',
       endsOn: '2026-12-31',
@@ -64,19 +70,34 @@ describe('Проекты: создание, периоды, назначения
       '100.25',
       '50.00',
     ]);
-    const old = await t.prisma.projectAssignment.findUniqueOrThrow({
-      where: { id: preliminary.id },
-    });
-    expect(old).toMatchObject({ stage: 'PRELIMINARY', endReason: 'CONVERTED' });
-    const converted = await t.prisma.projectAssignment.findUniqueOrThrow({
-      where: { sourceAssignmentId: preliminary.id },
-    });
-    expect(converted).toMatchObject({
-      projectId: project.id,
+    // Кандидат не становится участником без утверждения состава (ADR-27, D3)
+    expect(
+      await t.prisma.projectAssignment.findUniqueOrThrow({
+        where: { id: preliminary.id },
+      }),
+    ).toMatchObject({ stage: 'PRELIMINARY', endReason: null });
+    await member.api.get(`/projects/${projectId}`).expect(404);
+    await ops
+      .post(`/projects/${projectId}/team/confirm`, {
+        version: project.version,
+        accept: [preliminary.id],
+      })
+      .expect(200);
+    expect(
+      await t.prisma.projectAssignment.findUniqueOrThrow({
+        where: { id: preliminary.id },
+      }),
+    ).toMatchObject({ stage: 'PRELIMINARY', endReason: 'CONVERTED' });
+    expect(
+      await t.prisma.projectAssignment.findUniqueOrThrow({
+        where: { sourceAssignmentId: preliminary.id },
+      }),
+    ).toMatchObject({
+      projectId,
       employeeId: member.employee.id,
       stage: 'CONFIRMED',
     });
-    await member.api.get(`/projects/${project.id}`).expect(200);
+    await member.api.get(`/projects/${projectId}`).expect(200);
     expect(await t.prisma.project.count({ where: { dealId: deal.id } })).toBe(
       1,
     );

@@ -6,6 +6,7 @@ import type {
 import type { Page, PageRequest } from '../../../platform/http/page';
 import type { ContractKind, VersionStatus } from '../domain/contract-policy';
 import type {
+  AwaitingLaunch,
   ContractApprovalRecord,
   DocumentRecord,
   ContractChange,
@@ -18,6 +19,11 @@ import type {
 } from './contracts.types';
 
 export abstract class ContractRepository {
+  abstract awaitingLaunch(
+    access: AccessContext,
+    permission: Permission,
+    page: PageRequest,
+  ): Promise<Page<AwaitingLaunch>>;
   abstract signedForDeal(
     access: AccessContext,
     dealId: string,

@@ -3,6 +3,7 @@ import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { ProjectDirectory } from '../../directory';
 import type { DocumentDeal, ContractRecord } from '../../documents';
+import { launchStart } from '../domain/launch-readiness';
 import { periodDates, assertPeriodDates } from '../domain/project-policy';
 import { ProjectRepository } from './project.repository';
 import { ProjectAudit } from './project-audit';
@@ -37,11 +38,11 @@ export class ProjectBootstrap {
         deal.directionId,
         rules.ownerRoleCode,
       );
-    const start =
-      fields.startsOn ??
-      source.startsOn ??
-      contract.signedOn ??
-      requestDate(access);
+    const start = launchStart(
+      { signedOn: contract.signedOn, version: source },
+      fields,
+    );
+    if (!start) throw new DomainError('PROJECT_LAUNCH_START_MISSING');
     const dates = fields.endsOn
       ? { startsOn: start, endsOn: fields.endsOn }
       : periodDates(start, source);

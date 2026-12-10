@@ -155,3 +155,28 @@ export class ProjectChangeResponse {
   @ApiProperty({ type: [ProjectFieldChangeResponse] })
   changes!: ProjectFieldChangeResponse[];
 }
+export class LaunchQueueProblemResponse {
+  @ApiProperty({
+    description:
+      'PROJECT_LAUNCH_START_MISSING, PROJECT_PERIOD_REQUIRED, PROJECT_LAUNCH_SCOPE_EMPTY, PROJECT_LAUNCH_UNIT_MISSING',
+  })
+  code!: string;
+  @ApiPropertyOptional({ description: 'Позиция договора' }) itemId?: string;
+}
+export class LaunchQueueItemResponse {
+  @ApiProperty() dealId!: string;
+  @ApiProperty() dealNumber!: number;
+  @ApiProperty() dealTitle!: string;
+  @ApiProperty() clientId!: string;
+  @ApiProperty() clientName!: string;
+  @ApiProperty({ type: String, nullable: true }) directionId!: string | null;
+  @ApiProperty() contractId!: string;
+  @ApiProperty() contractNumber!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'date' })
+  signedOn!: string | null;
+  @ApiProperty({
+    type: [LaunchQueueProblemResponse],
+    description: 'Пусто — запуск пройдёт; иначе данные исправляют в договоре',
+  })
+  problems!: LaunchQueueProblemResponse[];
+}

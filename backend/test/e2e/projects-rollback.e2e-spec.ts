@@ -27,7 +27,7 @@ describe('Проекты: откат конвертации и совмещен�
   afterAll(async () => {
     await t.close();
   });
-  it('ошибка второго назначения откатывает проект, объёмы, первое назначение и весь аудит', async () => {
+  it('ошибка второго кандидата откатывает утверждение состава, первое назначение и весь аудит', async () => {
     const fixture = await projectContract(t, ops);
     const members = [
       await projectActor(t, Role.PERFORMER),
@@ -57,18 +57,19 @@ describe('Проекты: откат конвертации и совмещен�
       data: { isActive: false },
     });
     await approveVersion(ops, fixture.version);
-    await signApproved(accountant, fixture.contract.id);
-    const deal = await t.prisma.deal.findUniqueOrThrow({
-      where: { id: fixture.deal.id },
+    const signed = await signApproved(accountant, fixture.contract.id);
+    const projectId = signed.projectLaunch?.projectId;
+    if (!projectId) throw new Error('No project');
+    const before = await t.prisma.project.findUniqueOrThrow({
+      where: { id: projectId },
     });
     const audit = await t.prisma.auditLog.count();
-    await ops.post(`/deals/${deal.id}/project`, {}).expect(422);
-    expect(await t.prisma.project.count({ where: { dealId: deal.id } })).toBe(
-      0,
-    );
-    expect(
-      await t.prisma.projectPeriod.count({ where: { dealId: deal.id } }),
-    ).toBe(0);
+    await ops
+      .post(`/projects/${projectId}/team/confirm`, {
+        version: before.version,
+        accept: preliminary.map((a) => a.id),
+      })
+      .expect(422);
     expect(
       await t.prisma.projectAssignment.count({
         where: { sourceAssignmentId: { in: preliminary.map((a) => a.id) } },
@@ -77,13 +78,13 @@ describe('Проекты: откат конвертации и совмещен�
     expect(
       (
         await t.prisma.projectAssignment.findMany({
-          where: { dealId: deal.id },
+          where: { dealId: fixture.deal.id },
         })
       ).every((a) => a.endReason === null),
     ).toBe(true);
     expect(
-      await t.prisma.deal.findUniqueOrThrow({ where: { id: deal.id } }),
-    ).toEqual(deal);
+      await t.prisma.project.findUniqueOrThrow({ where: { id: projectId } }),
+    ).toEqual(before);
     expect(await t.prisma.auditLog.count()).toBe(audit);
   });
   it('финансист + исполнитель не переносит поля и область одной роли в другую', async () => {

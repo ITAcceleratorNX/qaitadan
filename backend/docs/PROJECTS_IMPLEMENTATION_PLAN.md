@@ -108,7 +108,16 @@ sequenceDiagram
 | Нет даты начала периода | `PROJECT_LAUNCH_START_MISSING` | `contract.startsOn`, иначе `signedOn` ([В1](#10-вопросы-к-пм)) |
 | Нет конца периода: ни длительности, ни даты | `PROJECT_PERIOD_REQUIRED` (уже есть) | `period_length/period_unit` или `endsOn` версии |
 | В согласованной версии нет позиций | `PROJECT_LAUNCH_SCOPE_EMPTY` | `contract_items` текущей версии |
-| У позиции нет единицы работ | `PROJECT_LAUNCH_UNIT_MISSING` с `itemId` | `contract_items.work_unit_id` |
+| У позиции с объёмом нет единицы работ | `PROJECT_LAUNCH_UNIT_MISSING` с `itemId` | `contract_items.work_unit_id` |
+
+**Уточнения реализации (PRJ-2).**
+
+- Единица работ обязательна только для позиции с объёмом: позицию без объёма не распределяют, и требовать для неё единицу — значит блокировать законные договоры. API договоров уже не принимает объём без единицы, проверка остаётся защитой.
+- Согласованная версия договора заблокирована триггером `trg_contract_versions_locked`, поэтому недостающий срок или дату начала опер. директор указывает в ручном повторе (`startsOn`, `endsOn` в `POST /deals/:id/project`). Эти значения учитывает та же `assessLaunchReadiness()`.
+- Ручной повтор, если проект уже есть, отвечает `409 PROJECT_ALREADY_EXISTS_FOR_DEAL`, а не `EXISTS`: так кнопка явно сообщает, что проект уже запущен. Сигнал подписания возвращает `EXISTS` с `projectId`.
+- Ручной повтор отвечает `422 PROJECT_LAUNCH_BLOCKED` со списком в `details.problems`.
+- Сигнал запуска действует с правами `project.create` и `contract.read` только в пределах этой сделки (`launchAccess()`). Бухгалтер вручную проект запустить не может.
+- «Ожидают запуска» — `GET /project-launches` (`project.create`, постранично).
 
 Ошибки возвращаются как `DomainError` с `details.problems` (поддержка есть в `platform/errors/domain-error.ts`).
 
@@ -474,7 +483,7 @@ frontend/src/features/calendar/
 |---|---|---|---|---|
 | PRJ-0 | `docs/prj-0-plan` | Этот план, ADR-27, черновик `integration/contract-signed.md`, термины в `glossary.md` (кандидат из подбора, пункт стратсессии, очередь запуска) | — | 0,5 |
 | PRJ-1 | `feat/prj-1-lifecycle` | M1, M2, статусы D2, сложность D7, журнал D11, фильтры и сводка реестра, утверждение состава D3 п. 2 (нужно для условий перехода D2). **Выполнена 10.12.2026** | PRJ-0 | 1,5 |
-| PRJ-2 | `feat/prj-2-launch` | Порт D1, `assessLaunchReadiness`, идемпотентный запуск, очередь запуска, кандидаты вместо авто-конвертации (D3, п. 1) | PRJ-1, контракт §5 | 1,5 |
+| PRJ-2 | `feat/prj-2-launch` | Порт D1, `assessLaunchReadiness`, идемпотентный запуск, очередь запуска, кандидаты вместо авто-конвертации (D3, п. 1). **Выполнена 10.12.2026** | PRJ-1, контракт §5 | 1,5 |
 | PRJ-3 | `feat/prj-3-team` | M3, `candidates`, причина замены, условия оплаты и ручная ставка D5, гонка тимлидов D4, остаток объёмов D6, `preliminary-teams` | PRJ-1 | 2 |
 | PRJ-4 | `feat/prj-4-strategy-session` | M4, M5, пункт стратсессии, интеграция Work↔Projects, all-day, `participant=me` | PRJ-1 | 1,5 |
 | PRJ-5 | `feat/prj-5-projects-ui` | Реестр, карточка («Основное», «История»), статус, сложность, очередь запуска | PRJ-1, PRJ-2 (OpenAPI) | 1,5 |

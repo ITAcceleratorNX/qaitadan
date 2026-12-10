@@ -53,6 +53,13 @@ export class PrismaContractRepository extends ContractRepository {
   approvals(access: AccessContext, id: string, page: PageRequest) {
     return this.reader.approvals(access, id, page);
   }
+  awaitingLaunch(
+    access: AccessContext,
+    permission: Permission,
+    page: PageRequest,
+  ) {
+    return this.reader.awaitingLaunch(access, permission, page);
+  }
   documents(access: AccessContext, page: PageRequest) {
     return this.reader.documents(access, page);
   }

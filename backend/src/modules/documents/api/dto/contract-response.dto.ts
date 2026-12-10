@@ -114,3 +114,26 @@ export class DocumentResponse {
   @ApiProperty({ type: String, nullable: true }) contractVersionId!:
     string | null;
 }
+export class LaunchProblemResponse {
+  @ApiProperty({
+    description:
+      'Код ошибки запуска: PROJECT_LAUNCH_START_MISSING, PROJECT_PERIOD_REQUIRED, PROJECT_LAUNCH_SCOPE_EMPTY, INTERNAL…',
+  })
+  code!: string;
+  @ApiPropertyOptional() itemId?: string;
+}
+export class ProjectLaunchResponse {
+  @ApiProperty({ enum: ['CREATED', 'EXISTS', 'BLOCKED'] }) status!: string;
+  @ApiPropertyOptional() projectId?: string;
+  @ApiPropertyOptional({ type: [LaunchProblemResponse] })
+  problems?: LaunchProblemResponse[];
+}
+export class SignedContractResponse extends ContractResponse {
+  @ApiProperty({
+    type: ProjectLaunchResponse,
+    nullable: true,
+    description:
+      'Итог запуска проекта по подписанию основного договора (ADR-27); null — приложение или запуск не подключён',
+  })
+  projectLaunch!: ProjectLaunchResponse | null;
+}

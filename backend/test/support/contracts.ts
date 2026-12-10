@@ -15,6 +15,11 @@ export interface ContractView {
   version: number;
   status: string;
   kind: string;
+  projectLaunch?: {
+    status: string;
+    projectId?: string;
+    problems?: { code: string; itemId?: string }[];
+  } | null;
   dealId: string;
   currentVersionId: string | null;
   currentVersion: VersionView | null;

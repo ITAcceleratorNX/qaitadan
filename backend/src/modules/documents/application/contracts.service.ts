@@ -6,6 +6,7 @@ import { Money } from '../../../platform/money/money';
 import { assertCanSign, assertUnsigned } from '../domain/contract-policy';
 import { assertContractAmount } from '../domain/contract-snapshot';
 import { ContractAudit } from './contract-audit';
+import { ContractSignedHook } from './contract-signed-hook';
 import { ContractLocks } from './contract-locks';
 import { ContractRepository } from './contract.repository';
 
@@ -16,6 +17,7 @@ export class ContractsService {
     private readonly contracts: ContractRepository,
     private readonly audit: ContractAudit,
     private readonly sales: SalesFacade,
+    private readonly signed: ContractSignedHook,
   ) {}
   updateTitle(
     access: AccessContext,
@@ -55,7 +57,37 @@ export class ContractsService {
       },
     );
   }
-  sign(
+  /**
+   * Подписание. Для основного договора после фиксации — сигнал запуска проекта (ADR-27):
+   * его итог возвращается вместе с договором, но подпись от него не зависит.
+   */
+  async sign(
+    access: AccessContext,
+    id: string,
+    version: number,
+    signedOn: string,
+    signedDocumentUrl: string,
+  ) {
+    const contract = await this.signContract(
+      access,
+      id,
+      version,
+      signedOn,
+      signedDocumentUrl,
+    );
+    const projectLaunch =
+      contract.kind === 'CONTRACT' && contract.currentVersionId
+        ? await this.signed.notify(access, {
+            dealId: contract.dealId,
+            contractId: contract.id,
+            contractVersionId: contract.currentVersionId,
+            signedById: access.userId,
+            signedOn,
+          })
+        : null;
+    return { contract, projectLaunch };
+  }
+  private signContract(
     access: AccessContext,
     id: string,
     version: number,

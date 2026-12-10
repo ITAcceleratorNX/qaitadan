@@ -148,6 +148,13 @@ export class PrismaProjectRepository extends ProjectRepository {
   ) {
     return this.assignmentWrites.close(id, endsOn, reason, replacementId);
   }
+  async idForDeal(dealId: string) {
+    const row = await this.txHost.tx.project.findUnique({
+      where: { dealId },
+      select: { id: true },
+    });
+    return row?.id ?? null;
+  }
   preliminary(dealId: string) {
     return this.assignmentWrites.preliminary(dealId);
   }

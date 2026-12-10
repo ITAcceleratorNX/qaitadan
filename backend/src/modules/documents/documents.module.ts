@@ -9,6 +9,7 @@ import { ContractVersionsController } from './api/contract-versions.controller';
 import { DocumentsController } from './api/documents.controller';
 import { ApproveContractUseCase } from './application/approve-contract.use-case';
 import { ContractAudit } from './application/contract-audit';
+import { ContractSignedHook } from './application/contract-signed-hook';
 import { ContractLocks } from './application/contract-locks';
 import { ContractQueries } from './application/contract-queries';
 import { ContractRepository } from './application/contract.repository';
@@ -32,11 +33,12 @@ import { PrismaDocumentCounters } from './infrastructure/document-counter.reposi
     ContractVersionsController,
     DocumentsController,
   ],
-  exports: [DocumentsFacade],
+  exports: [DocumentsFacade, ContractSignedHook],
   providers: [
     { provide: DocumentsFacade, useClass: DocumentsFacadeImpl },
     ContractLocks,
     ContractAudit,
+    ContractSignedHook,
     ContractQueries,
     ContractSnapshots,
     ContractVersionsService,

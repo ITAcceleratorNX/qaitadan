@@ -12,11 +12,6 @@ export class AssignmentConversion {
     private readonly directory: ProjectDirectory,
     private readonly audit: ProjectAudit,
   ) {}
-  /** Все кандидаты сразу становятся составом: прежний путь, до утверждения состава (ADR-27). */
-  async convert(access: AccessContext, project: ProjectRecord) {
-    for (const before of await this.projects.preliminary(project.dealId))
-      await this.accept(access, project, before);
-  }
   /**
    * Кандидат из подбора становится подтверждённым участником со ссылкой на источник.
    * Истёкший подбор только закрывается. Возвращает новое назначение или null.
