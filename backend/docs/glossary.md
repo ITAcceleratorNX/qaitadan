@@ -90,7 +90,7 @@
 | Задача | Работа исполнителя по сделке или проекту | `Task`, `TaskType`, `TaskStatus` | `tasks`, `task_status_history` | `/tasks` |
 | Сдача на проверку | Исполнитель закончил, постановщик проверяет | `TaskStatus.ON_REVIEW` | `tasks` | `/tasks/:id` |
 | Приёмка | Подтверждение текущей версии результата постановщиком. Объём берётся из версии, приёмка одна на задачу и не меняется | `TaskAcceptance` | `task_acceptances` | `POST /tasks/:id/accept`, `GET /tasks/:id/acceptance` |
-| Учитываемая задача | Задача с позицией объёма и назначением исполнителя: её принятые единицы попадают в факт. Организационная задача единиц не имеет | `ck_tasks_counted` | `tasks.scope_item_id`, `tasks.assignment_id` | `POST /tasks` |
+| Учитываемая задача | Задача с позицией объёма в единицах работ и назначением исполнителя: её принятые единицы попадают в факт. Организационная задача единиц не имеет | `ck_tasks_counted` | `tasks.scope_item_id`, `tasks.assignment_id` | `POST /tasks` |
 | Версия результата | Неизменяемая сдача: описание, ссылки, файлы, количество и строки роликов. Возврат и повторная сдача создают следующую версию | `TaskSubmission` | `task_submissions`, `task_submission_items`, `task_submission_files` | `POST /tasks/:id/submit`, `GET /tasks/:id/submissions` |
 | Учёт длительности | Флаг единицы работ: при сдаче нужна длительность каждой штуки в секундах (например, ролика) | `WorkUnit.tracksDuration` | `work_units.tracks_duration` | `/references/work-units` |
 | Персональный план | Объём позиции, распределённый на назначение исполнителя | `ProjectScopeItemAssignment.plannedVolume` | `project_scope_item_assignments` | `/projects/:id/volumes` |

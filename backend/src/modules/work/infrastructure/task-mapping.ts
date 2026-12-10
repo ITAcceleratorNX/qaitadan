@@ -4,7 +4,11 @@ import {
   type AccessContext,
   ownProjectAssignment,
 } from '../../../access/policy';
-import type { TaskRecord, AcceptanceRecord } from '../application/task.types';
+import type {
+  TaskRecord,
+  AcceptanceRecord,
+  SubmissionRecord,
+} from '../application/task.types';
 export function taskInclude(access: AccessContext) {
   return {
     assignee: { select: { fullName: true } },
@@ -52,5 +56,37 @@ export function mapTask(
     parent,
     acceptance: row.acceptance && mapAcceptance(row.acceptance),
     plannedVolume: row.plannedVolume?.toString() ?? null,
+  };
+}
+export const submissionInclude = {
+  items: { orderBy: { position: 'asc' } },
+  files: {
+    select: {
+      document: {
+        select: { id: true, fileName: true, mimeType: true, sizeBytes: true },
+      },
+    },
+  },
+} as const;
+export function mapSubmission(
+  row: Prisma.TaskSubmissionGetPayload<{ include: typeof submissionInclude }>,
+): SubmissionRecord {
+  return {
+    id: row.id,
+    taskId: row.taskId,
+    seqNo: row.seqNo,
+    employeeId: row.employeeId,
+    submittedById: row.submittedById,
+    submittedAt: row.submittedAt,
+    result: row.result,
+    links: row.links,
+    quantity: row.quantity.toString(),
+    items: row.items.map(({ position, title, link, durationSeconds }) => ({
+      position,
+      title,
+      link,
+      durationSeconds,
+    })),
+    files: row.files.map(({ document }) => document),
   };
 }

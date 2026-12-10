@@ -179,11 +179,10 @@ describe('Задачи: роли, участие и границы контек�
         expect(r.status).toBe(200);
       },
     );
-    const first = await submitTask(f.worker.api, await workTask(f));
+    const first = await submitTask(f.worker.api, await workTask(f), '1.005');
     await f.owner.api
       .post(`/tasks/${first.id}/accept`, {
         version: first.version,
-        acceptedVolume: '1.005',
       })
       .expect(200);
     const second = dataOf<WorkTaskView>(
@@ -194,6 +193,7 @@ describe('Задачи: роли, участие и границы контек�
           projectPeriodId: f.project.latestPeriod.id,
           scopeItemId: f.item.id,
           assigneeEmployeeId: other.employee.id,
+          plannedVolume: '0.5',
         })
         .expect(201),
     );
@@ -202,7 +202,6 @@ describe('Задачи: роли, участие и границы контек�
       await f.owner.api
         .post(`/tasks/${second.id}/accept`, {
           version: submitted.version,
-          acceptedVolume: '0.5',
         })
         .expect(200),
     );

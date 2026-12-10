@@ -4,16 +4,16 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 75.
+Таблиц с ограничениями: 79.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 176 |
+| CHECK | 185 |
 | EXCLUDE | 12 |
 | UNIQUE | 3 |
-| UNIQUE (индекс) | 64 |
-| FK | 227 |
-| Триггер | 27 |
+| UNIQUE (индекс) | 66 |
+| FK | 243 |
+| Триггер | 35 |
 
 ## accruals
 
@@ -309,13 +309,14 @@
 
 | Имя | Вид | Определение |
 |---|---|---|
-| `ck_documents_binding` | CHECK | `CHECK (((num_nonnulls(client_id, project_id, contract_id, deal_id, contract_version_id) >= 1) OR ((type)::text = 'TEMPLATE'::text)))` |
+| `ck_documents_binding` | CHECK | `CHECK ((((task_id IS NULL) AND ((num_nonnulls(client_id, project_id, contract_id, deal_id, contract_version_id) >= 1) OR ((type)::text = 'TEMPLATE'::text))) OR ((task_id IS NOT NULL) AND (num_nonnulls(client_id, project_id, contract_id, deal_id, contract_version_id) = 0) AND ((type)::text = 'TASK_FILE'::text))))` |
 | `ck_documents_size` | CHECK | `CHECK (((size_bytes IS NULL) OR (size_bytes >= 0)))` |
 | `documents_client_id_fkey` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `documents_contract_id_fkey` | FK | `FOREIGN KEY (contract_id) REFERENCES contracts(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `documents_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_documents_contract_version_id` | FK | `FOREIGN KEY (contract_version_id) REFERENCES contract_versions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_documents_deal_id` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_documents_task` | FK | `FOREIGN KEY (task_id) REFERENCES tasks(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## economics_calculations
 
@@ -599,6 +600,7 @@
 | `ck_scope_assignments_volume` | CHECK | `CHECK (((planned_volume IS NULL) OR (planned_volume > (0)::numeric)))` |
 | `fk_scope_assignments_assignment_project` | FK | `FOREIGN KEY (assignment_id, project_id) REFERENCES project_assignments(id, project_id) ON DELETE RESTRICT` |
 | `fk_scope_assignments_item_project` | FK | `FOREIGN KEY (scope_item_id, project_id) REFERENCES project_scope_items(id, project_id) ON DELETE RESTRICT` |
+| `trg_scope_allocation_volume_limits` | Триггер | `AFTER INSERT OR UPDATE DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_task_volume_limits()` |
 
 ## project_scope_items
 
@@ -823,15 +825,29 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_task_acceptances_volume` | CHECK | `CHECK ((((accepted_volume = (0)::numeric) AND (work_unit_id IS NULL)) OR ((accepted_volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `uq_task_acceptances_submission` | UNIQUE (индекс) | `(submission_id, task_id)` |
 | `uq_task_acceptances_task` | UNIQUE (индекс) | `(task_id)` |
 | `uq_task_acceptances_task_employee` | UNIQUE (индекс) | `(task_id, employee_id)` |
 | `fk_task_acceptances_actor` | FK | `FOREIGN KEY (accepted_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_acceptances_assignment` | FK | `FOREIGN KEY (assignment_id, employee_id) REFERENCES project_assignments(id, employee_id) ON DELETE RESTRICT` |
 | `fk_task_acceptances_employee` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_acceptances_payment_term` | FK | `FOREIGN KEY (payment_term_id, employee_id) REFERENCES payment_terms(id, employee_id) ON DELETE RESTRICT` |
 | `fk_task_acceptances_period` | FK | `FOREIGN KEY (project_period_id) REFERENCES project_periods(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_task_acceptances_scope` | FK | `FOREIGN KEY (scope_item_id) REFERENCES project_scope_items(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_acceptances_submission` | FK | `FOREIGN KEY (submission_id, task_id) REFERENCES task_submissions(id, task_id) ON DELETE RESTRICT` |
 | `fk_task_acceptances_task_employee` | FK | `FOREIGN KEY (task_id, employee_id) REFERENCES tasks(id, assignee_employee_id) ON DELETE RESTRICT` |
 | `fk_task_acceptances_unit` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_task_acceptance_volume_limits` | Триггер | `AFTER INSERT DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_task_volume_limits()` |
 | `trg_task_acceptances_immutable` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_acceptance()` |
+
+## task_comments
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_task_comments_body` | CHECK | `CHECK ((btrim((body)::text) <> ''::text))` |
+| `fk_task_comments_author` | FK | `FOREIGN KEY (author_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_comments_task` | FK | `FOREIGN KEY (task_id) REFERENCES tasks(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_task_comments_immutable` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_task_comment()` |
 
 ## task_status_history
 
@@ -840,23 +856,61 @@
 | `ck_task_history_transition` | CHECK | `CHECK (((from_status IS NULL) OR (from_status <> to_status)))` |
 | `uq_task_history_sequence` | UNIQUE (индекс) | `(task_id, seq_no)` |
 | `fk_task_history_actor` | FK | `FOREIGN KEY (changed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_history_submission` | FK | `FOREIGN KEY (submission_id, task_id) REFERENCES task_submissions(id, task_id) ON DELETE RESTRICT` |
 | `fk_task_history_task` | FK | `FOREIGN KEY (task_id) REFERENCES tasks(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `trg_task_history_immutable` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_history()` |
+
+## task_submission_files
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `fk_task_submission_files_document` | FK | `FOREIGN KEY (document_id, task_id) REFERENCES documents(id, task_id) ON DELETE RESTRICT` |
+| `fk_task_submission_files_submission` | FK | `FOREIGN KEY (submission_id, task_id) REFERENCES task_submissions(id, task_id) ON DELETE RESTRICT` |
+| `trg_task_submission_files_immutable` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_task_submission_part()` |
+
+## task_submission_items
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_task_submission_items_duration` | CHECK | `CHECK (((duration_seconds IS NULL) OR (duration_seconds > 0)))` |
+| `ck_task_submission_items_position` | CHECK | `CHECK (("position" > 0))` |
+| `fk_task_submission_items_submission` | FK | `FOREIGN KEY (submission_id) REFERENCES task_submissions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_task_submission_items_immutable` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_task_submission_part()` |
+
+## task_submissions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_task_submissions_links` | CHECK | `CHECK (((links IS NOT NULL) AND (cardinality(links) <= 20) AND (array_position(links, NULL::character varying) IS NULL)))` |
+| `ck_task_submissions_quantity` | CHECK | `CHECK ((quantity >= (0)::numeric))` |
+| `ck_task_submissions_result` | CHECK | `CHECK (((result IS NULL) OR (btrim((result)::text) <> ''::text)))` |
+| `ck_task_submissions_seq` | CHECK | `CHECK ((seq_no > 0))` |
+| `uq_task_submissions_sequence` | UNIQUE (индекс) | `(task_id, seq_no)` |
+| `fk_task_submissions_actor` | FK | `FOREIGN KEY (submitted_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_submissions_employee` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_task_submissions_task` | FK | `FOREIGN KEY (task_id) REFERENCES tasks(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_task_submission_durations` | Триггер | `AFTER INSERT DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_task_submission_durations()` |
+| `trg_task_submissions_immutable` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_task_submission()` |
 
 ## tasks
 
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_tasks_accepted` | CHECK | `CHECK (((status = 'ACCEPTED'::"TaskStatus") = (accepted_at IS NOT NULL)))` |
+| `ck_tasks_assignment_project` | CHECK | `CHECK (((assignment_id IS NULL) OR (project_id IS NOT NULL)))` |
 | `ck_tasks_binding_chain` | CHECK | `CHECK ((((scope_item_id IS NULL) OR (project_period_id IS NOT NULL)) AND ((project_period_id IS NULL) OR (project_id IS NOT NULL))))` |
 | `ck_tasks_cancel_reason` | CHECK | `CHECK ((((status = 'CANCELLED'::"TaskStatus") AND (cancelled_at IS NOT NULL) AND (cancel_reason IS NOT NULL) AND (btrim((cancel_reason)::text) <> ''::text)) OR ((status <> 'CANCELLED'::"TaskStatus") AND (cancelled_at IS NULL) AND (cancel_reason IS NULL))))` |
+| `ck_tasks_counted` | CHECK | `CHECK (((scope_item_id IS NULL) OR (work_unit_id IS NULL) OR ((assignment_id IS NOT NULL) AND (planned_volume IS NOT NULL))))` |
 | `ck_tasks_delete_only_assigned` | CHECK | `CHECK ((((deleted_at IS NULL) = (deleted_by_id IS NULL)) AND ((deleted_at IS NULL) OR (status = 'ASSIGNED'::"TaskStatus"))))` |
 | `ck_tasks_single_binding` | CHECK | `CHECK ((num_nonnulls(deal_id, project_id) = 1))` |
 | `ck_tasks_submitted` | CHECK | `CHECK (((status <> ALL (ARRAY['ON_REVIEW'::"TaskStatus", 'REWORK'::"TaskStatus", 'ACCEPTED'::"TaskStatus"])) OR (submitted_at IS NOT NULL)))` |
 | `ck_tasks_version` | CHECK | `CHECK ((version > 0))` |
 | `ck_tasks_volume` | CHECK | `CHECK (((planned_volume IS NULL) OR ((planned_volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `fk_tasks_allocation` | FK | `FOREIGN KEY (scope_item_id, assignment_id) REFERENCES project_scope_item_assignments(scope_item_id, assignment_id) ON DELETE RESTRICT` |
 | `fk_tasks_assignee` | FK | `FOREIGN KEY (assignee_employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_tasks_assigner` | FK | `FOREIGN KEY (assigner_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_tasks_assignment_employee` | FK | `FOREIGN KEY (assignment_id, assignee_employee_id) REFERENCES project_assignments(id, employee_id) ON DELETE RESTRICT` |
+| `fk_tasks_assignment_project` | FK | `FOREIGN KEY (assignment_id, project_id) REFERENCES project_assignments(id, project_id) ON DELETE RESTRICT` |
 | `fk_tasks_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_tasks_deal` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_tasks_deleted_by` | FK | `FOREIGN KEY (deleted_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
@@ -865,6 +919,7 @@
 | `fk_tasks_scope_item_period` | FK | `FOREIGN KEY (scope_item_id, project_period_id) REFERENCES project_scope_items(id, project_period_id) ON DELETE RESTRICT` |
 | `fk_tasks_updated_by` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_tasks_work_unit` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_task_volume_limits` | Триггер | `AFTER INSERT OR UPDATE DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_task_volume_limits()` |
 | `trg_tasks_acceptance_required` | Триггер | `AFTER INSERT OR UPDATE DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION check_work_acceptance_exists()` |
 | `trg_tasks_lifecycle` | Триггер | `BEFORE INSERT OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_task()` |
 

@@ -108,6 +108,15 @@ export class WorkDirectory {
   assertQuantity(workUnitId: string | null, volume?: string | null) {
     return assertWorkQuantities(this.txHost.tx, [{ workUnitId, volume }]);
   }
+  /** Правила единицы работ для сдачи: длительность каждой штуки (ADR-28 D3). */
+  async unitRules(id: string | null) {
+    if (!id) return { tracksDuration: false };
+    const row = await this.txHost.tx.workUnit.findUnique({
+      where: { id },
+      select: { tracksDuration: true },
+    });
+    return { tracksDuration: row?.tracksDuration ?? false };
+  }
   async unit(id: string) {
     await assertSelectable(this.txHost.tx.workUnit, 'TASK_SOURCE_INVALID', [
       id,

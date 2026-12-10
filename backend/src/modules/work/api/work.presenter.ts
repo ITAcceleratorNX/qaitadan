@@ -1,5 +1,9 @@
 import { addDays, toBusinessDate } from '../../../platform/time/business-date';
-import type { TaskRecord, AcceptanceRecord } from '../application/task.types';
+import type {
+  TaskRecord,
+  AcceptanceRecord,
+  SubmissionRecord,
+} from '../application/task.types';
 import type { EventRecord } from '../application/event.types';
 import type { ChannelRecord } from '../application/channel.repository';
 export function presentAcceptance(row: AcceptanceRecord) {
@@ -13,7 +17,25 @@ export function presentAcceptance(row: AcceptanceRecord) {
     scopeItemId: row.scopeItemId,
     employeeId: row.employeeId,
     projectPeriodId: row.projectPeriodId,
+    submissionId: row.submissionId,
+    assignmentId: row.assignmentId,
+    paymentTermId: row.paymentTermId,
     comment: row.comment,
+  };
+}
+export function presentSubmission(row: SubmissionRecord) {
+  return {
+    id: row.id,
+    taskId: row.taskId,
+    seqNo: row.seqNo,
+    employeeId: row.employeeId,
+    submittedById: row.submittedById,
+    submittedAt: row.submittedAt,
+    result: row.result,
+    links: row.links,
+    quantity: row.quantity,
+    items: row.items,
+    files: row.files,
   };
 }
 export function presentTask(row: TaskRecord) {
@@ -31,6 +53,7 @@ export function presentTask(row: TaskRecord) {
     assignerName: row.assignerName,
     assigneeEmployeeId: row.assigneeEmployeeId,
     assigneeName: row.assigneeName,
+    assignmentId: row.assignmentId,
     workUnitId: row.workUnitId,
     plannedVolume: row.plannedVolume,
     dueAt: row.dueAt,

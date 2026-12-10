@@ -1,7 +1,12 @@
 import { PrismaClient } from '@prisma/client';
 import { type TestDatabase, createEmptyDatabase } from '../support/database';
 import { applyMigrations } from '../support/migrations';
-import { createUser, createClient, createDeal } from '../support/factories';
+import {
+  createUser,
+  createClient,
+  createDeal,
+  createSnapshotProject,
+} from '../support/factories';
 
 /**
  * Миграции настоящей командой `prisma migrate deploy` на пустой базе (§8 плана).
@@ -227,6 +232,7 @@ describe('Миграция контекстов нормативов', () => {
       });
       const unit = await prisma.workUnit.findUniqueOrThrow({
         where: { code: 'REELS' },
+        select: { id: true },
       });
       const id = '20261208-0000-4000-8000-000000000003';
       await prisma.$executeRaw`INSERT INTO capacity_norms (id, project_role_id, metric, work_unit_id, value, valid_from, valid_to, updated_at)
@@ -718,6 +724,16 @@ describe('Миграция документооборота', () => {
         },
         select: { id: true },
       });
+      // Колонки документа до последующих миграций
+      const kept = {
+        id: true,
+        type: true,
+        fileName: true,
+        storageKey: true,
+        dealId: true,
+        contractVersionId: true,
+        createdAt: true,
+      } as const;
       const document = await prisma.document.create({
         data: {
           type: 'CONTRACT',
@@ -726,6 +742,7 @@ describe('Миграция документооборота', () => {
           dealId: deal.id,
           contractVersionId: version.id,
         },
+        select: kept,
       });
       applyMigrations(database.url);
       const after = await prisma.contractVersion.findUniqueOrThrow({
@@ -736,8 +753,67 @@ describe('Миграция документооборота', () => {
       expect(after.amount.toFixed(2)).toBe('123456.78');
       expect(after.items[0]?.name).toBe('Исходная позиция');
       expect(
-        await prisma.document.findUniqueOrThrow({ where: { id: document.id } }),
+        await prisma.document.findUniqueOrThrow({
+          where: { id: document.id },
+          select: kept,
+        }),
       ).toEqual(document);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+describe('Миграция версий результата и снимка приёмки задач', () => {
+  it('сданной ранее задаче создаёт версию 1, приёмка ссылается на неё с тем же объёмом', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'task_results_volumes' });
+      const f = await createSnapshotProject(prisma);
+      const author = f.project.createdById;
+      if (!author) throw new Error('No author');
+      const [period] = await prisma.$queryRaw<[{ id: string }]>`
+        SELECT id FROM project_periods WHERE project_id = ${f.project.id}::uuid LIMIT 1`;
+      const [unit] = await prisma.$queryRaw<[{ id: string }]>`
+        SELECT id FROM work_units ORDER BY code LIMIT 1`;
+      const [task] = await prisma.$queryRaw<[{ id: string }]>`
+        INSERT INTO tasks (id, title, project_id, project_period_id, work_unit_id, planned_volume,
+          assignee_employee_id, assigner_user_id, created_by_id, updated_by_id, updated_at)
+        VALUES (gen_random_uuid(), 'Старая задача', ${f.project.id}::uuid, ${period.id}::uuid,
+          ${unit.id}::uuid, 3, ${f.employee.id}::uuid, ${author}::uuid, ${author}::uuid, ${author}::uuid, now())
+        RETURNING id`;
+      const at = new Date('2026-12-01T10:00:00Z');
+      await prisma.$transaction([
+        prisma.$executeRaw`UPDATE tasks SET status = 'IN_PROGRESS' WHERE id = ${task.id}::uuid`,
+        prisma.$executeRaw`UPDATE tasks SET status = 'ON_REVIEW', submitted_at = ${at} WHERE id = ${task.id}::uuid`,
+        prisma.$executeRaw`INSERT INTO task_status_history (id, task_id, seq_no, from_status, to_status, changed_by_id, changed_at)
+          VALUES (gen_random_uuid(), ${task.id}::uuid, 1, 'IN_PROGRESS', 'ON_REVIEW', ${author}::uuid, ${at})`,
+        prisma.$executeRaw`UPDATE tasks SET status = 'ACCEPTED', accepted_at = ${at} WHERE id = ${task.id}::uuid`,
+        prisma.$executeRaw`INSERT INTO task_acceptances (id, task_id, employee_id, accepted_by_id, accepted_at,
+            accepted_volume, work_unit_id, project_period_id)
+          VALUES (gen_random_uuid(), ${task.id}::uuid, ${f.employee.id}::uuid, ${author}::uuid, ${at},
+            2.5, ${unit.id}::uuid, ${period.id}::uuid)`,
+      ]);
+      applyMigrations(database.url);
+      const submission = await prisma.taskSubmission.findFirstOrThrow({
+        where: { taskId: task.id },
+      });
+      expect(submission).toMatchObject({
+        seqNo: 1,
+        employeeId: f.employee.id,
+        submittedById: author,
+        submittedAt: at,
+      });
+      expect(submission.quantity.toFixed(3)).toBe('2.500');
+      expect(submission.result).toMatch(/Перенесено миграцией/);
+      const acceptance = await prisma.taskAcceptance.findFirstOrThrow({
+        where: { taskId: task.id },
+      });
+      expect(acceptance.submissionId).toBe(submission.id);
+      expect(acceptance.acceptedVolume.toFixed(3)).toBe('2.500');
+      expect(acceptance.assignmentId).toBeNull();
+      expect(acceptance.paymentTermId).toBeNull();
     } finally {
       await prisma.$disconnect();
       await database.drop();

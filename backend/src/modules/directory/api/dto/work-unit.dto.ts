@@ -3,7 +3,7 @@ import {
   ApiPropertyOptional,
   IntersectionType,
 } from '@nestjs/swagger';
-import { IsInt, Max, Min } from 'class-validator';
+import { IsBoolean, IsInt, Max, Min } from 'class-validator';
 import { Omittable } from '../../../../platform/http/omittable.decorator';
 import {
   CreateReferenceDto,
@@ -24,6 +24,15 @@ class WorkUnitPrecisionDto {
   @Min(0)
   @Max(3)
   quantityPrecision?: number;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'При сдаче задачи нужна длительность каждой штуки в секундах, например ролика.',
+  })
+  @Omittable()
+  @IsBoolean()
+  tracksDuration?: boolean;
 }
 
 export class CreateWorkUnitDto extends IntersectionType(
@@ -39,6 +48,8 @@ export class UpdateWorkUnitDto extends IntersectionType(
 export class WorkUnitResponse extends ReferenceResponse {
   @ApiProperty({ type: 'integer', minimum: 0, maximum: 3 })
   quantityPrecision!: number;
+
+  @ApiProperty() tracksDuration!: boolean;
 
   @ApiProperty({ enum: ['INTEGER', 'DECIMAL'] })
   quantityType!: 'INTEGER' | 'DECIMAL';

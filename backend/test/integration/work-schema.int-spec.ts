@@ -1,4 +1,4 @@
-import { schemaWorkFixture } from '../support/work-schema';
+import { schemaWorkFixture, submitTask } from '../support/work-schema';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { type TestDatabase, createTestDatabase } from '../support/database';
 describe('Работа: связи, переходы и неизменяемая приёмка в PostgreSQL', () => {
@@ -42,13 +42,17 @@ describe('Работа: связи, переходы и неизменяемая
       where: { id: created.id },
       data: { status: 'IN_PROGRESS' },
     });
-    return db.task.update({
+    const submission = await submitTask(
+      db,
+      created,
+      f.author,
+      '1.125',
+      new Date('2026-12-02T08:00:00Z'),
+    );
+    const reviewed = await db.task.findUniqueOrThrow({
       where: { id: created.id },
-      data: {
-        status: 'ON_REVIEW',
-        submittedAt: new Date('2026-12-02T08:00:00Z'),
-      },
     });
+    return Object.assign(reviewed, { submissionId: submission.id });
   }
   async function accepted(f: Fixture) {
     const reviewed = await inReview(f);
@@ -65,6 +69,7 @@ describe('Работа: связи, переходы и неизменяемая
           acceptedById: f.author,
           acceptedAt: at,
           acceptedVolume: '1.125',
+          submissionId: reviewed.submissionId,
           workUnitId: f.unit.id,
           projectPeriodId: f.period.id,
         },
@@ -109,13 +114,13 @@ describe('Работа: связи, переходы и неизменяемая
       task(f, { scopeItemId: f.item.id, workUnitId: f.unit.id }),
     ).rejects.toThrow();
   });
-  it('основание и получатель задачи не переписываются, статусы не перескакивают', async () => {
+  it('основание задачи не переписывается, статусы не перескакивают', async () => {
     const f = await fixture();
     const row = await task(f);
     await expect(
       db.task.update({
         where: { id: row.id },
-        data: { title: 'Переписать историю' },
+        data: { workUnitId: f.unit.id },
       }),
     ).rejects.toThrow();
     await expect(
@@ -165,7 +170,8 @@ describe('Работа: связи, переходы и неизменяемая
             employeeId: f.employee.id,
             acceptedById: other.author,
             acceptedAt: at,
-            acceptedVolume: '1',
+            acceptedVolume: '1.125',
+            submissionId: row.submissionId,
             workUnitId: f.unit.id,
             projectPeriodId: f.period.id,
           },

@@ -28,7 +28,7 @@ export function assertTaskTransition(from: TaskStatus, to: TaskStatus) {
     ASSIGNED: ['IN_PROGRESS'],
     IN_PROGRESS: ['ON_REVIEW', 'CANCELLED'],
     ON_REVIEW: ['REWORK', 'ACCEPTED', 'CANCELLED'],
-    REWORK: ['ON_REVIEW', 'CANCELLED'],
+    REWORK: ['IN_PROGRESS', 'ON_REVIEW', 'CANCELLED'],
     ACCEPTED: [],
     CANCELLED: [],
   };
@@ -56,15 +56,56 @@ export function assertTaskVolume(
   )
     throw new DomainError('TASK_VOLUME_INVALID');
 }
-export function acceptedVolume(unit: string | null, volume?: string): string {
-  if (!unit) {
-    if (volume !== undefined && !new MoneyDecimal(volume).isZero())
+/** Версия результата при сдаче (ADR-28 D3). */
+export interface SubmissionInput {
+  readonly result?: string | null;
+  readonly links?: readonly string[];
+  readonly quantity?: string | null;
+  readonly items?: readonly { readonly durationSeconds?: number | null }[];
+  readonly fileIds?: readonly string[];
+}
+/** Что задача требует от сдачи: единица работ и план учитываемой задачи. */
+export interface SubmissionRules {
+  readonly workUnitId: string | null;
+  readonly tracksDuration: boolean;
+  /** План учитываемой задачи; принять больше него нельзя (В1). */
+  readonly plannedVolume: string | null;
+  readonly counted: boolean;
+}
+/**
+ * Проверяет версию и возвращает сданное количество. Организационная задача — `0`;
+ * задача с единицей — положительное количество; единица с длительностью — целое
+ * количество и по строке с секундами на каждую штуку.
+ */
+export function submittedQuantity(
+  rules: SubmissionRules,
+  input: SubmissionInput,
+): string {
+  if (!input.result?.trim() && !input.links?.length && !input.fileIds?.length)
+    throw new DomainError('TASK_RESULT_REQUIRED');
+  if (!rules.workUnitId) {
+    if (input.quantity && !new MoneyDecimal(input.quantity).isZero())
       throw new DomainError('TASK_VOLUME_INVALID');
     return '0';
   }
-  if (volume === undefined || new MoneyDecimal(volume).lte(0))
+  if (!input.quantity || new MoneyDecimal(input.quantity).lte(0))
     throw new DomainError('TASK_VOLUME_INVALID');
-  return new MoneyDecimal(volume).toString();
+  const quantity = new MoneyDecimal(input.quantity);
+  if (rules.tracksDuration) {
+    const items = input.items ?? [];
+    if (
+      !quantity.isInteger() ||
+      !quantity.eq(items.length) ||
+      items.some((item) => !item.durationSeconds || item.durationSeconds <= 0)
+    )
+      throw new DomainError('TASK_DURATIONS_REQUIRED');
+  }
+  if (rules.counted && quantity.gt(rules.plannedVolume ?? 0))
+    throw new DomainError('TASK_VOLUME_OVER_PLAN', {
+      submitted: quantity.toString(),
+      planned: new MoneyDecimal(rules.plannedVolume ?? 0).toString(),
+    });
+  return quantity.toString();
 }
 
 export function assertTaskKind(

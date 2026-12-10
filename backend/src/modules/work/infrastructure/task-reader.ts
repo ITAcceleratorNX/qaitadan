@@ -5,7 +5,12 @@ import { type AccessContext, tasksInScope } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { pageWindow, toPage, searchFilter } from '../../../platform/http/page';
 import type { TaskFilter } from '../application/task.types';
-import { taskInclude, mapTask } from './task-mapping';
+import {
+  taskInclude,
+  mapTask,
+  submissionInclude,
+  mapSubmission,
+} from './task-mapping';
 @Injectable()
 export class TaskReader {
   constructor(
@@ -71,5 +76,14 @@ export class TaskReader {
       items: rows.slice(0, limit),
       nextCursor: rows.length > limit ? (rows[limit - 1]?.id ?? null) : null,
     };
+  }
+  /** Все версии результата: старые не скрываются после возврата (ТЗ §6). */
+  async submissions(taskId: string) {
+    const rows = await this.txHost.tx.taskSubmission.findMany({
+      where: { taskId },
+      orderBy: { seqNo: 'desc' },
+      include: submissionInclude,
+    });
+    return rows.map(mapSubmission);
   }
 }

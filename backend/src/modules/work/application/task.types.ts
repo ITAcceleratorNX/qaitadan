@@ -1,11 +1,18 @@
 import type { PageRequest } from '../../../platform/http/page';
-import type { WorkBinding, TaskStatus, TaskType } from '../domain/task-policy';
+import type {
+  WorkBinding,
+  TaskStatus,
+  TaskType,
+  SubmissionInput,
+} from '../domain/task-policy';
 import type { WorkParent } from './work-parent';
 export interface NewTask extends WorkBinding {
   readonly title: string;
   readonly description?: string | null;
   readonly type?: TaskType;
   readonly assigneeEmployeeId: string;
+  /** Назначение исполнителя; без него выбирается единственное с распределением позиции. */
+  readonly assignmentId?: string | null;
   readonly dueAt?: string | null;
   readonly plannedVolume?: string | null;
   readonly workUnitId?: string | null;
@@ -29,6 +36,9 @@ export interface AcceptanceRecord {
   readonly employeeId: string;
   readonly projectPeriodId: string | null;
   readonly comment: string | null;
+  readonly submissionId: string;
+  readonly assignmentId: string | null;
+  readonly paymentTermId: string | null;
 }
 export interface TaskRecord {
   readonly id: string;
@@ -42,6 +52,7 @@ export interface TaskRecord {
   readonly scopeItemId: string | null;
   readonly assignerUserId: string;
   readonly assigneeEmployeeId: string;
+  readonly assignmentId: string | null;
   readonly assignerName: string;
   readonly assigneeName: string;
   readonly workUnitId: string | null;
@@ -61,6 +72,12 @@ export interface TaskRecord {
   readonly acceptance: AcceptanceRecord | null;
 }
 export interface TaskMutation {
+  readonly title?: string;
+  readonly description?: string | null;
+  readonly dueAt?: Date | null;
+  readonly plannedVolume?: string | null;
+  readonly assigneeEmployeeId?: string;
+  readonly assignmentId?: string | null;
   readonly status?: TaskStatus;
   readonly submittedAt?: Date;
   readonly acceptedAt?: Date;
@@ -72,8 +89,42 @@ export interface TaskMutation {
 }
 export interface AcceptTask {
   readonly version: number;
-  readonly acceptedVolume?: string;
   readonly comment?: string | null;
+}
+export interface SubmissionItemInput {
+  readonly title?: string | null;
+  readonly link?: string | null;
+  readonly durationSeconds?: number | null;
+}
+/** Сдача версии результата: объём и ролики (ADR-28 D3). */
+export interface SubmitTask extends SubmissionInput {
+  readonly version: number;
+  readonly links?: readonly string[];
+  readonly items?: readonly SubmissionItemInput[];
+  readonly fileIds?: readonly string[];
+}
+export interface SubmissionRecord {
+  readonly id: string;
+  readonly taskId: string;
+  readonly seqNo: number;
+  readonly employeeId: string;
+  readonly submittedById: string;
+  readonly submittedAt: Date;
+  readonly result: string | null;
+  readonly links: readonly string[];
+  readonly quantity: string;
+  readonly items: readonly {
+    readonly position: number;
+    readonly title: string | null;
+    readonly link: string | null;
+    readonly durationSeconds: number | null;
+  }[];
+  readonly files: readonly {
+    readonly id: string;
+    readonly fileName: string;
+    readonly mimeType: string | null;
+    readonly sizeBytes: number | null;
+  }[];
 }
 export interface TaskHistory {
   readonly seqNo: number;
@@ -84,4 +135,5 @@ export interface TaskHistory {
   readonly changedById: string;
   readonly changedAt: Date;
   readonly comment: string | null;
+  readonly submissionId: string | null;
 }

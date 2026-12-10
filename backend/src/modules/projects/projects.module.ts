@@ -2,6 +2,8 @@ import { ContractLaunchService } from './application/contract-launch.service';
 import { ContractLaunchProcessor } from './application/contract-launch.processor';
 import { ContractLaunchController } from './api/contract-launch.controller';
 import { ScopeFacts } from './infrastructure/scope-facts.reader';
+import { TaskVolumes } from './infrastructure/task-volumes';
+import { TaskVolumeReader } from './application/task-volume.reader';
 import { SalesModule } from '../sales';
 import { ProjectWorkFacade } from './application/project-work.facade';
 import { Module } from '@nestjs/common';
@@ -56,6 +58,7 @@ import { ProjectHistory } from './application/project-history';
   exports: [ProjectWorkFacade],
   providers: [
     ScopeFacts,
+    { provide: TaskVolumeReader, useClass: TaskVolumes },
     ProjectWorkFacade,
     ProjectLocks,
     ProjectAudit,

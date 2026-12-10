@@ -4,17 +4,24 @@ import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
 import { WorkDirectory } from '../../directory';
 import { assertTaskExecutor } from '../domain/task-assignment-policy';
+import { ProjectWorkFacade } from '../../projects';
 import {
-  acceptedVolume,
   assertTaskDeletable,
   assertTaskTransition,
   assertTaskReason,
+  submittedQuantity,
 } from '../domain/task-policy';
+import { businessDay } from './business-day';
 import { TaskLocks } from './task-locks';
 import { TaskRepository } from './task.repository';
 import { TaskAudit } from './task-audit';
 import { WorkMetrics } from './work-metrics';
-import type { AcceptTask, TaskRecord, TaskMutation } from './task.types';
+import type {
+  AcceptTask,
+  SubmitTask,
+  TaskRecord,
+  TaskMutation,
+} from './task.types';
 @Injectable()
 export class TaskActionsService {
   constructor(
@@ -24,32 +31,60 @@ export class TaskActionsService {
     private readonly audit: TaskAudit,
     private readonly clock: Clock,
     private readonly metrics: WorkMetrics,
+    private readonly projects: ProjectWorkFacade,
   ) {}
-  execute(
-    access: AccessContext,
-    id: string,
-    version: number,
-    to: 'IN_PROGRESS' | 'ON_REVIEW',
-  ) {
+  /** Исполнитель начинает работу или возвращается к ней после доработки. */
+  start(access: AccessContext, id: string, version: number) {
     return this.locks.run(access, id, async (before) => {
-      const recipient = await this.directory.employee(
-        access,
-        before.assigneeEmployeeId,
-        before.projectId,
-      );
-      assertTaskExecutor(
-        recipient.userId === access.userId &&
-          access.employeeId === recipient.id,
-        recipient.active,
-        recipient.projectMember,
-        recipient.hadMembership,
-      );
+      await this.executor(access, before);
       this.version(before, version);
-      assertTaskTransition(before.status, to);
-      return this.change(access, before, version, {
-        status: to,
-        ...(to === 'ON_REVIEW' ? { submittedAt: this.clock.now() } : {}),
+      assertTaskTransition(before.status, 'IN_PROGRESS');
+      return this.change(access, before, version, { status: 'IN_PROGRESS' });
+    });
+  }
+  /**
+   * Сдача новой версии результата (ADR-28 D3). Учитываемая работа требует действующего
+   * назначения и начавшегося периода; количество не больше плана задачи (В1).
+   */
+  submit(access: AccessContext, id: string, cmd: SubmitTask) {
+    return this.locks.run(access, id, async (before) => {
+      await this.executor(access, before);
+      this.version(before, cmd.version);
+      assertTaskTransition(before.status, 'ON_REVIEW');
+      await this.assertCountable(access, before);
+      const unit = await this.directory.unitRules(before.workUnitId);
+      const quantity = submittedQuantity(
+        {
+          workUnitId: before.workUnitId,
+          tracksDuration: unit.tracksDuration,
+          plannedVolume: before.plannedVolume,
+          counted: !!before.scopeItemId && !!before.workUnitId,
+        },
+        cmd,
+      );
+      await this.directory.assertQuantity(before.workUnitId, quantity);
+      const at = this.clock.now();
+      const after = await this.tasks.change(access, before.id, cmd.version, {
+        status: 'ON_REVIEW',
+        submittedAt: at,
       });
+      const submission = await this.tasks.submit(
+        after,
+        access.userId,
+        cmd,
+        quantity,
+        at,
+      );
+      await this.tasks.recordStatus(
+        after,
+        before.status,
+        access.userId,
+        at,
+        null,
+        submission.id,
+      );
+      await this.audit.record(before, after);
+      return after;
     });
   }
   review(access: AccessContext, id: string, version: number, comment: string) {
@@ -58,12 +93,14 @@ export class TaskActionsService {
       this.version(before, version);
       assertTaskReason(comment);
       assertTaskTransition(before.status, 'REWORK');
+      const submission = await this.tasks.latestSubmission(before.id);
       return this.change(
         access,
         before,
         version,
         { status: 'REWORK' },
         comment,
+        submission?.id,
       );
     });
   }
@@ -78,8 +115,13 @@ export class TaskActionsService {
           return { acceptance: before.acceptance, created: false };
         this.version(before, cmd.version);
         assertTaskTransition(before.status, 'ACCEPTED');
-        const volume = acceptedVolume(before.workUnitId, cmd.acceptedVolume);
-        await this.directory.assertQuantity(before.workUnitId, volume);
+        const submission = await this.tasks.latestSubmission(before.id);
+        if (!submission) throw new DomainError('TASK_SUBMISSION_REQUIRED');
+        const assignment = await this.assertCountable(access, before);
+        await this.directory.assertQuantity(
+          before.workUnitId,
+          submission.quantity,
+        );
         const at = this.clock.now();
         const after = await this.change(
           access,
@@ -87,11 +129,13 @@ export class TaskActionsService {
           cmd.version,
           { status: 'ACCEPTED', acceptedAt: at },
           cmd.comment,
+          submission.id,
         );
         const acceptance = await this.tasks.accept(
           after,
           access.userId,
-          volume,
+          submission,
+          assignment?.paymentTermId ?? null,
           at,
           cmd.comment,
         );
@@ -134,6 +178,36 @@ export class TaskActionsService {
       return { id: after.id, deleted: true };
     });
   }
+  /** Начать и сдать может только действующий исполнитель своей задачи. */
+  private async executor(access: AccessContext, task: TaskRecord) {
+    const recipient = await this.directory.employee(
+      access,
+      task.assigneeEmployeeId,
+      task.projectId,
+    );
+    assertTaskExecutor(
+      recipient.userId === access.userId && access.employeeId === recipient.id,
+      recipient.active,
+      recipient.projectMember,
+      recipient.hadMembership,
+    );
+  }
+  /**
+   * Учитываемая работа: назначение действует и период начался (ТЗ §7). Иначе сдачу и
+   * приёмку блокируем до переназначения уполномоченным лицом.
+   */
+  private async assertCountable(access: AccessContext, task: TaskRecord) {
+    if (!task.assignmentId) return null;
+    const day = businessDay(access, this.clock.now());
+    const assignment = await this.projects.assignment(task.assignmentId, day);
+    if (!assignment.active) throw new DomainError('TASK_ASSIGNMENT_INACTIVE');
+    if (
+      task.projectPeriodId &&
+      !(await this.projects.periodStarted(task.projectPeriodId, day))
+    )
+      throw new DomainError('TASK_PERIOD_INVALID');
+    return assignment;
+  }
   private version(task: TaskRecord, expected: number) {
     if (task.version !== expected)
       throw new DomainError('CONCURRENT_MODIFICATION');
@@ -154,6 +228,7 @@ export class TaskActionsService {
     version: number,
     fields: TaskMutation,
     comment?: string | null,
+    submissionId?: string | null,
   ) {
     const after = await this.tasks.change(access, before.id, version, fields);
     await this.tasks.recordStatus(
@@ -162,6 +237,7 @@ export class TaskActionsService {
       access.userId,
       this.clock.now(),
       comment,
+      submissionId,
     );
     await this.audit.record(before, after);
     return after;

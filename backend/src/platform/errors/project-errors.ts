@@ -141,6 +141,11 @@ export const PROJECT_ERRORS = {
     status: 422,
     message: 'Проверьте распределённый объём и единицу работ',
   },
+  PROJECT_SCOPE_BELOW_COMMITTED: {
+    status: 422,
+    message:
+      'Нельзя распределить меньше, чем уже принято и поставлено в работу по задачам',
+  },
   PROLONGATION_REASON_REQUIRED: {
     status: 422,
     message: 'Выберите причину непродления проекта',

@@ -25,6 +25,7 @@ import { TransferTaskUseCase } from '../application/transfer-task.use-case';
 import {
   NewTaskDto,
   AcceptTaskDto,
+  SubmitTaskDto,
   TaskReasonDto,
   TaskReworkDto,
   TaskTransferDto,
@@ -59,29 +60,30 @@ export class TasksController {
   @HttpCode(200)
   @RequirePermission(P.TASK_EXECUTE)
   @ApiDataResponse(TaskResponse)
-  @ApiOperation({ summary: 'Начать свою задачу' })
+  @ApiOperation({
+    summary: 'Начать свою задачу или вернуться к ней после доработки',
+  })
   async start(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: VersionDto,
   ) {
-    return presentTask(
-      await this.actions.execute(access, id, body.version, 'IN_PROGRESS'),
-    );
+    return presentTask(await this.actions.start(access, id, body.version));
   }
   @Post(':id/submit')
   @HttpCode(200)
   @RequirePermission(P.TASK_EXECUTE)
   @ApiDataResponse(TaskResponse)
-  @ApiOperation({ summary: 'Сдать свою задачу на проверку' })
+  @ApiOperation({
+    summary:
+      'Сдать новую версию результата: описание, ссылки, файлы, количество и длительности',
+  })
   async submit(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: VersionDto,
+    @Body() body: SubmitTaskDto,
   ) {
-    return presentTask(
-      await this.actions.execute(access, id, body.version, 'ON_REVIEW'),
-    );
+    return presentTask(await this.actions.submit(access, id, body));
   }
   @Post(':id/rework')
   @HttpCode(200)
@@ -103,7 +105,7 @@ export class TasksController {
   @ApiDataResponse(TaskAcceptanceResponse)
   @ApiOperation({
     summary:
-      'Принять работу и зафиксировать единицы, повтор возвращает ту же приёмку',
+      'Принять текущую версию результата; объём — её количество, повтор возвращает ту же приёмку',
   })
   async accept(
     @CurrentAccess() access: AccessContext,

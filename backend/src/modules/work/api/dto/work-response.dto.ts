@@ -16,7 +16,43 @@ export class TaskAcceptanceResponse {
   @ApiProperty() employeeId!: string;
   @ApiProperty({ type: String, nullable: true }) projectPeriodId!:
     string | null;
+  @ApiProperty({ description: 'Принятая версия результата' })
+  submissionId!: string;
+  @ApiProperty({ type: String, nullable: true }) assignmentId!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Закреплённая версия условий оплаты; null — «Не согласована»',
+  })
+  paymentTermId!: string | null;
   @ApiProperty({ type: String, nullable: true }) comment!: string | null;
+}
+export class TaskSubmissionItemResponse {
+  @ApiProperty() position!: number;
+  @ApiProperty({ type: String, nullable: true }) title!: string | null;
+  @ApiProperty({ type: String, nullable: true }) link!: string | null;
+  @ApiProperty({ type: 'integer', nullable: true })
+  durationSeconds!: number | null;
+}
+export class TaskFileResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() fileName!: string;
+  @ApiProperty({ type: String, nullable: true }) mimeType!: string | null;
+  @ApiProperty({ type: 'integer', nullable: true }) sizeBytes!: number | null;
+}
+export class TaskSubmissionResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() taskId!: string;
+  @ApiProperty({ description: 'Номер версии: 1, 2, …' }) seqNo!: number;
+  @ApiProperty() employeeId!: string;
+  @ApiProperty() submittedById!: string;
+  @ApiProperty() submittedAt!: Date;
+  @ApiProperty({ type: String, nullable: true }) result!: string | null;
+  @ApiProperty({ type: [String] }) links!: string[];
+  @ApiProperty() quantity!: string;
+  @ApiProperty({ type: [TaskSubmissionItemResponse] })
+  items!: TaskSubmissionItemResponse[];
+  @ApiProperty({ type: [TaskFileResponse] }) files!: TaskFileResponse[];
 }
 export class TaskResponse {
   @ApiProperty() id!: string;
@@ -33,6 +69,7 @@ export class TaskResponse {
   @ApiProperty() assignerName!: string;
   @ApiProperty() assigneeEmployeeId!: string;
   @ApiProperty() assigneeName!: string;
+  @ApiProperty({ type: String, nullable: true }) assignmentId!: string | null;
   @ApiProperty({ type: String, nullable: true }) plannedVolume!: string | null;
   @ApiProperty({ type: String, nullable: true }) workUnitId!: string | null;
   @ApiProperty({ type: Date, nullable: true }) dueAt!: Date | null;
@@ -56,6 +93,7 @@ export class TaskHistoryResponse {
   @ApiProperty() changedById!: string;
   @ApiProperty() changedAt!: Date;
   @ApiProperty({ type: String, nullable: true }) comment!: string | null;
+  @ApiProperty({ type: String, nullable: true }) submissionId!: string | null;
 }
 export class DeletedTaskResponse {
   @ApiProperty() id!: string;

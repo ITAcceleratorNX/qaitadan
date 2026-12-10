@@ -4,6 +4,7 @@ export const WORK_ACCESS = {
   'GET /tasks/:id': 'task.read',
   'GET /tasks/:id/history': 'task.read',
   'GET /tasks/:id/acceptance': 'task.read',
+  'GET /tasks/:id/submissions': 'task.read',
   'POST /tasks': 'task.create',
   'POST /tasks/:id/start': 'task.execute',
   'POST /tasks/:id/submit': 'task.execute',

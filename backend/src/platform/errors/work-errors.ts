@@ -50,6 +50,61 @@ export const WORK_ERRORS = {
     status: 409,
     message: 'Приёмка и история задачи неизменяемы',
   },
+  TASK_ALLOCATION_REQUIRED: {
+    status: 422,
+    message: 'Сначала распределите объём позиции на назначение исполнителя',
+  },
+  TASK_ASSIGNMENT_INVALID: {
+    status: 422,
+    message: 'Назначение должно принадлежать исполнителю задачи в этом проекте',
+  },
+  TASK_ASSIGNMENT_INACTIVE: {
+    status: 422,
+    message:
+      'Назначение исполнителя не действует на эту дату: переназначьте задачу',
+  },
+  TASK_PERIOD_INVALID: {
+    status: 422,
+    message: 'Период позиции не действует на эту дату',
+  },
+  TASK_VOLUME_OVER_ALLOCATION: {
+    status: 422,
+    message: 'План больше доступного остатка персонального плана исполнителя',
+  },
+  TASK_VOLUME_OVER_CONTRACT: {
+    status: 422,
+    message: 'План больше договорного остатка позиции',
+  },
+  TASK_VOLUME_OVER_PLAN: {
+    status: 422,
+    message:
+      'Сдано больше плана задачи: увеличьте план в пределах остатка или согласуйте изменение распределения',
+  },
+  TASK_RESULT_REQUIRED: {
+    status: 422,
+    message: 'Опишите результат или добавьте ссылку',
+  },
+  TASK_DURATIONS_REQUIRED: {
+    status: 422,
+    message:
+      'Укажите длительность каждого ролика в секундах: столько строк, сколько сдано',
+  },
+  TASK_SUBMISSION_IMMUTABLE: {
+    status: 409,
+    message: 'Сданные версии результата и комментарии не меняются',
+  },
+  TASK_SUBMISSION_REQUIRED: {
+    status: 422,
+    message: 'Нет сданной версии результата',
+  },
+  TASK_FIELDS_LOCKED: {
+    status: 409,
+    message: 'Задачу на проверке не меняют: сначала примите или верните её',
+  },
+  TASK_REASSIGN_ON_REVIEW: {
+    status: 409,
+    message: 'Сначала примите или верните сданную версию',
+  },
   EVENT_DATES_INVALID: {
     status: 422,
     message:

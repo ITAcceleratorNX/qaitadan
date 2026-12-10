@@ -9,6 +9,8 @@ import type {
   TaskMutation,
   TaskHistory,
   AcceptanceRecord,
+  SubmitTask,
+  SubmissionRecord,
 } from './task.types';
 export abstract class TaskRepository {
   abstract get(access: AccessContext, id: string): Promise<TaskRecord>;
@@ -38,11 +40,22 @@ export abstract class TaskRepository {
     userId: string,
     at: Date,
     comment?: string | null,
+    submissionId?: string | null,
   ): Promise<void>;
+  abstract submit(
+    task: TaskRecord,
+    actor: string,
+    cmd: SubmitTask,
+    quantity: string,
+    at: Date,
+  ): Promise<SubmissionRecord>;
+  abstract latestSubmission(taskId: string): Promise<SubmissionRecord | null>;
+  abstract submissions(taskId: string): Promise<SubmissionRecord[]>;
   abstract accept(
     task: TaskRecord,
     actor: string,
-    volume: string,
+    submission: SubmissionRecord,
+    paymentTermId: string | null,
     at: Date,
     comment?: string | null,
   ): Promise<AcceptanceRecord>;

@@ -17,8 +17,13 @@ import {
   TaskResponse,
   TaskHistoryResponse,
   TaskAcceptanceResponse,
+  TaskSubmissionResponse,
 } from './dto/work-response.dto';
-import { presentTask, presentAcceptance } from './work.presenter';
+import {
+  presentTask,
+  presentAcceptance,
+  presentSubmission,
+} from './work.presenter';
 @ApiTags('tasks')
 @ApiBearerAuth()
 @ApiErrors()
@@ -71,5 +76,16 @@ export class TaskQueriesController {
     const task = await this.tasks.get(access, id);
     if (!task.acceptance) throw new DomainError('NOT_FOUND');
     return presentAcceptance(task.acceptance);
+  }
+  @Get(':id/submissions')
+  @RequirePermission(P.TASK_READ)
+  @ApiDataResponse(TaskSubmissionResponse, 'list')
+  @ApiOperation({ summary: 'Версии результата задачи, новые сначала' })
+  async submissions(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    await this.tasks.get(access, id);
+    return (await this.tasks.submissions(id)).map(presentSubmission);
   }
 }

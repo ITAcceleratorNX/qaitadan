@@ -3,12 +3,14 @@ import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
 import { WorkDirectory } from '../../directory';
+import { ProjectWorkFacade } from '../../projects';
 import { assertTaskAssignment } from '../domain/task-assignment-policy';
 import { assertTaskVolume, assertTaskKind } from '../domain/task-policy';
 import { TaskRepository } from './task.repository';
 import { TaskAudit } from './task-audit';
 import { WorkParents } from './work-parent';
 import { taskActor } from './work-actors';
+import { businessDay } from './business-day';
 import type { NewTask } from './task.types';
 @Injectable()
 export class CreateTaskUseCase {
@@ -16,6 +18,7 @@ export class CreateTaskUseCase {
     private readonly parents: WorkParents,
     private readonly tasks: TaskRepository,
     private readonly directory: WorkDirectory,
+    private readonly projects: ProjectWorkFacade,
     private readonly audit: TaskAudit,
     private readonly clock: Clock,
   ) {}
@@ -51,9 +54,16 @@ export class CreateTaskUseCase {
         assertTaskVolume(fields.plannedVolume, unit);
         await this.directory.assertQuantity(unit, fields.plannedVolume);
         assertTaskKind(fields.type, parent, fields.projectPeriodId);
+        const assignmentId = await this.reserve(
+          access,
+          parent.projectId,
+          item,
+          fields,
+        );
         const task = await this.tasks.create(access, parent, {
           ...fields,
           workUnitId: unit,
+          assignmentId,
         });
         await this.tasks.recordStatus(
           task,
@@ -65,5 +75,35 @@ export class CreateTaskUseCase {
         return task;
       },
     );
+  }
+  /**
+   * Учитываемая задача — позиция с единицей работ (ADR-28 D1–D2) — резервирует план в персональном распределении
+   * исполнителя: оно действует на дату, а принятое и резерв с новым планом не больше
+   * персонального и договорного плана. Проект уже заблокирован `withParent()`.
+   */
+  private async reserve(
+    access: AccessContext,
+    projectId: string | null,
+    item: { id: string } | null,
+    fields: NewTask,
+  ): Promise<string | null> {
+    if (!projectId || !item) {
+      if (fields.assignmentId) throw new DomainError('TASK_ASSIGNMENT_INVALID');
+      return null;
+    }
+    if (!fields.plannedVolume) throw new DomainError('TASK_VOLUME_INVALID');
+    const assignmentId = await this.projects.allocation(
+      projectId,
+      item.id,
+      fields.assigneeEmployeeId,
+      fields.assignmentId,
+      businessDay(access, this.clock.now()),
+    );
+    await this.projects.assertReservable(
+      item.id,
+      assignmentId,
+      fields.plannedVolume,
+    );
+    return assignmentId;
   }
 }

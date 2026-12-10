@@ -15,6 +15,8 @@ interface UnitFields {
   readonly name: string;
   readonly sortOrder?: number;
   readonly quantityPrecision?: number;
+  /** При сдаче нужна длительность каждой штуки (ADR-28). */
+  readonly tracksDuration?: boolean;
 }
 
 const SELECT = {
@@ -24,6 +26,7 @@ const SELECT = {
   isActive: true,
   sortOrder: true,
   quantityPrecision: true,
+  tracksDuration: true,
 } as const;
 
 @Injectable()

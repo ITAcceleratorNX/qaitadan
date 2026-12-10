@@ -5,7 +5,7 @@ import {
   assertTaskOpen,
   assertTaskReason,
   assertTaskVolume,
-  acceptedVolume,
+  submittedQuantity,
   assertTaskKind,
 } from './task-policy';
 describe('Жизненный цикл и объём задачи', () => {
@@ -36,6 +36,7 @@ describe('Жизненный цикл и объём задачи', () => {
       ['IN_PROGRESS', 'ON_REVIEW'],
       ['ON_REVIEW', 'REWORK'],
       ['REWORK', 'ON_REVIEW'],
+      ['REWORK', 'IN_PROGRESS'],
       ['ON_REVIEW', 'ACCEPTED'],
     ] as const)
       expect(() => {
@@ -88,10 +89,7 @@ describe('Жизненный цикл и объём задачи', () => {
       assertTaskReason('Переделать монтаж');
     }).not.toThrow();
   });
-  it('метрический факт задаётся явно, может превысить план и сохраняет дробные единицы', () => {
-    expect(acceptedVolume('unit', '12.125')).toBe('12.125');
-    expect(() => acceptedVolume('unit')).toThrow();
-    expect(() => acceptedVolume('unit', '0')).toThrow();
+  it('план задачи — положительный объём только с единицей', () => {
     expect(() => {
       assertTaskVolume('0', 'unit');
     }).toThrow();
@@ -105,10 +103,76 @@ describe('Жизненный цикл и объём задачи', () => {
       assertTaskVolume('1.005', 'unit');
     }).not.toThrow();
   });
-  it('неметрическая задача тоже имеет приёмку, но не создаёт фиктивных единиц', () => {
-    expect(acceptedVolume(null)).toBe('0');
-    expect(acceptedVolume(null, '0.000')).toBe('0');
-    expect(() => acceptedVolume(null, '1')).toThrow();
+  describe('версия результата (ADR-28 D3)', () => {
+    const counted = {
+      workUnitId: 'unit',
+      tracksDuration: false,
+      plannedVolume: '2',
+      counted: true,
+    };
+    const reels = { ...counted, tracksDuration: true };
+    it('требует описание, ссылку или файл', () => {
+      expect(() => submittedQuantity(counted, { quantity: '1' })).toThrow(
+        'TASK_RESULT_REQUIRED',
+      );
+      expect(
+        submittedQuantity(counted, { quantity: '1', links: ['https://x.kz'] }),
+      ).toBe('1');
+      expect(
+        submittedQuantity(counted, { quantity: '1', fileIds: ['f'] }),
+      ).toBe('1');
+    });
+    it('организационная задача сдаётся без единиц', () => {
+      const general = { ...counted, workUnitId: null, counted: false };
+      expect(submittedQuantity(general, { result: 'Готово' })).toBe('0');
+      expect(
+        submittedQuantity(general, { result: 'Готово', quantity: '0' }),
+      ).toBe('0');
+      expect(() =>
+        submittedQuantity(general, { result: 'Готово', quantity: '1' }),
+      ).toThrow('TASK_VOLUME_INVALID');
+    });
+    it('учитываемая задача — положительное количество не больше плана (В1)', () => {
+      expect(() => submittedQuantity(counted, { result: 'r' })).toThrow(
+        'TASK_VOLUME_INVALID',
+      );
+      expect(submittedQuantity(counted, { result: 'r', quantity: '1.5' })).toBe(
+        '1.5',
+      );
+      try {
+        submittedQuantity(counted, { result: 'r', quantity: '3' });
+        throw new Error('expected TASK_VOLUME_OVER_PLAN');
+      } catch (e) {
+        expect(e).toMatchObject({
+          code: 'TASK_VOLUME_OVER_PLAN',
+          details: { submitted: '3', planned: '2' },
+        });
+      }
+    });
+    it('задача с единицей вне договора не ограничена планом', () => {
+      expect(
+        submittedQuantity(
+          { ...counted, counted: false, plannedVolume: null },
+          { result: 'r', quantity: '5' },
+        ),
+      ).toBe('5');
+    });
+    it('ролики: целое количество и длительность каждого', () => {
+      const first = { durationSeconds: 30 };
+      const items = [first, { durationSeconds: 45 }];
+      expect(
+        submittedQuantity(reels, { result: 'r', quantity: '2', items }),
+      ).toBe('2');
+      for (const input of [
+        { quantity: '2', items: [first] },
+        { quantity: '1.5', items },
+        { quantity: '2', items: [first, { durationSeconds: 0 }] },
+        { quantity: '2', items: [first, {}] },
+      ])
+        expect(() =>
+          submittedQuantity(reels, { result: 'r', ...input }),
+        ).toThrow('TASK_DURATIONS_REQUIRED');
+    });
   });
   it('тип задачи согласован с источником и настройкой направления', () => {
     const deal = { projectId: null, requiresStrategySession: false };

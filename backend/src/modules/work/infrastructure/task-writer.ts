@@ -8,9 +8,17 @@ import type {
   NewTask,
   TaskRecord,
   TaskMutation,
+  SubmitTask,
+  SubmissionRecord,
 } from '../application/task.types';
 import type { TaskStatus } from '../domain/task-policy';
-import { taskInclude, mapTask, mapAcceptance } from './task-mapping';
+import {
+  taskInclude,
+  mapTask,
+  mapAcceptance,
+  submissionInclude,
+  mapSubmission,
+} from './task-mapping';
 @Injectable()
 export class TaskWriter {
   constructor(
@@ -30,6 +38,7 @@ export class TaskWriter {
         createdById: access.userId,
         updatedById: access.userId,
         assigneeEmployeeId: fields.assigneeEmployeeId,
+        assignmentId: fields.assignmentId ?? null,
         dueAt: fields.dueAt ? new Date(fields.dueAt) : null,
         workUnitId: fields.workUnitId,
         plannedVolume: fields.plannedVolume,
@@ -68,6 +77,7 @@ export class TaskWriter {
     userId: string,
     at: Date,
     comment?: string | null,
+    submissionId?: string | null,
   ) {
     const db = this.txHost.tx;
     const seqNo =
@@ -81,13 +91,75 @@ export class TaskWriter {
         changedById: userId,
         changedAt: at,
         comment,
+        submissionId,
       },
     });
   }
+  /** Новая версия результата: задача уже на проверке, номер — следующий. */
+  async submit(
+    task: TaskRecord,
+    actor: string,
+    cmd: SubmitTask,
+    quantity: string,
+    at: Date,
+  ): Promise<SubmissionRecord> {
+    const db = this.txHost.tx;
+    const seqNo =
+      (await db.taskSubmission.count({ where: { taskId: task.id } })) + 1;
+    const row = await db.taskSubmission.create({
+      data: {
+        taskId: task.id,
+        seqNo,
+        employeeId: task.assigneeEmployeeId,
+        submittedById: actor,
+        submittedAt: at,
+        result: cmd.result?.trim() || null,
+        links: [...(cmd.links ?? [])],
+        quantity,
+      },
+      select: { id: true },
+    });
+    if (cmd.items?.length)
+      await db.taskSubmissionItem.createMany({
+        data: cmd.items.map((item, index) => ({
+          submissionId: row.id,
+          position: index + 1,
+          title: item.title ?? null,
+          link: item.link ?? null,
+          durationSeconds: item.durationSeconds ?? null,
+        })),
+      });
+    if (cmd.fileIds?.length)
+      await db.taskSubmissionFile.createMany({
+        data: [...new Set(cmd.fileIds)].map((documentId) => ({
+          submissionId: row.id,
+          taskId: task.id,
+          documentId,
+        })),
+      });
+    return this.submission(row.id);
+  }
+  async submission(id: string) {
+    const row = await this.txHost.tx.taskSubmission.findUniqueOrThrow({
+      where: { id },
+      include: submissionInclude,
+    });
+    return mapSubmission(row);
+  }
+  async latestSubmission(taskId: string) {
+    const row = await this.txHost.tx.taskSubmission.findFirst({
+      where: { taskId },
+      orderBy: { seqNo: 'desc' },
+      include: submissionInclude,
+    });
+    return row && mapSubmission(row);
+  }
+  /** Приёмка подтверждает версию: объём и снимок назначения и условий оплаты (D4). */
   async accept(
     task: TaskRecord,
     actor: string,
-    volume: string,
+    submission: SubmissionRecord,
+    paymentTermId: string | null,
     at: Date,
     comment?: string | null,
   ) {
@@ -97,10 +169,13 @@ export class TaskWriter {
         employeeId: task.assigneeEmployeeId,
         acceptedById: actor,
         acceptedAt: at,
-        acceptedVolume: volume,
+        acceptedVolume: submission.quantity,
         workUnitId: task.workUnitId,
         scopeItemId: task.scopeItemId,
         projectPeriodId: task.projectPeriodId,
+        submissionId: submission.id,
+        assignmentId: task.assignmentId,
+        paymentTermId,
         comment,
       },
     });

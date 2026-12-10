@@ -18,6 +18,7 @@ export interface WorkTaskView {
   assigneeEmployeeId: string;
   plannedVolume: string | null;
   workUnitId: string | null;
+  assignmentId: string | null;
   context: { type: string; id: string; title: string };
   acceptance: { id: string; acceptedVolume: string } | null;
 }
@@ -27,6 +28,17 @@ export interface AcceptanceView {
   acceptedVolume: string;
   employeeId: string;
   workUnitId: string | null;
+  submissionId: string;
+  assignmentId: string | null;
+  paymentTermId: string | null;
+}
+export interface SubmissionView {
+  id: string;
+  seqNo: number;
+  quantity: string;
+  result: string | null;
+  links: string[];
+  items: { position: number; durationSeconds: number | null }[];
 }
 export interface EventView {
   id: string;
@@ -75,7 +87,20 @@ export async function workTask(f: WorkFixture, title = 'Точная работ�
       .expect(201),
   );
 }
-export async function submitTask(api: ApiClient, task: WorkTaskView) {
+/** Тело сдачи: описание и количество (у учитываемой задачи по умолчанию — её план). */
+export function submission(task: WorkTaskView, quantity?: string) {
+  return {
+    result: 'Готово, ссылки в описании',
+    ...(task.workUnitId
+      ? { quantity: quantity ?? task.plannedVolume ?? '1' }
+      : {}),
+  };
+}
+export async function submitTask(
+  api: ApiClient,
+  task: WorkTaskView,
+  quantity?: string,
+) {
   const started = dataOf<WorkTaskView>(
     await api
       .post(`/tasks/${task.id}/start`, { version: task.version })
@@ -83,7 +108,10 @@ export async function submitTask(api: ApiClient, task: WorkTaskView) {
   );
   return dataOf<WorkTaskView>(
     await api
-      .post(`/tasks/${task.id}/submit`, { version: started.version })
+      .post(`/tasks/${task.id}/submit`, {
+        version: started.version,
+        ...submission(task, quantity),
+      })
       .expect(200),
   );
 }

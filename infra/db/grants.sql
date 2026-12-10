@@ -89,6 +89,8 @@ COMMIT;
 
 -- Источник факта и история задач неизменяемы; карточки сохраняются для аудита.
 REVOKE UPDATE, DELETE ON task_status_history, task_acceptances FROM app_runtime;
+-- Версии результата, их строки и файлы, комментарии только добавляются (ADR-28).
+REVOKE UPDATE, DELETE ON task_submissions, task_submission_items, task_submission_files, task_comments FROM app_runtime;
 REVOKE DELETE ON tasks, events, communication_channels FROM app_runtime;
 
 -- Неизменяемые снимки экономики и журнал начислений (PR-7).

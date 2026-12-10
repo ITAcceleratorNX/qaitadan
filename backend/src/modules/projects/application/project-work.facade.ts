@@ -12,6 +12,8 @@ import { DomainError } from '../../../platform/errors/domain-error';
 import { claimVersion } from '../../../platform/records';
 import { SalesFacade } from '../../sales';
 import { StrategySessions } from './strategy-sessions';
+import { TaskVolumeReader } from './task-volume.reader';
+import { assertReservable, volumeBalance } from '../domain/volume-balance';
 export interface WorkProject {
   readonly id: string;
   readonly projectId: string;
@@ -31,6 +33,7 @@ export class ProjectWorkFacade {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly sales: SalesFacade,
     private readonly sessions: StrategySessions,
+    private readonly volumes: TaskVolumeReader,
   ) {}
   /** Пункт стратсессии проекта (D8). Вызывается под блокировкой проекта (`claim`). */
   strategySession(projectId: string) {
@@ -47,6 +50,51 @@ export class ProjectWorkFacade {
   /** Событие пункта отменено: пункт снова ждёт назначения. */
   releaseStrategyEvent(projectId: string, eventId: string) {
     return this.sessions.cancelled(projectId, eventId);
+  }
+  /**
+   * Назначение исполнителя учитываемой задачи (ADR-28 D1): действующее на дату и с
+   * распределением позиции. Вызывается под блокировкой проекта.
+   */
+  allocation(
+    projectId: string,
+    scopeItemId: string,
+    employeeId: string,
+    assignmentId: string | null | undefined,
+    day: Date,
+  ) {
+    return this.volumes.allocation(
+      projectId,
+      scopeItemId,
+      employeeId,
+      assignmentId,
+      day,
+    );
+  }
+  /** Состояние назначения и закреплённые условия оплаты на дату. */
+  assignment(id: string, day: Date) {
+    return this.volumes.assignment(id, day);
+  }
+  periodStarted(periodId: string, day: Date) {
+    return this.volumes.periodStarted(periodId, day);
+  }
+  /**
+   * Проверка резерва (ADR-28 D2): принятое и резерв с новым планом не больше
+   * персонального и договорного плана. Только под блокировкой проекта.
+   */
+  async assertReservable(
+    scopeItemId: string,
+    assignmentId: string,
+    planned: string,
+    taskId?: string,
+  ) {
+    assertReservable(
+      await this.volumes.figures(scopeItemId, assignmentId, taskId),
+      planned,
+    );
+  }
+  /** Остатки позиции по назначению для формы постановки и экранов. */
+  async balance(scopeItemId: string, assignmentId: string) {
+    return volumeBalance(await this.volumes.figures(scopeItemId, assignmentId));
   }
   read(access: AccessContext, id: string, permission: Permission) {
     return this.context(access, id, permission);
@@ -84,7 +132,7 @@ export class ProjectWorkFacade {
     if (!scopeId) return null;
     const item = await db.projectScopeItem.findFirst({
       where: { id: scopeId, projectId, projectPeriodId: periodId ?? '' },
-      select: { workUnitId: true },
+      select: { id: true, workUnitId: true },
     });
     if (!item) throw new DomainError('TASK_SOURCE_INVALID');
     return item;

@@ -111,6 +111,8 @@ model User {
   deletedWorkTasks            Task[]                   @relation("TaskDeletedBy")
   workTaskHistory             TaskStatusHistory[]
   workAcceptances             TaskAcceptance[]
+  workSubmissions             TaskSubmission[]
+  workTaskComments            TaskComment[]
   createdWorkEvents           Event[]                  @relation("EventCreatedBy")
   updatedWorkEvents           Event[]                  @relation("EventUpdatedBy")
   workEventParticipants       EventParticipant[]
@@ -1084,18 +1086,24 @@ model Document {
   contractId        String?           @map("contract_id") @db.Uuid
   dealId            String?           @map("deal_id") @db.Uuid
   contractVersionId String?           @map("contract_version_id") @db.Uuid
+  /// Файл задачи (ADR-28): доступ — только через право чтения задачи
+  taskId            String?           @map("task_id") @db.Uuid
 
-  client          Client?          @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  project         Project?         @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  contract        Contract?        @relation(fields: [contractId], references: [id], onDelete: Restrict)
-  deal            Deal?            @relation(fields: [dealId], references: [id], onDelete: Restrict, map: "fk_documents_deal_id")
-  contractVersion ContractVersion? @relation(fields: [contractVersionId], references: [id], onDelete: Restrict, map: "fk_documents_contract_version_id")
+  task            Task?                @relation(fields: [taskId], references: [id], onDelete: Restrict, map: "fk_documents_task")
+  submissionFiles TaskSubmissionFile[]
+  client          Client?              @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  project         Project?             @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  contract        Contract?            @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  deal            Deal?                @relation(fields: [dealId], references: [id], onDelete: Restrict, map: "fk_documents_deal_id")
+  contractVersion ContractVersion?     @relation(fields: [contractVersionId], references: [id], onDelete: Restrict, map: "fk_documents_contract_version_id")
 
+  @@unique([id, taskId], map: "uq_documents_id_task")
   @@index([clientId], map: "ix_documents_client_id")
   @@index([projectId])
   @@index([contractId], map: "ix_documents_contract_id")
   @@index([dealId], map: "ix_documents_deal_id")
   @@index([contractVersionId], map: "ix_documents_contract_version_id")
+  @@index([taskId], map: "ix_documents_task")
   @@map("documents")
 }
 
@@ -1191,6 +1199,8 @@ model WorkUnit {
   isActive          Boolean            @default(true) @map("is_active")
   /// 0 — только целое количество, 1–3 — число знаков после запятой
   quantityPrecision Int                @default(3) @map("quantity_precision")
+  /// При сдаче нужна длительность каждой штуки в секундах (ADR-28)
+  tracksDuration    Boolean            @default(false) @map("tracks_duration")
   sortOrder         Int                @default(1000) @map("sort_order")
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1326,6 +1336,7 @@ model Employee {
   economicsLines         EconomicsFotLine[]
   workTasks              Task[]
   workAcceptances        TaskAcceptance[]
+  workSubmissions        TaskSubmission[]
   workEventParticipants  EventParticipant[]
   id                     String             @id @default(uuid()) @db.Uuid
   /// Учётная запись этого сотрудника в CRM, если она есть: по ней определяются «свои» данные.
@@ -1421,30 +1432,31 @@ enum PaymentScheme {
 /// оклад не привязывается к специализации, чтобы не дублировать его.
 model PaymentTerm {
   accruals                 Accrual[]
-  id                       String        @id @default(uuid()) @db.Uuid
-  employeeId               String        @map("employee_id") @db.Uuid
+  workAcceptances          TaskAcceptance[]
+  id                       String           @id @default(uuid()) @db.Uuid
+  employeeId               String           @map("employee_id") @db.Uuid
   /// NULL — базовые условия, иначе индивидуальные для назначения этого сотрудника
-  assignmentId             String?       @map("assignment_id") @db.Uuid
-  specializationId         String?       @map("specialization_id") @db.Uuid
-  directionId              String?       @map("direction_id") @db.Uuid
-  baseRateCardId           String?       @map("base_rate_card_id") @db.Uuid
-  tierUnitId               String?       @map("tier_unit_id") @db.Uuid
-  plannedProjectsPerPerson Int?          @map("planned_projects_per_person")
+  assignmentId             String?          @map("assignment_id") @db.Uuid
+  specializationId         String?          @map("specialization_id") @db.Uuid
+  directionId              String?          @map("direction_id") @db.Uuid
+  baseRateCardId           String?          @map("base_rate_card_id") @db.Uuid
+  tierUnitId               String?          @map("tier_unit_id") @db.Uuid
+  plannedProjectsPerPerson Int?             @map("planned_projects_per_person")
   scheme                   PaymentScheme
-  fixedAmount              Decimal?      @map("fixed_amount") @db.Decimal(14, 2)
-  perProjectAmount         Decimal?      @map("per_project_amount") @db.Decimal(14, 2)
-  unitRate                 Decimal?      @map("unit_rate") @db.Decimal(14, 2)
-  workUnitId               String?       @map("work_unit_id") @db.Uuid
-  currency                 String        @default("KZT") @db.VarChar(3)
-  validFrom                DateTime      @map("valid_from") @db.Date
+  fixedAmount              Decimal?         @map("fixed_amount") @db.Decimal(14, 2)
+  perProjectAmount         Decimal?         @map("per_project_amount") @db.Decimal(14, 2)
+  unitRate                 Decimal?         @map("unit_rate") @db.Decimal(14, 2)
+  workUnitId               String?          @map("work_unit_id") @db.Uuid
+  currency                 String           @default("KZT") @db.VarChar(3)
+  validFrom                DateTime         @map("valid_from") @db.Date
   /// Последний день действия; NULL — бессрочно
-  validTo                  DateTime?     @map("valid_to") @db.Date
-  comment                  String?       @db.VarChar(500)
-  reason                   String        @default("Условия перенесены из предыдущей схемы") @db.VarChar(1000)
-  version                  Int           @default(1)
-  createdById              String?       @map("created_by_id") @db.Uuid
-  createdAt                DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  validTo                  DateTime?        @map("valid_to") @db.Date
+  comment                  String?          @db.VarChar(500)
+  reason                   String           @default("Условия перенесены из предыдущей схемы") @db.VarChar(1000)
+  version                  Int              @default(1)
+  createdById              String?          @map("created_by_id") @db.Uuid
+  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   employee          Employee            @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_payment_terms_employee_id")
   assignment        ProjectAssignment?  @relation("PaymentTermAssignment", fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, map: "fk_payment_terms_assignment_employee")
@@ -1634,6 +1646,9 @@ model ProjectAssignment {
   source                 ProjectAssignment?           @relation("AssignmentConversion", fields: [sourceAssignmentId, employeeId, projectRoleId], references: [id, employeeId, projectRoleId], onDelete: Restrict, onUpdate: NoAction, map: "fk_assignments_source_employee_role")
   converted              ProjectAssignment[]          @relation("AssignmentConversion")
   scopeItems             ProjectScopeItemAssignment[]
+  workTasks              Task[]                       @relation("TaskAssignment")
+  projectWorkTasks       Task[]                       @relation("TaskAssignmentProject")
+  workAcceptances        TaskAcceptance[]
   paymentTerms           PaymentTerm[]                @relation("PaymentTermAssignment")
   paymentTerm            PaymentTerm?                 @relation("AssignmentPaymentTerm", fields: [paymentTermId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_assignments_payment_term_employee")
 
@@ -1951,6 +1966,7 @@ model ProjectScopeItemAssignment {
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   scopeItem     ProjectScopeItem  @relation(fields: [scopeItemId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_scope_assignments_item_project")
   assignment    ProjectAssignment @relation(fields: [assignmentId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_scope_assignments_assignment_project")
+  workTasks     Task[]
 
   @@id([scopeItemId, assignmentId])
   @@index([scopeItemId, projectId], map: "ix_scope_assignments_item_project")
@@ -2005,44 +2021,52 @@ enum ChannelProvider {
 
 /// XOR привязки, цепочка scope → period → project, неизменяемость основания и переходы — SQL миграции 10.
 model Task {
-  strategySession    ProjectStrategySession? @relation("StrategySessionTask")
-  id                 String                  @id @default(uuid()) @db.Uuid
-  title              String                  @db.VarChar(300)
-  description        String?                 @db.VarChar(4000)
-  type               TaskType                @default(GENERAL)
-  status             TaskStatus              @default(ASSIGNED)
-  dealId             String?                 @map("deal_id") @db.Uuid
-  projectId          String?                 @map("project_id") @db.Uuid
-  projectPeriodId    String?                 @map("project_period_id") @db.Uuid
-  scopeItemId        String?                 @map("scope_item_id") @db.Uuid
-  assignerUserId     String                  @map("assigner_user_id") @db.Uuid
-  createdById        String                  @map("created_by_id") @db.Uuid
-  updatedById        String                  @map("updated_by_id") @db.Uuid
-  assigneeEmployeeId String                  @map("assignee_employee_id") @db.Uuid
-  dueAt              DateTime?               @map("due_at") @db.Timestamptz(3)
-  plannedVolume      Decimal?                @map("planned_volume") @db.Decimal(14, 3)
-  workUnitId         String?                 @map("work_unit_id") @db.Uuid
-  submittedAt        DateTime?               @map("submitted_at") @db.Timestamptz(3)
-  acceptedAt         DateTime?               @map("accepted_at") @db.Timestamptz(3)
-  cancelledAt        DateTime?               @map("cancelled_at") @db.Timestamptz(3)
-  cancelReason       String?                 @map("cancel_reason") @db.VarChar(2000)
-  deletedAt          DateTime?               @map("deleted_at") @db.Timestamptz(3)
-  deletedById        String?                 @map("deleted_by_id") @db.Uuid
-  version            Int                     @default(1)
-  createdAt          DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deal               Deal?                   @relation(fields: [dealId], references: [id], onDelete: Restrict, map: "fk_tasks_deal")
-  project            Project?                @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_tasks_project")
-  period             ProjectPeriod?          @relation(fields: [projectPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_tasks_period_project")
-  scopeItem          ProjectScopeItem?       @relation(fields: [scopeItemId, projectPeriodId], references: [id, projectPeriodId], onDelete: Restrict, onUpdate: NoAction, map: "fk_tasks_scope_item_period")
-  assigner           User                    @relation("TaskAssigner", fields: [assignerUserId], references: [id], onDelete: Restrict, map: "fk_tasks_assigner")
-  createdBy          User                    @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_tasks_created_by")
-  updatedBy          User                    @relation("TaskUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict, map: "fk_tasks_updated_by")
-  deletedBy          User?                   @relation("TaskDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict, map: "fk_tasks_deleted_by")
-  assignee           Employee                @relation(fields: [assigneeEmployeeId], references: [id], onDelete: Restrict, map: "fk_tasks_assignee")
-  workUnit           WorkUnit?               @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_tasks_work_unit")
+  strategySession    ProjectStrategySession?     @relation("StrategySessionTask")
+  id                 String                      @id @default(uuid()) @db.Uuid
+  title              String                      @db.VarChar(300)
+  description        String?                     @db.VarChar(4000)
+  type               TaskType                    @default(GENERAL)
+  status             TaskStatus                  @default(ASSIGNED)
+  dealId             String?                     @map("deal_id") @db.Uuid
+  projectId          String?                     @map("project_id") @db.Uuid
+  projectPeriodId    String?                     @map("project_period_id") @db.Uuid
+  scopeItemId        String?                     @map("scope_item_id") @db.Uuid
+  assignerUserId     String                      @map("assigner_user_id") @db.Uuid
+  createdById        String                      @map("created_by_id") @db.Uuid
+  updatedById        String                      @map("updated_by_id") @db.Uuid
+  assigneeEmployeeId String                      @map("assignee_employee_id") @db.Uuid
+  /// Назначение исполнителя; у учитываемой задачи обязательно (ck_tasks_counted, ADR-28)
+  assignmentId       String?                     @map("assignment_id") @db.Uuid
+  dueAt              DateTime?                   @map("due_at") @db.Timestamptz(3)
+  plannedVolume      Decimal?                    @map("planned_volume") @db.Decimal(14, 3)
+  workUnitId         String?                     @map("work_unit_id") @db.Uuid
+  submittedAt        DateTime?                   @map("submitted_at") @db.Timestamptz(3)
+  acceptedAt         DateTime?                   @map("accepted_at") @db.Timestamptz(3)
+  cancelledAt        DateTime?                   @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason       String?                     @map("cancel_reason") @db.VarChar(2000)
+  deletedAt          DateTime?                   @map("deleted_at") @db.Timestamptz(3)
+  deletedById        String?                     @map("deleted_by_id") @db.Uuid
+  version            Int                         @default(1)
+  createdAt          DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deal               Deal?                       @relation(fields: [dealId], references: [id], onDelete: Restrict, map: "fk_tasks_deal")
+  project            Project?                    @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_tasks_project")
+  period             ProjectPeriod?              @relation(fields: [projectPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_tasks_period_project")
+  scopeItem          ProjectScopeItem?           @relation(fields: [scopeItemId, projectPeriodId], references: [id, projectPeriodId], onDelete: Restrict, onUpdate: NoAction, map: "fk_tasks_scope_item_period")
+  assigner           User                        @relation("TaskAssigner", fields: [assignerUserId], references: [id], onDelete: Restrict, map: "fk_tasks_assigner")
+  createdBy          User                        @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_tasks_created_by")
+  updatedBy          User                        @relation("TaskUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict, map: "fk_tasks_updated_by")
+  deletedBy          User?                       @relation("TaskDeletedBy", fields: [deletedById], references: [id], onDelete: Restrict, map: "fk_tasks_deleted_by")
+  assignee           Employee                    @relation(fields: [assigneeEmployeeId], references: [id], onDelete: Restrict, map: "fk_tasks_assignee")
+  workUnit           WorkUnit?                   @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_tasks_work_unit")
+  assignment         ProjectAssignment?          @relation("TaskAssignment", fields: [assignmentId, assigneeEmployeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_tasks_assignment_employee")
+  projectAssignment  ProjectAssignment?          @relation("TaskAssignmentProject", fields: [assignmentId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_tasks_assignment_project")
+  allocation         ProjectScopeItemAssignment? @relation(fields: [scopeItemId, assignmentId], references: [scopeItemId, assignmentId], onDelete: Restrict, onUpdate: NoAction, map: "fk_tasks_allocation")
   history            TaskStatusHistory[]
   acceptance         TaskAcceptance?
+  submissions        TaskSubmission[]
+  comments           TaskComment[]
+  files              Document[]
 
   @@unique([id, assigneeEmployeeId], map: "uq_tasks_id_assignee")
   @@index([dealId], map: "ix_tasks_deal")
@@ -2055,48 +2079,65 @@ model Task {
   @@index([deletedById], map: "ix_tasks_deleted_by")
   @@index([assigneeEmployeeId, status, dueAt], map: "ix_tasks_assignee_status_due")
   @@index([workUnitId], map: "ix_tasks_work_unit")
+  @@index([assignmentId, assigneeEmployeeId], map: "ix_tasks_assignment_employee")
+  @@index([assignmentId, projectId], map: "ix_tasks_assignment_project")
+  @@index([scopeItemId, assignmentId], map: "ix_tasks_allocation")
   @@map("tasks")
 }
 
 /// Только добавление: история текущего статуса и его автора.
 model TaskStatusHistory {
-  seqNo       Int         @map("seq_no")
-  id          String      @id @default(uuid()) @db.Uuid
-  taskId      String      @map("task_id") @db.Uuid
-  fromStatus  TaskStatus? @map("from_status")
-  toStatus    TaskStatus  @map("to_status")
-  changedById String      @map("changed_by_id") @db.Uuid
-  changedAt   DateTime    @default(now()) @map("changed_at") @db.Timestamptz(3)
-  comment     String?     @db.VarChar(2000)
-  task        Task        @relation(fields: [taskId], references: [id], onDelete: Restrict, map: "fk_task_history_task")
-  changedBy   User        @relation(fields: [changedById], references: [id], onDelete: Restrict, map: "fk_task_history_actor")
+  seqNo        Int             @map("seq_no")
+  id           String          @id @default(uuid()) @db.Uuid
+  taskId       String          @map("task_id") @db.Uuid
+  fromStatus   TaskStatus?     @map("from_status")
+  toStatus     TaskStatus      @map("to_status")
+  changedById  String          @map("changed_by_id") @db.Uuid
+  changedAt    DateTime        @default(now()) @map("changed_at") @db.Timestamptz(3)
+  comment      String?         @db.VarChar(2000)
+  /// Сданная или возвращённая версия результата
+  submissionId String?         @map("submission_id") @db.Uuid
+  task         Task            @relation(fields: [taskId], references: [id], onDelete: Restrict, map: "fk_task_history_task")
+  submission   TaskSubmission? @relation(fields: [submissionId, taskId], references: [id, taskId], onDelete: Restrict, onUpdate: NoAction, map: "fk_task_history_submission")
+  changedBy    User            @relation(fields: [changedById], references: [id], onDelete: Restrict, map: "fk_task_history_actor")
 
   @@unique([taskId, seqNo], map: "uq_task_history_sequence")
   @@index([taskId, id], map: "ix_task_history_task")
   @@index([changedById], map: "ix_task_history_actor")
+  @@index([submissionId, taskId], map: "ix_task_history_submission")
   @@map("task_status_history")
 }
 
 /// Одна неизменяемая приёмка на задачу. Неметрическая работа: объём 0, единица NULL.
 model TaskAcceptance {
   accruals        Accrual[]
-  id              String            @id @default(uuid()) @db.Uuid
-  taskId          String            @unique(map: "uq_task_acceptances_task") @map("task_id") @db.Uuid
-  acceptedById    String            @map("accepted_by_id") @db.Uuid
-  acceptedAt      DateTime          @map("accepted_at") @db.Timestamptz(3)
-  acceptedVolume  Decimal           @map("accepted_volume") @db.Decimal(14, 3)
-  workUnitId      String?           @map("work_unit_id") @db.Uuid
-  scopeItemId     String?           @map("scope_item_id") @db.Uuid
-  employeeId      String            @map("employee_id") @db.Uuid
-  projectPeriodId String?           @map("project_period_id") @db.Uuid
-  comment         String?           @db.VarChar(2000)
-  task            Task              @relation(fields: [taskId, employeeId], references: [id, assigneeEmployeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_task_acceptances_task_employee")
-  acceptedBy      User              @relation(fields: [acceptedById], references: [id], onDelete: Restrict, map: "fk_task_acceptances_actor")
-  workUnit        WorkUnit?         @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_task_acceptances_unit")
-  employee        Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_task_acceptances_employee")
-  scopeItem       ProjectScopeItem? @relation(fields: [scopeItemId], references: [id], onDelete: Restrict, map: "fk_task_acceptances_scope")
-  period          ProjectPeriod?    @relation(fields: [projectPeriodId], references: [id], onDelete: Restrict, map: "fk_task_acceptances_period")
+  id              String             @id @default(uuid()) @db.Uuid
+  taskId          String             @unique(map: "uq_task_acceptances_task") @map("task_id") @db.Uuid
+  acceptedById    String             @map("accepted_by_id") @db.Uuid
+  acceptedAt      DateTime           @map("accepted_at") @db.Timestamptz(3)
+  acceptedVolume  Decimal            @map("accepted_volume") @db.Decimal(14, 3)
+  workUnitId      String?            @map("work_unit_id") @db.Uuid
+  scopeItemId     String?            @map("scope_item_id") @db.Uuid
+  employeeId      String             @map("employee_id") @db.Uuid
+  projectPeriodId String?            @map("project_period_id") @db.Uuid
+  comment         String?            @db.VarChar(2000)
+  /// Принятая версия результата: объём равен её количеству (ADR-28)
+  submissionId    String             @map("submission_id") @db.Uuid
+  /// Снимок назначения и закреплённых условий оплаты; NULL условий — «Не согласована»
+  assignmentId    String?            @map("assignment_id") @db.Uuid
+  paymentTermId   String?            @map("payment_term_id") @db.Uuid
+  submission      TaskSubmission     @relation(fields: [submissionId, taskId], references: [id, taskId], onDelete: Restrict, onUpdate: NoAction, map: "fk_task_acceptances_submission")
+  assignment      ProjectAssignment? @relation(fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_task_acceptances_assignment")
+  paymentTerm     PaymentTerm?       @relation(fields: [paymentTermId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_task_acceptances_payment_term")
+  task            Task               @relation(fields: [taskId, employeeId], references: [id, assigneeEmployeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_task_acceptances_task_employee")
+  acceptedBy      User               @relation(fields: [acceptedById], references: [id], onDelete: Restrict, map: "fk_task_acceptances_actor")
+  workUnit        WorkUnit?          @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_task_acceptances_unit")
+  employee        Employee           @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_task_acceptances_employee")
+  scopeItem       ProjectScopeItem?  @relation(fields: [scopeItemId], references: [id], onDelete: Restrict, map: "fk_task_acceptances_scope")
+  period          ProjectPeriod?     @relation(fields: [projectPeriodId], references: [id], onDelete: Restrict, map: "fk_task_acceptances_period")
 
+  /// Версия принимается один раз; индекс покрывает составной FK версии
+  @@unique([submissionId, taskId], map: "uq_task_acceptances_submission")
   @@unique([taskId, employeeId], map: "uq_task_acceptances_task_employee")
   @@unique([id, employeeId], map: "uq_task_acceptances_id_employee")
   @@index([acceptedById], map: "ix_task_acceptances_actor")
@@ -2104,7 +2145,80 @@ model TaskAcceptance {
   @@index([employeeId], map: "ix_task_acceptances_employee")
   @@index([scopeItemId, employeeId], map: "ix_task_acceptances_scope_employee")
   @@index([projectPeriodId], map: "ix_task_acceptances_period")
+  @@index([assignmentId, employeeId], map: "ix_task_acceptances_assignment")
+  @@index([paymentTermId, employeeId], map: "ix_task_acceptances_payment_term")
+  @@index([scopeItemId, assignmentId], map: "ix_task_acceptances_allocation")
   @@map("task_acceptances")
+}
+
+/// Только добавление: версия результата задачи (ADR-28). Номер версии растёт с каждой сдачей.
+model TaskSubmission {
+  id            String               @id @default(uuid()) @db.Uuid
+  taskId        String               @map("task_id") @db.Uuid
+  seqNo         Int                  @map("seq_no")
+  employeeId    String               @map("employee_id") @db.Uuid
+  submittedById String               @map("submitted_by_id") @db.Uuid
+  submittedAt   DateTime             @map("submitted_at") @db.Timestamptz(3)
+  result        String?              @db.VarChar(4000)
+  links         String[]             @default([]) @db.VarChar(1000)
+  /// Сданное количество; 0 — организационная задача
+  quantity      Decimal              @db.Decimal(14, 3)
+  task          Task                 @relation(fields: [taskId], references: [id], onDelete: Restrict, map: "fk_task_submissions_task")
+  employee      Employee             @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_task_submissions_employee")
+  submittedBy   User                 @relation(fields: [submittedById], references: [id], onDelete: Restrict, map: "fk_task_submissions_actor")
+  items         TaskSubmissionItem[]
+  files         TaskSubmissionFile[]
+  history       TaskStatusHistory[]
+  /// Не больше одной: uq_task_acceptances_submission
+  acceptances   TaskAcceptance[]
+
+  @@unique([taskId, seqNo], map: "uq_task_submissions_sequence")
+  @@unique([id, taskId], map: "uq_task_submissions_id_task")
+  @@index([employeeId], map: "ix_task_submissions_employee")
+  @@index([submittedById], map: "ix_task_submissions_actor")
+  @@map("task_submissions")
+}
+
+/// Только добавление: штука результата (ролик) с длительностью в секундах.
+model TaskSubmissionItem {
+  submissionId    String         @map("submission_id") @db.Uuid
+  position        Int
+  title           String?        @db.VarChar(300)
+  link            String?        @db.VarChar(1000)
+  durationSeconds Int?           @map("duration_seconds")
+  submission      TaskSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict, map: "fk_task_submission_items_submission")
+
+  @@id([submissionId, position], map: "pk_task_submission_items")
+  @@map("task_submission_items")
+}
+
+/// Только добавление: файлы задачи, зафиксированные в версии результата.
+model TaskSubmissionFile {
+  submissionId String         @map("submission_id") @db.Uuid
+  taskId       String         @map("task_id") @db.Uuid
+  documentId   String         @map("document_id") @db.Uuid
+  submission   TaskSubmission @relation(fields: [submissionId, taskId], references: [id, taskId], onDelete: Restrict, onUpdate: NoAction, map: "fk_task_submission_files_submission")
+  document     Document       @relation(fields: [documentId, taskId], references: [id, taskId], onDelete: Restrict, onUpdate: NoAction, map: "fk_task_submission_files_document")
+
+  @@id([submissionId, documentId], map: "pk_task_submission_files")
+  @@index([submissionId, taskId], map: "ix_task_submission_files_submission")
+  @@index([documentId, taskId], map: "ix_task_submission_files_document")
+  @@map("task_submission_files")
+}
+
+/// Только добавление: комментарии к задаче.
+model TaskComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String   @db.VarChar(4000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Restrict, map: "fk_task_comments_task")
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict, map: "fk_task_comments_author")
+
+  @@index([taskId, createdAt], map: "ix_task_comments_task")
+  @@index([authorId], map: "ix_task_comments_author")
+  @@map("task_comments")
 }
 
 /// Дата стратсессии согласуется CEO или назначенным маркетологом; перенос сбрасывает согласование.

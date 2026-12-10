@@ -9,6 +9,7 @@ import {
   workFixture,
   workTask,
   submitTask,
+  submission,
   type WorkTaskView,
   type AcceptanceView,
 } from '../support/work';
@@ -42,14 +43,16 @@ describe('Задачи: работа, история и принятые еди�
     );
     const second = dataOf<WorkTaskView>(
       await f.worker.api
-        .post(`/tasks/${task.id}/submit`, { version: rework.version })
+        .post(`/tasks/${task.id}/submit`, {
+          version: rework.version,
+          ...submission(task, '1.005'),
+        })
         .expect(200),
     );
     const accepted = dataOf<AcceptanceView>(
       await f.owner.api
         .post(`/tasks/${task.id}/accept`, {
           version: second.version,
-          acceptedVolume: '1.005',
         })
         .expect(200),
     );
@@ -57,7 +60,6 @@ describe('Задачи: работа, история и принятые еди�
       await f.owner.api
         .post(`/tasks/${task.id}/accept`, {
           version: second.version,
-          acceptedVolume: '9',
         })
         .expect(200),
     );
@@ -123,18 +125,20 @@ describe('Задачи: работа, история и принятые еди�
     await ops
       .post(`/tasks/${task.id}/accept`, {
         version: submitted.version,
-        acceptedVolume: '1',
       })
       .expect(403);
     await f.worker.api
       .post(`/tasks/${task.id}/accept`, {
         version: submitted.version,
-        acceptedVolume: '1',
       })
       .expect(403);
+    // Объём приёмки — количество сданной версии, задать его вручную нельзя
     await f.owner.api
-      .post(`/tasks/${task.id}/accept`, { version: submitted.version })
-      .expect(422);
+      .post(`/tasks/${task.id}/accept`, {
+        version: submitted.version,
+        acceptedVolume: '1',
+      })
+      .expect(400);
     expect(
       await t.prisma.taskAcceptance.count({ where: { taskId: task.id } }),
     ).toBe(0);
@@ -232,7 +236,6 @@ describe('Задачи: работа, история и принятые еди�
       [1, 2].map(() =>
         f.owner.api.post(`/tasks/${task.id}/accept`, {
           version: task.version,
-          acceptedVolume: '1.125',
         }),
       ),
     );
@@ -262,7 +265,6 @@ describe('Задачи: работа, история и принятые еди�
         await f.owner.api
           .post(`/tasks/${task.id}/accept`, {
             version: task.version,
-            acceptedVolume: '1',
           })
           .expect(200),
       );

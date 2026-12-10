@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { createTestDatabase, type TestDatabase } from '../support/database';
-import { schemaWorkFixture } from '../support/work-schema';
+import { schemaWorkFixture, submitTask } from '../support/work-schema';
 import { accrualData } from '../support/finance';
 describe('Начисление за единицу: тариф и приёмка', () => {
   let database: TestDatabase;
@@ -31,10 +31,7 @@ describe('Начисление за единицу: тариф и приёмка
       where: { id: task.id },
       data: { status: 'IN_PROGRESS' },
     });
-    await db.task.update({
-      where: { id: task.id },
-      data: { status: 'ON_REVIEW', submittedAt: new Date() },
-    });
+    const submission = await submitTask(db, task, f.author, '1.005');
     const at = new Date();
     const acceptance = await db.$transaction(async (tx) => {
       await tx.task.update({
@@ -48,6 +45,7 @@ describe('Начисление за единицу: тариф и приёмка
           acceptedById: f.author,
           acceptedAt: at,
           acceptedVolume: '1.005',
+          submissionId: submission.id,
           workUnitId: f.unit.id,
           projectPeriodId: f.period.id,
         },

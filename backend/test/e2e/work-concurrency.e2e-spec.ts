@@ -44,7 +44,6 @@ describe('Задачи: конкуренция, передача постано�
     const responses = await Promise.all([
       f.owner.api.post(`/tasks/${task.id}/accept`, {
         version: task.version,
-        acceptedVolume: '1',
       }),
       f.owner.api.post(`/tasks/${task.id}/cancel`, {
         version: task.version,
@@ -82,7 +81,6 @@ describe('Задачи: конкуренция, передача постано�
       await f.owner.api
         .post(`/tasks/${task.id}/accept`, {
           version: task.version,
-          acceptedVolume: '1',
         })
         .expect(500);
     } finally {
@@ -148,7 +146,6 @@ describe('Задачи: конкуренция, передача постано�
     await next.api
       .post(`/tasks/${task.id}/accept`, {
         version: after.version,
-        acceptedVolume: '1',
       })
       .expect(200);
     const logs = await t.prisma.auditLog.findMany({
@@ -195,7 +192,6 @@ describe('Задачи: конкуренция, передача постано�
     await next.api
       .post(`/tasks/${task.id}/accept`, {
         version: after.version,
-        acceptedVolume: '1',
       })
       .expect(200);
   });

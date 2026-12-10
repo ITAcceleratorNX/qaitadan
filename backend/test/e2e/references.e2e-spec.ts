@@ -90,6 +90,7 @@ describe('Справочники (e2e)', () => {
         'name',
         ...(entity === 'WorkUnit' ? ['quantityPrecision', 'quantityType'] : []),
         'sortOrder',
+        ...(entity === 'WorkUnit' ? ['tracksDuration'] : []),
       ]);
     });
 

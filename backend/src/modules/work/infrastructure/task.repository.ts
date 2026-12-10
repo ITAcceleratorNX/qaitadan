@@ -6,6 +6,8 @@ import type {
   TaskRecord,
   TaskFilter,
   TaskMutation,
+  SubmitTask,
+  SubmissionRecord,
 } from '../application/task.types';
 import type { TaskStatus } from '../domain/task-policy';
 import type { WorkParent } from '../application/work-parent';
@@ -45,16 +47,47 @@ export class PrismaTaskRepository extends TaskRepository {
     user: string,
     at: Date,
     comment?: string | null,
+    submissionId?: string | null,
   ) {
-    return this.writer.recordStatus(task, from, user, at, comment);
+    return this.writer.recordStatus(
+      task,
+      from,
+      user,
+      at,
+      comment,
+      submissionId,
+    );
+  }
+  submit(
+    task: TaskRecord,
+    actor: string,
+    cmd: SubmitTask,
+    quantity: string,
+    at: Date,
+  ) {
+    return this.writer.submit(task, actor, cmd, quantity, at);
+  }
+  latestSubmission(taskId: string) {
+    return this.writer.latestSubmission(taskId);
+  }
+  submissions(taskId: string) {
+    return this.reader.submissions(taskId);
   }
   accept(
     task: TaskRecord,
     actor: string,
-    volume: string,
+    submission: SubmissionRecord,
+    paymentTermId: string | null,
     at: Date,
     comment?: string | null,
   ) {
-    return this.writer.accept(task, actor, volume, at, comment);
+    return this.writer.accept(
+      task,
+      actor,
+      submission,
+      paymentTermId,
+      at,
+      comment,
+    );
   }
 }
