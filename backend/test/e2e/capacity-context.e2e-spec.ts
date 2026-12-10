@@ -408,6 +408,45 @@ describe('ТЗ03-03: контекстные нормативы', () => {
     expect(await resolve(own.id, '2026-05-01')).toBeNull();
   });
 
+  it('выбирает норматив за период по параметрам адреса periodCount и periodUnit', async () => {
+    const specializationId = await spec();
+    const directionId = t.directions.QAITADAN;
+    const employee = await createEmployee(t.prisma, {
+      directions: { create: { directionId } },
+      specializations: { create: { specializationId } },
+    });
+    const monthly = await add({
+      specializationId,
+      context: 'EMPLOYEE',
+      metric: 'UNITS_PER_MONTH',
+      workUnitId: unitId,
+      periodCount: 1,
+      periodUnit: 'MONTH',
+      value: '60',
+      validFrom: '2026-01-01',
+    });
+    const resolve = async (periodCount: string) =>
+      dataOf<Norm | null>(
+        await ops
+          .get(
+            `/capacity-norms/applicable?${new URLSearchParams({
+              employeeId: employee.id,
+              specializationId,
+              directionId,
+              context: 'EMPLOYEE',
+              metric: 'UNITS_PER_MONTH',
+              workUnitId: unitId,
+              periodCount,
+              periodUnit: 'MONTH',
+              date: '2026-06-01',
+            })}`,
+          )
+          .expect(200),
+      );
+    expect(await resolve('1')).toMatchObject({ id: monthly.id, value: '60' });
+    expect(await resolve('2')).toBeNull();
+  });
+
   it('настраиваемая роль читает только свою команду, прямой ID и история не обходят область', async () => {
     const role = await createRole(ops, {
       grants: [{ resource: 'workload', level: 'READ', scope: 'TEAM' }],
