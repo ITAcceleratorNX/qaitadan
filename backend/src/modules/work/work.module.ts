@@ -12,6 +12,8 @@ import { ChannelRepository } from './application/channel.repository';
 import { CreateTaskUseCase } from './application/create-task.use-case';
 import { TaskActionsService } from './application/task-actions.service';
 import { TaskEditService } from './application/task-edit.service';
+import { TaskShootService } from './application/task-shoot.service';
+import { TaskShootsController } from './api/task-shoots.controller';
 import { TaskOptionsQuery } from './application/task-options.query';
 import { TaskFilesService } from './application/task-files.service';
 import { TaskCommentsService } from './application/task-comments.service';
@@ -42,6 +44,7 @@ import { TaskWriter } from './infrastructure/task-writer';
     TasksController,
     TaskQueriesController,
     TaskMaterialsController,
+    TaskShootsController,
     WorkloadController,
     EventsController,
     ChannelsController,
@@ -50,6 +53,7 @@ import { TaskWriter } from './infrastructure/task-writer';
     CreateTaskUseCase,
     TaskActionsService,
     TaskEditService,
+    TaskShootService,
     TaskOptionsQuery,
     TaskFilesService,
     TaskCommentsService,

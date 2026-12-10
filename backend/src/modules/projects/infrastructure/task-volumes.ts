@@ -19,6 +19,9 @@ const NO_TASK = '00000000-0000-0000-0000-000000000000';
  * SQL read-модель задач для объёмов проекта. Projects не импортирует Work (ADR-24):
  * таблицы задач и приёмок читаются напрямую, как в `ScopeFacts`.
  */
+/** Роль в проекте, которая по умолчанию согласует выезды (ТЗ §10). */
+const SHOOT_APPROVER_PROJECT_ROLE = 'SMM';
+
 @Injectable()
 export class TaskVolumes extends TaskVolumeReader {
   constructor(
@@ -83,6 +86,23 @@ export class TaskVolumes extends TaskVolumeReader {
         (row.validTo === null || row.validTo > day),
       paymentTermId: row.paymentTermId,
     };
+  }
+
+  async shootApprover(projectId: string, day: Date) {
+    // Роль в проекте — справочник проекта, а не роль доступа (ADR-26 не затрагивает)
+    const row = await this.txHost.tx.projectAssignment.findFirst({
+      where: {
+        projectId,
+        stage: 'CONFIRMED',
+        validFrom: { lte: day },
+        OR: [{ validTo: null }, { validTo: { gt: day } }],
+        projectRole: { code: SHOOT_APPROVER_PROJECT_ROLE },
+        employee: { user: { isActive: true } },
+      },
+      orderBy: [{ validFrom: 'asc' }, { id: 'asc' }],
+      select: { employee: { select: { userId: true } } },
+    });
+    return row?.employee.userId ?? null;
   }
 
   /** Период начался: работу будущего периода не сдают и не принимают. */

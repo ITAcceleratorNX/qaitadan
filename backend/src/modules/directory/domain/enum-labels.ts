@@ -23,6 +23,7 @@ export const ENUM_LABELS = {
     CALL: 'Звонок',
     STRATEGY_SESSION: 'Стратсессия',
     REPORT_CALL: 'Созвон по отчёту',
+    SHOOT: 'Выезд',
     OTHER: 'Другое',
   },
   eventStatus: {

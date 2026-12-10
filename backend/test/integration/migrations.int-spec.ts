@@ -820,3 +820,35 @@ describe('Миграция версий результата и снимка п�
     }
   });
 });
+describe('Миграция выездов задач', () => {
+  it('прежние события остаются без задачи, выезд без задачи и согласующего база не примет', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'task_shoots' });
+      const f = await createSnapshotProject(prisma);
+      const author = f.project.createdById;
+      if (!author) throw new Error('No author');
+      const [event] = await prisma.$queryRaw<[{ id: string }]>`
+        INSERT INTO events (id, type, title, project_id, client_id, starts_at,
+          created_by_id, updated_by_id, updated_at)
+        VALUES (gen_random_uuid(), 'STRATEGY_SESSION', 'Стратсессия', ${f.project.id}::uuid,
+          ${f.project.clientId}::uuid, now(), ${author}::uuid, ${author}::uuid, now())
+        RETURNING id`;
+      applyMigrations(database.url);
+      expect(
+        await prisma.event.findUniqueOrThrow({ where: { id: event.id } }),
+      ).toMatchObject({
+        type: 'STRATEGY_SESSION',
+        taskId: null,
+        approverUserId: null,
+      });
+      await expect(
+        prisma.$executeRaw`UPDATE events SET approver_user_id = ${author}::uuid WHERE id = ${event.id}::uuid`,
+      ).rejects.toThrow(/ck_events_shoot/);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

@@ -23,6 +23,8 @@ const event = (overrides: Partial<CalendarEvent>): CalendarEvent => ({
   startsOn: null,
   endsOn: null,
   locationOrUrl: null,
+  taskId: null,
+  approverUserId: null,
   approvedById: null,
   approvedAt: null,
   cancelReason: null,

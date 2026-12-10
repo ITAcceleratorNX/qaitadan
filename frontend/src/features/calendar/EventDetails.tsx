@@ -37,7 +37,7 @@ export function EventDetails({
   event: CalendarEvent;
   showProject?: boolean;
 }) {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const { label } = useReferences();
   const toast = useToast();
   const confirm = useConfirm();
@@ -76,6 +76,11 @@ export function EventDetails({
           <Link to={`/projects/list/${event.projectId}?tab=strategy`}>
             {event.projectName ?? 'Открыть'}
           </Link>
+        </p>
+      )}
+      {event.taskId && (
+        <p>
+          Задача: <Link to={`/tasks/${event.taskId}`}>Открыть</Link>
         </p>
       )}
       {event.locationOrUrl && <p>Где: {event.locationOrUrl}</p>}
@@ -123,6 +128,24 @@ export function EventDetails({
         ))}
       </ul>
       <ErrorBanner error={act.error} />
+      {event.type === 'SHOOT' &&
+        event.status === 'PLANNED' &&
+        event.approverUserId === user?.id && (
+          <div className="button-row">
+            <Button
+              size="sm"
+              loading={act.isPending}
+              onClick={() => {
+                run(
+                  () => eventsApi.approveShoot(event.id, event.version),
+                  'Выезд согласован',
+                );
+              }}
+            >
+              Согласовать выезд
+            </Button>
+          </div>
+        )}
       {write && (
         <div className="button-row">
           {event.status === 'PLANNED' && (

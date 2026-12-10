@@ -14,6 +14,7 @@ export function eventQuery(
       eventsInScope(access),
       {
         projectId: query.projectId,
+        taskId: query.taskId,
         status: query.status,
         title: searchFilter(query.q),
       },

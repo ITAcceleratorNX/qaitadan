@@ -7,7 +7,10 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
   IsOptional,
+  Max,
+  Min,
   IsUUID,
   ValidateNested,
 } from 'class-validator';
@@ -22,6 +25,7 @@ import type {
   EventFilter,
 } from '../../application/event.types';
 import type { EventStatus, ParticipantFields } from '../../domain/event-policy';
+import type { ShootCommand } from '../../application/task-shoot.service';
 export class EventParticipantDto implements ParticipantFields {
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
@@ -82,6 +86,24 @@ export class NewEventDto extends ScheduleEventFields implements NewEvent {
   participants?: EventParticipantDto[];
 }
 import { IntersectionType, PartialType } from '@nestjs/swagger';
+/** Выезд задачи (ADR-28 D7): полное расписание, версия — при переносе. */
+export class TaskShootDto extends ScheduleEventFields implements ShootCommand {
+  @ApiPropertyOptional({
+    description:
+      'version выезда из последнего ответа; при первом назначении не нужна',
+  })
+  @Omittable()
+  @IsInt()
+  @Min(1)
+  @Max(2_147_483_647)
+  version?: number;
+  @ApiPropertyOptional({
+    description: 'Согласующий; по умолчанию — прежний или SMM проекта',
+  })
+  @Omittable()
+  @IsUUID()
+  approverUserId?: string;
+}
 export class ScheduleEventDto extends IntersectionType(
   PartialType(ScheduleEventFields, { skipNullProperties: false }),
   VersionDto,
@@ -92,6 +114,10 @@ export class AddEventParticipantDto extends IntersectionType(
 ) {}
 export class EventQueryDto extends PageQueryDto implements EventFilter {
   @ApiPropertyOptional() @Omittable() @IsUUID() projectId?: string;
+  @ApiPropertyOptional({ description: 'Выезд задачи' })
+  @Omittable()
+  @IsUUID()
+  taskId?: string;
   @ApiPropertyOptional() @Omittable() @IsUUID() directionId?: string;
   @ApiPropertyOptional()
   @Omittable()

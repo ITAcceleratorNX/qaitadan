@@ -8,11 +8,11 @@
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 185 |
+| CHECK | 186 |
 | EXCLUDE | 12 |
 | UNIQUE | 3 |
-| UNIQUE (индекс) | 66 |
-| FK | 243 |
+| UNIQUE (индекс) | 67 |
+| FK | 245 |
 | Триггер | 35 |
 
 ## accruals
@@ -395,14 +395,18 @@
 | `ck_events_approval` | CHECK | `CHECK ((((approved_by_id IS NULL) = (approved_at IS NULL)) AND ((status <> ALL (ARRAY['CONFIRMED'::"EventStatus", 'COMPLETED'::"EventStatus"])) OR (approved_at IS NOT NULL))))` |
 | `ck_events_cancel_reason` | CHECK | `CHECK ((((status = 'CANCELLED'::"EventStatus") AND (cancel_reason IS NOT NULL) AND (btrim((cancel_reason)::text) <> ''::text)) OR ((status <> 'CANCELLED'::"EventStatus") AND (cancel_reason IS NULL))))` |
 | `ck_events_dates` | CHECK | `CHECK (((ends_at IS NULL) OR (ends_at >= starts_at)))` |
+| `ck_events_shoot` | CHECK | `CHECK (((((type)::text = 'SHOOT'::text) = (task_id IS NOT NULL)) AND (((type)::text = 'SHOOT'::text) = (approver_user_id IS NOT NULL))))` |
 | `ck_events_single_binding` | CHECK | `CHECK ((num_nonnulls(deal_id, project_id) = 1))` |
 | `ck_events_version` | CHECK | `CHECK ((version > 0))` |
 | `uq_events_id_project` | UNIQUE | `UNIQUE (id, project_id)` |
+| `uq_events_task` | UNIQUE (индекс) | `(task_id, project_id)` |
 | `fk_events_approved_by` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_events_approver` | FK | `FOREIGN KEY (approver_user_id) REFERENCES users(id) ON DELETE RESTRICT` |
 | `fk_events_client` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_events_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_events_deal_client` | FK | `FOREIGN KEY (deal_id, client_id) REFERENCES deals(id, client_id) ON DELETE RESTRICT` |
 | `fk_events_project_client` | FK | `FOREIGN KEY (project_id, client_id) REFERENCES projects(id, client_id) ON DELETE RESTRICT` |
+| `fk_events_task_project` | FK | `FOREIGN KEY (task_id, project_id) REFERENCES tasks(id, project_id) ON DELETE RESTRICT` |
 | `fk_events_updated_by` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `trg_events_lifecycle` | Триггер | `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_event()` |
 

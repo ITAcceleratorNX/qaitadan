@@ -68,6 +68,8 @@ export abstract class TaskVolumeReader {
   ): Promise<string>;
   /** Назначение без проверки доступа: вызывается под блокировкой проекта. */
   abstract assignment(id: string, day: Date): Promise<AssignmentState>;
+  /** Пользователь действующего SMM проекта на дату — согласующий выезда (ТЗ §10). */
+  abstract shootApprover(projectId: string, day: Date): Promise<string | null>;
   /** Период начался: работу будущего периода не сдают и не принимают. */
   abstract periodStarted(periodId: string, day: Date): Promise<boolean>;
   /** Цифры позиции; резерв задачи `excludeTaskId` не учитывается. */

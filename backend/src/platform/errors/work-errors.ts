@@ -128,6 +128,23 @@ export const WORK_ERRORS = {
     message:
       'Выберите одного действующего участника; контакт должен относиться к клиенту события',
   },
+  SHOOT_PROJECT_REQUIRED: {
+    status: 422,
+    message: 'Выезд назначают только у открытой задачи проекта',
+  },
+  SHOOT_APPROVER_REQUIRED: {
+    status: 422,
+    message:
+      'В проекте нет SMM с учётной записью: выберите согласующего выезда',
+  },
+  SHOOT_FORBIDDEN: {
+    status: 403,
+    message: 'Выезд назначают постановщик или исполнитель задачи',
+  },
+  SHOOT_APPROVE_FORBIDDEN: {
+    status: 403,
+    message: 'Согласовать выезд может только его согласующий',
+  },
   CHANNEL_ADDRESS_REQUIRED: {
     status: 422,
     message: 'Укажите ссылку или внешний идентификатор чата',

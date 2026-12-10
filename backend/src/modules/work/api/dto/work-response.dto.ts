@@ -137,6 +137,14 @@ export class EventResponse {
   })
   endsOn!: string | null;
   @ApiProperty({ type: String, nullable: true }) locationOrUrl!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Задача выезда' })
+  taskId!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Согласующий выезда',
+  })
+  approverUserId!: string | null;
   @ApiProperty({ type: String, nullable: true }) approvedById!: string | null;
   @ApiProperty({ type: Date, nullable: true }) approvedAt!: Date | null;
   @ApiProperty({ type: String, nullable: true }) cancelReason!: string | null;

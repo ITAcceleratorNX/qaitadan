@@ -34670,6 +34670,269 @@
         ]
       }
     },
+    "/api/v1/tasks/{id}/shoot": {
+      "put": {
+        "description": "Постановщик или исполнитель. Перенос и смена согласующего сбрасывают согласование.",
+        "operationId": "TaskShootsController_schedule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskShootDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EventResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Назначить или перенести выезд задачи",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/v1/events/{id}/approve-shoot": {
+      "post": {
+        "operationId": "TaskShootsController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EventResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Согласовать выезд: только его согласующий",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
     "/api/v1/workload": {
       "get": {
         "operationId": "WorkloadController_summary",
@@ -35218,6 +35481,15 @@
             "name": "projectId",
             "required": false,
             "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "required": false,
+            "in": "query",
+            "description": "Выезд задачи",
             "schema": {
               "type": "string"
             }
@@ -41294,6 +41566,7 @@
                     "CALL",
                     "STRATEGY_SESSION",
                     "REPORT_CALL",
+                    "SHOOT",
                     "OTHER"
                   ]
                 },
@@ -48794,6 +49067,224 @@
           "body"
         ]
       },
+      "EventParticipantResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "nullable": true
+          },
+          "employeeId": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя сотрудника или пользователя; у контакта клиента — null"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "employeeId",
+          "contactId",
+          "name"
+        ]
+      },
+      "EventResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MEETING",
+              "CALL",
+              "STRATEGY_SESSION",
+              "REPORT_CALL",
+              "SHOOT",
+              "OTHER"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PLANNED",
+              "CONFIRMED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dealId": {
+            "type": "string",
+            "nullable": true
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "Событие на целый день"
+          },
+          "startsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Первый день события на целый день"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Последний день события на целый день, включительно"
+          },
+          "locationOrUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "taskId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Задача выезда"
+          },
+          "approverUserId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Согласующий выезда"
+          },
+          "approvedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdById": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventParticipantResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "projectName",
+          "type",
+          "status",
+          "projectId",
+          "dealId",
+          "startsAt",
+          "endsAt",
+          "allDay",
+          "startsOn",
+          "endsOn",
+          "locationOrUrl",
+          "taskId",
+          "approverUserId",
+          "approvedById",
+          "approvedAt",
+          "cancelReason",
+          "version",
+          "createdById",
+          "createdAt",
+          "updatedAt",
+          "participants"
+        ]
+      },
+      "TaskShootDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "description": "Начало; не вместе с startsOn"
+          },
+          "endsAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "Событие на целый день"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Первый день"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Последний день включительно; по умолчанию — первый"
+          },
+          "locationOrUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "description": "version выезда из последнего ответа; при первом назначении не нужна"
+          },
+          "approverUserId": {
+            "type": "string",
+            "description": "Согласующий; по умолчанию — прежний или SMM проекта"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
       "NormBoundsResponse": {
         "type": "object",
         "properties": {
@@ -49184,165 +49675,6 @@
           "rateStatus"
         ]
       },
-      "EventParticipantResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "userId": {
-            "type": "string",
-            "nullable": true
-          },
-          "employeeId": {
-            "type": "string",
-            "nullable": true
-          },
-          "contactId": {
-            "type": "string",
-            "nullable": true
-          },
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "description": "Имя сотрудника или пользователя; у контакта клиента — null"
-          }
-        },
-        "required": [
-          "id",
-          "userId",
-          "employeeId",
-          "contactId",
-          "name"
-        ]
-      },
-      "EventResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "projectName": {
-            "type": "string",
-            "nullable": true
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "MEETING",
-              "CALL",
-              "STRATEGY_SESSION",
-              "REPORT_CALL",
-              "OTHER"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PLANNED",
-              "CONFIRMED",
-              "COMPLETED",
-              "CANCELLED"
-            ]
-          },
-          "projectId": {
-            "type": "string",
-            "nullable": true
-          },
-          "dealId": {
-            "type": "string",
-            "nullable": true
-          },
-          "startsAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "endsAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true
-          },
-          "allDay": {
-            "type": "boolean",
-            "description": "Событие на целый день"
-          },
-          "startsOn": {
-            "type": "string",
-            "nullable": true,
-            "format": "date",
-            "description": "Первый день события на целый день"
-          },
-          "endsOn": {
-            "type": "string",
-            "nullable": true,
-            "format": "date",
-            "description": "Последний день события на целый день, включительно"
-          },
-          "locationOrUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "approvedById": {
-            "type": "string",
-            "nullable": true
-          },
-          "approvedAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true
-          },
-          "cancelReason": {
-            "type": "string",
-            "nullable": true
-          },
-          "version": {
-            "type": "number"
-          },
-          "createdById": {
-            "type": "string"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "participants": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EventParticipantResponse"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "projectName",
-          "type",
-          "status",
-          "projectId",
-          "dealId",
-          "startsAt",
-          "endsAt",
-          "allDay",
-          "startsOn",
-          "endsOn",
-          "locationOrUrl",
-          "approvedById",
-          "approvedAt",
-          "cancelReason",
-          "version",
-          "createdById",
-          "createdAt",
-          "updatedAt",
-          "participants"
-        ]
-      },
       "EventParticipantDto": {
         "type": "object",
         "properties": {
@@ -49649,6 +49981,8 @@
                   "TASK_EXECUTION_FORBIDDEN",
                   "TASK_REVIEW_FORBIDDEN",
                   "STRATEGY_SESSION_FORBIDDEN",
+                  "SHOOT_FORBIDDEN",
+                  "SHOOT_APPROVE_FORBIDDEN",
                   "UNTRUSTED_ORIGIN",
                   "PASSWORD_CHANGE_REQUIRED",
                   "FORBIDDEN",
@@ -49849,6 +50183,8 @@
                   "EVENT_CLOSED",
                   "EVENT_APPROVAL_REQUIRED",
                   "EVENT_PARTICIPANT_INVALID",
+                  "SHOOT_PROJECT_REQUIRED",
+                  "SHOOT_APPROVER_REQUIRED",
                   "CHANNEL_ADDRESS_REQUIRED",
                   "ROLE_NOT_FOUND",
                   "ROLE_ARCHIVED",

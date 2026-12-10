@@ -33,4 +33,14 @@ export abstract class EventRepository {
   ): Promise<void>;
   abstract remove(id: string, participantId: string): Promise<void>;
   abstract contact(clientId: string, id: string): Promise<void>;
+  /** Выезд задачи без проверки области: вызывается под блокировкой задачи (D7). */
+  abstract shootOf(
+    taskId: string,
+  ): Promise<{ id: string; status: string; clientId: string } | null>;
+  /** Добавляет участника, если его ещё нет. */
+  abstract ensure(
+    id: string,
+    clientId: string,
+    fields: ParticipantFields,
+  ): Promise<void>;
 }

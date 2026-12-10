@@ -68,6 +68,7 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'task_comments.ck_task_comments_body',
   'events.ck_events_single_binding',
   'events.ck_events_dates',
+  'events.ck_events_shoot',
   'events.ck_events_approval',
   'events.ck_events_cancel_reason',
   'event_participants.ck_event_participants_single_person',

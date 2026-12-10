@@ -16,6 +16,7 @@ import {
 } from '../domain/event-policy';
 import { EventRepository } from './event.repository';
 import { EventParticipants } from './event-participants';
+import { eventSnapshot } from './event-snapshot';
 import { WorkParents, type WorkParent } from './work-parent';
 import type {
   EventMutation,
@@ -207,28 +208,11 @@ export class EventsService {
     );
   }
   private record(before: EventRecord | null, after: EventRecord) {
-    const snapshot = (e: EventRecord) => ({
-      title: e.title,
-      status: e.status,
-      projectId: e.projectId,
-      startsAt: e.startsAt,
-      endsAt: e.endsAt,
-      locationOrUrl: e.locationOrUrl,
-      approvedById: e.approvedById,
-      approvedAt: e.approvedAt,
-      cancelReason: e.cancelReason,
-      participants: e.participants.map((p) => ({
-        id: p.id,
-        userId: p.userId,
-        employeeId: p.employeeId,
-        contactId: p.contactId,
-      })),
-    });
     return this.audit.recordChange({
       entityType: 'Event',
       entityId: after.id,
-      before: before && snapshot(before),
-      after: snapshot(after),
+      before: before && eventSnapshot(before),
+      after: eventSnapshot(after),
     });
   }
 }

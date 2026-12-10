@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { App } from '../../app/App';
 import type {
+  EventResponse,
   Permission,
   TaskSubmissionResponse,
   TaskTimelineEntryResponse,
@@ -69,8 +70,45 @@ function serve(task = taskFixture()) {
       ),
     ),
     http.get(`${API}/tasks/t-1/timeline`, () => ok(timeline)),
+    http.get(`${API}/events`, () => ok(page([]))),
   );
 }
+
+const SESSION_USER = '00000000-0000-4000-8000-000000000001';
+const shoot = (overrides: Partial<EventResponse> = {}): EventResponse => ({
+  id: 'ev-shoot',
+  title: 'Выезд: съёмка',
+  type: 'SHOOT',
+  status: 'PLANNED',
+  projectId: 'p-1',
+  projectName: 'Проект',
+  dealId: null,
+  startsAt: '2026-12-08T05:00:00.000Z',
+  endsAt: '2026-12-08T08:00:00.000Z',
+  allDay: false,
+  startsOn: null,
+  endsOn: null,
+  locationOrUrl: 'Абая 10',
+  taskId: 't-1',
+  approverUserId: SESSION_USER,
+  approvedById: null,
+  approvedAt: null,
+  cancelReason: null,
+  version: 3,
+  createdById: 'u-editor',
+  createdAt: '2026-12-02T00:00:00.000Z',
+  updatedAt: '2026-12-02T00:00:00.000Z',
+  participants: [
+    {
+      id: 'pt-1',
+      userId: SESSION_USER,
+      employeeId: null,
+      contactId: null,
+      name: 'SMM Айгуль',
+    },
+  ],
+  ...overrides,
+});
 
 describe('карточка задачи', () => {
   it('исполнитель сдаёт работу: строка длительности на каждую штуку, секунды проверяются', async () => {
@@ -239,5 +277,59 @@ describe('карточка задачи', () => {
     expect(
       screen.queryByRole('link', { name: 'Сделка «Альфа»' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('выезд: исполнитель назначает его, согласующий видит кнопку и согласует', async () => {
+    let scheduled: unknown;
+    let approved: unknown;
+    serve(taskFixture({ status: 'IN_PROGRESS' }));
+    server.use(
+      http.put(`${API}/tasks/t-1/shoot`, async ({ request }) => {
+        scheduled = await request.json();
+        return ok(shoot());
+      }),
+    );
+    const { user, unmount } = renderWithProviders(<App />, {
+      route: '/tasks/t-1',
+      session: sessionOf('e-editor', ['task.execute']),
+    });
+    expect(await screen.findByText('Выезд не назначен')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Назначить выезд' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Назначить выезд',
+    });
+    await user.type(
+      within(dialog).getByLabelText(/Начало/),
+      '2026-12-08T10:00',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Назначить' }));
+    await vi.waitFor(() => {
+      expect(scheduled).toMatchObject({
+        startsAt: '2026-12-08T10:00:00+05:00',
+      });
+    });
+    expect(scheduled).not.toHaveProperty('version');
+    expect(scheduled).not.toHaveProperty('approverUserId');
+    unmount();
+
+    serve(taskFixture({ status: 'IN_PROGRESS' }));
+    server.use(
+      http.get(`${API}/events`, () => ok(page([shoot()]))),
+      http.post(`${API}/events/ev-shoot/approve-shoot`, async ({ request }) => {
+        approved = await request.json();
+        return ok(shoot({ status: 'CONFIRMED' }));
+      }),
+    );
+    const second = renderWithProviders(<App />, {
+      route: '/tasks/t-1',
+      session: sessionOf('e-smm', ['event.read']),
+    });
+    expect(await screen.findByText('Согласует: SMM Айгуль')).toBeVisible();
+    await second.user.click(
+      screen.getByRole('button', { name: 'Согласовать выезд' }),
+    );
+    await vi.waitFor(() => {
+      expect(approved).toEqual({ version: 3 });
+    });
   });
 });

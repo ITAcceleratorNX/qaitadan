@@ -13,9 +13,12 @@ export interface ScheduleEvent extends EventTimingFields {
 export interface NewEvent extends ScheduleEvent {
   readonly projectId: string;
   readonly participants?: readonly ParticipantFields[];
+  /** Выезд задачи (ADR-28 D7): задача и согласующий; у стратсессии их нет */
+  readonly shoot?: { readonly taskId: string; readonly approverUserId: string };
 }
 export interface EventFilter extends PageRequest {
   readonly projectId?: string;
+  readonly taskId?: string;
   readonly directionId?: string;
   readonly from?: string;
   readonly to?: string;
@@ -38,7 +41,11 @@ export interface EventRecord {
   readonly allDay: boolean;
   readonly id: string;
   readonly type:
-    'MEETING' | 'CALL' | 'STRATEGY_SESSION' | 'REPORT_CALL' | 'OTHER';
+    'MEETING' | 'CALL' | 'STRATEGY_SESSION' | 'REPORT_CALL' | 'OTHER' | 'SHOOT';
+  /** Задача выезда; у остальных событий — null */
+  readonly taskId: string | null;
+  /** Кто согласует выезд; у остальных событий — null */
+  readonly approverUserId: string | null;
   readonly status: EventStatus;
   readonly projectId: string | null;
   readonly dealId: string | null;
@@ -65,4 +72,5 @@ export interface EventMutation {
   readonly approvedById?: string | null;
   readonly approvedAt?: Date | null;
   readonly cancelReason?: string;
+  readonly approverUserId?: string;
 }

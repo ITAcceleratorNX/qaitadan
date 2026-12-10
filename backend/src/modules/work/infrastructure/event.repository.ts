@@ -96,7 +96,9 @@ export class PrismaEventRepository extends EventRepository {
   ) {
     const row = await this.txHost.tx.event.create({
       data: {
-        type: 'STRATEGY_SESSION',
+        type: fields.shoot ? 'SHOOT' : 'STRATEGY_SESSION',
+        taskId: fields.shoot?.taskId,
+        approverUserId: fields.shoot?.approverUserId,
         title: fields.title,
         allDay: timing.allDay,
         startsAt: new Date(timing.startsAt),
@@ -138,6 +140,7 @@ export class PrismaEventRepository extends EventRepository {
       approvedById: fields.approvedById,
       approvedAt: fields.approvedAt,
       cancelReason: fields.cancelReason,
+      approverUserId: fields.approverUserId,
       allDay: fields.allDay,
       startsAt: fields.startsAt ? new Date(fields.startsAt) : undefined,
       endsAt:
@@ -168,6 +171,23 @@ export class PrismaEventRepository extends EventRepository {
       where: { id: participantId, eventId: id },
     });
     if (!result.count) throw new DomainError('NOT_FOUND');
+  }
+  shootOf(taskId: string) {
+    return this.txHost.tx.event.findFirst({
+      where: { taskId },
+      select: { id: true, status: true, clientId: true },
+    });
+  }
+  async ensure(id: string, clientId: string, fields: ParticipantFields) {
+    const found = await this.txHost.tx.eventParticipant.count({
+      where: {
+        eventId: id,
+        userId: fields.userId ?? null,
+        employeeId: fields.employeeId ?? null,
+        contactId: fields.contactId ?? null,
+      },
+    });
+    if (!found) await this.add(id, clientId, fields);
   }
   async contact(clientId: string, id: string) {
     if (

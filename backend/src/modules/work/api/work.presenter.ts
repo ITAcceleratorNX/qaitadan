@@ -94,6 +94,8 @@ export function presentEvent(row: EventRecord) {
     allDay: row.allDay,
     ...eventDays(row),
     locationOrUrl: row.locationOrUrl,
+    taskId: row.taskId,
+    approverUserId: row.approverUserId,
     approvedById: row.approvedById,
     approvedAt: row.approvedAt,
     cancelReason: row.cancelReason,

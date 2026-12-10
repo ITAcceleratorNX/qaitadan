@@ -4,6 +4,7 @@ import type {
   EventResponse,
   NewEventDto,
   ScheduleEventDto,
+  TaskShootDto,
 } from '../../shared/api/schema';
 
 export type CalendarEvent = EventResponse;
@@ -53,6 +54,26 @@ export const eventsApi = {
     ),
   get: (id: string, signal?: AbortSignal) =>
     unwrap(api.GET('/api/v1/events/{id}', { ...byId(id), signal })),
+  /** Выезд задачи (ADR-28 D7): одно событие или ни одного */
+  shootOf: async (taskId: string, signal?: AbortSignal) => {
+    const page = await unwrap(
+      api.GET('/api/v1/events', {
+        params: { query: { taskId, page: 1, limit: 1 } },
+        signal,
+      }),
+    );
+    return page.items[0] ?? null;
+  },
+  /** Назначить или перенести выезд задачи */
+  shoot: (taskId: string, body: TaskShootDto) =>
+    unwrap(api.PUT('/api/v1/tasks/{id}/shoot', { ...byId(taskId), body })),
+  approveShoot: (id: string, version: number) =>
+    unwrap(
+      api.POST('/api/v1/events/{id}/approve-shoot', {
+        ...byId(id),
+        body: { version },
+      }),
+    ),
   create: (body: NewEventDto) => unwrap(api.POST('/api/v1/events', { body })),
   schedule: (id: string, body: ScheduleEventDto) =>
     unwrap(api.PATCH('/api/v1/events/{id}', { ...byId(id), body })),

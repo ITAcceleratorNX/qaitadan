@@ -26,6 +26,8 @@ const event = (overrides: Partial<EventResponse> = {}): EventResponse => ({
   startsOn: null,
   endsOn: null,
   locationOrUrl: 'Офис',
+  taskId: null,
+  approverUserId: null,
   approvedById: null,
   approvedAt: null,
   cancelReason: null,

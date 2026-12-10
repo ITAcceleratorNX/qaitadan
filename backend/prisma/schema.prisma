@@ -105,6 +105,7 @@ model User {
   approvedAccruals            Accrual[]                @relation("AccrualApproved")
   createdExpenses             Expense[]
   approvedWorkEvents          Event[]                  @relation("EventApprovedBy")
+  approvingEvents             Event[]                  @relation("EventApprover")
   assignedWorkTasks           Task[]                   @relation("TaskAssigner")
   createdWorkTasks            Task[]                   @relation("TaskCreatedBy")
   updatedWorkTasks            Task[]                   @relation("TaskUpdatedBy")
@@ -1997,6 +1998,8 @@ enum EventType {
   STRATEGY_SESSION
   REPORT_CALL
   OTHER
+  /// Выезд задачи (ADR-28 D7)
+  SHOOT
 }
 
 /// Пункт «Стратсессия» проекта (ADR-27 D8)
@@ -2022,6 +2025,8 @@ enum ChannelProvider {
 /// XOR привязки, цепочка scope → period → project, неизменяемость основания и переходы — SQL миграции 10.
 model Task {
   strategySession    ProjectStrategySession?     @relation("StrategySessionTask")
+  /// Выезд задачи (ADR-28 D7)
+  shoot              Event?                      @relation("TaskShoot")
   id                 String                      @id @default(uuid()) @db.Uuid
   title              String                      @db.VarChar(300)
   description        String?                     @db.VarChar(4000)
@@ -2069,6 +2074,7 @@ model Task {
   files              Document[]
 
   @@unique([id, assigneeEmployeeId], map: "uq_tasks_id_assignee")
+  @@unique([id, projectId], map: "uq_tasks_id_project")
   @@index([dealId], map: "ix_tasks_deal")
   @@index([projectId], map: "ix_tasks_project")
   @@index([projectPeriodId, projectId], map: "ix_tasks_period_project")
@@ -2226,6 +2232,12 @@ model Event {
   approvedById        String?                  @map("approved_by_id") @db.Uuid
   approvedAt          DateTime?                @map("approved_at") @db.Timestamptz(3)
   approvedBy          User?                    @relation("EventApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict, map: "fk_events_approved_by")
+  /// Задача выезда (ADR-28 D7): один выезд на задачу, того же проекта
+  taskId              String?                  @map("task_id") @db.Uuid
+  task                Task?                    @relation("TaskShoot", fields: [taskId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_events_task_project")
+  /// Кто согласует выезд; у остальных событий — null
+  approverUserId      String?                  @map("approver_user_id") @db.Uuid
+  approver            User?                    @relation("EventApprover", fields: [approverUserId], references: [id], onDelete: Restrict, map: "fk_events_approver")
   id                  String                   @id @default(uuid()) @db.Uuid
   type                EventType
   status              EventStatus              @default(PLANNED)
@@ -2256,7 +2268,9 @@ model Event {
 
   @@unique([id, clientId], map: "uq_events_id_client")
   @@unique([id, projectId], map: "uq_events_id_project")
+  @@unique([taskId, projectId], map: "uq_events_task")
   @@index([approvedById], map: "ix_events_approved_by")
+  @@index([approverUserId], map: "ix_events_approver")
   @@index([projectId, clientId], map: "ix_events_project_client")
   @@index([dealId, clientId], map: "ix_events_deal_client")
   @@index([clientId], map: "ix_events_client")

@@ -74,6 +74,10 @@ export class ProjectWorkFacade {
   assignment(id: string, day: Date) {
     return this.volumes.assignment(id, day);
   }
+  /** Согласующий выезда по умолчанию: SMM проекта с учётной записью (ADR-28 D7). */
+  shootApprover(projectId: string, day: Date) {
+    return this.volumes.shootApprover(projectId, day);
+  }
   periodStarted(periodId: string, day: Date) {
     return this.volumes.periodStarted(periodId, day);
   }

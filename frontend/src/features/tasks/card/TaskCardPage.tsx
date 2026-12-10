@@ -20,6 +20,7 @@ import { STATUS_TONE } from '../statuses';
 import { taskActions } from '../taskActions';
 import { useRefreshTasks } from '../useRefreshTasks';
 import { TaskSubmissions } from './TaskSubmissions';
+import { TaskShoot } from './TaskShoot';
 import { TaskSummary } from './TaskSummary';
 import { TaskTimeline } from './TaskTimeline';
 
@@ -171,6 +172,7 @@ export default function TaskCardPage() {
       />
       <ErrorBanner error={act.error} />
       <TaskSummary task={task} unit={unit} now={now} />
+      <TaskShoot task={task} />
       <TaskSubmissions task={task} unit={unit} />
       <TaskTimeline taskId={task.id} />
 

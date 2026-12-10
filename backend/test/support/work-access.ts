@@ -24,6 +24,8 @@ export const WORK_ACCESS = {
   'POST /tasks/:id/cancel': 'task.cancel',
   'DELETE /tasks/:id': 'task.delete',
   'POST /tasks/:id/reassign-assigner': 'task.reassign',
+  'PUT /tasks/:id/shoot': 'task.read',
+  'POST /events/:id/approve-shoot': 'event.read',
   'GET /events': 'event.read',
   'GET /events/:id': 'event.read',
   'POST /events': 'strategy_session.write',
