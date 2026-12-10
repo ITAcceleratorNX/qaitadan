@@ -118,6 +118,12 @@ export class PaymentTermSpecializationResponse {
 export class PaymentTermResponse {
   @ApiProperty() id!: string;
   @ApiProperty() employeeId!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Назначение индивидуальной ставки; пусто — базовые условия',
+  })
+  assignmentId!: string | null;
   @ApiProperty({ type: PaymentTermSpecializationResponse, nullable: true })
   specialization!: PaymentTermSpecializationResponse | null;
   @ApiProperty({ type: ReferenceRefResponse, nullable: true })

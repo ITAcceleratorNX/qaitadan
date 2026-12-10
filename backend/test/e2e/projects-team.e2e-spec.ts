@@ -147,11 +147,44 @@ describe('Проекты: состав команды, ставки, подбо�
       (await team(ops, project.id)).find((row) => row.id === assignment.id),
     ).toMatchObject({ paymentTerm: null, rateStatus: 'NOT_AGREED' });
 
-    const manual = await createPaymentTerm(t.prisma, member.employee.id, {
-      assignmentId: assignment.id,
-      fixedAmount: '300000.00',
-      reason: 'Ставка сайтолога по проекту',
-    });
+    // Индивидуальная ставка заводится API условий оплаты с назначением (Finance)
+    const { validFrom } = await fresh(assignment.id);
+    const start = validFrom.toISOString().slice(0, 10);
+    const terms = `/employees/${member.employee.id}/payment-terms`;
+    const individual = (body: Record<string, unknown>) =>
+      ops.post(terms, {
+        scheme: 'FIXED',
+        fixedAmount: '300000.00',
+        reason: 'Ставка сайтолога по проекту',
+        validFrom: start,
+        assignmentId: assignment.id,
+        ...body,
+      });
+    expect(errorOf(await individual({ validFrom: '2026-01-01' })).code).toBe(
+      'PAYMENT_TERMS_ASSIGNMENT_INVALID',
+    );
+    expect(
+      errorOf(
+        await ops.post(`/employees/${other.employee.id}/payment-terms`, {
+          scheme: 'FIXED',
+          fixedAmount: '1.00',
+          reason: 'Чужое назначение',
+          validFrom: start,
+          assignmentId: assignment.id,
+        }),
+      ).code,
+    ).toBe('PAYMENT_TERMS_ASSIGNMENT_INVALID');
+    const manual = dataOf<{ id: string; assignmentId: string }>(
+      await individual({}).expect(201),
+    );
+    expect(manual.assignmentId).toBe(assignment.id);
+    // Базовые условия и условия назначения — разные списки
+    const listed = async (query: string) =>
+      dataOf<{ items: { id: string }[] }>(
+        await ops.get(`${terms}?${query}`).expect(200),
+      ).items.map(({ id }) => id);
+    expect(await listed(`assignmentId=${assignment.id}`)).toEqual([manual.id]);
+    expect(await listed('limit=100')).not.toContain(manual.id);
     const foreign = await createPaymentTerm(t.prisma, other.employee.id, {
       reason: 'Чужие условия',
     });

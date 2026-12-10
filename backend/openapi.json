@@ -26770,6 +26770,15 @@
             }
           },
           {
+            "name": "assignmentId",
+            "required": false,
+            "in": "query",
+            "description": "Индивидуальные условия этого назначения; без него — базовые условия сотрудника",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "specializationId",
             "required": false,
             "in": "query",
@@ -42080,6 +42089,11 @@
           "employeeId": {
             "type": "string"
           },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение индивидуальной ставки; пусто — базовые условия"
+          },
           "specialization": {
             "nullable": true,
             "type": "object",
@@ -42197,6 +42211,7 @@
         "required": [
           "id",
           "employeeId",
+          "assignmentId",
           "specialization",
           "direction",
           "baseRateCardId",
@@ -42228,6 +42243,11 @@
           },
           "employeeId": {
             "type": "string"
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение индивидуальной ставки; пусто — базовые условия"
           },
           "specialization": {
             "nullable": true,
@@ -42355,6 +42375,7 @@
         "required": [
           "id",
           "employeeId",
+          "assignmentId",
           "specialization",
           "direction",
           "baseRateCardId",
@@ -42491,6 +42512,11 @@
             "type": "string",
             "example": "2026-12-01",
             "description": "Прежние условия закончатся накануне"
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение в проекте: индивидуальная ставка вместо базовых условий. Её затем выбирают в назначении"
           }
         },
         "required": [
@@ -44116,6 +44142,7 @@
                   "EMPLOYEE_ACTIVE",
                   "EMPLOYEE_ANONYMIZED",
                   "PAYMENT_TERMS_FIELDS_INVALID",
+                  "PAYMENT_TERMS_ASSIGNMENT_INVALID",
                   "CAPACITY_NORM_SUBJECT_REQUIRED",
                   "CAPACITY_NORM_UNIT_INVALID",
                   "CAPACITY_NORM_SCOPE_INVALID",

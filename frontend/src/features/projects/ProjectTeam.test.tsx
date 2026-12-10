@@ -152,6 +152,59 @@ describe('команда проекта', () => {
     });
   });
 
+  it('индивидуальная ставка: создаётся с начала назначения и сразу выбирается', async () => {
+    let created: unknown;
+    let pinned: unknown;
+    server.use(
+      http.get(`${API}/projects/${project.id}/assignments`, () =>
+        ok(page([member({ paymentTerm: null, rateStatus: 'NOT_AGREED' })])),
+      ),
+      http.get(`${API}/employees/e-1/payment-terms`, () => ok(page([]))),
+      http.post(`${API}/employees/e-1/payment-terms`, async ({ request }) => {
+        created = await request.json();
+        return ok({ id: 'term-own' }, 201);
+      }),
+      http.put(
+        `${API}/project-assignments/a-1/payment-term`,
+        async ({ request }) => {
+          pinned = await request.json();
+          return ok(member());
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    open('team', ['team.read', 'compensation.read', 'compensation.write']);
+    await user.click(await screen.findByRole('button', { name: 'Ставка' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: /Как задать/ }),
+    );
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'Новая индивидуальная ставка',
+      }),
+    );
+    await user.type(within(dialog).getByLabelText(/Оклад/), '300 000');
+    await user.type(
+      within(dialog).getByLabelText(/Основание/),
+      'Согласовано с CEO',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    await screen.findByText('Условия оплаты сохранены');
+    expect(created).toEqual({
+      assignmentId: 'a-1',
+      validFrom: '2026-12-01',
+      scheme: 'FIXED',
+      fixedAmount: '300000',
+      reason: 'Согласовано с CEO',
+    });
+    expect(pinned).toEqual({
+      version: 2,
+      paymentTermId: 'term-own',
+      reason: 'Согласовано с CEO',
+    });
+  });
+
   it('объёмы: остаток и распределение с версией проекта', async () => {
     let body: unknown;
     server.use(

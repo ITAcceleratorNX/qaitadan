@@ -61,10 +61,17 @@ export interface PaymentTermTierInput {
 
 export interface NewPaymentTerm extends PaymentTermFields {
   readonly validFrom: BusinessDate;
+  /**
+   * Индивидуальные условия этого назначения (ручная ставка, ADR-27 D5) вместо базовых.
+   * Назначение — действующее, этого сотрудника; дата — в пределах назначения.
+   */
+  readonly assignmentId?: string | null;
 }
 
 export interface PaymentTermFilter extends PageRequest {
   readonly date?: BusinessDate;
+  /** Индивидуальные условия назначения; без него — базовые условия сотрудника */
+  readonly assignmentId?: string;
   readonly specializationId?: string;
   readonly directionId?: string;
   readonly scheme?: EnumCode<'paymentScheme'>;
@@ -83,6 +90,7 @@ export interface ApplicablePaymentTermQuery {
 const SELECT = {
   id: true,
   employeeId: true,
+  assignmentId: true,
   specialization: { select: { id: true, name: true } },
   direction: { select: { id: true, code: true, name: true } },
   baseRateCardId: true,
@@ -116,32 +124,32 @@ const SELECT = {
   updatedAt: true,
 } as const;
 
-/** Пока храним базовые условия сотрудника; назначение зарезервировано для интеграции. */
-const base = (employeeId: string) => ({ employeeId, assignmentId: null });
+/**
+ * Владелец условий: базовые условия сотрудника (`assignmentId` пуст) или индивидуальные
+ * условия одного назначения. Версии и пересечения считаются внутри владельца.
+ */
+const owner = (employeeId: string, assignmentId: string | null = null) => ({
+  employeeId,
+  assignmentId,
+});
 
-const findTerms = (
-  db: DatabaseClient,
-  employeeId: string,
-  scope: Pick<
-    PaymentTermFields,
-    'scheme' | 'specializationId' | 'directionId' | 'workUnitId'
-  >,
-) =>
+type TermScope = Pick<
+  PaymentTermFields,
+  'scheme' | 'specializationId' | 'directionId' | 'workUnitId'
+> & { readonly assignmentId?: string | null };
+
+const findTerms = (db: DatabaseClient, employeeId: string, scope: TermScope) =>
   db.paymentTerm.findMany({
     where: termScopeWhere(employeeId, scope),
     select: SELECT,
   });
 
-function termScopeWhere(
-  employeeId: string,
-  scope: Pick<
-    PaymentTermFields,
-    'scheme' | 'specializationId' | 'directionId' | 'workUnitId'
-  >,
-) {
+function termScopeWhere(employeeId: string, scope: TermScope) {
+  // У назначения одна ставка на дату (ex_payment_terms_individual_no_overlap), какой бы ни была схема
+  if (scope.assignmentId) return owner(employeeId, scope.assignmentId);
   const salary = ['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(scope.scheme);
   return {
-    ...base(employeeId),
+    ...owner(employeeId, scope.assignmentId),
     specializationId: scope.specializationId,
     directionId: scope.directionId,
     workUnitId: scope.workUnitId,
@@ -162,14 +170,14 @@ function sameScope(
     specialization: { id: string } | null;
     direction: { id: string } | null;
     workUnit: { id: string } | null;
+    assignmentId: string | null;
   },
-  scope: Pick<
-    PaymentTermFields,
-    'scheme' | 'specializationId' | 'directionId' | 'workUnitId'
-  >,
+  scope: TermScope,
 ) {
   const family = (scheme: EnumCode<'paymentScheme'>) =>
     ['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(scheme) ? 'SALARY' : scheme;
+  if (term.assignmentId || scope.assignmentId)
+    return term.assignmentId === (scope.assignmentId ?? null);
   return (
     family(term.scheme) === family(scope.scheme) &&
     (term.specialization?.id ?? null) === (scope.specializationId ?? null) &&
@@ -201,6 +209,7 @@ export class PaymentTermsService {
       directionId,
       scheme,
       workUnitId,
+      assignmentId,
       ...page
     }: PaymentTermFilter,
   ) {
@@ -208,7 +217,7 @@ export class PaymentTermsService {
     const day = date && businessDateToUtc(date);
     const where = {
       AND: [
-        base(employeeId),
+        owner(employeeId, assignmentId?.toLowerCase()),
         { specializationId, directionId, scheme, workUnitId },
         day
           ? {
@@ -234,7 +243,7 @@ export class PaymentTermsService {
   async findOne(access: AccessContext, employeeId: string, id: string) {
     await this.employees.assertInScope(access, P.COMPENSATION_READ, employeeId);
     const row = await this.txHost.tx.paymentTerm.findFirst({
-      where: { id, ...base(employeeId) },
+      where: { id, employeeId },
       select: SELECT,
     });
     if (!row) throw new DomainError('NOT_FOUND');
@@ -249,6 +258,7 @@ export class PaymentTermsService {
   ) {
     const item = await this.findOne(access, employeeId, id);
     const where = termScopeWhere(employeeId, {
+      assignmentId: item.assignmentId,
       scheme: item.scheme,
       specializationId: item.specialization?.id ?? null,
       directionId: item.direction?.id ?? null,
@@ -312,7 +322,7 @@ export class PaymentTermsService {
     const rows = await this.txHost.tx.paymentTerm.findMany({
       where: {
         AND: [
-          base(employeeId),
+          owner(employeeId),
           {
             scheme:
               query.scheme === 'PER_PROJECT'
@@ -368,7 +378,7 @@ export class PaymentTermsService {
       employeeId,
     );
     const before = await this.txHost.tx.paymentTerm.findFirst({
-      where: { id, ...base(employeeId) },
+      where: { id, employeeId },
       select: SELECT,
     });
     if (!before) throw new DomainError('NOT_FOUND');
@@ -390,6 +400,7 @@ export class PaymentTermsService {
       throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
     return this.write(access, employeeId, {
       ...fields,
+      assignmentId: before.assignmentId,
       specializationId: before.specialization?.id ?? null,
       directionId: before.direction?.id ?? null,
       workUnitId: fields.workUnitId ?? before.workUnit?.id ?? null,
@@ -408,7 +419,7 @@ export class PaymentTermsService {
       employeeId,
     );
     const before = await this.txHost.tx.paymentTerm.findFirst({
-      where: { id, ...base(employeeId) },
+      where: { id, employeeId },
       select: SELECT,
     });
     if (!before) throw new DomainError('NOT_FOUND');
@@ -420,6 +431,7 @@ export class PaymentTermsService {
       employeeId,
       {
         ...fields,
+        assignmentId: before.assignmentId,
         specializationId: before.specialization?.id ?? null,
         directionId: before.direction?.id ?? null,
         workUnitId:
@@ -435,7 +447,12 @@ export class PaymentTermsService {
   private write(
     access: AccessContext,
     employeeId: string,
-    { validFrom, tiers = [], ...input }: NewPaymentTerm,
+    {
+      validFrom,
+      tiers = [],
+      assignmentId: rawAssignment,
+      ...input
+    }: NewPaymentTerm,
     replacesId?: string,
   ) {
     return this.txHost.withTransaction(async () => {
@@ -457,7 +474,9 @@ export class PaymentTermsService {
         baseRateCardId: input.baseRateCardId?.toLowerCase() ?? null,
         workUnitId: input.workUnitId?.toLowerCase() ?? null,
       };
+      const assignmentId = rawAssignment?.toLowerCase() ?? null;
       const scope = {
+        assignmentId,
         scheme: fields.scheme,
         specializationId: fields.specializationId,
         directionId: fields.directionId,
@@ -465,7 +484,7 @@ export class PaymentTermsService {
       };
       const replaced = replacesId
         ? await db.paymentTerm.findFirst({
-            where: { id: replacesId, ...base(employeeId) },
+            where: { id: replacesId, employeeId },
             select: SELECT,
           })
         : null;
@@ -480,6 +499,13 @@ export class PaymentTermsService {
         if (!sameScope(replaced, scope))
           await this.end(toView(replaced), endsOn, fields.reason);
       }
+      if (assignmentId)
+        await this.assertAssignment(
+          employeeId,
+          assignmentId,
+          fields,
+          validFrom,
+        );
       await this.assertScope(employeeId, fields, validFrom);
       const data = await this.toData(fields, tiers);
 
@@ -491,7 +517,7 @@ export class PaymentTermsService {
       const created = toView(
         await db.paymentTerm.create({
           data: {
-            ...base(employeeId),
+            employeeId,
             ...scope,
             ...data,
             validFrom: businessDateToUtc(validFrom),
@@ -517,6 +543,34 @@ export class PaymentTermsService {
     );
     await this.recordChange(before, after, reason);
     return after;
+  }
+
+  /**
+   * Индивидуальные условия — только действующему назначению этого сотрудника и с даты
+   * в его пределах; область у них не задаётся: они уже относятся к одному проекту.
+   * Блокировка FOR SHARE не даёт закрыть назначение, пока условия сохраняются.
+   */
+  private async assertAssignment(
+    employeeId: string,
+    assignmentId: string,
+    fields: PaymentTermFields,
+    validFrom: BusinessDate,
+  ) {
+    const [row] = await this.txHost.tx.$queryRaw<
+      { valid_from: Date; valid_to: Date | null; end_reason: string | null }[]
+    >`SELECT valid_from, valid_to, end_reason FROM project_assignments
+      WHERE id = ${assignmentId}::uuid AND employee_id = ${employeeId}::uuid
+      FOR SHARE`;
+    const day = businessDateToUtc(validFrom);
+    if (
+      !row ||
+      row.end_reason !== null ||
+      day < row.valid_from ||
+      (row.valid_to !== null && day > row.valid_to) ||
+      fields.specializationId ||
+      fields.directionId
+    )
+      throw new DomainError('PAYMENT_TERMS_ASSIGNMENT_INVALID');
   }
 
   private async assertScope(

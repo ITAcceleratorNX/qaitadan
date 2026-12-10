@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import {
   decimalOrNull,
+  money,
   optional,
   optionalText,
   orNull,
   positiveDecimal,
   requiredText,
+  toDecimal,
 } from '../../shared/lib/schema';
 
 /** Размеры полей — как в backend (project.dto.ts). */
@@ -69,12 +71,56 @@ export const endBody = (values: EndForm) => ({
   comment: orNull(values.comment),
 });
 
-/** Условия оплаты участника: пусто — «Не согласована»; основание обязательно. */
-export const paymentTermSchema = z.object({
-  paymentTermId: z.string(),
-  reason: requiredText(1000),
-});
+/**
+ * Условия оплаты участника: выбрать из имеющихся (пусто — «Не согласована») или завести
+ * индивидуальную ставку назначения. Основание обязательно в обоих случаях.
+ */
+export const paymentTermSchema = z
+  .object({
+    mode: z.enum(['pick', 'individual']),
+    paymentTermId: z.string(),
+    scheme: z.enum(['FIXED', 'PER_PROJECT', 'MANUAL']),
+    amount: z.string(),
+    comment: optionalText(500),
+    reason: requiredText(1000),
+  })
+  .superRefine((values, ctx) => {
+    if (values.mode !== 'individual') return;
+    if (values.scheme === 'MANUAL') {
+      if (!values.comment.trim())
+        ctx.addIssue({
+          code: 'custom',
+          path: ['comment'],
+          message: 'Опишите, как считается ставка',
+        });
+      return;
+    }
+    if (!money().safeParse(values.amount).success || !values.amount.trim())
+      ctx.addIssue({
+        code: 'custom',
+        path: ['amount'],
+        message: 'Сумма: число, до 2 знаков после точки',
+      });
+  });
 export type PaymentTermForm = z.infer<typeof paymentTermSchema>;
+
+/** Тело создания индивидуальной ставки: с начала назначения, чтобы её можно было выбрать. */
+export const individualTermBody = (
+  values: PaymentTermForm,
+  assignmentId: string,
+  validFrom: string,
+) => {
+  const amount = toDecimal(values.amount);
+  return {
+    assignmentId,
+    validFrom,
+    scheme: values.scheme,
+    reason: values.reason.trim(),
+    ...(values.scheme === 'FIXED' ? { fixedAmount: amount } : {}),
+    ...(values.scheme === 'PER_PROJECT' ? { perProjectAmount: amount } : {}),
+    ...(values.scheme === 'MANUAL' ? { comment: values.comment.trim() } : {}),
+  };
+};
 
 /** Объём исполнителю: пусто — снять распределение. До 3 знаков, как у колонки. */
 export const allocationSchema = z.object({
