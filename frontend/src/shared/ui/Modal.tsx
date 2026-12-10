@@ -40,7 +40,7 @@ export function Modal({
         <IconButton
           icon="close"
           variant="ghost"
-          label={`Закрыть окно «${title}»`}
+          label="Закрыть окно"
           onClick={onClose}
         />
       </header>
