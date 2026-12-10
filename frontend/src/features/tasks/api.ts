@@ -4,6 +4,7 @@ import type {
   EditTaskDto,
   NewTaskDto,
   ReassignTaskDto,
+  SubmitOnBehalfDto,
   SubmitTaskDto,
   TaskResponse,
   UploadTaskFileDto,
@@ -79,6 +80,11 @@ export const tasksApi = {
     ),
   submit: (id: string, body: SubmitTaskDto) =>
     unwrap(api.POST('/api/v1/tasks/{id}/submit', { ...byId(id), body })),
+  /** Постановщик сдаёт за исполнителя без учётной записи (В5) */
+  submitOnBehalf: (id: string, body: SubmitOnBehalfDto) =>
+    unwrap(
+      api.POST('/api/v1/tasks/{id}/submit-on-behalf', { ...byId(id), body }),
+    ),
   rework: (id: string, version: number, comment: string) =>
     unwrap(
       api.POST('/api/v1/tasks/{id}/rework', {

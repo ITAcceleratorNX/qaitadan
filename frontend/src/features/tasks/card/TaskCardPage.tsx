@@ -26,7 +26,14 @@ import { TaskTimeline } from './TaskTimeline';
 
 const BACK = { backTo: '/tasks', backLabel: 'К задачам' };
 
-type Dialog = 'submit' | 'accept' | 'rework' | 'cancel' | 'edit' | 'reassign';
+type Dialog =
+  | 'submit'
+  | 'submitOnBehalf'
+  | 'accept'
+  | 'rework'
+  | 'cancel'
+  | 'edit'
+  | 'reassign';
 
 /**
  * Карточка задачи (ADR-28): контекст, план и факт, версии результата, лента. Кнопки — по
@@ -101,6 +108,13 @@ export default function TaskCardPage() {
     'submit',
     <Button onClick={open('submit')}>Сдать работу</Button>,
     actions.submit,
+  );
+  add(
+    'submitOnBehalf',
+    <Button variant="secondary" onClick={open('submitOnBehalf')}>
+      Сдать за исполнителя
+    </Button>,
+    actions.submitOnBehalf,
   );
   add(
     'accept',
@@ -186,6 +200,9 @@ export default function TaskCardPage() {
       <TaskTimeline taskId={task.id} />
 
       {dialog === 'submit' && <SubmitModal task={task} onClose={close} />}
+      {dialog === 'submitOnBehalf' && (
+        <SubmitModal task={task} onBehalf onClose={close} />
+      )}
       {dialog === 'edit' && <EditTaskModal task={task} onClose={close} />}
       {dialog === 'reassign' && task.projectId && (
         <ReassignModal

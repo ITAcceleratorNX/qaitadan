@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { type TestDatabase, createEmptyDatabase } from '../support/database';
 import { applyMigrations } from '../support/migrations';
+import { schemaWorkFixture } from '../support/work-schema';
 import {
   createUser,
   createClient,
@@ -929,6 +930,45 @@ describe('Миграция отмены выездов', () => {
       await prisma.$executeRaw`UPDATE events SET status = 'CANCELLED', cancel_reason = 'Дождь' WHERE id = ${first.id}::uuid`;
       await shoot();
       expect(await prisma.event.count({ where: { taskId: task.id } })).toBe(2);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+describe('Миграция сдачи за исполнителя', () => {
+  it('прежние версии остаются сданными самим исполнителем, пустое основание база не примет', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'submission_on_behalf' });
+      const f = await schemaWorkFixture(prisma);
+      const task = await prisma.task.create({
+        data: {
+          title: 'Задача',
+          projectId: f.project.id,
+          assigneeEmployeeId: f.employee.id,
+          assignerUserId: f.author,
+          createdById: f.author,
+          updatedById: f.author,
+        },
+      });
+      await prisma.$executeRaw`UPDATE tasks SET status = 'IN_PROGRESS' WHERE id = ${task.id}::uuid`;
+      const at = new Date('2026-12-05T10:00:00Z');
+      await prisma.$executeRaw`UPDATE tasks SET status = 'ON_REVIEW', submitted_at = ${at} WHERE id = ${task.id}::uuid`;
+      await prisma.$executeRaw`
+        INSERT INTO task_submissions (id, task_id, seq_no, employee_id, submitted_by_id, submitted_at, result, quantity)
+        VALUES (gen_random_uuid(), ${task.id}::uuid, 1, ${f.employee.id}::uuid, ${f.author}::uuid, ${at}, 'Готово', 0)`;
+      applyMigrations(database.url);
+      const [version] = await prisma.taskSubmission.findMany({
+        where: { taskId: task.id },
+      });
+      expect(version?.onBehalfReason).toBeNull();
+      await expect(
+        prisma.$executeRaw`
+          INSERT INTO task_submissions (id, task_id, seq_no, employee_id, submitted_by_id, submitted_at, result, quantity, on_behalf_reason)
+          VALUES (gen_random_uuid(), ${task.id}::uuid, 2, ${f.employee.id}::uuid, ${f.author}::uuid, ${at}, 'Ещё', 0, ' ')`,
+      ).rejects.toThrow(/ck_task_submissions_on_behalf/);
     } finally {
       await prisma.$disconnect();
       await database.drop();

@@ -19,6 +19,7 @@ export const WORK_ACCESS = {
   'POST /tasks/:id/reassign-assignee': 'task.create',
   'POST /tasks/:id/start': 'task.execute',
   'POST /tasks/:id/submit': 'task.execute',
+  'POST /tasks/:id/submit-on-behalf': 'task.review',
   'POST /tasks/:id/rework': 'task.review',
   'POST /tasks/:id/accept': 'task.review',
   'POST /tasks/:id/cancel': 'task.cancel',

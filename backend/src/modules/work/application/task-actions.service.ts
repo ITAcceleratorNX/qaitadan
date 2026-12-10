@@ -13,6 +13,7 @@ import {
 import { businessDay } from './business-day';
 import { assertTaskReviewer } from './task-reviewer';
 import { assertOwnTask } from './task-executor';
+import { assertTaskExecutor } from '../domain/task-assignment-policy';
 import { TaskLocks } from './task-locks';
 import { TaskShootService } from './task-shoot.service';
 import { TaskRepository } from './task.repository';
@@ -53,42 +54,94 @@ export class TaskActionsService {
     return this.locks.run(access, id, async (before) => {
       await assertOwnTask(this.directory, access, before);
       this.version(before, cmd.version);
-      assertTaskTransition(before.status, 'ON_REVIEW');
-      await this.assertCountable(access, before);
-      const unit = await this.directory.unitRules(before.workUnitId);
-      const quantity = submittedQuantity(
-        {
-          workUnitId: before.workUnitId,
-          tracksDuration: unit.tracksDuration,
-          plannedVolume: before.plannedVolume,
-          counted: !!before.scopeItemId && !!before.workUnitId,
-        },
-        cmd,
-      );
-      await this.directory.assertQuantity(before.workUnitId, quantity);
-      const at = this.clock.now();
-      const after = await this.tasks.change(access, before.id, cmd.version, {
-        status: 'ON_REVIEW',
-        submittedAt: at,
-      });
-      const submission = await this.tasks.submit(
-        after,
-        access.userId,
-        cmd,
-        quantity,
-        at,
-      );
-      await this.tasks.recordStatus(
-        after,
-        before.status,
-        access.userId,
-        at,
-        null,
-        submission.id,
-      );
-      await this.audit.record(before, after);
-      return after;
+      return this.deliver(access, before, cmd, null);
     });
+  }
+  /**
+   * Сдача за внешнего исполнителя без учётной записи (решение В5): версию вносит текущий
+   * постановщик с основанием. Поставленную задачу он сначала переводит в работу —
+   * исполнитель сам этого сделать не может. Принимает версию тот же постановщик.
+   */
+  submitOnBehalf(
+    access: AccessContext,
+    id: string,
+    cmd: SubmitTask & { readonly onBehalfReason: string },
+  ) {
+    return this.locks.run(access, id, async (before) => {
+      assertTaskReviewer(access, before);
+      this.version(before, cmd.version);
+      assertTaskReason(cmd.onBehalfReason);
+      const executor = await this.directory.employee(
+        access,
+        before.assigneeEmployeeId,
+        before.projectId,
+      );
+      if (executor.userId !== null)
+        throw new DomainError('TASK_ON_BEHALF_FORBIDDEN');
+      assertTaskExecutor(
+        true,
+        executor.active,
+        executor.projectMember,
+        executor.hadMembership,
+      );
+      let current = before;
+      if (before.status === 'ASSIGNED') {
+        assertTaskTransition(before.status, 'IN_PROGRESS');
+        current = await this.change(access, before, cmd.version, {
+          status: 'IN_PROGRESS',
+        });
+      }
+      // Файлы загружает только сам исполнитель: за него сдают ссылками
+      return this.deliver(
+        access,
+        current,
+        { ...cmd, fileIds: [] },
+        cmd.onBehalfReason,
+      );
+    });
+  }
+  /** Новая версия результата; `onBehalfReason` — если её вносит постановщик (В5). */
+  private async deliver(
+    access: AccessContext,
+    current: TaskRecord,
+    cmd: SubmitTask,
+    onBehalfReason: string | null,
+  ) {
+    assertTaskTransition(current.status, 'ON_REVIEW');
+    await this.assertCountable(access, current);
+    const unit = await this.directory.unitRules(current.workUnitId);
+    const quantity = submittedQuantity(
+      {
+        workUnitId: current.workUnitId,
+        tracksDuration: unit.tracksDuration,
+        plannedVolume: current.plannedVolume,
+        counted: !!current.scopeItemId && !!current.workUnitId,
+      },
+      cmd,
+    );
+    await this.directory.assertQuantity(current.workUnitId, quantity);
+    const at = this.clock.now();
+    const after = await this.tasks.change(access, current.id, current.version, {
+      status: 'ON_REVIEW',
+      submittedAt: at,
+    });
+    const submission = await this.tasks.submit(
+      after,
+      access.userId,
+      { ...cmd, onBehalfReason: onBehalfReason ?? undefined },
+      quantity,
+      at,
+    );
+    await this.tasks.recordStatus(
+      after,
+      current.status,
+      access.userId,
+      at,
+      onBehalfReason,
+      submission.id,
+    );
+    await this.audit.record(current, after);
+    return after;
   }
   review(access: AccessContext, id: string, version: number, comment: string) {
     return this.locks.run(access, id, async (before) => {

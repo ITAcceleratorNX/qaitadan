@@ -116,6 +116,7 @@ export class TaskWriter {
         result: cmd.result?.trim() || null,
         links: [...(cmd.links ?? [])],
         quantity,
+        onBehalfReason: cmd.onBehalfReason ?? null,
       },
       select: { id: true },
     });

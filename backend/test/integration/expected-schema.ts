@@ -62,6 +62,7 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'task_submissions.ck_task_submissions_seq',
   'task_submissions.ck_task_submissions_quantity',
   'task_submissions.ck_task_submissions_result',
+  'task_submissions.ck_task_submissions_on_behalf',
   'task_submissions.ck_task_submissions_links',
   'task_submission_items.ck_task_submission_items_position',
   'task_submission_items.ck_task_submission_items_duration',

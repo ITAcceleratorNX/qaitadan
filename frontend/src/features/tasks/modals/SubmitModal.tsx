@@ -42,9 +42,12 @@ function durationRows(quantity: string) {
  */
 export function SubmitModal({
   task,
+  onBehalf = false,
   onClose,
 }: {
   task: Task;
+  /** Постановщик сдаёт за исполнителя без учётной записи: без файлов, с основанием */
+  onBehalf?: boolean;
   onClose: () => void;
 }) {
   const toast = useToast();
@@ -66,6 +69,8 @@ export function SubmitModal({
       tracksDuration,
       planned: isCounted(task) ? (task.plannedVolume ?? '') : '',
       hasFiles: false,
+      onBehalf,
+      onBehalfReason: '',
     },
   });
   const durations = useFieldArray({ control: form.control, name: 'durations' });
@@ -83,15 +88,7 @@ export function SubmitModal({
 
   const save = useMutation({
     mutationFn: async (values: SubmitForm) => {
-      const fileIds: string[] = [];
-      for (const file of files) {
-        const uploaded = await tasksApi.upload(task.id, {
-          fileName: file.name,
-          base64: await fileBase64(file),
-        });
-        fileIds.push(uploaded.id);
-      }
-      return tasksApi.submit(task.id, {
+      const content = {
         version: task.version,
         result: values.result.trim() || null,
         links: parseLinks(values.links),
@@ -101,8 +98,21 @@ export function SubmitModal({
             durationSeconds: parseInt(seconds, 10),
           })),
         }),
-        fileIds,
-      });
+      };
+      if (onBehalf)
+        return tasksApi.submitOnBehalf(task.id, {
+          ...content,
+          onBehalfReason: values.onBehalfReason.trim(),
+        });
+      const fileIds: string[] = [];
+      for (const file of files) {
+        const uploaded = await tasksApi.upload(task.id, {
+          fileName: file.name,
+          base64: await fileBase64(file),
+        });
+        fileIds.push(uploaded.id);
+      }
+      return tasksApi.submit(task.id, { ...content, fileIds });
     },
     onSuccess: async () => {
       await refresh();
@@ -113,8 +123,20 @@ export function SubmitModal({
   });
 
   return (
-    <Modal title="Сдать работу" onClose={onClose}>
+    <Modal
+      title={onBehalf ? 'Сдать за исполнителя' : 'Сдать работу'}
+      onClose={onClose}
+    >
       <Form form={form} onSubmit={save.mutateAsync}>
+        {onBehalf && (
+          <TextAreaField
+            control={form.control}
+            name="onBehalfReason"
+            label="Почему сдаёте за исполнителя"
+            maxLength={2000}
+            required
+          />
+        )}
         <TextAreaField
           control={form.control}
           name="result"
@@ -126,35 +148,38 @@ export function SubmitModal({
           name="links"
           label="Ссылки, по одной в строке (https://…)"
         />
-        <div className="field">
-          <label htmlFor={fileInput}>
-            Файлы: PDF, DOCX, PNG, JPEG, WebP до 5 МБ
-          </label>
-          <input
-            id={fileInput}
-            type="file"
-            multiple
-            accept=".pdf,.docx,image/png,image/jpeg,image/webp"
-            onChange={(event) => {
-              const chosen = Array.from(event.target.files ?? []);
-              const tooBig = chosen.find((f) => f.size > MAX_FILE_BYTES);
-              const error = tooBig
-                ? `«${tooBig.name}» больше 5 МБ`
-                : chosen.length > MAX_FILES
-                  ? `Не больше ${String(MAX_FILES)} файлов`
-                  : undefined;
-              setFileError(error);
-              const accepted = error ? [] : chosen;
-              setFiles(accepted);
-              form.setValue('hasFiles', accepted.length > 0);
-            }}
-          />
-          {fileError && (
-            <div className="field-error" role="alert">
-              {fileError}
-            </div>
-          )}
-        </div>
+        {/* Файлы загружает только сам исполнитель */}
+        {!onBehalf && (
+          <div className="field">
+            <label htmlFor={fileInput}>
+              Файлы: PDF, DOCX, PNG, JPEG, WebP до 5 МБ
+            </label>
+            <input
+              id={fileInput}
+              type="file"
+              multiple
+              accept=".pdf,.docx,image/png,image/jpeg,image/webp"
+              onChange={(event) => {
+                const chosen = Array.from(event.target.files ?? []);
+                const tooBig = chosen.find((f) => f.size > MAX_FILE_BYTES);
+                const error = tooBig
+                  ? `«${tooBig.name}» больше 5 МБ`
+                  : chosen.length > MAX_FILES
+                    ? `Не больше ${String(MAX_FILES)} файлов`
+                    : undefined;
+                setFileError(error);
+                const accepted = error ? [] : chosen;
+                setFiles(accepted);
+                form.setValue('hasFiles', accepted.length > 0);
+              }}
+            />
+            {fileError && (
+              <div className="field-error" role="alert">
+                {fileError}
+              </div>
+            )}
+          </div>
+        )}
         {task.workUnitId && (
           <DecimalField
             control={form.control}

@@ -22,6 +22,7 @@ export function taskFixture(
     assignerName: 'Тимлид Дана',
     assigneeEmployeeId: 'e-editor',
     assigneeName: 'Монтажёр Ерлан',
+    assigneeHasAccount: true,
     assignmentId: 'a-editor',
     plannedVolume: '2',
     workUnitId: 'wu-reel',

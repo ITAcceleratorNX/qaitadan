@@ -11,7 +11,7 @@ import type {
 } from '../application/task.types';
 export function taskInclude(access: AccessContext) {
   return {
-    assignee: { select: { fullName: true } },
+    assignee: { select: { fullName: true, userId: true } },
     assigner: { select: { fullName: true } },
     acceptance: true,
     deal: {
@@ -52,6 +52,7 @@ export function mapTask(
   return {
     ...row,
     assigneeName: row.assignee.fullName,
+    assigneeHasAccount: row.assignee.userId !== null,
     assignerName: row.assigner.fullName,
     parent,
     acceptance: row.acceptance && mapAcceptance(row.acceptance),
@@ -81,6 +82,7 @@ export function mapSubmission(
     result: row.result,
     links: row.links,
     quantity: row.quantity.toString(),
+    onBehalfReason: row.onBehalfReason,
     items: row.items.map(({ position, title, link, durationSeconds }) => ({
       position,
       title,

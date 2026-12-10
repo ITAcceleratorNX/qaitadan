@@ -75,6 +75,8 @@ export interface TaskRecord {
   readonly assignmentId: string | null;
   readonly assignerName: string;
   readonly assigneeName: string;
+  /** У исполнителя есть учётная запись: без неё версию вносит постановщик (В5) */
+  readonly assigneeHasAccount: boolean;
   readonly workUnitId: string | null;
   readonly plannedVolume: string | null;
   readonly dueAt: Date | null;
@@ -130,6 +132,8 @@ export interface SubmitTask extends SubmissionInput {
   readonly links?: readonly string[];
   readonly items?: readonly SubmissionItemInput[];
   readonly fileIds?: readonly string[];
+  /** Сдача постановщиком за исполнителя без учётной записи: основание (В5) */
+  readonly onBehalfReason?: string;
 }
 export interface CommentRecord {
   readonly id: string;
@@ -149,6 +153,8 @@ export interface SubmissionRecord {
   readonly result: string | null;
   readonly links: readonly string[];
   readonly quantity: string;
+  /** Основание, если версию внёс постановщик за исполнителя без учётной записи (В5) */
+  readonly onBehalfReason: string | null;
   readonly items: readonly {
     readonly position: number;
     readonly title: string | null;

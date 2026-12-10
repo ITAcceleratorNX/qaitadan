@@ -31,6 +31,7 @@ import {
   ReassignTaskDto,
   AcceptTaskDto,
   SubmitTaskDto,
+  SubmitOnBehalfDto,
   TaskReasonDto,
   TaskReworkDto,
   TaskTransferDto,
@@ -120,6 +121,22 @@ export class TasksController {
     @Body() body: SubmitTaskDto,
   ) {
     return presentTask(await this.actions.submit(access, id, body));
+  }
+  @Post(':id/submit-on-behalf')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_REVIEW)
+  @ApiDataResponse(TaskResponse)
+  @ApiOperation({
+    summary: 'Сдать версию за исполнителя без учётной записи',
+    description:
+      'Только текущий постановщик, основание обязательно, файлы — ссылками. Поставленная задача сначала переходит в работу.',
+  })
+  async submitOnBehalf(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SubmitOnBehalfDto,
+  ) {
+    return presentTask(await this.actions.submitOnBehalf(access, id, body));
   }
   @Post(':id/rework')
   @HttpCode(200)

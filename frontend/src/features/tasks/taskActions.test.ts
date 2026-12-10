@@ -65,4 +65,17 @@ describe('действия карточки задачи', () => {
       true,
     );
   });
+
+  it('за исполнителя без учётной записи сдаёт проверяющий, за сотрудника с учётной записью — нет', () => {
+    const lead = (p: string) => p === 'task.review';
+    const external = taskFixture({ assigneeHasAccount: false });
+    expect(taskActions(external, lead, 'e-lead').submitOnBehalf).toBe(true);
+    expect(
+      taskActions({ ...external, status: 'ON_REVIEW' }, lead, 'e-lead')
+        .submitOnBehalf,
+    ).toBe(false);
+    expect(taskActions(taskFixture(), lead, 'e-lead').submitOnBehalf).toBe(
+      false,
+    );
+  });
 });

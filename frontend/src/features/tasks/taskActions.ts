@@ -5,6 +5,8 @@ import { isOpen } from './statuses';
 export type TaskActions = {
   start: boolean;
   submit: boolean;
+  /** Сдать за исполнителя без учётной записи (В5) */
+  submitOnBehalf: boolean;
   review: boolean;
   edit: boolean;
   reassign: boolean;
@@ -15,6 +17,7 @@ export type TaskActions = {
 const NONE: TaskActions = {
   start: false,
   submit: false,
+  submitOnBehalf: false,
   review: false,
   edit: false,
   reassign: false,
@@ -27,7 +30,14 @@ const NONE: TaskActions = {
  * каждое действие всё равно проверяет сервер (ADR-28, переходы — task-policy.ts).
  */
 export function taskActions(
-  task: Pick<Task, 'status' | 'assigneeEmployeeId' | 'projectId' | 'type'>,
+  task: Pick<
+    Task,
+    | 'status'
+    | 'assigneeEmployeeId'
+    | 'assigneeHasAccount'
+    | 'projectId'
+    | 'type'
+  >,
   can: (permission: Permission) => boolean,
   employeeId: string | null | undefined,
 ): TaskActions {
@@ -40,6 +50,13 @@ export function taskActions(
   return {
     start: execute && (status === 'ASSIGNED' || status === 'REWORK'),
     submit: execute && (status === 'IN_PROGRESS' || status === 'REWORK'),
+    submitOnBehalf:
+      !mine &&
+      !task.assigneeHasAccount &&
+      can('task.review') &&
+      (status === 'ASSIGNED' ||
+        status === 'IN_PROGRESS' ||
+        status === 'REWORK'),
     // Свою работу не принимают
     review: !mine && can('task.review') && status === 'ON_REVIEW',
     // На проверке поля закрыты: сначала решение по версии

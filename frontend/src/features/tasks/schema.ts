@@ -95,11 +95,16 @@ export const submitSchema = z
     planned: z.string(),
     /** Выбраны файлы: они тоже считаются результатом */
     hasFiles: z.boolean(),
+    /** Сдача постановщиком за исполнителя без учётной записи: основание обязательно */
+    onBehalf: z.boolean(),
+    onBehalfReason: z.string().max(2000, 'Не больше 2000 символов'),
   })
   .superRefine((values, ctx) => {
     const issue = (path: (string | number)[], message: string) => {
       ctx.addIssue({ code: 'custom', path, message });
     };
+    if (values.onBehalf && !values.onBehalfReason.trim())
+      issue(['onBehalfReason'], 'Укажите, почему сдаёте за исполнителя');
     const links = parseLinks(values.links);
     if (links.length > 20) issue(['links'], 'Не больше 20 ссылок');
     if (links.some((link) => !HTTPS.test(link)))

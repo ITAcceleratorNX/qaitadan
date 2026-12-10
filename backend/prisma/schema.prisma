@@ -2158,24 +2158,26 @@ model TaskAcceptance {
 
 /// Только добавление: версия результата задачи (ADR-28). Номер версии растёт с каждой сдачей.
 model TaskSubmission {
-  id            String               @id @default(uuid()) @db.Uuid
-  taskId        String               @map("task_id") @db.Uuid
-  seqNo         Int                  @map("seq_no")
-  employeeId    String               @map("employee_id") @db.Uuid
-  submittedById String               @map("submitted_by_id") @db.Uuid
-  submittedAt   DateTime             @map("submitted_at") @db.Timestamptz(3)
-  result        String?              @db.VarChar(4000)
-  links         String[]             @default([]) @db.VarChar(1000)
+  id             String               @id @default(uuid()) @db.Uuid
+  taskId         String               @map("task_id") @db.Uuid
+  seqNo          Int                  @map("seq_no")
+  employeeId     String               @map("employee_id") @db.Uuid
+  submittedById  String               @map("submitted_by_id") @db.Uuid
+  submittedAt    DateTime             @map("submitted_at") @db.Timestamptz(3)
+  result         String?              @db.VarChar(4000)
+  links          String[]             @default([]) @db.VarChar(1000)
   /// Сданное количество; 0 — организационная задача
-  quantity      Decimal              @db.Decimal(14, 3)
-  task          Task                 @relation(fields: [taskId], references: [id], onDelete: Restrict, map: "fk_task_submissions_task")
-  employee      Employee             @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_task_submissions_employee")
-  submittedBy   User                 @relation(fields: [submittedById], references: [id], onDelete: Restrict, map: "fk_task_submissions_actor")
-  items         TaskSubmissionItem[]
-  files         TaskSubmissionFile[]
-  history       TaskStatusHistory[]
+  quantity       Decimal              @db.Decimal(14, 3)
+  /// Основание, если версию внёс постановщик за исполнителя без учётной записи (В5)
+  onBehalfReason String?              @map("on_behalf_reason") @db.VarChar(2000)
+  task           Task                 @relation(fields: [taskId], references: [id], onDelete: Restrict, map: "fk_task_submissions_task")
+  employee       Employee             @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_task_submissions_employee")
+  submittedBy    User                 @relation(fields: [submittedById], references: [id], onDelete: Restrict, map: "fk_task_submissions_actor")
+  items          TaskSubmissionItem[]
+  files          TaskSubmissionFile[]
+  history        TaskStatusHistory[]
   /// Не больше одной: uq_task_acceptances_submission
-  acceptances   TaskAcceptance[]
+  acceptances    TaskAcceptance[]
 
   @@unique([taskId, seqNo], map: "uq_task_submissions_sequence")
   @@unique([id, taskId], map: "uq_task_submissions_id_task")

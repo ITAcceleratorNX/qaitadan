@@ -46,6 +46,13 @@ export class TaskSubmissionResponse {
   @ApiProperty({ description: 'Номер версии: 1, 2, …' }) seqNo!: number;
   @ApiProperty() employeeId!: string;
   @ApiProperty() submittedById!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Основание, если версию внёс постановщик за исполнителя без учётной записи',
+  })
+  onBehalfReason!: string | null;
   @ApiProperty() submittedAt!: Date;
   @ApiProperty({ type: String, nullable: true }) result!: string | null;
   @ApiProperty({ type: [String] }) links!: string[];
@@ -69,6 +76,11 @@ export class TaskResponse {
   @ApiProperty() assignerName!: string;
   @ApiProperty() assigneeEmployeeId!: string;
   @ApiProperty() assigneeName!: string;
+  @ApiProperty({
+    description:
+      'У исполнителя есть учётная запись; без неё версию вносит постановщик',
+  })
+  assigneeHasAccount!: boolean;
   @ApiProperty({ type: String, nullable: true }) assignmentId!: string | null;
   @ApiProperty({ type: String, nullable: true }) plannedVolume!: string | null;
   @ApiProperty({ type: String, nullable: true }) workUnitId!: string | null;

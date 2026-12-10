@@ -32967,6 +32967,138 @@
         ]
       }
     },
+    "/api/v1/tasks/{id}/submit-on-behalf": {
+      "post": {
+        "description": "Только текущий постановщик, основание обязательно, файлы — ссылками. Поставленная задача сначала переходит в работу.",
+        "operationId": "TasksController_submitOnBehalf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitOnBehalfDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TaskResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Сдать версию за исполнителя без учётной записи",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
     "/api/v1/tasks/{id}/rework": {
       "post": {
         "operationId": "TasksController_rework",
@@ -48455,6 +48587,10 @@
           "assigneeName": {
             "type": "string"
           },
+          "assigneeHasAccount": {
+            "type": "boolean",
+            "description": "У исполнителя есть учётная запись; без неё версию вносит постановщик"
+          },
           "assignmentId": {
             "type": "string",
             "nullable": true
@@ -48529,6 +48665,7 @@
           "assignerName",
           "assigneeEmployeeId",
           "assigneeName",
+          "assigneeHasAccount",
           "assignmentId",
           "plannedVolume",
           "workUnitId",
@@ -48720,6 +48857,46 @@
         },
         "required": [
           "version"
+        ]
+      },
+      "SubmitOnBehalfDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "result": {
+            "type": "string",
+            "nullable": true
+          },
+          "links": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Сданное количество в единице задачи; без единицы — 0"
+          },
+          "items": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionItemDto"
+            }
+          },
+          "onBehalfReason": {
+            "type": "string",
+            "description": "Почему версию вносит постановщик: например, «прислал в Telegram»"
+          }
+        },
+        "required": [
+          "version",
+          "onBehalfReason"
         ]
       },
       "TaskReworkDto": {
@@ -48988,6 +49165,11 @@
           "submittedById": {
             "type": "string"
           },
+          "onBehalfReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Основание, если версию внёс постановщик за исполнителя без учётной записи"
+          },
           "submittedAt": {
             "format": "date-time",
             "type": "string"
@@ -49024,6 +49206,7 @@
           "seqNo",
           "employeeId",
           "submittedById",
+          "onBehalfReason",
           "submittedAt",
           "result",
           "links",
@@ -50113,6 +50296,7 @@
                   "TASK_EXECUTION_FORBIDDEN",
                   "TASK_REVIEW_FORBIDDEN",
                   "STRATEGY_SESSION_FORBIDDEN",
+                  "TASK_ON_BEHALF_FORBIDDEN",
                   "SHOOT_FORBIDDEN",
                   "SHOOT_APPROVE_FORBIDDEN",
                   "UNTRUSTED_ORIGIN",

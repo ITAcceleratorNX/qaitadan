@@ -40,6 +40,11 @@ function Version({
         </span>
       </div>
       <div className="entity-card-body">
+        {version.onBehalfReason && (
+          <p className="hint">
+            Сдал постановщик за исполнителя: {version.onBehalfReason}
+          </p>
+        )}
         {version.result && <p className="pre-line">{version.result}</p>}
         {version.quantity !== '0' && (
           <p>

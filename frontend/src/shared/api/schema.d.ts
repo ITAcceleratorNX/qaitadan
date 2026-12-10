@@ -3379,6 +3379,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks/{id}/submit-on-behalf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Сдать версию за исполнителя без учётной записи
+         * @description Только текущий постановщик, основание обязательно, файлы — ссылками. Поставленная задача сначала переходит в работу.
+         */
+        post: operations["TasksController_submitOnBehalf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks/{id}/rework": {
         parameters: {
             query?: never;
@@ -7189,6 +7209,8 @@ export interface components {
             assignerName: string;
             assigneeEmployeeId: string;
             assigneeName: string;
+            /** @description У исполнителя есть учётная запись; без неё версию вносит постановщик */
+            assigneeHasAccount: boolean;
             assignmentId: string | null;
             plannedVolume: string | null;
             workUnitId: string | null;
@@ -7267,6 +7289,20 @@ export interface components {
             quantity?: string;
             items?: components["schemas"]["SubmissionItemDto"][];
             fileIds?: string[];
+        };
+        SubmitOnBehalfDto: {
+            /**
+             * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
+             * @example 1
+             */
+            version: number;
+            result?: string | null;
+            links?: string[];
+            /** @description Сданное количество в единице задачи; без единицы — 0 */
+            quantity?: string;
+            items?: components["schemas"]["SubmissionItemDto"][];
+            /** @description Почему версию вносит постановщик: например, «прислал в Telegram» */
+            onBehalfReason: string;
         };
         TaskReworkDto: {
             /**
@@ -7353,6 +7389,8 @@ export interface components {
             seqNo: number;
             employeeId: string;
             submittedById: string;
+            /** @description Основание, если версию внёс постановщик за исполнителя без учётной записи */
+            onBehalfReason: string | null;
             /** Format: date-time */
             submittedAt: string;
             result: string | null;
@@ -7675,7 +7713,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PROJECT_DISTRIBUTION_FORBIDDEN" | "PROLONGATION_OWNER_REQUIRED" | "TASK_ASSIGNMENT_FORBIDDEN" | "TASK_EXECUTION_FORBIDDEN" | "TASK_REVIEW_FORBIDDEN" | "STRATEGY_SESSION_FORBIDDEN" | "SHOOT_FORBIDDEN" | "SHOOT_APPROVE_FORBIDDEN" | "UNTRUSTED_ORIGIN" | "PASSWORD_CHANGE_REQUIRED" | "FORBIDDEN" | "STANDARD_ACCOUNT_FORBIDDEN" | "MANAGEMENT_ACCOUNT_FORBIDDEN" | "SERVER_ACCOUNT_FORBIDDEN" | "ACCOUNT_MANAGED_IN_APP";
+                code: "PROJECT_DISTRIBUTION_FORBIDDEN" | "PROLONGATION_OWNER_REQUIRED" | "TASK_ASSIGNMENT_FORBIDDEN" | "TASK_EXECUTION_FORBIDDEN" | "TASK_REVIEW_FORBIDDEN" | "STRATEGY_SESSION_FORBIDDEN" | "TASK_ON_BEHALF_FORBIDDEN" | "SHOOT_FORBIDDEN" | "SHOOT_APPROVE_FORBIDDEN" | "UNTRUSTED_ORIGIN" | "PASSWORD_CHANGE_REQUIRED" | "FORBIDDEN" | "STANDARD_ACCOUNT_FORBIDDEN" | "MANAGEMENT_ACCOUNT_FORBIDDEN" | "SERVER_ACCOUNT_FORBIDDEN" | "ACCOUNT_MANAGED_IN_APP";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -7978,6 +8016,7 @@ export type EditTaskDto = components['schemas']['EditTaskDto'];
 export type ReassignTaskDto = components['schemas']['ReassignTaskDto'];
 export type SubmissionItemDto = components['schemas']['SubmissionItemDto'];
 export type SubmitTaskDto = components['schemas']['SubmitTaskDto'];
+export type SubmitOnBehalfDto = components['schemas']['SubmitOnBehalfDto'];
 export type TaskReworkDto = components['schemas']['TaskReworkDto'];
 export type AcceptTaskDto = components['schemas']['AcceptTaskDto'];
 export type TaskReasonDto = components['schemas']['TaskReasonDto'];
@@ -28087,6 +28126,91 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SubmitTaskDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TaskResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    TasksController_submitOnBehalf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitOnBehalfDto"];
             };
         };
         responses: {

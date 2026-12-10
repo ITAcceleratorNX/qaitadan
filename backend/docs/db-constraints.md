@@ -8,7 +8,7 @@
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 186 |
+| CHECK | 187 |
 | EXCLUDE | 12 |
 | UNIQUE | 2 |
 | UNIQUE (индекс) | 68 |
@@ -884,6 +884,7 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_task_submissions_links` | CHECK | `CHECK (((links IS NOT NULL) AND (cardinality(links) <= 20) AND (array_position(links, NULL::character varying) IS NULL)))` |
+| `ck_task_submissions_on_behalf` | CHECK | `CHECK (((on_behalf_reason IS NULL) OR (btrim((on_behalf_reason)::text) <> ''::text)))` |
 | `ck_task_submissions_quantity` | CHECK | `CHECK ((quantity >= (0)::numeric))` |
 | `ck_task_submissions_result` | CHECK | `CHECK (((result IS NULL) OR (btrim((result)::text) <> ''::text)))` |
 | `ck_task_submissions_seq` | CHECK | `CHECK ((seq_no > 0))` |

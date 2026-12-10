@@ -128,6 +128,11 @@ export const WORK_ERRORS = {
     message:
       'Выберите одного действующего участника; контакт должен относиться к клиенту события',
   },
+  TASK_ON_BEHALF_FORBIDDEN: {
+    status: 403,
+    message:
+      'За исполнителя сдаёт только постановщик и только если у исполнителя нет учётной записи',
+  },
   TASK_SYSTEM_MANAGED: {
     status: 422,
     message:

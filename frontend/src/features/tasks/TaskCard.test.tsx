@@ -24,6 +24,7 @@ const version = (
   seqNo: 2,
   employeeId: 'e-editor',
   submittedById: 'u-editor',
+  onBehalfReason: null,
   submittedAt: '2026-12-05T10:00:00.000Z',
   result: 'Исправил звук',
   links: ['https://drive.example/reels'],
@@ -158,6 +159,56 @@ describe('карточка задачи', () => {
     });
   });
 
+  it('постановщик сдаёт за исполнителя без учётной записи: основание обязательно, файлов нет', async () => {
+    let body: unknown;
+    serve(
+      taskFixture({
+        status: 'ASSIGNED',
+        assigneeHasAccount: false,
+        workUnitId: null,
+        plannedVolume: null,
+        scopeItemId: null,
+      }),
+    );
+    server.use(
+      http.post(`${API}/tasks/t-1/submit-on-behalf`, async ({ request }) => {
+        body = await request.json();
+        return ok(taskFixture({ status: 'ON_REVIEW' }));
+      }),
+    );
+    const { user } = renderWithProviders(<App />, {
+      route: '/tasks/t-1',
+      session: sessionOf('e-lead', ['task.review']),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Сдать за исполнителя' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Сдать за исполнителя',
+    });
+    expect(within(dialog).queryByLabelText(/Файлы/)).toBeNull();
+    await user.type(
+      within(dialog).getByLabelText(/Ссылки/),
+      'https://drive.example/reels',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Сдать' }));
+    expect(
+      await within(dialog).findByText('Укажите, почему сдаёте за исполнителя'),
+    ).toBeVisible();
+    await user.type(
+      within(dialog).getByLabelText(/Почему сдаёте/),
+      'Прислал в Telegram',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Сдать' }));
+    await vi.waitFor(() => {
+      expect(body).toEqual({
+        version: 1,
+        result: null,
+        links: ['https://drive.example/reels'],
+        onBehalfReason: 'Прислал в Telegram',
+      });
+    });
+  });
   it('проверяющий принимает последнюю версию: номер и количество видны до решения', async () => {
     let accepted: unknown;
     serve(taskFixture({ status: 'ON_REVIEW', version: 7 }));

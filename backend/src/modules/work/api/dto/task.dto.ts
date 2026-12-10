@@ -232,6 +232,15 @@ export class SubmitTaskDto extends VersionDto implements SubmitTask {
   @IsUUID('all', { each: true })
   fileIds?: string[];
 }
+/** Сдача постановщиком за исполнителя без учётной записи (В5): без файлов, с основанием. */
+export class SubmitOnBehalfDto extends OmitType(SubmitTaskDto, ['fileIds']) {
+  @ApiProperty({
+    description:
+      'Почему версию вносит постановщик: например, «прислал в Telegram»',
+  })
+  @Text(2000)
+  onBehalfReason!: string;
+}
 export class TaskReasonDto extends VersionDto {
   @ApiProperty() @Text(2000) reason!: string;
 }
