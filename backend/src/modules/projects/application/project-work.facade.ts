@@ -92,6 +92,20 @@ export class ProjectWorkFacade {
       planned,
     );
   }
+  /**
+   * Загрузка сотрудников на дату (ADR-28 D5): назначения с периодом и позиции с остатками.
+   * Права проверяет вызывающий по `workload.read`.
+   */
+  async employeeLoad(employeeIds: readonly string[], day: Date) {
+    const { assignments, items } = await this.volumes.employeeLoad(
+      employeeIds,
+      day,
+    );
+    return {
+      assignments,
+      items: items.map((item) => ({ ...item, ...volumeBalance(item) })),
+    };
+  }
   /** Распределения периода с остатками для формы постановки задачи. */
   async allocationVolumes(
     projectId: string,

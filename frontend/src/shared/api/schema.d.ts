@@ -3584,6 +3584,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Загрузка сотрудников: активные проекты против норматива, предупреждения */
+        get: operations["WorkloadController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workload/employees/{employeeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Загрузка сотрудника по проектам и периодам: план, факт, остаток и нормативы */
+        get: operations["WorkloadController_employee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accrual-bases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Основания начислений: принятые работы со снимком условий оплаты, без сумм */
+        get: operations["WorkloadController_accrualBases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events": {
         parameters: {
             query?: never;
@@ -7298,6 +7349,98 @@ export interface components {
         TaskCommentDto: {
             body: string;
         };
+        NormBoundsResponse: {
+            value: string | null;
+            minValue: string | null;
+            maxValue: string | null;
+        };
+        WorkloadNormResponse: {
+            /** @enum {string} */
+            metric: "MAX_ACTIVE_PROJECTS" | "UNITS_PER_MONTH";
+            specializationId: string | null;
+            directionId: string;
+            workUnitId: string | null;
+            /** @description Проектов одновременно */
+            actual?: string;
+            /** @description Персональный план в единице */
+            planned?: string;
+            accepted?: string;
+            completionPercent?: string | null;
+            norm: components["schemas"]["NormBoundsResponse"] | null;
+            /** @enum {string} */
+            status: "OK" | "OVER_NORM" | "UNDER_NORM" | "NOT_SET" | "NOT_APPLICABLE";
+        };
+        WorkloadSummaryResponse: {
+            employeeId: string;
+            fullName: string;
+            activeProjects: number;
+            norms: components["schemas"]["WorkloadNormResponse"][];
+            /** @enum {string} */
+            status: "OK" | "OVER_NORM" | "UNDER_NORM" | "NOT_SET" | "NOT_APPLICABLE";
+        };
+        WorkloadPeriodResponse: {
+            id: string;
+            startsOn: string;
+            endsOn: string;
+        };
+        WorkloadItemResponse: {
+            assignmentId: string;
+            scopeItemId: string;
+            itemName: string;
+            workUnitId: string | null;
+            contractPlan: string | null;
+            allocated: string | null;
+            accepted: string;
+            reserved: string;
+            executionRemainder: string | null;
+            completionPercent: string | null;
+        };
+        WorkloadProjectResponse: {
+            projectId: string;
+            projectName: string;
+            directionId: string;
+            roles: string[];
+            period: components["schemas"]["WorkloadPeriodResponse"] | null;
+            items: components["schemas"]["WorkloadItemResponse"][];
+        };
+        EmployeeWorkloadResponse: {
+            employeeId: string;
+            fullName: string;
+            date: string;
+            activeProjects: number;
+            projects: components["schemas"]["WorkloadProjectResponse"][];
+            /** @description По каждой единице отдельно: план, принято, процент и норматив */
+            units: components["schemas"]["WorkloadNormResponse"][];
+            norms: components["schemas"]["WorkloadNormResponse"][];
+            /** @enum {string} */
+            status: "OK" | "OVER_NORM" | "UNDER_NORM" | "NOT_SET" | "NOT_APPLICABLE";
+        };
+        AcceptanceBasisResponse: {
+            acceptanceId: string;
+            taskId: string;
+            taskTitle: string;
+            employeeId: string;
+            employeeName: string;
+            assignmentId: string | null;
+            projectId: string | null;
+            projectName: string | null;
+            projectPeriodId: string | null;
+            scopeItemId: string | null;
+            workUnitId: string | null;
+            quantity: string;
+            /** @description Длительности в секундах */
+            durations: number[];
+            /** Format: date-time */
+            acceptedAt: string;
+            acceptedById: string;
+            submissionId: string;
+            paymentTermId: string | null;
+            /**
+             * @description NOT_AGREED — «Не согласована», ставки нет, а не ноль
+             * @enum {string}
+             */
+            rateStatus: "AGREED" | "NOT_AGREED";
+        };
         EventParticipantResponse: {
             id: string;
             userId: string | null;
@@ -7768,6 +7911,14 @@ export type TaskFieldChangeResponse = components['schemas']['TaskFieldChangeResp
 export type TaskTimelineEntryResponse = components['schemas']['TaskTimelineEntryResponse'];
 export type TaskCommentResponse = components['schemas']['TaskCommentResponse'];
 export type TaskCommentDto = components['schemas']['TaskCommentDto'];
+export type NormBoundsResponse = components['schemas']['NormBoundsResponse'];
+export type WorkloadNormResponse = components['schemas']['WorkloadNormResponse'];
+export type WorkloadSummaryResponse = components['schemas']['WorkloadSummaryResponse'];
+export type WorkloadPeriodResponse = components['schemas']['WorkloadPeriodResponse'];
+export type WorkloadItemResponse = components['schemas']['WorkloadItemResponse'];
+export type WorkloadProjectResponse = components['schemas']['WorkloadProjectResponse'];
+export type EmployeeWorkloadResponse = components['schemas']['EmployeeWorkloadResponse'];
+export type AcceptanceBasisResponse = components['schemas']['AcceptanceBasisResponse'];
 export type EventParticipantResponse = components['schemas']['EventParticipantResponse'];
 export type EventResponse = components['schemas']['EventResponse'];
 export type EventParticipantDto = components['schemas']['EventParticipantDto'];
@@ -28950,6 +29101,278 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["TaskCommentResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    WorkloadController_summary: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                directionId?: string;
+                q?: string;
+                /** @description Бизнес-дата YYYY-MM-DD; по умолчанию сегодня */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["WorkloadSummaryResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    WorkloadController_employee: {
+        parameters: {
+            query?: {
+                /** @description Бизнес-дата YYYY-MM-DD; по умолчанию сегодня */
+                date?: string;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["EmployeeWorkloadResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    WorkloadController_accrualBases: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Принято с этого момента */
+                from?: string;
+                /** @description Принято до этого момента */
+                to?: string;
+                employeeId?: string;
+                projectId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["AcceptanceBasisResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
                     };
                 };
             };

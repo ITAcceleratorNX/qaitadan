@@ -2,6 +2,9 @@
 export const WORK_ACCESS = {
   'GET /tasks': 'task.read',
   'GET /tasks/options': 'task.create',
+  'GET /workload': 'workload.read',
+  'GET /workload/employees/:employeeId': 'workload.read',
+  'GET /accrual-bases': 'accrual.basis.read',
   'GET /tasks/:id': 'task.read',
   'GET /tasks/:id/history': 'task.read',
   'GET /tasks/:id/acceptance': 'task.read',

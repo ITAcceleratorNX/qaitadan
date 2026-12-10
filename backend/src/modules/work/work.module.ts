@@ -17,6 +17,10 @@ import { TaskFilesService } from './application/task-files.service';
 import { TaskCommentsService } from './application/task-comments.service';
 import { ReassignTaskUseCase } from './application/reassign-task.use-case';
 import { TaskTimeline } from './application/task-timeline';
+import { WorkloadQuery } from './application/workload.query';
+import { AccrualBases } from './application/accrual-bases';
+import { PrismaAccrualBases } from './infrastructure/accrual-bases.reader';
+import { WorkloadController } from './api/workload.controller';
 import { TaskMaterialsController } from './api/task-materials.controller';
 import { PrivateFilesModule } from '../../platform/files/private-files.module';
 import { WorkMetrics } from './application/work-metrics';
@@ -38,6 +42,7 @@ import { TaskWriter } from './infrastructure/task-writer';
     TasksController,
     TaskQueriesController,
     TaskMaterialsController,
+    WorkloadController,
     EventsController,
     ChannelsController,
   ],
@@ -50,6 +55,8 @@ import { TaskWriter } from './infrastructure/task-writer';
     TaskCommentsService,
     ReassignTaskUseCase,
     TaskTimeline,
+    WorkloadQuery,
+    { provide: AccrualBases, useClass: PrismaAccrualBases },
     WorkMetrics,
     TransferTaskUseCase,
     TaskLocks,

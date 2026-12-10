@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 264.
+Всего маршрутов: 267.
 
 ## audit
 
@@ -434,6 +434,14 @@
 | `POST /users/:id/reset-password` | `users.manage` | Reset password and end all sessions of a user (not your own) |
 | `POST /users/:id/deactivate` | `users.manage` | Block a user and end all their sessions |
 | `POST /users/:id/activate` | `users.manage` | Unblock a user |
+
+## workload
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /workload` | `workload.read` | Загрузка сотрудников: активные проекты против норматива, предупреждения |
+| `GET /workload/employees/:employeeId` | `workload.read` | Загрузка сотрудника по проектам и периодам: план, факт, остаток и нормативы |
+| `GET /accrual-bases` | `accrual.basis.read` | Основания начислений: принятые работы со снимком условий оплаты, без сумм |
 
 ## Коды ошибок
 

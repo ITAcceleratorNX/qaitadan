@@ -12,4 +12,5 @@ export {
 } from './application/project-directory';
 
 export { WorkDirectory, type WorkEmployee } from './application/work-directory';
+export { WorkloadStaff, type WorkloadNorm } from './application/workload-staff';
 export { assertWorkQuantities } from './application/work-quantities';

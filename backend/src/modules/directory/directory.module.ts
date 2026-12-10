@@ -18,6 +18,7 @@ import { PackagesController } from './api/packages.controller';
 import { ServicesController } from './api/services.controller';
 import { SpecializationsController } from './api/specializations.controller';
 import { CapacityNormsService } from './application/capacity-norms.service';
+import { WorkloadStaff } from './application/workload-staff';
 import { ComplexityLevelsService } from './application/complexity-levels.service';
 import { DirectionsService } from './application/directions.service';
 import { EmployeeAccountsService } from './application/employee-accounts.service';
@@ -74,11 +75,13 @@ import { UsersModule } from '../../access/users';
     DocumentNumberPrefixes,
     CatalogSelection,
     CapacityNormsService,
+    WorkloadStaff,
     RoleRateCardsService,
     WorkUnitsService,
   ],
   exports: [
     WorkDirectory,
+    WorkloadStaff,
     ProjectDirectory,
     EmployeesFacade,
     CatalogSelection,

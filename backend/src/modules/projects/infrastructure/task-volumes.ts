@@ -5,6 +5,8 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { DomainError } from '../../../platform/errors/domain-error';
 import type { VolumeFigures } from '../domain/volume-balance';
 import {
+  type EmployeeLoadAssignment,
+  type EmployeeLoadItem,
   type AllocationVolumeRow,
   type AssignmentState,
   OPEN_TASK_STATUSES,
@@ -210,5 +212,79 @@ export class TaskVolumes extends TaskVolumeReader {
       acceptedAll: row.acceptedAll.toString(),
       reservedAll: row.reservedAll.toString(),
     }));
+  }
+
+  async employeeLoad(employeeIds: readonly string[], day: Date) {
+    if (!employeeIds.length) return { assignments: [], items: [] };
+    const db = this.txHost.tx;
+    const assignments = await db.$queryRaw<EmployeeLoadAssignment[]>`
+      SELECT pa.employee_id AS "employeeId", pa.id AS "assignmentId", p.id AS "projectId",
+        p.name AS "projectName", p.direction_id AS "directionId", pr.id AS "projectRoleId",
+        pr.name AS "roleName", pr.specialization_id AS "specializationId",
+        pp.id AS "periodId", pp.starts_on AS "startsOn", pp.ends_on AS "endsOn"
+      FROM project_assignments pa
+      JOIN projects p ON p.id = pa.project_id
+      JOIN project_roles pr ON pr.id = pa.project_role_id
+      LEFT JOIN LATERAL (
+        SELECT id, starts_on, ends_on FROM project_periods
+        WHERE project_id = p.id AND starts_on <= ${day}::date AND ends_on >= ${day}::date
+        ORDER BY starts_on DESC LIMIT 1
+      ) pp ON TRUE
+      WHERE pa.employee_id = ANY(${[...employeeIds]}::uuid[]) AND pa.stage = 'CONFIRMED'
+        AND pa.valid_from <= ${day}::date AND (pa.valid_to IS NULL OR pa.valid_to > ${day}::date)
+      ORDER BY p.name, p.id, pa.id`;
+    const periods = [
+      ...new Set(assignments.flatMap((a) => (a.periodId ? [a.periodId] : []))),
+    ];
+    if (!periods.length) return { assignments, items: [] };
+    const rows = await db.$queryRaw<
+      {
+        assignmentId: string;
+        scopeItemId: string;
+        itemName: string;
+        workUnitId: string | null;
+        contractPlan: Prisma.Decimal | null;
+        allocated: Prisma.Decimal | null;
+        accepted: Prisma.Decimal;
+        reserved: Prisma.Decimal;
+        acceptedAll: Prisma.Decimal;
+        reservedAll: Prisma.Decimal;
+      }[]
+    >`
+      WITH accepted AS (
+        SELECT a.scope_item_id, a.assignment_id, sum(a.accepted_volume) AS volume
+        FROM task_acceptances a
+        WHERE a.project_period_id = ANY(${periods}::uuid[]) AND a.scope_item_id IS NOT NULL
+        GROUP BY a.scope_item_id, a.assignment_id
+      ),
+      reserved AS (
+        SELECT t.scope_item_id, t.assignment_id, sum(t.planned_volume) AS volume
+        FROM tasks t
+        WHERE t.project_period_id = ANY(${periods}::uuid[]) AND t.scope_item_id IS NOT NULL
+          AND t.status::text = ANY(${OPEN_TASK_STATUSES}) AND t.deleted_at IS NULL
+        GROUP BY t.scope_item_id, t.assignment_id
+      )
+      SELECT sa.assignment_id AS "assignmentId", si.id AS "scopeItemId",
+        si.name_snapshot AS "itemName", si.work_unit_id AS "workUnitId",
+        si.planned_volume AS "contractPlan", sa.planned_volume AS "allocated",
+        COALESCE((SELECT volume FROM accepted x WHERE x.scope_item_id = si.id AND x.assignment_id = sa.assignment_id), 0) AS "accepted",
+        COALESCE((SELECT volume FROM reserved x WHERE x.scope_item_id = si.id AND x.assignment_id = sa.assignment_id), 0) AS "reserved",
+        COALESCE((SELECT sum(volume) FROM accepted x WHERE x.scope_item_id = si.id), 0) AS "acceptedAll",
+        COALESCE((SELECT sum(volume) FROM reserved x WHERE x.scope_item_id = si.id), 0) AS "reservedAll"
+      FROM project_scope_item_assignments sa
+      JOIN project_scope_items si ON si.id = sa.scope_item_id
+      WHERE sa.assignment_id = ANY(${assignments.map((a) => a.assignmentId)}::uuid[])
+        AND si.project_period_id = ANY(${periods}::uuid[])
+      ORDER BY si.name_snapshot, si.id`;
+    const items: EmployeeLoadItem[] = rows.map((row) => ({
+      ...row,
+      contractPlan: row.contractPlan?.toString() ?? null,
+      allocated: row.allocated?.toString() ?? null,
+      accepted: row.accepted.toString(),
+      reserved: row.reserved.toString(),
+      acceptedAll: row.acceptedAll.toString(),
+      reservedAll: row.reservedAll.toString(),
+    }));
+    return { assignments, items };
   }
 }

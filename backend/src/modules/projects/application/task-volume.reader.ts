@@ -29,6 +29,27 @@ export interface AllocationVolumeRow extends VolumeFigures {
   readonly active: boolean;
 }
 
+/** Действующее назначение сотрудника с периодом проекта на дату (загрузка, ADR-28 D5). */
+export interface EmployeeLoadAssignment {
+  readonly employeeId: string;
+  readonly assignmentId: string;
+  readonly projectId: string;
+  readonly projectName: string;
+  readonly directionId: string;
+  readonly projectRoleId: string;
+  readonly roleName: string;
+  readonly specializationId: string | null;
+  readonly periodId: string | null;
+  readonly startsOn: Date | null;
+  readonly endsOn: Date | null;
+}
+export interface EmployeeLoadItem extends VolumeFigures {
+  readonly assignmentId: string;
+  readonly scopeItemId: string;
+  readonly itemName: string;
+  readonly workUnitId: string | null;
+}
+
 /**
  * Объёмы задач проекта. Projects не импортирует Work (ADR-24): реализация читает
  * таблицы задач и приёмок SQL read-моделью, как `ScopeFacts`.
@@ -65,4 +86,15 @@ export abstract class TaskVolumeReader {
     employeeId: string | null,
     day: Date,
   ): Promise<AllocationVolumeRow[]>;
+  /**
+   * Загрузка сотрудников на дату: действующие подтверждённые назначения, период проекта
+   * на дату и распределённые им позиции этого периода. Один запрос на страницу.
+   */
+  abstract employeeLoad(
+    employeeIds: readonly string[],
+    day: Date,
+  ): Promise<{
+    assignments: EmployeeLoadAssignment[];
+    items: EmployeeLoadItem[];
+  }>;
 }
