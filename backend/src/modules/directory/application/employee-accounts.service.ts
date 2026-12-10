@@ -3,6 +3,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import type { AccessContext } from '../../../access/policy';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
+import { EmployeeAccountHook } from './employee-account-hook';
 import { assertSelectable, claimVersion } from '../../../platform/records';
 import {
   EMPLOYEE_SELECT,
@@ -28,6 +29,7 @@ export class EmployeeAccountsService {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly audit: AuditWriter,
+    private readonly hook: EmployeeAccountHook,
   ) {}
 
   change(access: AccessContext, id: string, { version, userId }: AccountLink) {
@@ -49,6 +51,7 @@ export class EmployeeAccountsService {
       if (before.user?.id !== after.user?.id) {
         await this.recordLink(before.user?.id, { from: id, to: null });
         await this.recordLink(after.user?.id, { from: null, to: id });
+        if (after.user && after.isActive) await this.hook.linked(after.user.id);
       }
       return toEmployeeView(access, after);
     });

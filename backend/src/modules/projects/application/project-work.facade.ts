@@ -35,6 +35,10 @@ export class ProjectWorkFacade {
     private readonly sessions: StrategySessions,
     private readonly volumes: TaskVolumeReader,
   ) {}
+  /** Пункты стратсессий организатора, заблокированные до конца транзакции (ADR-28 D8). */
+  strategySessionsOwnedBy(userId: string) {
+    return this.sessions.lockOwnedBy(userId);
+  }
   /** Пункт стратсессии проекта (D8). Вызывается под блокировкой проекта (`claim`). */
   strategySession(projectId: string) {
     return this.sessions.find(projectId);

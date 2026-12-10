@@ -42,6 +42,8 @@ import { UsersModule } from '../../access/users';
  * Справочники и команда (§4.1 плана): направления и простые справочники, курсы валют,
  * каталог услуг и пакетов, сотрудники и специализации, нормативы и базовые ставки ролей.
  */
+import { EmployeeAccountHook } from './application/employee-account-hook';
+
 @Module({
   imports: [ReferenceDataModule.forFeature(SIMPLE_REFERENCES), UsersModule],
   controllers: [
@@ -58,6 +60,7 @@ import { UsersModule } from '../../access/users';
     WorkUnitController,
   ],
   providers: [
+    EmployeeAccountHook,
     CatalogPrices,
     WorkDirectory,
     ProjectDirectory,
@@ -80,6 +83,7 @@ import { UsersModule } from '../../access/users';
     WorkUnitsService,
   ],
   exports: [
+    EmployeeAccountHook,
     WorkDirectory,
     WorkloadStaff,
     ProjectDirectory,

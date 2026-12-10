@@ -3,7 +3,12 @@ import { FixedClock } from '../../src/platform/time/clock';
 import { type TestApp, createTestApp } from '../support/app';
 import { type ApiClient, dataOf, errorOf } from '../support/http';
 import { salesActor } from '../support/sales';
-import { type ProjectView, projectActor } from '../support/projects';
+import {
+  type ProjectView,
+  projectActor,
+  signedProject,
+} from '../support/projects';
+import { createEmployee } from '../support/factories';
 import {
   type AcceptanceView,
   type EventView,
@@ -133,6 +138,40 @@ describe('Задачник: системная задача стратсесси
       status: 'ASSIGNED',
       assignerUserId: other.user.id,
       assigneeEmployeeId: other.employee.id,
+    });
+  });
+
+  it('организатор без карточки получает задачу, когда карточку связывают с учётной записью', async () => {
+    // Ответственным выбирают только с карточкой; пункт без карточки — прежние данные,
+    // которые миграция не смогла перенести в задачник
+    const owner = await salesActor(
+      t,
+      [Role.OPERATIONS_MARKETER],
+      [t.directions.QAITADAN],
+    );
+    const { project } = await signedProject(t, ops, accountant, {
+      directionId: t.directions.ADWAVE,
+    });
+    await t.prisma.projectStrategySession.create({
+      data: { projectId: project.id, ownerUserId: owner.user.id },
+    });
+    expect(await systemTask(ops, project.id)).toEqual([]);
+
+    const employee = await createEmployee(t.prisma, {
+      email: 'organizer@test.local',
+      phone: '+77001112233',
+    });
+    await ops
+      .put(`/employees/${employee.id}/account`, {
+        userId: owner.user.id,
+        version: employee.version,
+      })
+      .expect(200);
+    const [task] = await systemTask(ops, project.id);
+    expect(task).toMatchObject({
+      status: 'ASSIGNED',
+      assignerUserId: owner.user.id,
+      assigneeEmployeeId: employee.id,
     });
   });
 });

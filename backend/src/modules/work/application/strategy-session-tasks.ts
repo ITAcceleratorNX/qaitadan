@@ -1,7 +1,9 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { Clock } from '../../../platform/time/clock';
+import { EmployeeAccountHook } from '../../directory';
 import {
+  ProjectWorkFacade,
   StrategySessionHook,
   type StrategySessionRecord,
 } from '../../projects';
@@ -21,8 +23,8 @@ import {
  * | Событие отменено | Снова поставлена: организатор ищет новую дату |
  * | Проведена | Версия без объёма и приёмка организатором |
  *
- * Новый организатор получает ту же задачу. Организатор без карточки сотрудника задачи не
- * получает: она появится при следующем изменении пункта. Руками задачу не меняют
+ * Новый организатор получает ту же задачу. Организатор без карточки сотрудника получает
+ * задачу, когда карточку свяжут с его учётной записью или вернут из архива. Руками не меняют
  * (`TASK_SYSTEM_MANAGED`).
  */
 @Injectable()
@@ -32,9 +34,17 @@ export class StrategySessionTasks implements OnModuleInit {
     private readonly store: StrategyTaskStore,
     private readonly audit: AuditWriter,
     private readonly clock: Clock,
+    private readonly accounts: EmployeeAccountHook,
+    private readonly projects: ProjectWorkFacade,
   ) {}
   onModuleInit() {
     this.hook.register((before, after) => this.sync(after));
+    this.accounts.register((userId) => this.ownerLinked(userId));
+  }
+  /** У организатора появилась карточка: его пункты получают задачи в своём состоянии. */
+  async ownerLinked(userId: string) {
+    for (const session of await this.projects.strategySessionsOwnedBy(userId))
+      await this.sync(session);
   }
   async sync(session: StrategySessionRecord) {
     const owner = session.ownerUserId;

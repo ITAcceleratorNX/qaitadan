@@ -41,6 +41,20 @@ export class StrategySessions {
     });
   }
   /**
+   * Пункты организатора под блокировкой строк: их переходы ждут, пока задачник догонит
+   * пункт после привязки карточки сотрудника (ADR-28 D8).
+   */
+  async lockOwnedBy(userId: string): Promise<StrategySessionRecord[]> {
+    const rows = await this.txHost.tx.$queryRaw<{ project_id: string }[]>`
+      SELECT project_id FROM project_strategy_sessions
+      WHERE owner_user_id = ${userId}::uuid ORDER BY project_id FOR UPDATE`;
+    return this.txHost.tx.projectStrategySession.findMany({
+      where: { projectId: { in: rows.map((r) => r.project_id) } },
+      orderBy: { projectId: 'asc' },
+      select: SELECT,
+    });
+  }
+  /**
    * Пункт появляется вместе с ответственным проекта, где стратсессия обязательна. Смена
    * ответственного до проведения меняет и организатора.
    */

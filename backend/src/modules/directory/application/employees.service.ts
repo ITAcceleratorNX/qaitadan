@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import type { AccessContext } from '../../../access/policy';
+import { EmployeeAccountHook } from './employee-account-hook';
 import { UsersService } from '../../../access/users';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { DomainError } from '../../../platform/errors/domain-error';
@@ -65,6 +66,7 @@ export class EmployeesService {
     private readonly audit: AuditWriter,
     private readonly specializations: SpecializationsService,
     private readonly users: UsersService,
+    private readonly accountHook: EmployeeAccountHook,
   ) {}
 
   async findAll(access: AccessContext, filter: EmployeeFilter) {
@@ -145,7 +147,25 @@ export class EmployeesService {
 
   setActive(access: AccessContext, id: string, isActive: boolean) {
     if (!isActive) return this.archive(access, id);
+    // Возвращённая карточка с учётной записью снова может вести задачи (ADR-28 D8)
+    return this.txHost.withTransaction(async () => {
+      let userId: string | undefined;
+      const view = await this.restore(access, id, (before) => {
+        userId = before.user?.id;
+      });
+      if (userId) await this.accountHook.linked(userId);
+      return view;
+    });
+  }
+
+  private restore(
+    access: AccessContext,
+    id: string,
+    seen: (before: { user: { id: string } | null }) => void,
+  ) {
+    const isActive = true;
     return this.change(access, id, undefined, async (before) => {
+      seen(before);
       if (before.isProjectPerformer)
         await employeeQualificationData({
           db: this.txHost.tx,
