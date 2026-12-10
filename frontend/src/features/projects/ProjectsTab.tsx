@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { useDebouncedValue } from '../../shared/lib/useDebouncedValue';
@@ -20,25 +21,33 @@ import {
 } from './api';
 import { useProjectColumns } from './projectColumns';
 
-/** Реестр проектов (ТЗ проектов §3): поиск, статус, «мои»; направление — из шапки. */
+/**
+ * Реестр проектов (ТЗ проектов §3): поиск, статус, ответственный; направление — из шапки.
+ * Ответственных предлагает сервер — только из проектов, которые пользователь видит.
+ */
 export default function ProjectsTab() {
   const { user } = useAuth();
   const { directionId, options } = useReferences();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<ProjectStatus | ''>('');
-  const [mine, setMine] = useState(false);
+  const [responsible, setResponsible] = useState('');
+  const responsibles = useQuery({
+    queryKey: [...PROJECTS_KEY, 'responsibles'],
+    queryFn: ({ signal }) => projectsApi.responsibles(signal),
+    staleTime: 60_000,
+  });
   const filter: ProjectFilter = {
     q: useDebouncedValue(q.trim()) || undefined,
     status: status || undefined,
     directionId,
-    responsibleUserId: mine ? user?.id : undefined,
+    responsibleUserId: responsible || undefined,
   };
   const { items, total, isPending, error, loadMore } = usePagedQuery(
     [...PROJECTS_KEY, 'list', filter],
     (page, signal) => projectsApi.list(filter, page, signal),
   );
   const columns = useProjectColumns();
-  const filtered = q !== '' || status !== '' || mine;
+  const filtered = q !== '' || status !== '' || responsible !== '';
 
   return (
     <div>
@@ -48,7 +57,7 @@ export default function ProjectsTab() {
             ? () => {
                 setQ('');
                 setStatus('');
-                setMine(false);
+                setResponsible('');
               }
             : undefined
         }
@@ -63,16 +72,16 @@ export default function ProjectsTab() {
           any="Все статусы"
           options={options('projectStatus')}
         />
-        <label className="check-line">
-          <input
-            type="checkbox"
-            checked={mine}
-            onChange={(event) => {
-              setMine(event.target.checked);
-            }}
-          />
-          Где я ответственный
-        </label>
+        <FilterSelect
+          label="Ответственный"
+          value={responsible}
+          onChange={setResponsible}
+          any="Все ответственные"
+          options={(responsibles.data ?? []).map(({ id, fullName }) => ({
+            value: id,
+            label: id === user?.id ? `${fullName} (вы)` : fullName,
+          }))}
+        />
       </FilterBar>
       <ErrorBanner error={error} />
       <DataTable

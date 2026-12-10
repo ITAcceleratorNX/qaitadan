@@ -40,6 +40,10 @@ export class ProjectQueries {
       : null;
     return { ...rows, terms };
   }
+  /** Варианты фильтра «Ответственный» реестра: только из видимых проектов. */
+  responsibles(access: AccessContext) {
+    return this.projects.responsibles(access);
+  }
   list(access: AccessContext, filter: ProjectFilter) {
     return this.projects.list(access, filter);
   }

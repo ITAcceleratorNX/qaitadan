@@ -40,6 +40,9 @@ export class PrismaProjectRepository extends ProjectRepository {
   list(access: AccessContext, filter: ProjectFilter) {
     return this.reads.list(access, filter);
   }
+  responsibles(access: AccessContext) {
+    return this.reads.responsibles(access);
+  }
   get(access: AccessContext, id: string, permission: Permission) {
     return this.reads.get(access, id, permission);
   }

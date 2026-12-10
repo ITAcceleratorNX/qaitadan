@@ -35,6 +35,9 @@ export const projectsApi = {
     ),
   get: (id: string, signal?: AbortSignal) =>
     unwrap(api.GET('/api/v1/projects/{id}', { ...byId(id), signal })),
+  /** Ответственные видимых проектов: варианты фильтра реестра */
+  responsibles: (signal?: AbortSignal) =>
+    unwrap(api.GET('/api/v1/project-responsibles', { signal })),
   update: (id: string, body: UpdateProjectDto) =>
     unwrap(api.PATCH('/api/v1/projects/{id}', { ...byId(id), body })),
   status: (id: string, version: number, status: ProjectStatus) =>

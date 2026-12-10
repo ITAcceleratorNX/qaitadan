@@ -253,5 +253,16 @@ describe('Проекты: жизненный цикл, сложность и ж�
       count: 1,
       members: [{ employeeId: owner.employee.id }],
     });
+
+    // Варианты фильтра «Ответственный»: только из проектов, видимых полностью
+    const responsibles = async (api: typeof ops) =>
+      dataOf<{ id: string; fullName: string }[]>(
+        await api.get('/project-responsibles').expect(200),
+      ).map(({ id }) => id);
+    expect(await responsibles(ops)).toContain(owner.user.id);
+    expect(await responsibles(owner.api)).toContain(owner.user.id);
+    expect(await responsibles(stranger.api)).not.toContain(owner.user.id);
+    // Бухгалтер видит проект только ссылкой: имён ответственных не получает
+    expect(await responsibles(accountant)).toEqual([]);
   });
 });

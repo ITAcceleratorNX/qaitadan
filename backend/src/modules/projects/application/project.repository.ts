@@ -19,6 +19,9 @@ export abstract class ProjectRepository {
     access: AccessContext,
     filter: ProjectFilter,
   ): Promise<Page<ProjectRecord>>;
+  abstract responsibles(
+    access: AccessContext,
+  ): Promise<{ id: string; fullName: string }[]>;
   abstract get(
     access: AccessContext,
     id: string,

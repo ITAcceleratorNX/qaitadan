@@ -71,6 +71,16 @@ export class ProjectsController {
   ) {
     return this.launches.list(access, query);
   }
+  @Get('project-responsibles')
+  @RequirePermission(P.PROJECT_LINK_READ)
+  @ApiDataResponse(ResponsibleCandidateResponse, 'list')
+  @ApiOperation({
+    summary:
+      'Ответственные проектов, видимых читателю полностью: варианты фильтра реестра',
+  })
+  responsibles(@CurrentAccess() access: AccessContext) {
+    return this.queries.responsibles(access);
+  }
   @Get('projects')
   @RequirePermission(P.PROJECT_LINK_READ)
   @ApiDataResponse(ProjectResponse, 'page')

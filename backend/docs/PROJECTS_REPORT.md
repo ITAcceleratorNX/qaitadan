@@ -12,7 +12,7 @@
 
 - 980 e2e- и интеграционных тестов;
 - 703 unit-теста backend;
-- 219 тестов Vitest;
+- 220 тестов Vitest;
 - 17 сценариев Playwright.
 
 Дрейфа схемы Prisma относительно миграций нет, сборка проходит.
@@ -27,7 +27,7 @@
 
 | Проверка | Команда | Результат |
 |---|---|---|
-| Линт, типы, формат, unit-тесты backend и frontend | `npm run check` | ✅ 703 unit backend; 219 Vitest в 51 файле |
+| Линт, типы, формат, unit-тесты backend и frontend | `npm run check` | ✅ 703 unit backend; 220 Vitest в 52 файлах |
 | Сборка | `npm run build` | ✅ |
 | e2e и интеграционные тесты (Testcontainers, роли `app_migrator`/`app_runtime`) | `npm run test:e2e -w backend` | ✅ 81 набор, 980 тестов |
 | Дрейф схемы | `prisma migrate diff --from-migrations … --to-schema-datamodel … --exit-code` во временном PostgreSQL 16 | ✅ «No difference detected» |
@@ -45,6 +45,7 @@
 | Чужие проекты и закрытые поля недоступны через прямые ID | `projects-access.e2e-spec.ts`: каждая системная роль на чужом проекте, мгновенный отзыв после замены и снятия роли; `projects-rollback.e2e-spec.ts`: совмещение ролей не расширяет область; новый `projects-custom-role.e2e-spec.ts` (раздел 4) | ✅ |
 | Ставки: закрепление версии условий, «Не согласована», ручная ставка | `projects-team.e2e-spec.ts`: однозначные базовые условия закрепляются, неоднозначные → «Не согласована», индивидуальная ставка создаётся API Finance с `assignmentId` и выбирается с основанием; видимость — только с `compensation.read` | ✅ |
 | Стратсессия: один пункт, одно событие, перенос без дублей, проведение; у Adwave её нет | `projects-strategy-session.e2e-spec.ts`: второй `POST /events` → `STRATEGY_SESSION_EXISTS`, отмена → `REQUIRED`, согласование и проведение → `HELD`, Adwave → `STRATEGY_SESSION_NOT_REQUIRED`, событие на целый день по Алматы, календарь `participant=me` | ✅ |
+| Реестр: фильтр по ответственному | `projects-lifecycle.e2e-spec.ts`: `responsibleUserId` в списке; `GET /project-responsibles` предлагает только ответственных видимых проектов, чужой маркетолог их не получает, бухгалтер (только ссылка) — пустой список | ✅ |
 | Переход «В работе» — вручную и только после стратсессии (В4) | `projects-lifecycle.e2e-spec.ts`: формирование → подготовка после утверждения состава → в работу после стратсессии | ✅ |
 | Оценка сложности: три уровня направления, комментарий, история (В3) | `projects-lifecycle.e2e-spec.ts` | ✅ |
 | Данные сохранены при миграциях | `migrations.int-spec.ts`: тесты миграций причины замены и условий оплаты, пункта стратсессии и событий на целый день; `expected-schema.ts` и `db-constraints.md` сверены `db-schema` | ✅ |

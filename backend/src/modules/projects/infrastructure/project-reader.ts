@@ -83,6 +83,25 @@ export class ProjectReader {
       filter,
     );
   }
+  /**
+   * Ответственные проектов, которые читатель видит не только ссылкой: варианты фильтра
+   * реестра. Область та же, что у фильтра `responsibleUserId` в `list()`.
+   */
+  async responsibles(access: AccessContext) {
+    const details = anyProjectWhere(
+      projectsInScope(access, P.PROJECT_READ),
+      distributionWhere(access),
+    );
+    return this.txHost.tx.user.findMany({
+      where: {
+        responsibleProjects: {
+          some: { AND: [projectWhere(access, P.PROJECT_LINK_READ), details] },
+        },
+      },
+      select: { id: true, fullName: true },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+    });
+  }
   async get(access: AccessContext, id: string, permission: Permission) {
     const row = await this.txHost.tx.project.findFirst({
       where: { AND: [{ id }, projectWhere(access, permission)] },

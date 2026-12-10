@@ -2057,6 +2057,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/project-responsibles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ответственные проектов, видимых читателю полностью: варианты фильтра реестра */
+        get: operations["ProjectsController_responsibles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects": {
         parameters: {
             query?: never;
@@ -5532,6 +5549,10 @@ export interface components {
             /** @description Пусто — запуск пройдёт; иначе данные исправляют в договоре */
             problems: components["schemas"]["LaunchQueueProblemResponse"][];
         };
+        ResponsibleCandidateResponse: {
+            id: string;
+            fullName: string;
+        };
         ProjectClientResponse: {
             id: string;
             name: string;
@@ -5663,10 +5684,6 @@ export interface components {
             responsibleUserId?: string | null;
             startsOn?: string;
             endsOn?: string;
-        };
-        ResponsibleCandidateResponse: {
-            id: string;
-            fullName: string;
         };
         UpdateProjectDto: {
             name?: string;
@@ -6971,6 +6988,7 @@ export type CreateReferenceDto = components['schemas']['CreateReferenceDto'];
 export type UpdateReferenceDto = components['schemas']['UpdateReferenceDto'];
 export type LaunchQueueProblemResponse = components['schemas']['LaunchQueueProblemResponse'];
 export type LaunchQueueItemResponse = components['schemas']['LaunchQueueItemResponse'];
+export type ResponsibleCandidateResponse = components['schemas']['ResponsibleCandidateResponse'];
 export type ProjectClientResponse = components['schemas']['ProjectClientResponse'];
 export type ScopeItemResponse = components['schemas']['ScopeItemResponse'];
 export type ProjectPeriodResponse = components['schemas']['ProjectPeriodResponse'];
@@ -6981,7 +6999,6 @@ export type ProjectTeamResponse = components['schemas']['ProjectTeamResponse'];
 export type ProjectStrategySessionResponse = components['schemas']['ProjectStrategySessionResponse'];
 export type ProjectResponse = components['schemas']['ProjectResponse'];
 export type CreateProjectDto = components['schemas']['CreateProjectDto'];
-export type ResponsibleCandidateResponse = components['schemas']['ResponsibleCandidateResponse'];
 export type UpdateProjectDto = components['schemas']['UpdateProjectDto'];
 export type ProjectStatusDto = components['schemas']['ProjectStatusDto'];
 export type ProjectComplexityDto = components['schemas']['ProjectComplexityDto'];
@@ -18969,6 +18986,85 @@ export interface operations {
                                 total: number;
                             };
                         };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectsController_responsibles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ResponsibleCandidateResponse"][];
                     };
                 };
             };
