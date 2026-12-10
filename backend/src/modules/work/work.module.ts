@@ -13,6 +13,12 @@ import { CreateTaskUseCase } from './application/create-task.use-case';
 import { TaskActionsService } from './application/task-actions.service';
 import { TaskEditService } from './application/task-edit.service';
 import { TaskOptionsQuery } from './application/task-options.query';
+import { TaskFilesService } from './application/task-files.service';
+import { TaskCommentsService } from './application/task-comments.service';
+import { ReassignTaskUseCase } from './application/reassign-task.use-case';
+import { TaskTimeline } from './application/task-timeline';
+import { TaskMaterialsController } from './api/task-materials.controller';
+import { PrivateFilesModule } from '../../platform/files/private-files.module';
 import { WorkMetrics } from './application/work-metrics';
 import { TransferTaskUseCase } from './application/transfer-task.use-case';
 import { TaskLocks } from './application/task-locks';
@@ -27,10 +33,11 @@ import { PrismaChannelRepository } from './infrastructure/channel.repository';
 import { TaskReader } from './infrastructure/task-reader';
 import { TaskWriter } from './infrastructure/task-writer';
 @Module({
-  imports: [DirectoryModule, ProjectsModule, SalesModule],
+  imports: [DirectoryModule, ProjectsModule, SalesModule, PrivateFilesModule],
   controllers: [
     TasksController,
     TaskQueriesController,
+    TaskMaterialsController,
     EventsController,
     ChannelsController,
   ],
@@ -39,6 +46,10 @@ import { TaskWriter } from './infrastructure/task-writer';
     TaskActionsService,
     TaskEditService,
     TaskOptionsQuery,
+    TaskFilesService,
+    TaskCommentsService,
+    ReassignTaskUseCase,
+    TaskTimeline,
     WorkMetrics,
     TransferTaskUseCase,
     TaskLocks,

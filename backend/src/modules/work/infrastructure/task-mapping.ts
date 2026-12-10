@@ -90,3 +90,20 @@ export function mapSubmission(
     files: row.files.map(({ document }) => document),
   };
 }
+export function mapComment(row: {
+  id: string;
+  taskId: string;
+  authorId: string;
+  body: string;
+  createdAt: Date;
+  author: { fullName: string };
+}) {
+  return {
+    id: row.id,
+    taskId: row.taskId,
+    authorId: row.authorId,
+    authorName: row.author.fullName,
+    body: row.body,
+    createdAt: row.createdAt,
+  };
+}

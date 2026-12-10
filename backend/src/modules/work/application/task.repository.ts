@@ -11,6 +11,7 @@ import type {
   AcceptanceRecord,
   SubmitTask,
   SubmissionRecord,
+  CommentRecord,
 } from './task.types';
 export abstract class TaskRepository {
   abstract get(access: AccessContext, id: string): Promise<TaskRecord>;
@@ -51,6 +52,18 @@ export abstract class TaskRepository {
   ): Promise<SubmissionRecord>;
   abstract latestSubmission(taskId: string): Promise<SubmissionRecord | null>;
   abstract submissions(taskId: string): Promise<SubmissionRecord[]>;
+  /** Комментарии задачи по времени, не больше 500 последних. */
+  abstract comments(taskId: string): Promise<CommentRecord[]>;
+  /** Имена для ленты: пользователи и карточки сотрудников по id. */
+  abstract names(
+    userIds: readonly string[],
+    employeeIds: readonly string[],
+  ): Promise<Map<string, string>>;
+  abstract addComment(
+    taskId: string,
+    authorId: string,
+    body: string,
+  ): Promise<CommentRecord>;
   abstract accept(
     task: TaskRecord,
     actor: string,

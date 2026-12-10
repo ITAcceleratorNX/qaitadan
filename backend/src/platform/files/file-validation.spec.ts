@@ -1,6 +1,6 @@
 import { PDFDocument, PDFName, PDFString } from 'pdf-lib';
 import { zipSync, strToU8 } from 'fflate';
-import { validateFile } from './file-validation';
+import { validateFile, validateResultFile } from './file-validation';
 describe('Приватные документы: содержимое и размер', () => {
   async function pdf() {
     const document = await PDFDocument.create();
@@ -82,6 +82,29 @@ describe('Приватные документы: содержимое и раз�
         'large.pdf',
         Buffer.alloc(5 * 1024 * 1024 + 1).toString('base64'),
       ),
+    ).rejects.toThrow('DOCUMENT_FILE_INVALID');
+  });
+});
+
+describe('validateResultFile', () => {
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.from('rest'),
+  ]).toString('base64');
+  it('принимает картинку по сигнатуре', async () => {
+    await expect(validateResultFile('кадр.png', png)).resolves.toMatchObject({
+      mimeType: 'image/png',
+    });
+  });
+  it('отклоняет подмену расширения и путь в имени', async () => {
+    await expect(validateResultFile('кадр.jpg', png)).rejects.toThrow(
+      'DOCUMENT_FILE_INVALID',
+    );
+    await expect(validateResultFile('a/кадр.png', png)).rejects.toThrow(
+      'DOCUMENT_FILE_INVALID',
+    );
+    await expect(
+      validateResultFile('скрипт.exe', Buffer.from('MZ').toString('base64')),
     ).rejects.toThrow('DOCUMENT_FILE_INVALID');
   });
 });

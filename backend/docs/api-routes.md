@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 258.
+Всего маршрутов: 264.
 
 ## audit
 
@@ -405,6 +405,7 @@
 | `GET /tasks/:id` | `task.read` | Задача и минимальный контекст |
 | `PATCH /tasks/:id` | `task.review` | Изменить название, описание, срок или план открытой задачи (постановщик) |
 | `DELETE /tasks/:id` | `task.delete` | Удалить ошибочную неначатую задачу с сохранением аудита |
+| `POST /tasks/:id/reassign-assignee` | `task.create` | Заменить исполнителя незавершённой задачи: статус ASSIGNED, причина в истории |
 | `POST /tasks/:id/start` | `task.execute` | Начать свою задачу или вернуться к ней после доработки |
 | `POST /tasks/:id/submit` | `task.execute` | Сдать новую версию результата: описание, ссылки, файлы, количество и длительности |
 | `POST /tasks/:id/rework` | `task.review` | Вернуть на доработку как текущий постановщик |
@@ -415,6 +416,11 @@
 | `GET /tasks/:id/history` | `task.read` | История статусов задачи |
 | `GET /tasks/:id/acceptance` | `task.read` | Зафиксированная приёмка задачи |
 | `GET /tasks/:id/submissions` | `task.read` | Версии результата задачи, новые сначала |
+| `POST /tasks/:id/files` | `task.execute` | Приложить файл результата до сдачи (исполнитель, до 5 МБ); id передаётся в fileIds сдачи |
+| `GET /tasks/:id/files/:fileId` | `task.read` | Скачать файл задачи |
+| `GET /tasks/:id/timeline` | `task.read` | Лента задачи по времени: переходы с причинами и версиями, комментарии, правки полей |
+| `GET /tasks/:id/comments` | `task.read` | Комментарии задачи по времени |
+| `POST /tasks/:id/comments` | `task.read` | Добавить комментарий; статус задачи не меняется |
 
 ## users
 

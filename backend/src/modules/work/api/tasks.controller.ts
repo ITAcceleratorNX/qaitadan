@@ -23,10 +23,12 @@ import { VersionDto } from '../../../platform/http/version.dto';
 import { CreateTaskUseCase } from '../application/create-task.use-case';
 import { TaskActionsService } from '../application/task-actions.service';
 import { TaskEditService } from '../application/task-edit.service';
+import { ReassignTaskUseCase } from '../application/reassign-task.use-case';
 import { TransferTaskUseCase } from '../application/transfer-task.use-case';
 import {
   NewTaskDto,
   EditTaskDto,
+  ReassignTaskDto,
   AcceptTaskDto,
   SubmitTaskDto,
   TaskReasonDto,
@@ -49,6 +51,7 @@ export class TasksController {
     private readonly actions: TaskActionsService,
     private readonly transfer: TransferTaskUseCase,
     private readonly editing: TaskEditService,
+    private readonly reassignment: ReassignTaskUseCase,
   ) {}
   @Post()
   @RequirePermission(P.TASK_CREATE)
@@ -73,6 +76,21 @@ export class TasksController {
     @Body() body: EditTaskDto,
   ) {
     return presentTask(await this.editing.edit(access, id, body));
+  }
+  @Post(':id/reassign-assignee')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_CREATE)
+  @ApiDataResponse(TaskResponse)
+  @ApiOperation({
+    summary:
+      'Заменить исполнителя незавершённой задачи: статус ASSIGNED, причина в истории',
+  })
+  async reassignAssignee(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReassignTaskDto,
+  ) {
+    return presentTask(await this.reassignment.execute(access, id, body));
   }
   @Post(':id/start')
   @HttpCode(200)

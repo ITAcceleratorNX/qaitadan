@@ -73,6 +73,15 @@ export class PrismaTaskRepository extends TaskRepository {
   submissions(taskId: string) {
     return this.reader.submissions(taskId);
   }
+  comments(taskId: string) {
+    return this.reader.comments(taskId);
+  }
+  names(userIds: readonly string[], employeeIds: readonly string[]) {
+    return this.reader.names(userIds, employeeIds);
+  }
+  addComment(taskId: string, authorId: string, body: string) {
+    return this.reader.addComment(taskId, authorId, body);
+  }
   accept(
     task: TaskRecord,
     actor: string,

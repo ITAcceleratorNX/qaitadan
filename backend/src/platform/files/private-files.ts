@@ -4,7 +4,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { AuditWriter } from '../audit/audit-writer';
 import { DomainError } from '../errors/domain-error';
-import { validateFile } from './file-validation';
+import { validateFile, validateResultFile } from './file-validation';
 
 @Injectable()
 export class PrivateFiles {
@@ -13,6 +13,7 @@ export class PrivateFiles {
     private readonly audit: AuditWriter,
   ) {}
   validate = validateFile;
+  validateResult = validateResultFile;
   async save(
     fileName: string,
     file: Awaited<ReturnType<typeof validateFile>>,
@@ -22,6 +23,7 @@ export class PrivateFiles {
       contractId?: string;
       contractVersionId?: string;
       proposalId?: string;
+      taskId?: string;
     },
   ) {
     const { proposalId, ...fields } = binding;
@@ -48,6 +50,7 @@ export class PrivateFiles {
         type: row.type,
         dealId: row.dealId,
         contractVersionId: row.contractVersionId,
+        taskId: row.taskId,
       },
     });
     return {

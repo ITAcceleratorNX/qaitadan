@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { enumCodes } from '../../../directory';
 export class TaskContextResponse {
   @ApiProperty() id!: string;
@@ -176,4 +176,44 @@ export class TaskOptionResponse {
   @ApiProperty() fullName!: string;
   @ApiProperty({ type: [TaskOptionAllocationResponse] })
   allocations!: TaskOptionAllocationResponse[];
+}
+export class TaskCommentResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() taskId!: string;
+  @ApiProperty() authorId!: string;
+  @ApiProperty() authorName!: string;
+  @ApiProperty() body!: string;
+  @ApiProperty() createdAt!: Date;
+}
+export class TaskFileDownloadResponse {
+  @ApiProperty() fileName!: string;
+  @ApiProperty() mimeType!: string;
+  @ApiProperty() base64!: string;
+}
+export class TaskFieldChangeResponse {
+  @ApiProperty() field!: string;
+  @ApiProperty({ type: String, nullable: true }) from!: string | null;
+  @ApiProperty({ type: String, nullable: true }) to!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  fromLabel?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  toLabel?: string | null;
+}
+export class TaskTimelineEntryResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: ['STATUS', 'COMMENT', 'CHANGE'] })
+  kind!: 'STATUS' | 'COMMENT' | 'CHANGE';
+  @ApiProperty() at!: Date;
+  @ApiProperty({ type: String, nullable: true }) actorUserId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) actorName!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  fromStatus?: string | null;
+  @ApiPropertyOptional() toStatus?: string;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  comment?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  submissionId?: string | null;
+  @ApiPropertyOptional() body?: string;
+  @ApiPropertyOptional({ type: [TaskFieldChangeResponse] })
+  changes?: TaskFieldChangeResponse[];
 }

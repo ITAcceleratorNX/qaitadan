@@ -100,3 +100,51 @@ export async function validateFile(fileName: string, base64: string) {
   }
   throw new DomainError('DOCUMENT_FILE_INVALID');
 }
+
+/** Картинки результата задачи: тип определяется по сигнатуре, а не по имени файла. */
+const IMAGE_SIGNATURES: readonly {
+  ext: RegExp;
+  mimeType: string;
+  matches: (bytes: Buffer) => boolean;
+}[] = [
+  {
+    ext: /\.png$/i,
+    mimeType: 'image/png',
+    matches: (b) =>
+      b
+        .subarray(0, 8)
+        .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  },
+  {
+    ext: /\.jpe?g$/i,
+    mimeType: 'image/jpeg',
+    matches: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  },
+  {
+    ext: /\.webp$/i,
+    mimeType: 'image/webp',
+    matches: (b) =>
+      b.subarray(0, 4).toString('latin1') === 'RIFF' &&
+      b.subarray(8, 12).toString('latin1') === 'WEBP',
+  },
+];
+
+/**
+ * Файл результата задачи (ADR-28 В4): PDF и DOCX с теми же проверками, что у документов,
+ * или картинка PNG, JPEG, WebP. Не больше 5 МБ; видео сдаются ссылками.
+ */
+export async function validateResultFile(fileName: string, base64: string) {
+  const image = IMAGE_SIGNATURES.find((s) => s.ext.test(fileName));
+  if (!image) return validateFile(fileName, base64);
+  const bytes = Buffer.from(base64, 'base64');
+  if (
+    !bytes.length ||
+    bytes.length > MAX_FILE_BYTES ||
+    bytes.toString('base64') !== base64 ||
+    /[\\/]/.test(fileName) ||
+    Array.from(fileName).some((c) => c.charCodeAt(0) < 32) ||
+    !image.matches(bytes)
+  )
+    throw new DomainError('DOCUMENT_FILE_INVALID');
+  return { bytes, mimeType: image.mimeType };
+}

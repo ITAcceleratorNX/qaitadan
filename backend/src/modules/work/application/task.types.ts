@@ -24,7 +24,27 @@ export interface TaskFilter extends PageRequest {
   readonly directionId?: string;
   readonly assigneeEmployeeId?: string;
   readonly status?: TaskStatus;
+  /** `me` — задачи, где я исполнитель или постановщик. */
+  readonly assignee?: 'me';
+  readonly assigner?: 'me';
+  readonly statuses?: readonly TaskStatus[];
+  readonly periodId?: string;
+  readonly scopeItemId?: string;
+  readonly dueFrom?: string;
+  readonly dueTo?: string;
+  /** Срок прошёл, а работа ещё у исполнителя: назначена, в работе или на доработке. */
+  readonly overdue?: boolean;
+  readonly sort?: TaskSort;
 }
+export const TASK_SORTS = [
+  'dueAt',
+  '-dueAt',
+  'createdAt',
+  '-createdAt',
+  'updatedAt',
+  '-updatedAt',
+] as const;
+export type TaskSort = (typeof TASK_SORTS)[number];
 export interface AcceptanceRecord {
   readonly id: string;
   readonly taskId: string;
@@ -110,6 +130,14 @@ export interface SubmitTask extends SubmissionInput {
   readonly links?: readonly string[];
   readonly items?: readonly SubmissionItemInput[];
   readonly fileIds?: readonly string[];
+}
+export interface CommentRecord {
+  readonly id: string;
+  readonly taskId: string;
+  readonly authorId: string;
+  readonly authorName: string;
+  readonly body: string;
+  readonly createdAt: Date;
 }
 export interface SubmissionRecord {
   readonly id: string;

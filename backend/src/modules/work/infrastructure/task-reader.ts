@@ -4,17 +4,36 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { type AccessContext, tasksInScope } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { pageWindow, toPage, searchFilter } from '../../../platform/http/page';
-import type { TaskFilter } from '../application/task.types';
+import { Prisma } from '@prisma/client';
+import { Clock } from '../../../platform/time/clock';
+import type { TaskFilter, TaskSort } from '../application/task.types';
 import {
   taskInclude,
   mapTask,
   submissionInclude,
   mapSubmission,
+  mapComment,
 } from './task-mapping';
+const NO_ID = '00000000-0000-0000-0000-000000000000';
+/** Сортировка списка; `-` — по убыванию, задачи без срока — в конце. */
+function taskOrder(sort?: TaskSort): Prisma.TaskOrderByWithRelationInput[] {
+  if (!sort) return [{ id: 'asc' }];
+  const desc = sort.startsWith('-');
+  const field = (desc ? sort.slice(1) : sort) as
+    'dueAt' | 'createdAt' | 'updatedAt';
+  const direction = desc ? 'desc' : 'asc';
+  return [
+    field === 'dueAt'
+      ? { dueAt: { sort: direction, nulls: 'last' } }
+      : { [field]: direction },
+    { id: 'asc' },
+  ];
+}
 @Injectable()
 export class TaskReader {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly clock: Clock,
   ) {}
   async get(access: AccessContext, id: string) {
     const row = await this.txHost.tx.task.findFirst({
@@ -34,7 +53,10 @@ export class TaskReader {
           assigneeEmployeeId: filter.assigneeEmployeeId,
           status: filter.status,
           title: searchFilter(filter.q),
+          projectPeriodId: filter.periodId,
+          scopeItemId: filter.scopeItemId,
         },
+        ...this.personal(access, filter),
         ...(filter.directionId
           ? [
               {
@@ -51,12 +73,37 @@ export class TaskReader {
       this.txHost.tx.task.findMany({
         where,
         include: taskInclude(access),
-        orderBy: { id: 'asc' },
+        orderBy: taskOrder(filter.sort),
         ...pageWindow(filter),
       }),
       this.txHost.tx.task.count({ where }),
     ]);
     return toPage(rows.map(mapTask), total, filter);
+  }
+  /** Мои задачи, статусы, срок и просрочка: каждое условие — отдельный элемент AND. */
+  private personal(
+    access: AccessContext,
+    filter: TaskFilter,
+  ): Prisma.TaskWhereInput[] {
+    const where: Prisma.TaskWhereInput[] = [];
+    if (filter.assignee === 'me')
+      where.push({ assigneeEmployeeId: access.employeeId ?? NO_ID });
+    if (filter.assigner === 'me') where.push({ assignerUserId: access.userId });
+    if (filter.statuses?.length)
+      where.push({ status: { in: [...filter.statuses] } });
+    if (filter.dueFrom || filter.dueTo)
+      where.push({
+        dueAt: {
+          ...(filter.dueFrom && { gte: new Date(filter.dueFrom) }),
+          ...(filter.dueTo && { lte: new Date(filter.dueTo) }),
+        },
+      });
+    if (filter.overdue)
+      where.push({
+        dueAt: { lt: this.clock.now() },
+        status: { in: ['ASSIGNED', 'IN_PROGRESS', 'REWORK'] },
+      });
+    return where;
   }
   async history(id: string, limit: number, after?: string) {
     const db = this.txHost.tx;
@@ -85,5 +132,39 @@ export class TaskReader {
       include: submissionInclude,
     });
     return rows.map(mapSubmission);
+  }
+  async comments(taskId: string) {
+    const rows = await this.txHost.tx.taskComment.findMany({
+      where: { taskId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 500,
+      include: { author: { select: { fullName: true } } },
+    });
+    return rows.reverse().map(mapComment);
+  }
+  async names(userIds: readonly string[], employeeIds: readonly string[]) {
+    const db = this.txHost.tx;
+    const [users, employees] = await Promise.all([
+      userIds.length
+        ? db.user.findMany({
+            where: { id: { in: [...userIds] } },
+            select: { id: true, fullName: true },
+          })
+        : [],
+      employeeIds.length
+        ? db.employee.findMany({
+            where: { id: { in: [...employeeIds] } },
+            select: { id: true, fullName: true },
+          })
+        : [],
+    ]);
+    return new Map([...users, ...employees].map((r) => [r.id, r.fullName]));
+  }
+  async addComment(taskId: string, authorId: string, body: string) {
+    const row = await this.txHost.tx.taskComment.create({
+      data: { taskId, authorId, body: body.trim() },
+      include: { author: { select: { fullName: true } } },
+    });
+    return mapComment(row);
   }
 }

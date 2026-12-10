@@ -3,7 +3,6 @@ import type { AccessContext } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
 import { WorkDirectory } from '../../directory';
-import { assertTaskExecutor } from '../domain/task-assignment-policy';
 import { ProjectWorkFacade } from '../../projects';
 import {
   assertTaskDeletable,
@@ -13,6 +12,7 @@ import {
 } from '../domain/task-policy';
 import { businessDay } from './business-day';
 import { assertTaskReviewer } from './task-reviewer';
+import { assertOwnTask } from './task-executor';
 import { TaskLocks } from './task-locks';
 import { TaskRepository } from './task.repository';
 import { TaskAudit } from './task-audit';
@@ -37,7 +37,7 @@ export class TaskActionsService {
   /** Исполнитель начинает работу или возвращается к ней после доработки. */
   start(access: AccessContext, id: string, version: number) {
     return this.locks.run(access, id, async (before) => {
-      await this.executor(access, before);
+      await assertOwnTask(this.directory, access, before);
       this.version(before, version);
       assertTaskTransition(before.status, 'IN_PROGRESS');
       return this.change(access, before, version, { status: 'IN_PROGRESS' });
@@ -49,7 +49,7 @@ export class TaskActionsService {
    */
   submit(access: AccessContext, id: string, cmd: SubmitTask) {
     return this.locks.run(access, id, async (before) => {
-      await this.executor(access, before);
+      await assertOwnTask(this.directory, access, before);
       this.version(before, cmd.version);
       assertTaskTransition(before.status, 'ON_REVIEW');
       await this.assertCountable(access, before);
@@ -178,20 +178,6 @@ export class TaskActionsService {
       await this.audit.record(before, after);
       return { id: after.id, deleted: true };
     });
-  }
-  /** Начать и сдать может только действующий исполнитель своей задачи. */
-  private async executor(access: AccessContext, task: TaskRecord) {
-    const recipient = await this.directory.employee(
-      access,
-      task.assigneeEmployeeId,
-      task.projectId,
-    );
-    assertTaskExecutor(
-      recipient.userId === access.userId && access.employeeId === recipient.id,
-      recipient.active,
-      recipient.projectMember,
-      recipient.hadMembership,
-    );
   }
   /**
    * Учитываемая работа: назначение действует и период начался (ТЗ §7). Иначе сдачу и

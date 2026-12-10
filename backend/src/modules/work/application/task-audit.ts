@@ -14,6 +14,7 @@ function snapshot(task: TaskRecord) {
     scopeItemId: task.scopeItemId,
     assignerUserId: task.assignerUserId,
     assigneeEmployeeId: task.assigneeEmployeeId,
+    assignmentId: task.assignmentId,
     plannedVolume: task.plannedVolume,
     workUnitId: task.workUnitId,
     dueAt: task.dueAt,

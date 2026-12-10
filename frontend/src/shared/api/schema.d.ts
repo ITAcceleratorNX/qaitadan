@@ -3328,6 +3328,23 @@ export interface paths {
         patch: operations["TasksController_edit"];
         trace?: never;
     };
+    "/api/v1/tasks/{id}/reassign-assignee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Заменить исполнителя незавершённой задачи: статус ASSIGNED, причина в истории */
+        post: operations["TasksController_reassignAssignee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks/{id}/start": {
         parameters: {
             query?: never;
@@ -3492,6 +3509,75 @@ export interface paths {
         get: operations["TaskQueriesController_submissions"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Приложить файл результата до сдачи (исполнитель, до 5 МБ); id передаётся в fileIds сдачи */
+        post: operations["TaskMaterialsController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скачать файл задачи */
+        get: operations["TaskMaterialsController_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Лента задачи по времени: переходы с причинами и версиями, комментарии, правки полей */
+        get: operations["TaskMaterialsController_timelineOf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Комментарии задачи по времени */
+        get: operations["TaskMaterialsController_list"];
+        put?: never;
+        /** Добавить комментарий; статус задачи не меняется */
+        post: operations["TaskMaterialsController_add"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7043,6 +7129,18 @@ export interface components {
             /** @description План в единицах задачи; у учитываемой задачи обязателен и не больше доступного */
             plannedVolume?: string | null;
         };
+        ReassignTaskDto: {
+            /**
+             * @description version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION
+             * @example 1
+             */
+            version: number;
+            assigneeEmployeeId: string;
+            /** @description Назначение нового исполнителя; без него — единственное с распределением позиции */
+            assignmentId?: string | null;
+            /** @description Причина замены, попадает в историю */
+            reason: string;
+        };
         SubmissionItemDto: {
             title?: string | null;
             link?: string | null;
@@ -7154,6 +7252,51 @@ export interface components {
             quantity: string;
             items: components["schemas"]["TaskSubmissionItemResponse"][];
             files: components["schemas"]["TaskFileResponse"][];
+        };
+        UploadTaskFileDto: {
+            /** @description PDF, DOCX, PNG, JPEG или WebP */
+            fileName: string;
+            /** @description Содержимое в base64, не больше 5 МБ */
+            base64: string;
+        };
+        TaskFileDownloadResponse: {
+            fileName: string;
+            mimeType: string;
+            base64: string;
+        };
+        TaskFieldChangeResponse: {
+            field: string;
+            from: string | null;
+            to: string | null;
+            fromLabel?: string | null;
+            toLabel?: string | null;
+        };
+        TaskTimelineEntryResponse: {
+            id: string;
+            /** @enum {string} */
+            kind: "STATUS" | "COMMENT" | "CHANGE";
+            /** Format: date-time */
+            at: string;
+            actorUserId: string | null;
+            actorName: string | null;
+            fromStatus?: string | null;
+            toStatus?: string;
+            comment?: string | null;
+            submissionId?: string | null;
+            body?: string;
+            changes?: components["schemas"]["TaskFieldChangeResponse"][];
+        };
+        TaskCommentResponse: {
+            id: string;
+            taskId: string;
+            authorId: string;
+            authorName: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TaskCommentDto: {
+            body: string;
         };
         EventParticipantResponse: {
             id: string;
@@ -7605,6 +7748,7 @@ export type TaskAcceptanceResponse = components['schemas']['TaskAcceptanceRespon
 export type TaskResponse = components['schemas']['TaskResponse'];
 export type NewTaskDto = components['schemas']['NewTaskDto'];
 export type EditTaskDto = components['schemas']['EditTaskDto'];
+export type ReassignTaskDto = components['schemas']['ReassignTaskDto'];
 export type SubmissionItemDto = components['schemas']['SubmissionItemDto'];
 export type SubmitTaskDto = components['schemas']['SubmitTaskDto'];
 export type TaskReworkDto = components['schemas']['TaskReworkDto'];
@@ -7618,6 +7762,12 @@ export type TaskHistoryResponse = components['schemas']['TaskHistoryResponse'];
 export type TaskSubmissionItemResponse = components['schemas']['TaskSubmissionItemResponse'];
 export type TaskFileResponse = components['schemas']['TaskFileResponse'];
 export type TaskSubmissionResponse = components['schemas']['TaskSubmissionResponse'];
+export type UploadTaskFileDto = components['schemas']['UploadTaskFileDto'];
+export type TaskFileDownloadResponse = components['schemas']['TaskFileDownloadResponse'];
+export type TaskFieldChangeResponse = components['schemas']['TaskFieldChangeResponse'];
+export type TaskTimelineEntryResponse = components['schemas']['TaskTimelineEntryResponse'];
+export type TaskCommentResponse = components['schemas']['TaskCommentResponse'];
+export type TaskCommentDto = components['schemas']['TaskCommentDto'];
 export type EventParticipantResponse = components['schemas']['EventParticipantResponse'];
 export type EventResponse = components['schemas']['EventResponse'];
 export type EventParticipantDto = components['schemas']['EventParticipantDto'];
@@ -27086,6 +27236,21 @@ export interface operations {
                 directionId?: string;
                 assigneeEmployeeId?: string;
                 status?: "ASSIGNED" | "IN_PROGRESS" | "ON_REVIEW" | "REWORK" | "ACCEPTED" | "CANCELLED";
+                /** @description Я исполнитель */
+                assignee?: "me";
+                /** @description Я постановщик */
+                assigner?: "me";
+                /** @description Статусы через запятую: ASSIGNED,IN_PROGRESS */
+                statuses?: string;
+                periodId?: string;
+                scopeItemId?: string;
+                /** @description Срок не раньше */
+                dueFrom?: string;
+                /** @description Срок не позже */
+                dueTo?: string;
+                /** @description Срок прошёл, а работа ещё у исполнителя */
+                overdue?: boolean;
+                sort?: "dueAt" | "-dueAt" | "createdAt" | "-createdAt" | "updatedAt" | "-updatedAt";
             };
             header?: never;
             path?: never;
@@ -27431,6 +27596,91 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EditTaskDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TaskResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    TasksController_reassignAssignee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassignTaskDto"];
             };
         };
         responses: {
@@ -28286,6 +28536,420 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["TaskSubmissionResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    TaskMaterialsController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadTaskFileDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TaskFileResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    TaskMaterialsController_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TaskFileDownloadResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    TaskMaterialsController_timelineOf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TaskTimelineEntryResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    TaskMaterialsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TaskCommentResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    TaskMaterialsController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCommentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["TaskCommentResponse"];
                     };
                 };
             };

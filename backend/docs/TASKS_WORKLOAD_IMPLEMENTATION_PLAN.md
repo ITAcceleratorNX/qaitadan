@@ -188,7 +188,7 @@
   - новое назначение должно иметь распределение той же позиции, а его резерв проходит проверку D2;
   - принятые задачи не переназначаются: факт остаётся у прежнего назначения ([В3](#10-вопросы)).
 - **Комментарии** — таблица `task_comments`, в которую можно только добавлять. Писать может любой, кто читает задачу. Комментарий не меняет статус.
-- **История** — `GET /tasks/:id/history` собирает в одну ленту по времени строки `task_status_history` (переходы с комментариями и версиями), `audit_log` по задаче (поле, было, стало, автор) и комментарии. Журнал неизменяем: триггеры и `grants.sql` уже запрещают `UPDATE` и `DELETE`.
+- **История** — `GET /tasks/:id/history` остаётся постраничной историей переходов, а `GET /tasks/:id/timeline` собирает в одну ленту по времени строки `task_status_history` (переходы с комментариями и версиями), `audit_log` по задаче (поле, было, стало, автор) и комментарии. Журнал неизменяем: триггеры и `grants.sql` уже запрещают `UPDATE` и `DELETE`.
 
 ### D7. Выезды (P1)
 
@@ -252,9 +252,10 @@
 | `GET /tasks/options?projectId=… \| dealId=…` | `task.create` | Кому можно поставить задачу: получатели по правилам §4, их назначения и позиции с «доступно для постановки» |
 | `PATCH /tasks/:id` | `task.review` | Правка разрешённых полей постановщиком (D6) |
 | `GET /tasks/:id/submissions` | `task.read` | Версии результата со строками и файлами |
-| `POST /tasks/:id/files` | `task.execute` | Загрузить файл в задачу (multipart, 5 МБ) |
+| `POST /tasks/:id/files` | `task.execute` | Загрузить файл в задачу: base64 в JSON, как `/private-files`; PDF, DOCX, PNG, JPEG, WebP до 5 МБ |
 | `GET /tasks/:id/files/:fileId` | `task.read` | Скачать файл после проверки доступа к задаче |
 | `GET /tasks/:id/comments`, `POST /tasks/:id/comments` | `task.read` | Комментарии |
+| `GET /tasks/:id/timeline` | `task.read` | Лента: переходы, комментарии и правки полей по времени (D6) |
 | `POST /tasks/:id/reassign-assignee` | `task.create` | Переназначение исполнителя (D6); `task.reassign` расширяет область |
 | `GET /workload?directionId&date&q&page` | `workload.read` | Сводка загрузки сотрудников |
 | `GET /workload/employees/:employeeId?date=` | `workload.read` | Загрузка сотрудника по проектам и периодам |
