@@ -14,6 +14,7 @@ import { businessDay } from './business-day';
 import { assertTaskReviewer } from './task-reviewer';
 import { assertOwnTask } from './task-executor';
 import { TaskLocks } from './task-locks';
+import { TaskShootService } from './task-shoot.service';
 import { TaskRepository } from './task.repository';
 import { TaskAudit } from './task-audit';
 import { WorkMetrics } from './work-metrics';
@@ -33,6 +34,7 @@ export class TaskActionsService {
     private readonly clock: Clock,
     private readonly metrics: WorkMetrics,
     private readonly projects: ProjectWorkFacade,
+    private readonly shoots: TaskShootService,
   ) {}
   /** Исполнитель начинает работу или возвращается к ней после доработки. */
   start(access: AccessContext, id: string, version: number) {
@@ -153,7 +155,7 @@ export class TaskActionsService {
       this.version(before, version);
       assertTaskReason(reason);
       assertTaskTransition(before.status, 'CANCELLED');
-      return this.change(
+      const after = await this.change(
         access,
         before,
         version,
@@ -164,6 +166,8 @@ export class TaskActionsService {
         },
         reason,
       );
+      await this.shoots.closeWithTask(id, reason, access.userId);
+      return after;
     });
   }
   remove(access: AccessContext, id: string, version: number) {

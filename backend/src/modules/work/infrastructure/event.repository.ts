@@ -172,9 +172,31 @@ export class PrismaEventRepository extends EventRepository {
     });
     if (!result.count) throw new DomainError('NOT_FOUND');
   }
+  async byId(id: string) {
+    return mapEvent(
+      await this.txHost.tx.event.findUniqueOrThrow({
+        where: { id },
+        include: INCLUDE,
+      }),
+    );
+  }
+  async cancelShoot(id: string, reason: string, actorId: string) {
+    return mapEvent(
+      await this.txHost.tx.event.update({
+        where: { id },
+        data: {
+          status: 'CANCELLED',
+          cancelReason: reason,
+          updatedById: actorId,
+          version: { increment: 1 },
+        },
+        include: INCLUDE,
+      }),
+    );
+  }
   shootOf(taskId: string) {
     return this.txHost.tx.event.findFirst({
-      where: { taskId },
+      where: { taskId, status: { in: ['PLANNED', 'CONFIRMED'] } },
       select: { id: true, status: true, clientId: true },
     });
   }

@@ -165,4 +165,53 @@ describe('Задачник: выезды', () => {
       .expect(403);
     expect(errorOf(viaStrategy).code).toBe('STRATEGY_SESSION_FORBIDDEN');
   });
+
+  it('отмена с причиной оставляет выезд в истории, новый назначается; отмена задачи снимает выезд', async () => {
+    const { lead, shooter, task } = await team(true);
+    const first = dataOf<ShootView>(
+      await shooter.api.put(`/tasks/${task.id}/shoot`, SLOT).expect(200),
+    );
+    // Причина обязательна: пустую отсекает проверка запроса
+    await shooter.api
+      .post(`/tasks/${task.id}/shoot/cancel`, {
+        version: first.version,
+        reason: ' ',
+      })
+      .expect(400);
+    const cancelled = dataOf<ShootView>(
+      await shooter.api
+        .post(`/tasks/${task.id}/shoot/cancel`, {
+          version: first.version,
+          reason: 'Клиент перенёс открытие',
+        })
+        .expect(200),
+    );
+    expect(cancelled).toMatchObject({ id: first.id, status: 'CANCELLED' });
+
+    // Без версии: прежний выезд отменён, назначается новый
+    const second = dataOf<ShootView>(
+      await shooter.api.put(`/tasks/${task.id}/shoot`, SLOT).expect(200),
+    );
+    expect(second.id).not.toBe(first.id);
+    expect(await t.prisma.event.count({ where: { taskId: task.id } })).toBe(2);
+
+    // Отменяют только начатую задачу
+    const current = dataOf<WorkTaskView>(
+      await shooter.api
+        .post(`/tasks/${task.id}/start`, { version: task.version })
+        .expect(200),
+    );
+    await lead.api
+      .post(`/tasks/${task.id}/cancel`, {
+        version: current.version,
+        reason: 'Съёмку отменил клиент',
+      })
+      .expect(200);
+    expect(
+      await t.prisma.event.findUniqueOrThrow({ where: { id: second.id } }),
+    ).toMatchObject({
+      status: 'CANCELLED',
+      cancelReason: 'Съёмку отменил клиент',
+    });
+  });
 });

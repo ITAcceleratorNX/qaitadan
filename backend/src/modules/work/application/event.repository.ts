@@ -33,7 +33,15 @@ export abstract class EventRepository {
   ): Promise<void>;
   abstract remove(id: string, participantId: string): Promise<void>;
   abstract contact(clientId: string, id: string): Promise<void>;
-  /** Выезд задачи без проверки области: вызывается под блокировкой задачи (D7). */
+  /** Событие без проверки области: только под блокировкой задачи, когда право уже проверено. */
+  abstract byId(id: string): Promise<EventRecord>;
+  /** Отменяет выезд без проверки области: вслед за отменой его задачи. */
+  abstract cancelShoot(
+    id: string,
+    reason: string,
+    actorId: string,
+  ): Promise<EventRecord>;
+  /** Действующий выезд задачи без проверки области: под блокировкой задачи (D7). */
   abstract shootOf(
     taskId: string,
   ): Promise<{ id: string; status: string; clientId: string } | null>;

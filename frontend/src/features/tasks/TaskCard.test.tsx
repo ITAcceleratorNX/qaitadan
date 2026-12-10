@@ -332,4 +332,35 @@ describe('карточка задачи', () => {
       expect(approved).toEqual({ version: 3 });
     });
   });
+
+  it('выезд: постановщик отменяет его с причиной', async () => {
+    let cancelled: unknown;
+    serve(taskFixture({ status: 'IN_PROGRESS', assignerUserId: SESSION_USER }));
+    server.use(
+      http.get(`${API}/events`, () =>
+        ok(page([shoot({ status: 'CANCELLED', id: 'ev-old' }), shoot()])),
+      ),
+      http.post(`${API}/tasks/t-1/shoot/cancel`, async ({ request }) => {
+        cancelled = await request.json();
+        return ok(shoot({ status: 'CANCELLED', cancelReason: 'Дождь' }));
+      }),
+    );
+    const { user } = renderWithProviders(<App />, {
+      route: '/tasks/t-1',
+      session: sessionOf('e-lead', ['task.review']),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Отменить выезд' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Отменить выезд',
+    });
+    await user.type(within(dialog).getByLabelText(/Причина/), 'Дождь');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Отменить выезд' }),
+    );
+    await vi.waitFor(() => {
+      expect(cancelled).toEqual({ version: 3, reason: 'Дождь' });
+    });
+  });
 });

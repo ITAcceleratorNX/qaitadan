@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 269.
+Всего маршрутов: 270.
 
 ## audit
 
@@ -422,6 +422,7 @@
 | `GET /tasks/:id/comments` | `task.read` | Комментарии задачи по времени |
 | `POST /tasks/:id/comments` | `task.read` | Добавить комментарий; статус задачи не меняется |
 | `PUT /tasks/:id/shoot` | `task.read` | Назначить или перенести выезд задачи |
+| `POST /tasks/:id/shoot/cancel` | `task.read` | Отменить выезд задачи с причиной |
 | `POST /events/:id/approve-shoot` | `event.read` | Согласовать выезд: только его согласующий |
 
 ## users

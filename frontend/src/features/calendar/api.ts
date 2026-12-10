@@ -54,19 +54,31 @@ export const eventsApi = {
     ),
   get: (id: string, signal?: AbortSignal) =>
     unwrap(api.GET('/api/v1/events/{id}', { ...byId(id), signal })),
-  /** Выезд задачи (ADR-28 D7): одно событие или ни одного */
+  /** Действующий выезд задачи (ADR-28 D7); отменённые остаются в календаре */
   shootOf: async (taskId: string, signal?: AbortSignal) => {
-    const page = await unwrap(
-      api.GET('/api/v1/events', {
-        params: { query: { taskId, page: 1, limit: 1 } },
-        signal,
-      }),
+    const all = await fetchAll((page) =>
+      unwrap(
+        api.GET('/api/v1/events', {
+          params: { query: { ...page, taskId } },
+          signal,
+        }),
+      ),
     );
-    return page.items[0] ?? null;
+    return (
+      all.find((e) => e.status === 'PLANNED' || e.status === 'CONFIRMED') ??
+      null
+    );
   },
   /** Назначить или перенести выезд задачи */
   shoot: (taskId: string, body: TaskShootDto) =>
     unwrap(api.PUT('/api/v1/tasks/{id}/shoot', { ...byId(taskId), body })),
+  cancelShoot: (taskId: string, version: number, reason: string) =>
+    unwrap(
+      api.POST('/api/v1/tasks/{id}/shoot/cancel', {
+        ...byId(taskId),
+        body: { version, reason },
+      }),
+    ),
   approveShoot: (id: string, version: number) =>
     unwrap(
       api.POST('/api/v1/events/{id}/approve-shoot', {

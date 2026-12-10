@@ -263,6 +263,7 @@ export const EXPECTED_PARTIAL_UNIQUE_INDEXES: readonly string[] = [
   'financial_parameter_sets.uq_fin_params_active',
   'financial_parameter_sets.uq_fin_params_version',
   'tasks.uq_tasks_strategy_session',
+  'events.uq_events_open_shoot',
 ];
 
 /**

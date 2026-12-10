@@ -89,6 +89,43 @@ export class TaskShootService {
     });
   }
 
+  /** Отмена с причиной: выезд остаётся в истории, задаче можно назначить новый. */
+  cancel(
+    access: AccessContext,
+    taskId: string,
+    version: number,
+    reason: string,
+  ) {
+    return this.locks.run(access, taskId, async (task) => {
+      await this.authorize(access, task);
+      if (!reason.trim()) throw new DomainError('TASK_REASON_REQUIRED');
+      const existing = await this.events.shootOf(task.id);
+      if (!existing) throw new DomainError('NOT_FOUND');
+      const before = await this.events.byId(existing.id);
+      if (before.version !== version)
+        throw new DomainError('CONCURRENT_MODIFICATION');
+      const after = await this.events.cancelShoot(
+        existing.id,
+        reason,
+        access.userId,
+      );
+      await this.record(before, after);
+      return after;
+    });
+  }
+
+  /**
+   * Отмена задачи снимает её действующий выезд: календарь не зовёт на съёмку закрытой
+   * работы. Вызывается в транзакции отмены, право на задачу уже проверено.
+   */
+  async closeWithTask(taskId: string, reason: string, actorId: string) {
+    const existing = await this.events.shootOf(taskId);
+    if (!existing) return;
+    const before = await this.events.byId(existing.id);
+    const after = await this.events.cancelShoot(existing.id, reason, actorId);
+    await this.record(before, after);
+  }
+
   approve(access: AccessContext, id: string, version: number) {
     return this.run(access, id, async (before) => {
       if (before.approverUserId !== access.userId)

@@ -1,40 +1,19 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
 import { Button } from '../../../shared/ui/Button';
 import { StatusBadge } from '../../../shared/ui/Feedback';
-import { Modal } from '../../../shared/ui/Modal';
 import { ErrorBanner, Loading } from '../../../shared/ui/QueryState';
-import {
-  CheckboxField,
-  DateField,
-  FieldRow,
-  Form,
-  FormActions,
-  TextField,
-} from '../../../shared/ui/form';
 import { useToast } from '../../../shared/ui/Toast';
 import { useAuth } from '../../auth/AuthContext';
 import { EVENTS_KEY, eventsApi, type CalendarEvent } from '../../calendar/api';
 import { EVENT_TONE } from '../../calendar/EventDetails';
 import { whenText } from '../../calendar/days';
-import {
-  scheduleBody,
-  scheduleDefaults,
-  scheduleSchema,
-  type ScheduleForm,
-} from '../../calendar/schema';
 import { Section } from '../../projects/card/Section';
 import { useReferences } from '../../references/ReferencesContext';
 import { taskPartKey, type Task } from '../api';
+import { ReasonModal } from '../modals/ReasonModal';
 import { isOpen } from '../statuses';
-
-const shootSchema = scheduleSchema.and(
-  z.object({ assignerApproves: z.boolean() }),
-);
-type ShootForm = ScheduleForm & { assignerApproves: boolean };
+import { ShootModal } from './ShootModal';
 
 /**
  * Выезд задачи (ADR-28 D7): событие календаря с согласующим. Назначают и переносят
@@ -47,6 +26,7 @@ export function TaskShoot({ task }: { task: Task }) {
   const toast = useToast();
   const client = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const key = taskPartKey(task.id, 'shoot');
   const query = useQuery({
     queryKey: key,
@@ -113,20 +93,53 @@ export function TaskShoot({ task }: { task: Task }) {
           <p className="muted-line">
             Согласует: {approver?.name ?? 'согласующий проекта'}
           </p>
-          {shoot.status === 'PLANNED' && shoot.approverUserId === user?.id && (
-            <div className="button-row">
+          <div className="button-row">
+            {shoot.status === 'PLANNED' &&
+              shoot.approverUserId === user?.id && (
+                <Button
+                  size="sm"
+                  loading={approve.isPending}
+                  onClick={() => {
+                    approve.mutate(shoot);
+                  }}
+                >
+                  Согласовать выезд
+                </Button>
+              )}
+            {planner && (
               <Button
                 size="sm"
-                loading={approve.isPending}
+                variant="danger"
                 onClick={() => {
-                  approve.mutate(shoot);
+                  setCancelling(true);
                 }}
               >
-                Согласовать выезд
+                Отменить выезд
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
+      )}
+      {cancelling && shoot && (
+        <ReasonModal
+          title="Отменить выезд"
+          label="Причина"
+          hint="Выезд останется в истории, можно будет назначить новый."
+          submitLabel="Отменить выезд"
+          danger
+          onClose={() => {
+            setCancelling(false);
+          }}
+          onSubmit={async (reason) => {
+            try {
+              await eventsApi.cancelShoot(task.id, shoot.version, reason);
+              toast.success('Выезд отменён');
+              setCancelling(false);
+            } finally {
+              await refresh();
+            }
+          }}
+        />
       )}
       {editing && (
         <ShootModal
@@ -139,111 +152,5 @@ export function TaskShoot({ task }: { task: Task }) {
         />
       )}
     </Section>
-  );
-}
-
-function ShootModal({
-  task,
-  shoot,
-  onClose,
-  onSaved,
-}: {
-  task: Task;
-  shoot: CalendarEvent | null;
-  onClose: () => void;
-  onSaved: () => Promise<unknown>;
-}) {
-  const toast = useToast();
-  const form = useForm<ShootForm>({
-    resolver: zodResolver(shootSchema),
-    defaultValues: {
-      ...scheduleDefaults(shoot ?? undefined),
-      ...(shoot ? {} : { title: `Выезд: ${task.title}`.slice(0, 300) }),
-      assignerApproves: shoot?.approverUserId === task.assignerUserId,
-    },
-  });
-  const allDay = useWatch({ control: form.control, name: 'allDay' });
-  const save = useMutation({
-    mutationFn: (values: ShootForm) =>
-      eventsApi.shoot(task.id, {
-        ...scheduleBody(values),
-        ...(shoot ? { version: shoot.version } : {}),
-        ...(values.assignerApproves
-          ? { approverUserId: task.assignerUserId }
-          : {}),
-      }),
-    onSuccess: async () => {
-      await onSaved();
-      toast.success(shoot ? 'Выезд перенесён' : 'Выезд назначен');
-      onClose();
-    },
-    onError: () => onSaved(),
-  });
-  return (
-    <Modal
-      title={shoot ? 'Перенести выезд' : 'Назначить выезд'}
-      onClose={onClose}
-    >
-      <Form form={form} onSubmit={save.mutateAsync}>
-        <TextField
-          control={form.control}
-          name="title"
-          label="Название"
-          required
-          maxLength={300}
-        />
-        <CheckboxField control={form.control} name="allDay" label="Весь день" />
-        {allDay ? (
-          <FieldRow>
-            <DateField
-              control={form.control}
-              name="startsOn"
-              label="Первый день"
-              required
-            />
-            <DateField
-              control={form.control}
-              name="endsOn"
-              label="Последний день"
-            />
-          </FieldRow>
-        ) : (
-          <FieldRow>
-            <TextField
-              control={form.control}
-              name="startsAt"
-              label="Начало"
-              type="datetime-local"
-              required
-            />
-            <TextField
-              control={form.control}
-              name="endsAt"
-              label="Окончание"
-              type="datetime-local"
-            />
-          </FieldRow>
-        )}
-        <TextField
-          control={form.control}
-          name="locationOrUrl"
-          label="Место или ссылка"
-          maxLength={500}
-        />
-        <CheckboxField
-          control={form.control}
-          name="assignerApproves"
-          label="Согласует постановщик задачи"
-        />
-        <p className="hint">
-          Без отметки согласует SMM проекта. После переноса выезд нужно
-          согласовать заново. Время — по Алматы.
-        </p>
-        <FormActions
-          onCancel={onClose}
-          submitLabel={shoot ? 'Перенести' : 'Назначить'}
-        />
-      </Form>
-    </Modal>
   );
 }

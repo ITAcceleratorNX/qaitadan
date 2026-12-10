@@ -898,3 +898,40 @@ describe('Миграция системных задач стратсессии'
     }
   });
 });
+describe('Миграция отмены выездов', () => {
+  it('прежний выезд сохраняется; после отмены можно новый, двух действующих нельзя', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'shoot_cancel' });
+      const f = await createSnapshotProject(prisma);
+      const author = f.project.createdById;
+      if (!author) throw new Error('No author');
+      const [task] = await prisma.$queryRaw<[{ id: string }]>`
+        INSERT INTO tasks (id, title, project_id, assignee_employee_id, assigner_user_id,
+          created_by_id, updated_by_id, updated_at)
+        VALUES (gen_random_uuid(), 'Съёмка', ${f.project.id}::uuid, ${f.employee.id}::uuid,
+          ${author}::uuid, ${author}::uuid, ${author}::uuid, now())
+        RETURNING id`;
+      const shoot = () => prisma.$queryRaw<[{ id: string }]>`
+        INSERT INTO events (id, type, title, project_id, client_id, task_id, approver_user_id,
+          starts_at, created_by_id, updated_by_id, updated_at)
+        VALUES (gen_random_uuid(), 'SHOOT', 'Выезд', ${f.project.id}::uuid,
+          ${f.project.clientId}::uuid, ${task.id}::uuid, ${author}::uuid, now(),
+          ${author}::uuid, ${author}::uuid, now())
+        RETURNING id`;
+      const [first] = await shoot();
+      applyMigrations(database.url);
+      expect(
+        await prisma.event.findUniqueOrThrow({ where: { id: first.id } }),
+      ).toMatchObject({ taskId: task.id, status: 'PLANNED' });
+      await expect(shoot()).rejects.toThrow(/23505/);
+      await prisma.$executeRaw`UPDATE events SET status = 'CANCELLED', cancel_reason = 'Дождь' WHERE id = ${first.id}::uuid`;
+      await shoot();
+      expect(await prisma.event.count({ where: { taskId: task.id } })).toBe(2);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

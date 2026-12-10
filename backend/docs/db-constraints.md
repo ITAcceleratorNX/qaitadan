@@ -399,7 +399,7 @@
 | `ck_events_single_binding` | CHECK | `CHECK ((num_nonnulls(deal_id, project_id) = 1))` |
 | `ck_events_version` | CHECK | `CHECK ((version > 0))` |
 | `uq_events_id_project` | UNIQUE | `UNIQUE (id, project_id)` |
-| `uq_events_task` | UNIQUE (индекс) | `(task_id, project_id)` |
+| `uq_events_open_shoot` | UNIQUE (индекс) | `(task_id) WHERE ((task_id IS NOT NULL) AND (status = ANY (ARRAY['PLANNED'::"EventStatus", 'CONFIRMED'::"EventStatus"])))` |
 | `fk_events_approved_by` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_events_approver` | FK | `FOREIGN KEY (approver_user_id) REFERENCES users(id) ON DELETE RESTRICT` |
 | `fk_events_client` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |

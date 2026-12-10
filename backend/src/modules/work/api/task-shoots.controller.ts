@@ -21,6 +21,7 @@ import {
 import { VersionDto } from '../../../platform/http/version.dto';
 import { TaskShootService } from '../application/task-shoot.service';
 import { TaskShootDto } from './dto/event.dto';
+import { TaskReasonDto } from './dto/task.dto';
 import { EventResponse } from './dto/work-response.dto';
 import { presentEvent } from './work.presenter';
 
@@ -48,6 +49,24 @@ export class TaskShootsController {
     @Body() body: TaskShootDto,
   ) {
     return presentEvent(await this.shoots.schedule(access, id, body));
+  }
+  @Post('tasks/:id/shoot/cancel')
+  @HttpCode(200)
+  @RequirePermission(P.TASK_READ)
+  @ApiDataResponse(EventResponse)
+  @ApiOperation({
+    summary: 'Отменить выезд задачи с причиной',
+    description:
+      'Постановщик или исполнитель. Отменённый выезд остаётся в истории, можно назначить новый.',
+  })
+  async cancel(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: TaskReasonDto,
+  ) {
+    return presentEvent(
+      await this.shoots.cancel(access, id, body.version, body.reason),
+    );
   }
   @Post('events/:id/approve-shoot')
   @HttpCode(200)
