@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { optionalText, orNull, requiredText } from '../../shared/lib/schema';
+import {
+  decimalOrNull,
+  optional,
+  optionalText,
+  orNull,
+  positiveDecimal,
+  requiredText,
+} from '../../shared/lib/schema';
 
 /** Размеры полей — как в backend (project.dto.ts). */
 export const editProjectSchema = z.object({
@@ -33,3 +40,47 @@ export const launchSchema = z
     { path: ['endsOn'], error: 'Окончание не раньше начала' },
   );
 export type LaunchForm = z.infer<typeof launchSchema>;
+
+/** Назначение участника: роль и человек из подбора; начало — по умолчанию сегодня. */
+export const assignSchema = z.object({
+  projectRoleId: z.string().min(1, 'Выберите роль'),
+  employeeId: z.string().min(1, 'Выберите специалиста'),
+  validFrom: z.string(),
+});
+export type AssignForm = z.infer<typeof assignSchema>;
+
+/** Замена: причина обязательна, она видна в истории команды. */
+export const replaceSchema = z.object({
+  projectRoleId: z.string().min(1, 'Выберите роль'),
+  employeeId: z.string().min(1, 'Выберите специалиста'),
+  comment: requiredText(1000),
+});
+export type ReplaceForm = z.infer<typeof replaceSchema>;
+
+export const endSchema = z.object({
+  reason: z.enum(['REMOVED', 'COMPLETED']),
+  endsOn: z.string(),
+  comment: optionalText(1000),
+});
+export type EndForm = z.infer<typeof endSchema>;
+export const endBody = (values: EndForm) => ({
+  reason: values.reason,
+  ...(values.endsOn ? { endsOn: values.endsOn } : {}),
+  comment: orNull(values.comment),
+});
+
+/** Условия оплаты участника: пусто — «Не согласована»; основание обязательно. */
+export const paymentTermSchema = z.object({
+  paymentTermId: z.string(),
+  reason: requiredText(1000),
+});
+export type PaymentTermForm = z.infer<typeof paymentTermSchema>;
+
+/** Объём исполнителю: пусто — снять распределение. До 3 знаков, как у колонки. */
+export const allocationSchema = z.object({
+  assignmentId: z.string().min(1, 'Выберите исполнителя'),
+  plannedVolume: optional(positiveDecimal(9, 3)),
+});
+export type AllocationForm = z.infer<typeof allocationSchema>;
+export const allocationVolume = (values: AllocationForm) =>
+  decimalOrNull(values.plannedVolume);

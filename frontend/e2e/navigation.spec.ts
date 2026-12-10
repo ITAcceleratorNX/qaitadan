@@ -14,16 +14,14 @@ import {
 
 type SectionCheck = { label: string; path: string; tabs?: string[] };
 
+const PROJECT_TABS = ['Проекты', 'Ожидают запуска', 'Подбор команды'];
+
 /** Меню CRM (§3 ТЗ): адрес раздела с вкладками — его первая вкладка. */
 const SECTIONS: SectionCheck[] = [
   { label: 'Главная', path: '/' },
   { label: 'Продажи', path: '/sales' },
   { label: 'Клиенты', path: '/clients' },
-  {
-    label: 'Проекты',
-    path: '/projects/list',
-    tabs: ['Проекты', 'Ожидают запуска'],
-  },
+  { label: 'Проекты', path: '/projects/list', tabs: PROJECT_TABS },
   { label: 'Задачи', path: '/tasks' },
   {
     label: 'Команда',

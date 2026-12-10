@@ -99,6 +99,13 @@ export const SECTIONS: readonly Section[] = [
         anyOf: ['project.create'],
         page: lazy(() => import('../features/projects/LaunchQueueTab')),
       },
+      {
+        slug: 'preliminary',
+        label: 'Подбор команды',
+        description: 'Кандидаты в команду до подписания договора.',
+        anyOf: ['preliminary_team.read'],
+        page: lazy(() => import('../features/projects/PreliminaryTeamsTab')),
+      },
     ],
   },
   {

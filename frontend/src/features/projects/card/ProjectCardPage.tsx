@@ -23,6 +23,8 @@ import { ProjectDirection } from '../ProjectDirection';
 import { STATUS_TONE, isClosed, nextStatuses } from '../statuses';
 import { useRefreshProjects } from '../useRefreshProjects';
 import { HistoryTab } from './HistoryTab';
+import { ScopeTab } from '../scope/ScopeTab';
+import { TeamTab } from '../team/TeamTab';
 import { MainTab } from './MainTab';
 
 const BACK = { backTo: '/projects/list', backLabel: 'К списку проектов' };
@@ -92,6 +94,24 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
         />
       ),
     },
+    ...(full && can('team.read')
+      ? [
+          {
+            id: 'team',
+            label: 'Команда',
+            content: <TeamTab project={project} />,
+          },
+        ]
+      : []),
+    ...(can('project.scope.read')
+      ? [
+          {
+            id: 'scope',
+            label: 'Объёмы',
+            content: <ScopeTab project={project} />,
+          },
+        ]
+      : []),
     ...(extraTabs?.(project) ?? []),
     ...(full && can('project.read')
       ? [
