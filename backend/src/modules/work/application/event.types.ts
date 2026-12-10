@@ -29,6 +29,8 @@ export interface EventPerson {
   readonly userId: string | null;
   readonly employeeId: string | null;
   readonly contactId: string | null;
+  /** Имя сотрудника или пользователя; у контакта клиента — null */
+  readonly name: string | null;
 }
 export interface EventRecord {
   readonly title: string;

@@ -38,6 +38,7 @@ export interface EventView {
     userId: string | null;
     employeeId: string | null;
     contactId: string | null;
+    name?: string | null;
   }[];
 }
 export async function workFixture(

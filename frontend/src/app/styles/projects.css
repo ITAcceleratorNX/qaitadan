@@ -55,3 +55,36 @@
     grid-template-columns: 1fr;
   }
 }
+
+.event-details {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-details p,
+.event-details h4 {
+  margin: 0;
+}
+
+.calendar-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}

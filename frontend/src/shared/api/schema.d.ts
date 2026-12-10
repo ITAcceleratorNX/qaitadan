@@ -6615,10 +6615,13 @@ export interface components {
             userId: string | null;
             employeeId: string | null;
             contactId: string | null;
+            /** @description Имя сотрудника или пользователя; у контакта клиента — null */
+            name: string | null;
         };
         EventResponse: {
             id: string;
             title: string;
+            projectName: string | null;
             /** @enum {string} */
             type: "MEETING" | "CALL" | "STRATEGY_SESSION" | "REPORT_CALL" | "OTHER";
             /** @enum {string} */

@@ -116,10 +116,14 @@ describe('каркас CRM', () => {
       </>,
       { session: sessionWithGrants(OPERATIONS_DIRECTOR) },
     );
+    server.use(http.get(`${API}/events`, () => ok(page([]))));
+    const heading = (name: string) =>
+      screen.findByRole('heading', { level: 1, name });
     await title();
 
+    // Календарь — страница, загружаемая по требованию: ждём её заголовок
     await user.click(menu().getByRole('link', { name: 'Календарь' }));
-    expect(await title()).toHaveTextContent('Календарь');
+    expect(await heading('Календарь')).toBeVisible();
     await user.click(menu().getByRole('link', { name: 'Задачи' }));
     expect(await title()).toHaveTextContent('Задачи');
     expect(menu().getByRole('link', { name: 'Задачи' })).toHaveAttribute(
@@ -128,7 +132,7 @@ describe('каркас CRM', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'История: назад' }));
-    expect(await title()).toHaveTextContent('Календарь');
+    expect(await heading('Календарь')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'История: вперёд' }));
     expect(await title()).toHaveTextContent('Задачи');
   });

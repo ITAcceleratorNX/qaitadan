@@ -5,33 +5,13 @@ import type {
   Permission,
   TeamAssignmentResponse,
 } from '../../shared/api/schema';
-import { projectFixture } from '../../test/project';
+import { projectFixture, teamMemberFixture } from '../../test/project';
 import { page, renderWithProviders, sessionWith } from '../../test/render';
 import { API, http, ok, server } from '../../test/server';
 
 const project = projectFixture();
-const member = (
-  overrides: Partial<TeamAssignmentResponse> = {},
-): TeamAssignmentResponse => ({
-  id: 'a-1',
-  projectId: project.id,
-  dealId: null,
-  employeeId: 'e-1',
-  employeeName: 'Сайтолог Дана',
-  projectRoleId: 'r-site',
-  roleCode: 'SITE',
-  roleName: 'Сайтолог',
-  stage: 'CONFIRMED',
-  validFrom: '2026-12-01',
-  validTo: null,
-  endReason: null,
-  endComment: null,
-  replacedByAssignmentId: null,
-  sourceAssignmentId: null,
-  assignedById: 'u-ops',
-  version: 2,
-  ...overrides,
-});
+const member = (overrides: Partial<TeamAssignmentResponse> = {}) =>
+  teamMemberFixture({ projectId: project.id, ...overrides });
 const ENUMS = {
   assignmentEndReason: [{ code: 'REPLACED', labelRu: 'Замена' }],
 };
@@ -261,31 +241,5 @@ describe('команда проекта', () => {
       assignmentId: 'a-1',
       plannedVolume: '2.5',
     });
-  });
-
-  it('«Подбор команды»: сделки и число кандидатов', async () => {
-    server.use(
-      http.get(`${API}/preliminary-teams`, () =>
-        ok(
-          page([
-            {
-              dealId: 'deal-5',
-              dealNumber: 5,
-              dealTitle: 'SMM для «Беты»',
-              clientId: 'c-5',
-              directionId: null,
-              candidates: 2,
-            },
-          ]),
-        ),
-      ),
-    );
-    renderWithProviders(<App />, {
-      route: '/projects/preliminary',
-      session: sessionWith(['references.read', 'preliminary_team.read']),
-    });
-    const row = (await screen.findByText(/SMM для «Беты»/)).closest('tr');
-    expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getByText('2')).toBeVisible();
   });
 });

@@ -43480,13 +43480,19 @@
           "contactId": {
             "type": "string",
             "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя сотрудника или пользователя; у контакта клиента — null"
           }
         },
         "required": [
           "id",
           "userId",
           "employeeId",
-          "contactId"
+          "contactId",
+          "name"
         ]
       },
       "EventResponse": {
@@ -43497,6 +43503,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "projectName": {
+            "type": "string",
+            "nullable": true
           },
           "type": {
             "type": "string",
@@ -43591,6 +43601,7 @@
         "required": [
           "id",
           "title",
+          "projectName",
           "type",
           "status",
           "projectId",

@@ -70,6 +70,14 @@ describe('Проекты: стратсессия и календарь', () => {
     expect(invited).toEqual(
       expect.arrayContaining([f.owner.user.id, ceo.user.id]),
     );
+    // Календарю хватает ответа: имена участников и название проекта
+    const { fullName } = await t.prisma.user.findUniqueOrThrow({
+      where: { id: f.owner.user.id },
+    });
+    expect(event).toMatchObject({ projectName: f.project.name });
+    expect(event.participants).toContainEqual(
+      expect.objectContaining({ userId: f.owner.user.id, name: fullName }),
+    );
     expect(await session(f.project.id)).toMatchObject({
       status: 'SCHEDULED',
       eventId: event.id,

@@ -66,10 +66,17 @@ export class EventParticipantResponse {
   @ApiProperty({ type: String, nullable: true }) userId!: string | null;
   @ApiProperty({ type: String, nullable: true }) employeeId!: string | null;
   @ApiProperty({ type: String, nullable: true }) contactId!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Имя сотрудника или пользователя; у контакта клиента — null',
+  })
+  name!: string | null;
 }
 export class EventResponse {
   @ApiProperty() id!: string;
   @ApiProperty() title!: string;
+  @ApiProperty({ type: String, nullable: true }) projectName!: string | null;
   @ApiProperty({ enum: enumCodes('eventType') }) type!: string;
   @ApiProperty({ enum: enumCodes('eventStatus') }) status!: string;
   @ApiProperty({ type: String, nullable: true }) projectId!: string | null;

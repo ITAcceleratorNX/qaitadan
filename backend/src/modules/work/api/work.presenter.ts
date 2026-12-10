@@ -64,6 +64,7 @@ export function presentEvent(row: EventRecord) {
     type: row.type,
     status: row.status,
     projectId: row.projectId,
+    projectName: row.projectId ? row.parent.name : null,
     dealId: row.dealId,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
@@ -82,6 +83,7 @@ export function presentEvent(row: EventRecord) {
       userId: p.userId,
       employeeId: p.employeeId,
       contactId: p.contactId,
+      name: p.name,
     })),
   };
 }

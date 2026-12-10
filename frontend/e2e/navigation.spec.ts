@@ -15,6 +15,8 @@ import {
 type SectionCheck = { label: string; path: string; tabs?: string[] };
 
 const PROJECT_TABS = ['Проекты', 'Ожидают запуска', 'Подбор команды'];
+/** Разделы без вкладок, у которых уже есть страница */
+const BUILT = ['/sales', '/clients', '/calendar'];
 
 /** Меню CRM (§3 ТЗ): адрес раздела с вкладками — его первая вкладка. */
 const SECTIONS: SectionCheck[] = [
@@ -69,7 +71,7 @@ test('все 11 разделов и вкладки, обновление стр�
 
   for (const section of SECTIONS) {
     await openSection(page, section);
-    if (!section.tabs && !['/sales', '/clients'].includes(section.path)) {
+    if (!section.tabs && !BUILT.includes(section.path)) {
       await expect(
         page.getByRole('heading', { name: 'Раздел в разработке' }),
       ).toBeVisible();

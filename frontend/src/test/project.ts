@@ -1,4 +1,7 @@
-import type { ProjectResponse } from '../shared/api/schema';
+import type {
+  ProjectResponse,
+  TeamAssignmentResponse,
+} from '../shared/api/schema';
 
 /** Полная карточка проекта Qaitadan в статусе «Формирование команды». */
 export function projectFixture(
@@ -46,6 +49,32 @@ export function projectFixture(
     closedAt: null,
     createdAt: '2026-12-01T09:00:00Z',
     updatedAt: '2026-12-01T09:00:00Z',
+    ...overrides,
+  };
+}
+
+/** Действующий участник проекта projectFixture(): сайтолог без ставки. */
+export function teamMemberFixture(
+  overrides: Partial<TeamAssignmentResponse> = {},
+): TeamAssignmentResponse {
+  return {
+    id: 'a-1',
+    projectId: 'p-1',
+    dealId: null,
+    employeeId: 'e-1',
+    employeeName: 'Сайтолог Дана',
+    projectRoleId: 'r-site',
+    roleCode: 'SITE',
+    roleName: 'Сайтолог',
+    stage: 'CONFIRMED',
+    validFrom: '2026-12-01',
+    validTo: null,
+    endReason: null,
+    endComment: null,
+    replacedByAssignmentId: null,
+    sourceAssignmentId: null,
+    assignedById: 'u-ops',
+    version: 2,
     ...overrides,
   };
 }

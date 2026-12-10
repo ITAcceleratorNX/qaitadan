@@ -26,6 +26,7 @@ import { HistoryTab } from './HistoryTab';
 import { ScopeTab } from '../scope/ScopeTab';
 import { TeamTab } from '../team/TeamTab';
 import { MainTab } from './MainTab';
+import { StrategyTab } from './StrategyTab';
 
 const BACK = { backTo: '/projects/list', backLabel: 'К списку проектов' };
 
@@ -109,6 +110,15 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
             id: 'scope',
             label: 'Объёмы',
             content: <ScopeTab project={project} />,
+          },
+        ]
+      : []),
+    ...(project.strategySession && can('event.read')
+      ? [
+          {
+            id: 'strategy',
+            label: 'Стратсессия',
+            content: <StrategyTab project={project} />,
           },
         ]
       : []),

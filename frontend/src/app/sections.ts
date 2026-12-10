@@ -23,10 +23,7 @@ export type Tab = {
   /** Вкладка видна, если есть хотя бы одно из прав */
   anyOf: readonly Need[];
   page?: Page;
-  /**
-   * Карточка записи по адресу `<раздел>/<вкладка>/<id>`: прямая ссылка и обновление
-   * страницы открывают её же. Id карточка берёт из useRecordId().
-   */
+  /** Карточка записи `<раздел>/<вкладка>/<id>`; id она берёт из useRecordId(). */
   detail?: Page;
 };
 
@@ -94,8 +91,7 @@ export const SECTIONS: readonly Section[] = [
       {
         slug: 'launch',
         label: 'Ожидают запуска',
-        description:
-          'Подписанные договоры, по которым проект не создан, и чего для этого не хватает.',
+        description: 'Подписанные договоры без проекта и чего не хватает.',
         anyOf: ['project.create'],
         page: lazy(() => import('../features/projects/LaunchQueueTab')),
       },
@@ -145,6 +141,7 @@ export const SECTIONS: readonly Section[] = [
     icon: 'calendar',
     description: 'Встречи, стратсессии и события.',
     anyOf: ['event.read'],
+    page: lazy(() => import('../features/calendar/CalendarPage')),
   },
   {
     path: '/documents',
@@ -172,7 +169,6 @@ export const SECTIONS: readonly Section[] = [
         ],
       },
       {
-        // ТЗ №3 §2: финансовые настройки — страница «Финансов», не пункт меню
         slug: 'settings',
         label: 'Финансовые настройки',
         description:
