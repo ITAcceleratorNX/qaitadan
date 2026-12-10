@@ -45,10 +45,47 @@ export class ProjectPeriodResponse {
     string | null;
   @ApiPropertyOptional({ type: String, nullable: true }) contractVersionId?:
     string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Согласованная сумма версии договора периода, в её валюте',
+  })
+  amount?: string | null;
 }
 export class ProjectClientResponse {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
+}
+export class ProjectComplexityResponse {
+  @ApiProperty({ type: String, nullable: true }) levelId!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'null — «Не определена»',
+  })
+  name!: string | null;
+  @ApiProperty({ type: String, nullable: true }) comment!: string | null;
+  @ApiProperty({ type: Date, nullable: true }) assessedAt!: Date | null;
+  @ApiProperty({ type: String, nullable: true }) assessedById!: string | null;
+}
+export class ProjectTeamMemberResponse {
+  @ApiProperty() employeeId!: string;
+  @ApiProperty() employeeName!: string;
+  @ApiProperty() roleName!: string;
+}
+export class ProjectTeamResponse {
+  @ApiProperty({ description: 'Действующих участников на сегодня' })
+  count!: number;
+  @ApiProperty({
+    type: [ProjectTeamMemberResponse],
+    description: 'Первые пять; весь состав — /projects/:id/assignments',
+  })
+  members!: ProjectTeamMemberResponse[];
+}
+export class ProjectRulesResponse {
+  @ApiProperty() requiresStrategySession!: boolean;
+  @ApiProperty({ enum: enumCodes('teamAssignmentMode') })
+  teamAssignmentMode!: string;
 }
 export class ProjectResponse {
   @ApiProperty() id!: string;
@@ -74,6 +111,17 @@ export class ProjectResponse {
     string | null;
   @ApiPropertyOptional({ type: String, nullable: true }) complexityLevelId?:
     string | null;
+  @ApiPropertyOptional({ type: ProjectComplexityResponse })
+  complexity?: ProjectComplexityResponse;
+  @ApiPropertyOptional({ type: ProjectRulesResponse })
+  rules?: ProjectRulesResponse;
+  @ApiPropertyOptional({
+    type: ProjectTeamResponse,
+    description: 'Только с team.read в области проекта',
+  })
+  team?: ProjectTeamResponse;
+  @ApiPropertyOptional({ type: Date, nullable: true })
+  teamConfirmedAt?: Date | null;
   @ApiPropertyOptional({ type: Date, nullable: true })
   handedOverAt?: Date | null;
   @ApiPropertyOptional({ type: Date, nullable: true }) launchedAt?: Date | null;
@@ -85,4 +133,25 @@ export class ProlongationResponse {
   @ApiProperty({ type: ProjectPeriodResponse }) period!: ProjectPeriodResponse;
   @ApiProperty({ type: ProjectPeriodResponse, nullable: true })
   nextPeriod!: ProjectPeriodResponse | null;
+}
+export class ProjectFieldChangeResponse {
+  @ApiProperty() field!: string;
+  @ApiProperty({ type: String, nullable: true }) from!: string | null;
+  @ApiProperty({ type: String, nullable: true }) to!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) fromLabel?:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) toLabel?:
+    string | null;
+}
+export class ProjectChangeResponse {
+  @ApiProperty({ description: 'Курсор, целое строкой' }) id!: string;
+  @ApiProperty({ enum: ['CREATE', 'UPDATE', 'DELETE'] }) action!: string;
+  @ApiProperty() occurredAt!: Date;
+  @ApiProperty({ enum: ['Project', 'ProjectPeriod', 'ProjectAssignment'] })
+  entityType!: string;
+  @ApiProperty() entityId!: string;
+  @ApiProperty({ type: String, nullable: true }) actorUserId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) actorName!: string | null;
+  @ApiProperty({ type: [ProjectFieldChangeResponse] })
+  changes!: ProjectFieldChangeResponse[];
 }

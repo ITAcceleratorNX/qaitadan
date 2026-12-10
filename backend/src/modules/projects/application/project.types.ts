@@ -9,7 +9,38 @@ export interface ProjectFields {
   readonly name?: string;
   readonly description?: string | null;
   readonly responsibleUserId?: string | null;
+}
+/** Оценка сложности: уровень справочника направления; null — «Не определена». */
+export interface ComplexityFields {
+  readonly complexityLevelId: string | null;
+  readonly comment?: string | null;
+}
+/** Решение по кандидатам из подбора на этапе договора (ADR-27). */
+export interface TeamDecision {
+  readonly accept?: readonly string[];
+  readonly reject?: readonly string[];
+}
+/** Всё, что меняет запись проекта, кроме происхождения. */
+export interface ProjectUpdate extends ProjectFields {
+  readonly status?: ProjectStatus;
+  readonly handedOverAt?: Date;
+  readonly launchedAt?: Date;
+  readonly closedAt?: Date;
+  readonly teamConfirmedAt?: Date;
+  readonly teamConfirmedById?: string;
   readonly complexityLevelId?: string | null;
+  readonly complexityComment?: string | null;
+  readonly complexityAssessedAt?: Date | null;
+  readonly complexityAssessedById?: string | null;
+}
+export interface TeamMember {
+  readonly employeeId: string;
+  readonly employeeName: string;
+  readonly roleName: string;
+}
+export interface TeamSummary {
+  readonly count: number;
+  readonly members: readonly TeamMember[];
 }
 export interface CreateProject extends ProjectFields {
   readonly startsOn?: string;
@@ -19,6 +50,7 @@ export interface ProjectFilter extends PageRequest {
   readonly q?: string;
   readonly directionId?: string;
   readonly status?: ProjectStatus;
+  readonly responsibleUserId?: string;
 }
 export interface ProjectRecord {
   readonly id: string;
@@ -33,6 +65,16 @@ export interface ProjectRecord {
   readonly status: ProjectStatus;
   readonly responsibleUserId: string | null;
   readonly complexityLevelId: string | null;
+  readonly complexityName: string | null;
+  readonly complexityComment: string | null;
+  readonly complexityAssessedAt: Date | null;
+  readonly complexityAssessedById: string | null;
+  readonly teamConfirmedAt: Date | null;
+  readonly teamConfirmedById: string | null;
+  /** Проведена ли стратсессия: факт для перехода в работу */
+  readonly strategySessionHeld: boolean;
+  /** Действующий подтверждённый состав на бизнес-дату запроса */
+  readonly team: TeamSummary;
   readonly startDate: string | null;
   readonly endDate: string | null;
   readonly handedOverAt: Date | null;
@@ -85,6 +127,8 @@ export interface PeriodRecord extends PeriodDates {
   readonly currency: string;
   readonly fxRate: string | null;
   readonly fxRateDate: string | null;
+  /** Согласованная сумма версии договора периода в её валюте */
+  readonly amount: string | null;
   readonly items: readonly ScopeItemRecord[];
   readonly allocations: readonly ScopeLink[];
 }

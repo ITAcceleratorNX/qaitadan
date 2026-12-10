@@ -8,11 +8,11 @@
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 165 |
+| CHECK | 167 |
 | EXCLUDE | 12 |
 | UNIQUE | 0 |
 | UNIQUE (индекс) | 58 |
-| FK | 209 |
+| FK | 211 |
 | Триггер | 26 |
 
 ## accruals
@@ -515,7 +515,7 @@
 | Имя | Вид | Определение |
 |---|---|---|
 | `ck_complexity_coefficient_positive` | CHECK | `CHECK ((coefficient > (0)::numeric))` |
-| `ck_complexity_level_range` | CHECK | `CHECK (((level >= 1) AND (level <= 5)))` |
+| `ck_complexity_level_range` | CHECK | `CHECK (((level >= 1) AND (level <= 3)))` |
 | `uq_complexity_direction_level` | UNIQUE (индекс) | `(direction_id, level)` |
 | `fk_project_complexity_levels_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
@@ -575,15 +575,19 @@
 
 | Имя | Вид | Определение |
 |---|---|---|
+| `ck_projects_complexity_assessment` | CHECK | `CHECK ((((complexity_assessed_at IS NULL) = (complexity_assessed_by_id IS NULL)) AND ((complexity_comment IS NULL) OR (complexity_level_id IS NOT NULL)) AND ((complexity_comment IS NULL) OR (btrim((complexity_comment)::text) <> ''::text))))` |
 | `ck_projects_dates` | CHECK | `CHECK ((((start_date IS NULL) AND (end_date IS NULL)) OR ((start_date IS NOT NULL) AND (end_date IS NOT NULL) AND (end_date >= start_date))))` |
 | `ck_projects_lifecycle` | CHECK | `CHECK ((((status <> ALL (ARRAY['COMPLETED'::"ProjectStatus", 'TERMINATED'::"ProjectStatus"])) OR (closed_at IS NOT NULL)) AND ((status <> 'ACTIVE'::"ProjectStatus") OR (launched_at IS NOT NULL))))` |
+| `ck_projects_team_confirmed` | CHECK | `CHECK (((team_confirmed_at IS NULL) = (team_confirmed_by_id IS NULL)))` |
 | `projects_code_key` | UNIQUE (индекс) | `(code)` |
 | `uq_projects_deal_id` | UNIQUE (индекс) | `(deal_id)` |
+| `fk_projects_complexity_assessed_by_id` | FK | `FOREIGN KEY (complexity_assessed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_projects_complexity_direction` | FK | `FOREIGN KEY (complexity_level_id, direction_id) REFERENCES project_complexity_levels(id, direction_id) ON DELETE RESTRICT` |
 | `fk_projects_contract_deal` | FK | `FOREIGN KEY (contract_id, deal_id) REFERENCES contracts(id, deal_id) ON DELETE RESTRICT` |
 | `fk_projects_deal_direction` | FK | `FOREIGN KEY (deal_id, direction_id, client_id) REFERENCES deals(id, direction_id, client_id) ON DELETE RESTRICT` |
 | `fk_projects_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_projects_responsible_id` | FK | `FOREIGN KEY (responsible_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_projects_team_confirmed_by_id` | FK | `FOREIGN KEY (team_confirmed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_projects_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `projects_client_id_fkey` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `projects_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |

@@ -118,7 +118,7 @@ describe('Направления и шкала сложности (e2e)', () => 
           name,
         ]),
       );
-      expect(levels).toHaveLength(5);
+      expect(levels).toHaveLength(3);
 
       // Новое направление никому не открыто, пока его не добавят роли
       const grantDirections = async () => {

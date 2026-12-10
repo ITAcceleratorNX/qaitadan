@@ -37,7 +37,8 @@ export const ENUM_LABELS = {
     OTHER: 'Другое',
   },
   projectStatus: {
-    LAUNCH: 'Запуск',
+    TEAM_FORMING: 'Формирование команды',
+    PREPARATION: 'Подготовка',
     ACTIVE: 'В работе',
     ON_HOLD: 'На паузе',
     COMPLETED: 'Завершён',

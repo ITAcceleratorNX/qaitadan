@@ -30,6 +30,10 @@ export function presentProject(access: AccessContext, p: ProjectRecord) {
           startDate: p.startDate,
           endDate: p.endDate,
           version: p.version,
+          rules: {
+            requiresStrategySession: p.rules.requiresStrategySession,
+            teamAssignmentMode: p.rules.teamAssignmentMode,
+          },
           latestPeriod: p.latestPeriod
             ? presentPeriod(access, p.latestPeriod, p)
             : null,
@@ -43,6 +47,19 @@ export function presentProject(access: AccessContext, p: ProjectRecord) {
           code: p.code,
           responsibleUserId: p.responsibleUserId,
           complexityLevelId: p.complexityLevelId,
+          complexity: {
+            levelId: p.complexityLevelId,
+            name: p.complexityName,
+            comment: p.complexityComment,
+            assessedAt: p.complexityAssessedAt,
+            assessedById: p.complexityAssessedById,
+          },
+          teamConfirmedAt: p.teamConfirmedAt,
+          ...(access.allows(P.TEAM_READ, p.directionId, {
+            ASSIGNED: p.assigned,
+          })
+            ? { team: p.team }
+            : {}),
           handedOverAt: p.handedOverAt,
           launchedAt: p.launchedAt,
           closedAt: p.closedAt,
@@ -123,6 +140,7 @@ export function presentPeriod(
           fxRate: row.fxRate,
           fxRateDate: row.fxRateDate,
           contractVersionId: row.contractVersionId,
+          amount: row.amount,
         }
       : {}),
   };

@@ -116,6 +116,8 @@ model User {
   updatedChannels             CommunicationChannel[]  @relation("ChannelUpdatedBy")
   responsibleProjects         Project[]               @relation("ProjectResponsible")
   updatedProjects             Project[]               @relation("ProjectUpdatedBy")
+  teamConfirmedProjects       Project[]               @relation("ProjectTeamConfirmedBy")
+  complexityAssessedProjects  Project[]               @relation("ProjectComplexityAssessedBy")
   projectAssignments          ProjectAssignment[]     @relation("AssignmentAssignedBy")
   decidedProjectPeriods       ProjectPeriod[]         @relation("PeriodDecidedBy")
   createdProjectPeriods       ProjectPeriod[]         @relation("PeriodCreatedBy")
@@ -253,7 +255,10 @@ model AuthThrottle {
 // ─── Clients / Projects ──────────────────────────────────────────────────────
 
 enum ProjectStatus {
-  LAUNCH
+  /// Формирование команды: сразу после запуска по подписанию договора
+  TEAM_FORMING
+  /// Подготовка: состав утверждён, идёт стратсессия (направления с requires_strategy_session)
+  PREPARATION
   ACTIVE
   ON_HOLD
   COMPLETED
@@ -597,48 +602,56 @@ model ProposalItem {
 
 /// Проект создаётся ровно один раз из подписанной сделки; направление закреплено составным FK.
 model Project {
-  expenses              Expense[]
-  workTasks             Task[]
-  workEvents            Event[]                 @relation("ProjectEvents")
-  communicationChannels CommunicationChannel[]
-  id                    String                  @id @default(uuid()) @db.Uuid
-  clientId              String                  @map("client_id") @db.Uuid
-  dealId                String                  @unique(map: "uq_projects_deal_id") @map("deal_id") @db.Uuid
-  directionId           String                  @map("direction_id") @db.Uuid
-  contractId            String?                 @map("contract_id") @db.Uuid
-  responsibleUserId     String?                 @map("responsible_user_id") @db.Uuid
-  complexityLevelId     String?                 @map("complexity_level_id") @db.Uuid
-  name                  String                  @db.VarChar(200)
-  code                  String?                 @unique @db.VarChar(50)
-  description           String?                 @db.VarChar(2000)
-  status                ProjectStatus           @default(LAUNCH)
-  startDate             DateTime?               @map("start_date") @db.Date
-  endDate               DateTime?               @map("end_date") @db.Date
-  handedOverAt          DateTime?               @map("handed_over_at") @db.Timestamptz(3)
-  launchedAt            DateTime?               @map("launched_at") @db.Timestamptz(3)
-  closedAt              DateTime?               @map("closed_at") @db.Timestamptz(3)
-  version               Int                     @default(1)
-  createdById           String?                 @map("created_by_id") @db.Uuid
-  updatedById           String?                 @map("updated_by_id") @db.Uuid
-  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
-  client                Client                  @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  deal                  Deal                    @relation(fields: [dealId, directionId, clientId], references: [id, directionId, clientId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_deal_direction")
-  contract              Contract?               @relation(fields: [contractId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_contract_deal")
-  direction             Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_projects_direction_id")
-  responsible           User?                   @relation("ProjectResponsible", fields: [responsibleUserId], references: [id], onDelete: Restrict, map: "fk_projects_responsible_id")
-  complexity            ProjectComplexityLevel? @relation(fields: [complexityLevelId, directionId], references: [id, directionId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_complexity_direction")
-  createdBy             User?                   @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy             User?                   @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_projects_updated_by_id")
-  periods               ProjectPeriod[]
-  scopeItems            ProjectScopeItem[]
-  assignments           ProjectAssignment[]
-  documents             Document[]
-  reportingPeriods      ReportingPeriod[]
-  accruals              Accrual[]
-  paymentSchedule       PaymentScheduleItem[]
-  invoices              Invoice[]
-  payments              Payment[]
+  expenses               Expense[]
+  workTasks              Task[]
+  workEvents             Event[]                 @relation("ProjectEvents")
+  communicationChannels  CommunicationChannel[]
+  id                     String                  @id @default(uuid()) @db.Uuid
+  clientId               String                  @map("client_id") @db.Uuid
+  dealId                 String                  @unique(map: "uq_projects_deal_id") @map("deal_id") @db.Uuid
+  directionId            String                  @map("direction_id") @db.Uuid
+  contractId             String?                 @map("contract_id") @db.Uuid
+  responsibleUserId      String?                 @map("responsible_user_id") @db.Uuid
+  complexityLevelId      String?                 @map("complexity_level_id") @db.Uuid
+  name                   String                  @db.VarChar(200)
+  code                   String?                 @unique @db.VarChar(50)
+  description            String?                 @db.VarChar(2000)
+  status                 ProjectStatus           @default(TEAM_FORMING)
+  startDate              DateTime?               @map("start_date") @db.Date
+  endDate                DateTime?               @map("end_date") @db.Date
+  handedOverAt           DateTime?               @map("handed_over_at") @db.Timestamptz(3)
+  launchedAt             DateTime?               @map("launched_at") @db.Timestamptz(3)
+  closedAt               DateTime?               @map("closed_at") @db.Timestamptz(3)
+  /// Опер. директор утвердил состав команды (ADR-27)
+  teamConfirmedAt        DateTime?               @map("team_confirmed_at") @db.Timestamptz(3)
+  teamConfirmedById      String?                 @map("team_confirmed_by_id") @db.Uuid
+  complexityComment      String?                 @map("complexity_comment") @db.VarChar(2000)
+  complexityAssessedAt   DateTime?               @map("complexity_assessed_at") @db.Timestamptz(3)
+  complexityAssessedById String?                 @map("complexity_assessed_by_id") @db.Uuid
+  version                Int                     @default(1)
+  createdById            String?                 @map("created_by_id") @db.Uuid
+  updatedById            String?                 @map("updated_by_id") @db.Uuid
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  client                 Client                  @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  deal                   Deal                    @relation(fields: [dealId, directionId, clientId], references: [id, directionId, clientId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_deal_direction")
+  contract               Contract?               @relation(fields: [contractId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_contract_deal")
+  direction              Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_projects_direction_id")
+  responsible            User?                   @relation("ProjectResponsible", fields: [responsibleUserId], references: [id], onDelete: Restrict, map: "fk_projects_responsible_id")
+  complexity             ProjectComplexityLevel? @relation(fields: [complexityLevelId, directionId], references: [id, directionId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_complexity_direction")
+  createdBy              User?                   @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy              User?                   @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_projects_updated_by_id")
+  teamConfirmedBy        User?                   @relation("ProjectTeamConfirmedBy", fields: [teamConfirmedById], references: [id], onDelete: Restrict, map: "fk_projects_team_confirmed_by_id")
+  complexityAssessedBy   User?                   @relation("ProjectComplexityAssessedBy", fields: [complexityAssessedById], references: [id], onDelete: Restrict, map: "fk_projects_complexity_assessed_by_id")
+  periods                ProjectPeriod[]
+  scopeItems             ProjectScopeItem[]
+  assignments            ProjectAssignment[]
+  documents              Document[]
+  reportingPeriods       ReportingPeriod[]
+  accruals               Accrual[]
+  paymentSchedule        PaymentScheduleItem[]
+  invoices               Invoice[]
+  payments               Payment[]
 
   @@unique([id, clientId], map: "uq_projects_id_client")
   @@unique([id, dealId], map: "uq_projects_id_deal_id")
@@ -649,6 +662,8 @@ model Project {
   @@index([complexityLevelId, directionId], map: "ix_projects_complexity_direction")
   @@index([createdById], map: "ix_projects_created_by_id")
   @@index([updatedById], map: "ix_projects_updated_by_id")
+  @@index([teamConfirmedById], map: "ix_projects_team_confirmed_by_id")
+  @@index([complexityAssessedById], map: "ix_projects_complexity_assessed_by_id")
   @@index([clientId])
   @@index([status])
   @@map("projects")

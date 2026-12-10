@@ -121,6 +121,8 @@ export const CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {
   fk_scope_assignments_assignment_project: 'PROJECT_SCOPE_INVALID',
   ck_projects_dates: 'PROJECT_PERIOD_INVALID',
   ck_projects_lifecycle: 'PROJECT_STATUS_INVALID',
+  ck_projects_team_confirmed: 'PROJECT_TEAM_NOT_CONFIRMED',
+  ck_projects_complexity_assessment: 'PROJECT_COMPLEXITY_INVALID',
   ck_project_periods_valid_dates: 'PROJECT_PERIOD_INVALID',
   ck_project_periods_refusal_reason: 'PROLONGATION_REASON_REQUIRED',
   ck_project_periods_decision: 'PROJECT_PERIOD_DECIDED',

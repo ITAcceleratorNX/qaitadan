@@ -50,7 +50,6 @@ export class ProjectBootstrap {
       name: fields.name,
       description: fields.description,
       responsibleUserId: fields.responsibleUserId,
-      complexityLevelId: fields.complexityLevelId,
     };
     const created = await this.projects.create(
       access.userId,

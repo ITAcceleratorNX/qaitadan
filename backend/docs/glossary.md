@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | Направление | Бизнес-линия агентства: Qaitadan — комплексный маркетинг, Adwave — таргет. Правила направления (сроки пролонгации, кто назначает команду) — данные, а не код | `Direction`, `TeamAssignmentMode` | `directions` | `/references/directions` |
 | Единица работ | То, в чём измеряют работу: пост, ролик, креатив. Точность количества 0 означает целые объёмы, 1–3 допускают дробные | `WorkUnit` | `work_units` | `/references/work-units` |
-| Шкала сложности | 5 уровней сложности проекта для каждого направления | `ProjectComplexityLevel` | `project_complexity_levels` | `/references/directions/:id/complexity-levels` |
+| Шкала сложности | 3 уровня сложности проекта для каждого направления: низкая, средняя, высокая; «Не определена» — уровень не выставлен | `ProjectComplexityLevel` | `project_complexity_levels` | `/references/directions/:id/complexity-levels` |
 | Причина отказа, причина непродления | Справочники, которые бизнес меняет сам | `DealLossReason`, `ProlongationRefusalReason` | `deal_loss_reasons`, `prolongation_refusal_reasons` | `/references/deal-loss-reasons`, `/references/prolongation-refusal-reasons` |
 | Курс валюты | Курс к тенге на дату. В КП, договоре и начислении хранится снимок курса, а не ссылка | `ExchangeRate` | `exchange_rates` | `/references/exchange-rates` |
 | Услуга, пакет | Позиции каталога с ценой, единицей работ и объёмом | `Service`, `Package` | `services`, `packages`, `package_items` | `/catalog/services`, `/catalog/packages` |

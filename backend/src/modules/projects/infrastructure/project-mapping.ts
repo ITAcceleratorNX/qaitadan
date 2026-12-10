@@ -23,6 +23,13 @@ export const ASSIGNMENT_INCLUDE = {
 export function projectInclude(access: AccessContext) {
   return {
     client: { select: { name: true } },
+    complexity: { select: { name: true } },
+    // Проведённая стратсессия — условие перехода в работу (ADR-27, D2)
+    workEvents: {
+      where: { type: 'STRATEGY_SESSION', status: 'COMPLETED' },
+      select: { id: true },
+      take: 1,
+    },
     direction: {
       include: { prolongationOwnerRole: { select: { code: true } } },
     },
@@ -79,6 +86,7 @@ export function toPeriod(
     periodUnit: row.contractVersion?.periodUnit ?? null,
     currency: row.contractVersion?.currency ?? 'KZT',
     fxRate: row.contractVersion?.fxRate?.toString() ?? null,
+    amount: row.contractVersion?.amount.toFixed(2) ?? null,
     fxRateDate: row.contractVersion?.fxRateDate
       ? utcToBusinessDate(row.contractVersion.fxRateDate)
       : null,
@@ -97,6 +105,10 @@ export function toProject(
   return {
     ...row,
     clientName: row.client.name,
+    complexityName: row.complexity?.name ?? null,
+    strategySessionHeld: row.workEvents.length > 0,
+    // Состав подставляет ProjectReader одним запросом на страницу
+    team: { count: 0, members: [] },
     assigned: row.assignments.length > 0,
     startDate: row.startDate && utcToBusinessDate(row.startDate),
     endDate: row.endDate && utcToBusinessDate(row.endDate),
@@ -106,6 +118,7 @@ export function toProject(
       prolongationLeadDays: row.direction.prolongationLeadDays,
       prolongationOwnerRoleId: row.direction.prolongationOwnerRoleId,
       ownerRoleCode: row.direction.prolongationOwnerRole.code,
+      requiresStrategySession: row.direction.requiresStrategySession,
     },
   };
 }

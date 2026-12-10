@@ -9,6 +9,8 @@ export interface ProjectRules {
   readonly prolongationLeadDays: number;
   readonly prolongationOwnerRoleId: string;
   readonly ownerRoleCode: string;
+  /** Стратсессия обязательна (Qaitadan): этап «Подготовка» и единственный пункт проекта */
+  readonly requiresStrategySession: boolean;
 }
 @Injectable()
 export class ProjectDirectory {
@@ -25,6 +27,7 @@ export class ProjectDirectory {
       prolongationLeadDays: row.prolongationLeadDays,
       prolongationOwnerRoleId: row.prolongationOwnerRoleId,
       ownerRoleCode: row.prolongationOwnerRole.code,
+      requiresStrategySession: row.requiresStrategySession,
     };
   }
   async assignment(
@@ -108,6 +111,13 @@ export class ProjectDirectory {
       },
     });
     if (!valid) throw new DomainError('PROJECT_RESPONSIBLE_INVALID');
+  }
+  /** Уровень сложности выбирается только из шкалы направления проекта. */
+  async complexityLevel(id: string, directionId: string) {
+    const found = await this.txHost.tx.projectComplexityLevel.count({
+      where: { id, directionId },
+    });
+    if (!found) throw new DomainError('PROJECT_COMPLEXITY_INVALID');
   }
   async roleId(code: string) {
     const row = await this.txHost.tx.projectRole.findUnique({

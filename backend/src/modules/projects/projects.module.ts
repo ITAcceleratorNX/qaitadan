@@ -31,6 +31,9 @@ import { ProjectWriter } from './infrastructure/project-writer';
 import { AssignmentReader } from './infrastructure/assignment-reader';
 import { AssignmentWriter } from './infrastructure/assignment-writer';
 import { ScopeLinkWriter } from './infrastructure/scope-link-writer';
+import { ProjectLifecycle } from './application/project-lifecycle';
+import { ConfirmTeamUseCase } from './application/confirm-team.use-case';
+import { ProjectHistory } from './application/project-history';
 @Module({
   imports: [DirectoryModule, DocumentsModule, SalesModule],
   controllers: [
@@ -54,6 +57,9 @@ import { ScopeLinkWriter } from './infrastructure/scope-link-writer';
     ReturnProjectDealUseCase,
     ProjectQueries,
     ProjectsService,
+    ProjectLifecycle,
+    ConfirmTeamUseCase,
+    ProjectHistory,
     ProjectPeriodsService,
     ProlongationSource,
     AssignmentsService,

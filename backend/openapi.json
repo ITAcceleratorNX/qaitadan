@@ -19219,12 +19219,21 @@
             "schema": {
               "type": "string",
               "enum": [
-                "LAUNCH",
+                "TEAM_FORMING",
+                "PREPARATION",
                 "ACTIVE",
                 "ON_HOLD",
                 "COMPLETED",
                 "TERMINATED"
               ]
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -20005,6 +20014,416 @@
           }
         ],
         "summary": "Опер. директор: передать проект тимлидам на распределение",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/complexity": {
+      "put": {
+        "description": "Уровень — из шкалы направления; null возвращает «Не определена». Прежние оценки — в журнале.",
+        "operationId": "ProjectsController_complexity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectComplexityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опер. директор: оценить сложность проекта с комментарием",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/team/confirm": {
+      "post": {
+        "description": "Решение по каждому кандидату из подбора на этапе договора; без решения кандидат не становится участником.",
+        "operationId": "ProjectsController_confirmTeam",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опер. директор: утвердить состав команды",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/history": {
+      "get": {
+        "description": "Только чтение. Назначения — с team.read, пролонгация — с prolongation.read; цены и ставки не входят.",
+        "operationId": "ProjectsController_historyOf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "nextCursor"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProjectChangeResponse"
+                          }
+                        },
+                        "nextCursor": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Журнал проекта: карточка, периоды и назначения, новые первыми",
         "tags": [
           "projects"
         ]
@@ -35390,7 +35809,8 @@
                 "code": {
                   "type": "string",
                   "enum": [
-                    "LAUNCH",
+                    "TEAM_FORMING",
+                    "PREPARATION",
                     "ACTIVE",
                     "ON_HOLD",
                     "COMPLETED",
@@ -38523,6 +38943,11 @@
           "contractVersionId": {
             "type": "string",
             "nullable": true
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true,
+            "description": "Согласованная сумма версии договора периода, в её валюте"
           }
         },
         "required": [
@@ -38534,6 +38959,98 @@
           "status",
           "version",
           "items"
+        ]
+      },
+      "ProjectComplexityResponse": {
+        "type": "object",
+        "properties": {
+          "levelId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — «Не определена»"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "assessedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "assessedById": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "levelId",
+          "name",
+          "comment",
+          "assessedAt",
+          "assessedById"
+        ]
+      },
+      "ProjectRulesResponse": {
+        "type": "object",
+        "properties": {
+          "requiresStrategySession": {
+            "type": "boolean"
+          },
+          "teamAssignmentMode": {
+            "type": "string",
+            "enum": [
+              "OPERATIONS_DIRECTOR",
+              "TEAM_LEADS"
+            ]
+          }
+        },
+        "required": [
+          "requiresStrategySession",
+          "teamAssignmentMode"
+        ]
+      },
+      "ProjectTeamMemberResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "employeeId",
+          "employeeName",
+          "roleName"
+        ]
+      },
+      "ProjectTeamResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Действующих участников на сегодня"
+          },
+          "members": {
+            "description": "Первые пять; весь состав — /projects/:id/assignments",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectTeamMemberResponse"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "members"
         ]
       },
       "ProjectResponse": {
@@ -38554,7 +39071,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "LAUNCH",
+              "TEAM_FORMING",
+              "PREPARATION",
               "ACTIVE",
               "ON_HOLD",
               "COMPLETED",
@@ -38604,6 +39122,25 @@
             "type": "string",
             "nullable": true
           },
+          "complexity": {
+            "$ref": "#/components/schemas/ProjectComplexityResponse"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/ProjectRulesResponse"
+          },
+          "team": {
+            "description": "Только с team.read в области проекта",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectTeamResponse"
+              }
+            ]
+          },
+          "teamConfirmedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
           "handedOverAt": {
             "format": "date-time",
             "type": "string",
@@ -38646,10 +39183,6 @@
             "type": "string",
             "nullable": true
           },
-          "complexityLevelId": {
-            "type": "string",
-            "nullable": true
-          },
           "startsOn": {
             "type": "string"
           },
@@ -38669,10 +39202,6 @@
             "nullable": true
           },
           "responsibleUserId": {
-            "type": "string",
-            "nullable": true
-          },
-          "complexityLevelId": {
             "type": "string",
             "nullable": true
           },
@@ -38697,7 +39226,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "LAUNCH",
+              "TEAM_FORMING",
+              "PREPARATION",
               "ACTIVE",
               "ON_HOLD",
               "COMPLETED",
@@ -38708,6 +39238,141 @@
         "required": [
           "version",
           "status"
+        ]
+      },
+      "ProjectComplexityDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "complexityLevelId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Уровень шкалы направления; null — «Не определена»"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "version",
+          "complexityLevelId"
+        ]
+      },
+      "ConfirmTeamDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "accept": {
+            "description": "Кандидаты из подбора, которые становятся участниками",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reject": {
+            "description": "Кандидаты из подбора, которых не берут в проект",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ProjectFieldChangeResponse": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "toLabel": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "field",
+          "from",
+          "to"
+        ]
+      },
+      "ProjectChangeResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Курсор, целое строкой"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "UPDATE",
+              "DELETE"
+            ]
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "Project",
+              "ProjectPeriod",
+              "ProjectAssignment"
+            ]
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "actorUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "actorName": {
+            "type": "string",
+            "nullable": true
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectFieldChangeResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "occurredAt",
+          "entityType",
+          "entityId",
+          "actorUserId",
+          "actorName",
+          "changes"
         ]
       },
       "PeriodDatesDto": {
@@ -41721,6 +42386,12 @@
                   "PROJECT_PERIOD_DECIDED",
                   "PROJECT_CLOSED",
                   "PROJECT_STATUS_INVALID",
+                  "PROJECT_RESPONSIBLE_REQUIRED",
+                  "PROJECT_TEAM_NOT_CONFIRMED",
+                  "PROJECT_TEAM_UNDECIDED",
+                  "PROJECT_TEAM_EMPTY",
+                  "PROJECT_COMPLEXITY_INVALID",
+                  "PROJECT_STRATEGY_SESSION_REQUIRED",
                   "PROJECT_RESPONSIBLE_INVALID",
                   "ASSIGNMENT_EMPLOYEE_INVALID",
                   "ASSIGNMENT_PERIOD_INVALID",

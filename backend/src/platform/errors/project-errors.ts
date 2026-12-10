@@ -38,6 +38,30 @@ export const PROJECT_ERRORS = {
     status: 422,
     message: 'Такой переход статуса проекта недоступен',
   },
+  PROJECT_RESPONSIBLE_REQUIRED: {
+    status: 422,
+    message: 'Сначала назначьте ответственного за проект',
+  },
+  PROJECT_TEAM_NOT_CONFIRMED: {
+    status: 422,
+    message: 'Сначала утвердите состав команды',
+  },
+  PROJECT_TEAM_UNDECIDED: {
+    status: 422,
+    message: 'Примите решение по каждому кандидату из подбора',
+  },
+  PROJECT_TEAM_EMPTY: {
+    status: 422,
+    message: 'Утвердить можно только состав хотя бы из одного участника',
+  },
+  PROJECT_COMPLEXITY_INVALID: {
+    status: 422,
+    message: 'Выберите уровень сложности из шкалы направления проекта',
+  },
+  PROJECT_STRATEGY_SESSION_REQUIRED: {
+    status: 422,
+    message: 'Сначала проведите стратсессию',
+  },
   PROJECT_RESPONSIBLE_INVALID: {
     status: 422,
     message:

@@ -64,6 +64,8 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
 
   'projects.ck_projects_dates',
   'projects.ck_projects_lifecycle',
+  'projects.ck_projects_team_confirmed',
+  'projects.ck_projects_complexity_assessment',
   'project_periods.ck_project_periods_valid_dates',
   'project_periods.ck_project_periods_refusal_reason',
   'project_periods.ck_project_periods_decision',

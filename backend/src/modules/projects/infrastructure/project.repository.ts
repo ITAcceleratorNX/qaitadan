@@ -9,14 +9,11 @@ import {
 import { claimVersion } from '../../../platform/records';
 import type { PageRequest } from '../../../platform/http/page';
 import type { DocumentDeal, ContractSnapshot } from '../../documents';
-import type {
-  PeriodDates,
-  ProjectStatus,
-  AssignmentEnd,
-} from '../domain/project-policy';
+import type { PeriodDates, AssignmentEnd } from '../domain/project-policy';
 import { ProjectRepository } from '../application/project.repository';
 import type {
   ProjectFields,
+  ProjectUpdate,
   ProjectFilter,
   ProjectRecord,
   PeriodRecord,
@@ -73,16 +70,7 @@ export class PrismaProjectRepository extends ProjectRepository {
   ) {
     return this.writes.create(actorId, deal, contractId, fields);
   }
-  update(
-    actorId: string,
-    id: string,
-    fields: ProjectFields & {
-      status?: ProjectStatus;
-      handedOverAt?: Date;
-      launchedAt?: Date;
-      closedAt?: Date;
-    },
-  ) {
+  update(actorId: string, id: string, fields: ProjectUpdate) {
     return this.writes.update(actorId, id, fields);
   }
   periods(access: AccessContext, projectId: string, page: PageRequest) {

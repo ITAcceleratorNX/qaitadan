@@ -1,12 +1,11 @@
 import { DEFAULT_COMPLEXITY_SCALE } from './complexity-scale';
 
 describe('Шкала сложности для нового направления', () => {
-  it('пять уровней по порядку с разными названиями', () => {
-    expect(DEFAULT_COMPLEXITY_SCALE.map(({ level }) => level)).toEqual([
-      1, 2, 3, 4, 5,
+  it('три уровня по порядку: низкая, средняя, высокая', () => {
+    expect(DEFAULT_COMPLEXITY_SCALE).toEqual([
+      { level: 1, name: 'Низкая' },
+      { level: 2, name: 'Средняя' },
+      { level: 3, name: 'Высокая' },
     ]);
-    expect(new Set(DEFAULT_COMPLEXITY_SCALE.map(({ name }) => name)).size).toBe(
-      5,
-    );
   });
 });

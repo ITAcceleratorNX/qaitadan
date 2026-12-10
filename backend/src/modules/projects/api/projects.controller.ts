@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -24,13 +25,21 @@ import { VersionDto } from '../../../platform/http/version.dto';
 import { CreateProjectUseCase } from '../application/create-project.use-case';
 import { ProjectQueries } from '../application/project-queries';
 import { ProjectsService } from '../application/projects.service';
+import { ConfirmTeamUseCase } from '../application/confirm-team.use-case';
+import { ProjectHistory } from '../application/project-history';
 import {
+  ConfirmTeamDto,
+  ProjectComplexityDto,
+  ProjectHistoryQueryDto,
   CreateProjectDto,
   UpdateProjectDto,
   ProjectListDto,
   ProjectStatusDto,
 } from './dto/project.dto';
-import { ProjectResponse } from './dto/project-response.dto';
+import {
+  ProjectChangeResponse,
+  ProjectResponse,
+} from './dto/project-response.dto';
 import { presentProject } from './project.presenter';
 @ApiTags('projects')
 @ApiBearerAuth()
@@ -41,6 +50,8 @@ export class ProjectsController {
     private readonly queries: ProjectQueries,
     private readonly creating: CreateProjectUseCase,
     private readonly projects: ProjectsService,
+    private readonly team: ConfirmTeamUseCase,
+    private readonly history: ProjectHistory,
   ) {}
   @Get('projects')
   @RequirePermission(P.PROJECT_LINK_READ)
@@ -126,5 +137,59 @@ export class ProjectsController {
       access,
       await this.projects.handover(access, id, dto.version),
     );
+  }
+  @Put('projects/:id/complexity')
+  @RequirePermission(P.PROJECT_WRITE)
+  @ApiDataResponse(ProjectResponse)
+  @ApiOperation({
+    summary: 'Опер. директор: оценить сложность проекта с комментарием',
+    description:
+      'Уровень — из шкалы направления; null возвращает «Не определена». Прежние оценки — в журнале.',
+  })
+  async complexity(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProjectComplexityDto,
+  ) {
+    const { version, ...fields } = dto;
+    return presentProject(
+      access,
+      await this.projects.complexity(access, id, version, fields),
+    );
+  }
+  @Post('projects/:id/team/confirm')
+  @HttpCode(200)
+  @RequirePermission(P.PROJECT_TEAM_WRITE)
+  @ApiDataResponse(ProjectResponse)
+  @ApiOperation({
+    summary: 'Опер. директор: утвердить состав команды',
+    description:
+      'Решение по каждому кандидату из подбора на этапе договора; без решения кандидат не становится участником.',
+  })
+  async confirmTeam(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ConfirmTeamDto,
+  ) {
+    const { version, ...decision } = dto;
+    return presentProject(
+      access,
+      await this.team.execute(access, id, version, decision),
+    );
+  }
+  @Get('projects/:id/history')
+  @RequirePermission(P.PROJECT_READ)
+  @ApiDataResponse(ProjectChangeResponse, 'cursor')
+  @ApiOperation({
+    summary: 'Журнал проекта: карточка, периоды и назначения, новые первыми',
+    description:
+      'Только чтение. Назначения — с team.read, пролонгация — с prolongation.read; цены и ставки не входят.',
+  })
+  historyOf(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ProjectHistoryQueryDto,
+  ) {
+    return this.history.list(access, id, query.after);
   }
 }

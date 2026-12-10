@@ -20,7 +20,7 @@ const SELECT = {
   coefficient: true,
 } as const;
 
-/** Шкала сложности направления: пять уровней, их можно только изменить. */
+/** Шкала сложности направления: три уровня, их можно только изменить. */
 @Injectable()
 export class ComplexityLevelsService {
   constructor(

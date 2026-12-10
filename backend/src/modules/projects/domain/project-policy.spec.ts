@@ -8,12 +8,14 @@ import {
   assertProlongation,
   assertStatusChange,
   assertTeamLeadTarget,
+  automaticStatus,
+  type LifecycleFacts,
   periodDates,
   periodStatus,
   prolongationDate,
 } from './project-policy';
 describe('Политики проекта и периодов', () => {
-  it.each(['LAUNCH', 'ACTIVE', 'ON_HOLD'] as const)(
+  it.each(['TEAM_FORMING', 'PREPARATION', 'ACTIVE', 'ON_HOLD'] as const)(
     '%s допускает работу',
     (s) => {
       expect(() => {
@@ -91,19 +93,77 @@ describe('Политики проекта и периодов', () => {
       periodStatus({ startsOn: '2026-12-01', endsOn: '2026-12-31' }, today),
     ).toBe(status);
   });
-  it('закрытые проекты не возобновляются', () => {
-    expect(() => {
-      assertStatusChange('LAUNCH', 'ACTIVE');
-    }).not.toThrow();
-    expect(() => {
-      assertStatusChange('ON_HOLD', 'COMPLETED');
-    }).not.toThrow();
-    expect(() => {
-      assertStatusChange('COMPLETED', 'ACTIVE');
-    }).toThrow(DomainError);
-    expect(() => {
-      assertStatusChange('ACTIVE', 'LAUNCH');
-    }).toThrow(DomainError);
+  describe('жизненный цикл (ADR-27)', () => {
+    const ready: LifecycleFacts = {
+      requiresStrategySession: false,
+      hasResponsible: true,
+      teamConfirmed: true,
+      strategySessionHeld: false,
+    };
+    const qaitadan = { ...ready, requiresStrategySession: true };
+    const code = (
+      from: Parameters<typeof assertStatusChange>[0],
+      to: Parameters<typeof assertStatusChange>[1],
+      facts: LifecycleFacts,
+    ) => {
+      try {
+        assertStatusChange(from, to, facts);
+        return null;
+      } catch (error) {
+        return error instanceof DomainError ? error.code : 'OTHER';
+      }
+    };
+    it('закрытые проекты не возобновляются', () => {
+      expect(code('ON_HOLD', 'COMPLETED', ready)).toBe(null);
+      expect(code('COMPLETED', 'ACTIVE', ready)).toBe('PROJECT_STATUS_INVALID');
+      expect(code('ACTIVE', 'TEAM_FORMING', ready)).toBe(
+        'PROJECT_STATUS_INVALID',
+      );
+    });
+    it('без стратсессии работа начинается после ответственного и утверждённого состава', () => {
+      expect(code('TEAM_FORMING', 'ACTIVE', ready)).toBe(null);
+      expect(
+        code('TEAM_FORMING', 'ACTIVE', {
+          ...ready,
+          hasResponsible: false,
+        }),
+      ).toBe('PROJECT_RESPONSIBLE_REQUIRED');
+      expect(
+        code('TEAM_FORMING', 'ACTIVE', {
+          ...ready,
+          teamConfirmed: false,
+        }),
+      ).toBe('PROJECT_TEAM_NOT_CONFIRMED');
+      expect(code('TEAM_FORMING', 'PREPARATION', ready)).toBe(
+        'PROJECT_STATUS_INVALID',
+      );
+    });
+    it('со стратсессией работа начинается только после её проведения', () => {
+      expect(code('TEAM_FORMING', 'ACTIVE', qaitadan)).toBe(
+        'PROJECT_STRATEGY_SESSION_REQUIRED',
+      );
+      expect(code('TEAM_FORMING', 'PREPARATION', qaitadan)).toBe(null);
+      expect(code('PREPARATION', 'ACTIVE', qaitadan)).toBe(
+        'PROJECT_STRATEGY_SESSION_REQUIRED',
+      );
+      expect(
+        code('PREPARATION', 'ACTIVE', {
+          ...qaitadan,
+          strategySessionHeld: true,
+        }),
+      ).toBe(null);
+      expect(code('ON_HOLD', 'ACTIVE', qaitadan)).toBe(
+        'PROJECT_STRATEGY_SESSION_REQUIRED',
+      );
+    });
+    it('в подготовку переходит сам, когда выполнено последнее условие', () => {
+      expect(automaticStatus('TEAM_FORMING', qaitadan)).toBe('PREPARATION');
+      expect(automaticStatus('TEAM_FORMING', ready)).toBeNull();
+      expect(
+        automaticStatus('TEAM_FORMING', { ...qaitadan, teamConfirmed: false }),
+      ).toBeNull();
+      expect(automaticStatus('ON_HOLD', qaitadan)).toBeNull();
+    });
   });
   it('пустой срок допустим для закрытой истории в день создания', () => {
     expect(() => {

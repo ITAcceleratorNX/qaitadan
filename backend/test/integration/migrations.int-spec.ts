@@ -52,9 +52,9 @@ describe('Миграции на пустой базе (§8.3)', () => {
       {
         code: 'QAITADAN',
         owner: 'OPERATIONS_MARKETER',
-        levels: [1, 2, 3, 4, 5],
+        levels: [1, 2, 3],
       },
-      { code: 'ADWAVE', owner: 'TEAM_LEAD', levels: [1, 2, 3, 4, 5] },
+      { code: 'ADWAVE', owner: 'TEAM_LEAD', levels: [1, 2, 3] },
     ]);
 
     expect(
@@ -407,6 +407,76 @@ describe('Миграция основания финансового профи�
           WHERE id = ${withAudit.id}::uuid
         `,
       ).rejects.toThrow(/immutable/);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграции жизненного цикла и шкалы сложности проектов', () => {
+  /** Проект до миграций ADR-27: статус «Запуск» и уровень сложности `level`. */
+  async function legacyProject(prisma: PrismaClient, level: number) {
+    const [row] = await prisma.$queryRaw<{ id: string }[]>`
+      WITH author AS (
+        INSERT INTO users (id, email, password_hash, full_name, updated_at)
+        VALUES (gen_random_uuid(), 'projects@example.test', 'x', 'Автор', now())
+        RETURNING id
+      ), client AS (
+        INSERT INTO clients (id, name, updated_at)
+        VALUES (gen_random_uuid(), 'Клиент', now())
+        RETURNING id
+      ), direction AS (
+        SELECT id FROM directions WHERE code = 'QAITADAN'
+      ), deal AS (
+        INSERT INTO deals (id, title, client_id, responsible_user_id, direction_id, updated_at)
+        SELECT gen_random_uuid(), 'Сделка', client.id, author.id, direction.id, now()
+        FROM client, author, direction
+        RETURNING id, client_id, direction_id
+      )
+      INSERT INTO projects (id, client_id, deal_id, direction_id, complexity_level_id, name, updated_at)
+      SELECT gen_random_uuid(), deal.client_id, deal.id, deal.direction_id, l.id, 'Проект', now()
+      FROM deal
+      JOIN project_complexity_levels l ON l.direction_id = deal.direction_id AND l.level = ${level}
+      RETURNING id
+    `;
+    if (!row) throw new Error('legacy project was not inserted');
+    return row.id;
+  }
+
+  it('сохраняет проект: «Запуск» становится «Формированием команды», уровень 2 — «Средняя»', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'project_lifecycle' });
+      const id = await legacyProject(prisma, 2);
+      applyMigrations(database.url);
+      const project = await prisma.project.findUniqueOrThrow({
+        where: { id },
+        include: { complexity: true },
+      });
+      expect(project).toMatchObject({
+        status: 'TEAM_FORMING',
+        teamConfirmedAt: null,
+        complexityComment: null,
+        complexity: { level: 2, name: 'Средняя' },
+      });
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+
+  it('останавливается, если проект ссылается на удаляемый уровень 4–5', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'project_lifecycle' });
+      await legacyProject(prisma, 5);
+      expect(() => {
+        applyMigrations(database.url);
+      }).toThrow();
+      expect(await prisma.projectComplexityLevel.count()).toBe(10);
     } finally {
       await prisma.$disconnect();
       await database.drop();

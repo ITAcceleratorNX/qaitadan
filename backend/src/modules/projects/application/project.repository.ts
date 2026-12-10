@@ -1,13 +1,10 @@
 import type { AccessContext, Permission } from '../../../access/policy';
 import type { Page, PageRequest } from '../../../platform/http/page';
 import type { DocumentDeal, ContractSnapshot } from '../../documents';
-import type {
-  PeriodDates,
-  ProjectStatus,
-  AssignmentEnd,
-} from '../domain/project-policy';
+import type { PeriodDates, AssignmentEnd } from '../domain/project-policy';
 import type {
   ProjectFields,
+  ProjectUpdate,
   ProjectFilter,
   ProjectRecord,
   PeriodRecord,
@@ -41,12 +38,7 @@ export abstract class ProjectRepository {
   abstract update(
     actorId: string,
     id: string,
-    fields: ProjectFields & {
-      status?: ProjectStatus;
-      handedOverAt?: Date;
-      launchedAt?: Date;
-      closedAt?: Date;
-    },
+    fields: ProjectUpdate,
   ): Promise<void>;
   abstract periods(
     access: AccessContext,
