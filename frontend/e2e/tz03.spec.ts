@@ -43,7 +43,6 @@ test('опер. директор: справочники ТЗ №3, карточ
   await signIn(page, PROFILES.ops);
 
   // Справочники: все вкладки ТЗ №3 открываются и загружаются без ошибок
-  // В seed нет нормативов загрузки: их таблицы пустые, проверяется пустое состояние
   for (const [slug, label] of [
     ['directions', 'Направления'],
     ['work-units', 'Единицы работ'],
@@ -59,6 +58,12 @@ test('опер. директор: справочники ТЗ №3, карточ
     await expectLoaded(page);
     await shot(page, `tz03-${slug}`);
   }
+  // Демо-нормативы seed: базовые по специализации и по направлению
+  const norms = page.getByRole('region', { name: 'Нормативы' });
+  await expect(norms.getByRole('row', { name: /Монтажёр/ })).toHaveCount(2);
+  await expect(norms.getByRole('row', { name: /Видеограф/ })).toContainText(
+    'зависит от графика съёмок',
+  );
 
   // Карточка сотрудника: вкладки, адрес вкладки переживает обновление страницы
   await openEmployee(page, 'Тимур Касымов');
@@ -78,8 +83,16 @@ test('опер. директор: справочники ТЗ №3, карточ
   );
   await expectLoaded(page);
   await openTab(page, 'Нормативы');
+  // Личный по направлению перекрывает базовый, нормы постов — базовые по направлению
+  const applicable = panel(page).getByRole('region', {
+    name: 'Применимые нормативы',
+  });
   await expect(
-    panel(page).getByRole('region', { name: 'Действующие нормативы' }),
+    applicable.getByText('Индивидуальный по направлению'),
+  ).toBeVisible();
+  await expect(applicable.getByText('Базовый по направлению')).toBeVisible();
+  await expect(
+    panel(page).getByRole('region', { name: 'Версии личных нормативов' }),
   ).toBeVisible();
   await shot(page, 'tz03-employee-norms');
 
@@ -161,9 +174,11 @@ test('тимлид Adwave: нормативы своей команды, опл�
 
   await openEmployee(page, 'Самал Ержанова');
   await openTab(page, 'Нормативы');
-  await expect(
-    panel(page).getByRole('region', { name: 'Действующие нормативы' }),
-  ).toBeVisible();
+  const applicable = panel(page).getByRole('region', {
+    name: 'Применимые нормативы',
+  });
+  await expect(applicable.getByText('Индивидуальный общий')).toBeVisible();
+  await expect(applicable.getByText('Базовый по направлению')).toBeVisible();
   await expect(tabs(page).getByRole('tab', { name: 'Оплата' })).toHaveCount(0);
   await shot(page, 'tz03-lead-norms');
 

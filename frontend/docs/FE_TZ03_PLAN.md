@@ -358,3 +358,21 @@ Backend ТЗ №3 и №4 реализован и принят 08.12.2026 (`back
 
 ТЗ №3 по плану завершено. Следующий шаг — ревью ветки и push тимлидом.
 
+### 10.12.2026 — после приёмки: демо-нормативы в seed
+
+Коммиты — `fix(capacity): parse periodCount query of applicable norm as a number` (`87fffc1`, после `c0239d2`) и `feat(seed): demo workload norms for tz03 screens`.
+
+Сделано:
+
+- `backend/prisma/demo-norms.ts` (`ensureDemoNorms`, вызов в `seedDemoData`): 6 базовых нормативов (общие по специализации, по направлению, диапазон, только комментарий) и 2 личных (Тимур Касымов — по направлению, Самал Ержанова — общий). Создаются, только если нормативов ещё нет.
+- С данными браузерная проверка нашла ошибку backend: `GET /capacity-norms/applicable` с `periodCount` всегда отвечал 400, потому что параметр адреса приходил строкой. Исправлено `@Type(() => Number)` в `ApplicableCapacityNormQueryDto`, добавлен e2e в `capacity-context.e2e-spec.ts` (без исправления падает). OpenAPI не изменился.
+- `e2e/tz03.spec.ts` проверяет нормативы с данными: строки справочника и источники применимого значения в карточке у опер. директора и тимлида. Отчёт и снимки (`tz03-employee-norms.png`, `tz03-lead-norms.png`) обновлены, ограничение про пустые нормативы снято.
+
+Проверки (Node 24):
+- `npm run check` — 0 ошибок, 28 прежних предупреждений backend; 683 backend unit и 193 frontend теста.
+- `npm run build` — обе сборки.
+- `npm run test:e2e -w backend -- capacity-context` — 9 из 9.
+- `infra/test/ui.test.sh` против пересобранного `infra/local/up.sh` — 15 из 15.
+
+Осталось: окончательная приёмка на тестовом стенде, когда он появится.
+
