@@ -217,6 +217,17 @@ describe('resolvePage', () => {
     });
   });
 
+  it('карточка записи раздела без вкладок: /tasks/<id>', () => {
+    const match = resolvePage('/tasks/t-1', ops);
+    expect(match).toMatchObject({ kind: 'page', recordId: 't-1' });
+    expect(resolvePage('/tasks/t-1/extra', ops)).toEqual({
+      kind: 'not-found',
+    });
+    expect(resolvePage('/tasks/t-1', allowsWith([]))).toEqual({
+      kind: 'forbidden',
+    });
+  });
+
   it('неизвестный адрес — 404', () => {
     expect(resolvePage('/deals', ops)).toEqual({ kind: 'not-found' });
     expect(resolvePage('/sales/42', ops)).toEqual({ kind: 'not-found' });

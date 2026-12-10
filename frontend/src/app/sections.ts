@@ -71,6 +71,7 @@ export const SECTIONS: readonly Section[] = [
     anyOf: ['task.read'],
     byDirection: true,
     page: lazy(() => import('../features/tasks/TasksPage')),
+    detail: lazy(() => import('../features/tasks/card/TaskCardPage')),
   },
   {
     path: '/team',

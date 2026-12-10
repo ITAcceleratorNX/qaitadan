@@ -1290,3 +1290,32 @@ button.section-tab {
   background: var(--accent);
   color: var(--surface);
 }
+
+/* Карточки друг под другом: версии результата, лента задачи */
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Текст пользователя с переносами строк */
+.pre-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.timeline-entry {
+  border-left: 3px solid var(--line);
+  padding-left: var(--space-3);
+}
+
+.timeline-entry.is-comment {
+  border-left-color: var(--info);
+}
