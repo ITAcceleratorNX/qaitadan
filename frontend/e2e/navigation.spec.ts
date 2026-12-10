@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   PROFILES,
+  REFERENCE_TABS,
   expectLoaded,
   menu,
   shot,
   signIn,
+  tabLinks,
   title,
   watchConsole,
   type Profile,
@@ -26,11 +28,15 @@ const SECTIONS: SectionCheck[] = [
   },
   { label: 'Календарь', path: '/calendar' },
   { label: 'Документы', path: '/documents' },
-  { label: 'Финансы', path: '/finance' },
+  {
+    label: 'Финансы',
+    path: '/finance/overview',
+    tabs: ['Обзор', 'Финансовые настройки'],
+  },
   {
     label: 'Справочники',
     path: '/references/services',
-    tabs: ['Услуги', 'Пакеты', 'Ставки', 'Нормативы'],
+    tabs: [...REFERENCE_TABS, 'Ставки', 'Нормативы'],
   },
   {
     label: 'Настройки',
@@ -67,9 +73,8 @@ test('все 11 разделов и вкладки, обновление стр�
       ).toBeVisible();
     }
     for (const tab of section.tabs ?? []) {
-      await page
-        .getByRole('navigation', { name: `Вкладки: ${section.label}` })
-        .getByRole('link', { name: tab })
+      await tabLinks(page, section.label)
+        .getByText(tab, { exact: true })
         .click();
       await expect(
         page.getByRole('heading', { level: 2, name: tab }),
@@ -224,11 +229,7 @@ const EXPECTATIONS: Expectation[] = [
     check: async (page) => {
       // Право на собственную компенсацию не открывает ставки ролей
       await page.goto('/references/services');
-      await expect(
-        page
-          .getByRole('navigation', { name: 'Вкладки: Справочники' })
-          .getByRole('link'),
-      ).toHaveText(['Услуги', 'Пакеты']);
+      await expect(tabLinks(page, 'Справочники')).toHaveText(REFERENCE_TABS);
       await page.goto('/references/rates');
       await expect(title(page)).toHaveText('Ошибка 403');
     },

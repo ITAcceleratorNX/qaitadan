@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import type { PageRequest, Page } from '../../shared/api/page';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { useDebouncedValue } from '../../shared/lib/useDebouncedValue';
@@ -18,6 +18,7 @@ import { useToast } from '../../shared/ui/Toast';
 import { useAuth } from '../auth/AuthContext';
 import { DirectionLabel } from '../references/DirectionLabel';
 import { useReferences } from '../references/ReferencesContext';
+import { PriceHistoryModal } from './PriceHistoryModal';
 import { CATALOG_KEY, type CatalogFilter } from './api';
 
 /** Общие поля услуги и пакета на карточке. */
@@ -50,6 +51,8 @@ type CatalogBoardProps<T extends CatalogCard> = {
   ) => Promise<Page<T>>;
   setActive: (id: string, isActive: boolean) => Promise<unknown>;
   renderDetails: (item: T) => ReactNode;
+  /** История клиентской цены записи */
+  prices: ComponentProps<typeof PriceHistoryModal>['load'];
   /** Форма; item null — создание */
   renderForm: (props: { item: T | null; onClose: () => void }) => ReactNode;
 };
@@ -63,6 +66,7 @@ export function CatalogBoard<T extends CatalogCard>({
   list,
   setActive,
   renderDetails,
+  prices,
   renderForm,
 }: CatalogBoardProps<T>) {
   const { can } = useAuth();
@@ -75,6 +79,7 @@ export function CatalogBoard<T extends CatalogCard>({
   const [status, setStatus] = useState<StatusFilter>('active');
   /** undefined — форма закрыта, null — создание */
   const [editing, setEditing] = useState<T | null | undefined>(undefined);
+  const [pricesOf, setPricesOf] = useState<T>();
 
   const filter: CatalogFilter = {
     q: useDebouncedValue(q.trim()) || undefined,
@@ -182,26 +187,37 @@ export function CatalogBoard<T extends CatalogCard>({
                 />
               }
               actions={
-                canWrite && (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setEditing(item);
-                      }}
-                    >
-                      Изменить
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => void changeActive(item, !item.isActive)}
-                    >
-                      {item.isActive ? 'В архив' : 'Восстановить'}
-                    </Button>
-                  </>
-                )
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setPricesOf(item);
+                    }}
+                  >
+                    Цены
+                  </Button>
+                  {canWrite && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setEditing(item);
+                        }}
+                      >
+                        Изменить
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void changeActive(item, !item.isActive)}
+                      >
+                        {item.isActive ? 'В архив' : 'Восстановить'}
+                      </Button>
+                    </>
+                  )}
+                </>
               }
             >
               {renderDetails(item)}
@@ -212,6 +228,16 @@ export function CatalogBoard<T extends CatalogCard>({
       )}
       <LoadMore shown={items.length} total={total} onClick={loadMore} />
 
+      {pricesOf && (
+        <PriceHistoryModal
+          title={`Цены: «${pricesOf.name}»`}
+          subjectId={pricesOf.id}
+          load={prices}
+          onClose={() => {
+            setPricesOf(undefined);
+          }}
+        />
+      )}
       {editing !== undefined &&
         renderForm({
           item: editing,

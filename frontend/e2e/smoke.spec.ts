@@ -32,7 +32,8 @@ test('вход, услуга, обновление сессии и выход', 
   await page.getByRole('button', { name: 'Добавить услугу' }).click();
   const form = page.getByRole('dialog', { name: 'Новая услуга' });
   await form.getByLabel('Название').fill(name);
-  await form.getByLabel('Базовая стоимость').fill('125 000,50');
+  await form.getByLabel('Клиентская цена, ₸').fill('125 000,50');
+  await form.getByLabel('За что цена').fill('за месяц ведения');
   await form.getByRole('button', { name: 'Сохранить' }).click();
   await expect(form).toBeHidden();
   await search(page, name);

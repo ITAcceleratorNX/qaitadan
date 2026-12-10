@@ -20,7 +20,29 @@ const PAGES = [
   { name: 'home', path: '/', ready: 'Раздел в разработке' },
   { name: 'services', path: '/references/services', ready: 'Услуги' },
   { name: 'packages', path: '/references/packages', ready: 'Пакеты' },
+  {
+    name: 'directions',
+    path: '/references/directions',
+    ready: 'Направления',
+  },
+  {
+    name: 'work-units',
+    path: '/references/work-units',
+    ready: 'Единицы работ',
+  },
+  {
+    name: 'specializations',
+    path: '/references/specializations',
+    ready: 'Специализации',
+  },
+  { name: 'rates', path: '/references/rates', ready: 'Базовые ставки' },
+  { name: 'norms', path: '/references/norms', ready: 'Нормативы' },
   { name: 'employees', path: '/team/employees', ready: 'Сотрудники' },
+  {
+    name: 'finance-settings',
+    path: '/finance/settings',
+    ready: 'Профиль на дату',
+  },
   { name: 'users', path: '/settings/users', ready: 'Пользователи' },
   // «Права» — заголовок редактора: экран готов, когда загружена выбранная роль
   { name: 'roles', path: '/settings/roles', ready: 'Права' },
@@ -88,7 +110,13 @@ for (const viewport of VIEWPORTS) {
 
     for (const { name, path, ready } of PAGES) {
       await page.goto(path);
-      await expect(page.getByRole('heading', { name: ready })).toBeVisible();
+      // Экран готов: заголовок или таблица (у вкладок справочников заголовка нет)
+      await expect(
+        page
+          .getByRole('heading', { name: ready })
+          .or(page.getByRole('region', { name: ready }))
+          .first(),
+      ).toBeVisible();
       await expectLoaded(page);
 
       // Широкие таблицы прокручиваются внутри своей панели, а не всей страницей
@@ -102,6 +130,20 @@ for (const viewport of VIEWPORTS) {
       await expectNoOverlap(page);
       await shot(page, `${String(viewport.width)}-${name}`);
     }
+
+    // Карточка сотрудника: вкладки с широкими таблицами нормативов и оплаты
+    await page.goto('/team/employees');
+    await page.getByRole('link', { name: 'Тимур Касымов' }).click();
+    for (const tab of ['Нормативы', 'Оплата']) {
+      await page.getByRole('tab', { name: tab }).click();
+      await expectLoaded(page);
+      expect(
+        await sticksOut(page),
+        `карточка, ${tab}: горизонтальная прокрутка страницы`,
+      ).toEqual([]);
+      await expectNoOverlap(page);
+    }
+    await shot(page, `${String(viewport.width)}-employee-card`);
 
     // Панель профиля помещается в окно
     await page.getByRole('button', { name: /^Профиль: / }).click();

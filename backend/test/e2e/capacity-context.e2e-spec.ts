@@ -21,6 +21,7 @@ interface Norm {
   context: string;
   isActive: boolean;
   createdById: string | null;
+  createdByName: string | null;
 }
 interface Page {
   items: Norm[];
@@ -101,6 +102,7 @@ describe('ТЗ03-03: контекстные нормативы', () => {
       comment: 'По сложности и правкам',
     });
     expect(project.createdById).not.toBeNull();
+    expect(project.createdByName).toEqual(expect.any(String));
     const list = dataOf<Page>(
       await ops
         .get(
@@ -109,6 +111,32 @@ describe('ТЗ03-03: контекстные нормативы', () => {
         .expect(200),
     );
     expect(list.meta.total).toBe(2);
+  });
+
+  it('отделяет общие нормативы от личных параметром kind', async () => {
+    const specializationId = await spec();
+    const employee = await createEmployee(t.prisma, {
+      specializations: { create: { specializationId } },
+    });
+    const scope = {
+      specializationId,
+      metric: 'MAX_ACTIVE_PROJECTS',
+      value: '3',
+      validFrom: start,
+    };
+    const base = await add(scope);
+    const personal = await add({ ...scope, employeeId: employee.id });
+    const ids = async (kind: string) =>
+      dataOf<{ items: Norm[] }>(
+        await ops
+          .get(
+            `/capacity-norms?specializationId=${specializationId}&kind=${kind}`,
+          )
+          .expect(200),
+      ).items.map(({ id }) => id);
+    expect(await ids('BASE')).toEqual([base.id]);
+    expect(await ids('PERSONAL')).toEqual([personal.id]);
+    await ops.get('/capacity-norms?kind=OTHER').expect(400);
   });
 
   it('не утверждает неполный диапазон или объём сотрудника без периода, соблюдает точность единицы', async () => {
@@ -378,6 +406,45 @@ describe('ТЗ03-03: контекстные нормативы', () => {
       })
       .expect(200);
     expect(await resolve(own.id, '2026-05-01')).toBeNull();
+  });
+
+  it('выбирает норматив за период по параметрам адреса periodCount и periodUnit', async () => {
+    const specializationId = await spec();
+    const directionId = t.directions.QAITADAN;
+    const employee = await createEmployee(t.prisma, {
+      directions: { create: { directionId } },
+      specializations: { create: { specializationId } },
+    });
+    const monthly = await add({
+      specializationId,
+      context: 'EMPLOYEE',
+      metric: 'UNITS_PER_MONTH',
+      workUnitId: unitId,
+      periodCount: 1,
+      periodUnit: 'MONTH',
+      value: '60',
+      validFrom: '2026-01-01',
+    });
+    const resolve = async (periodCount: string) =>
+      dataOf<Norm | null>(
+        await ops
+          .get(
+            `/capacity-norms/applicable?${new URLSearchParams({
+              employeeId: employee.id,
+              specializationId,
+              directionId,
+              context: 'EMPLOYEE',
+              metric: 'UNITS_PER_MONTH',
+              workUnitId: unitId,
+              periodCount,
+              periodUnit: 'MONTH',
+              date: '2026-06-01',
+            })}`,
+          )
+          .expect(200),
+      );
+    expect(await resolve('1')).toMatchObject({ id: monthly.id, value: '60' });
+    expect(await resolve('2')).toBeNull();
   });
 
   it('настраиваемая роль читает только свою команду, прямой ID и история не обходят область', async () => {

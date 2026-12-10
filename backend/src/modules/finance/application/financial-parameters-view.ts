@@ -4,6 +4,12 @@ interface DecimalValue {
   toString(): string;
 }
 
+/** Что нужно прочитать вместе с профилем для ответа API. */
+export const PARAMETER_INCLUDE = {
+  adminItems: { select: { monthlyAmount: true } },
+  createdBy: { select: { fullName: true } },
+} as const;
+
 interface FinancialParameterRecord {
   id: string;
   name: string;
@@ -16,7 +22,9 @@ interface FinancialParameterRecord {
   plannedProjectsCount: number;
   avgAgencyCheck: DecimalValue;
   taxRate: DecimalValue;
+  reason: string | null;
   createdById: string;
+  createdBy?: { fullName: string } | null;
   createdAt: Date;
   approvedById: string | null;
   approvedAt: Date | null;
@@ -32,6 +40,13 @@ const cents = (value: string) => {
 
 const money = (value: bigint) =>
   `${value / 100n}.${(value % 100n).toString().padStart(2, '0')}`;
+
+/** В журнале автор — только createdById (§12.4). */
+export function auditParameters(view: ReturnType<typeof presentParameters>) {
+  const state: Partial<typeof view> = { ...view };
+  delete state.createdByName;
+  return state;
+}
 
 export function presentParameters(row: FinancialParameterRecord) {
   const averageCheck = cents(row.avgAgencyCheck.toString());
@@ -55,7 +70,9 @@ export function presentParameters(row: FinancialParameterRecord) {
     currency: 'KZT' as const,
     plannedRevenue: money(averageCheck * BigInt(row.plannedProjectsCount)),
     monthlyAdminExpenses: money(monthlyAdminExpenses),
+    reason: row.reason,
     createdById: row.createdById,
+    createdByName: row.createdBy?.fullName ?? null,
     createdAt: row.createdAt,
     approvedById: row.approvedById,
     approvedAt: row.approvedAt,

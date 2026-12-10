@@ -1,12 +1,6 @@
 import { z } from 'zod';
-import type {
-  EmployeeResponse,
-  PaymentTermResponse,
-} from '../../shared/api/schema';
-import { today } from '../../shared/lib/format';
+import type { EmployeeResponse } from '../../shared/api/schema';
 import {
-  decimalOrNull,
-  money,
   optional,
   optionalText,
   orNull,
@@ -25,12 +19,12 @@ export const employeeSchema = z
     category: z.enum(CATEGORIES),
     isProjectPerformer: z.boolean(),
     isOrganization: z.boolean(),
-    specializations: z
-      .string()
-      .refine(
-        (value) => splitNames(value).every((name) => name.length <= 100),
-        'Специализация — не длиннее 100 символов',
-      ),
+    specializations: z.array(
+      z.object({
+        name: z.string().min(1, 'Выберите специализацию'),
+        level: z.string(),
+      }),
+    ),
     directionIds: z.array(z.string()),
     position: optionalText(100),
     email: optional(z.email('Проверьте email').max(254)),
@@ -42,10 +36,16 @@ export const employeeSchema = z
     consentDocumentRef: optionalText(300),
   })
   .superRefine((value, context) => {
-    if (
-      value.isProjectPerformer &&
-      splitNames(value.specializations).length === 0
-    ) {
+    const names = value.specializations.map(({ name }) => name);
+    names.forEach((name, index) => {
+      if (name && names.indexOf(name) !== index)
+        context.addIssue({
+          code: 'custom',
+          path: ['specializations', index, 'name'],
+          message: 'Специализация уже выбрана',
+        });
+    });
+    if (value.isProjectPerformer && names.filter(Boolean).length === 0) {
       context.addIssue({
         code: 'custom',
         path: ['specializations'],
@@ -70,11 +70,8 @@ export const employeeSchema = z
 
 export type EmployeeForm = z.infer<typeof employeeSchema>;
 
-const splitNames = (value: string) =>
-  value
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean);
+const LEVELS = ['JUNIOR', 'MIDDLE', 'SENIOR'] as const;
+const levelOf = (code: string) => LEVELS.find((level) => level === code);
 
 /** Новый сотрудник работает в направлении, которое выбрано в шапке. */
 export function employeeValues(
@@ -88,7 +85,10 @@ export function employeeValues(
     isProjectPerformer: employee?.isProjectPerformer ?? true,
     isOrganization: employee?.isOrganization ?? false,
     specializations:
-      employee?.specializations.map(({ name }) => name).join(', ') ?? '',
+      employee?.specializations.map(({ name, level }) => ({
+        name,
+        level: level ?? '',
+      })) ?? [],
     directionIds:
       employee?.directions.map(({ id }) => id) ??
       (directionId ? [directionId] : []),
@@ -122,8 +122,9 @@ export function employeeBody(values: EmployeeForm) {
     category: values.category,
     isProjectPerformer: values.isProjectPerformer,
     isOrganization: values.category === 'FREELANCER' && values.isOrganization,
-    specializations: splitNames(values.specializations).map((name) => ({
+    specializations: values.specializations.map(({ name, level }) => ({
       name,
+      level: levelOf(level) ?? null,
     })),
     directionIds: values.directionIds,
     position: orNull(values.position),
@@ -149,102 +150,3 @@ export const anonymizeSchema = z.object({
 });
 
 export type AnonymizeForm = z.infer<typeof anonymizeSchema>;
-
-type Scheme = PaymentTermResponse['scheme'];
-type AmountField = 'fixedAmount' | 'perProjectAmount' | 'unitRate';
-
-/** Какие суммы спросить у схемы; набор полей проверяет и backend. */
-export const AMOUNTS: Record<Scheme, AmountField[]> = {
-  FIXED: ['fixedAmount'],
-  PER_PROJECT: ['perProjectAmount'],
-  FIXED_PLUS_PER_PROJECT: ['fixedAmount', 'perProjectAmount'],
-  PER_UNIT: ['unitRate'],
-  MANUAL: ['fixedAmount'],
-};
-
-const SCHEMES = [
-  'FIXED',
-  'PER_PROJECT',
-  'FIXED_PLUS_PER_PROJECT',
-  'PER_UNIT',
-  'MANUAL',
-] as const satisfies readonly Scheme[];
-
-export const paymentTermSchema = z
-  .object({
-    scheme: z.enum(SCHEMES),
-    fixedAmount: optional(money()),
-    perProjectAmount: optional(money()),
-    unitRate: optional(money()),
-    workUnitId: z.string(),
-    currency: z.string().length(3),
-    comment: optionalText(500),
-    reason: z.string().trim().min(1, 'Укажите основание').max(1000),
-    hasTiers: z.boolean(),
-    validFrom: z.string().min(1, 'Укажите дату'),
-  })
-  .superRefine((term, context) => {
-    const manual = term.scheme === 'MANUAL';
-    // У MANUAL сумма справочная и необязательная, зато нужен комментарий
-    if (!manual) {
-      for (const field of AMOUNTS[term.scheme]) {
-        if (!term[field] && !(field === 'unitRate' && term.hasTiers)) {
-          context.addIssue({
-            code: 'custom',
-            path: [field],
-            message: 'Укажите сумму',
-          });
-        }
-      }
-    }
-    if (manual && !term.comment.trim()) {
-      context.addIssue({
-        code: 'custom',
-        path: ['comment'],
-        message: 'Опишите, за что платим и как считаем',
-      });
-    }
-    if (term.scheme === 'PER_UNIT' && !term.workUnitId) {
-      context.addIssue({
-        code: 'custom',
-        path: ['workUnitId'],
-        message: 'Выберите единицу',
-      });
-    }
-  });
-
-export type PaymentTermForm = z.infer<typeof paymentTermSchema>;
-
-export function paymentTermValues(
-  term: PaymentTermResponse | null,
-): PaymentTermForm {
-  return {
-    scheme: term?.scheme ?? 'FIXED',
-    fixedAmount: term?.fixedAmount ?? '',
-    perProjectAmount: term?.perProjectAmount ?? '',
-    unitRate: term?.unitRate ?? '',
-    workUnitId: term?.workUnit?.id ?? '',
-    currency: term?.currency ?? 'KZT',
-    comment: term?.comment ?? '',
-    reason: '',
-    hasTiers: Boolean(term?.tiers.length),
-    validFrom: term?.validFrom ?? today(),
-  };
-}
-
-/** Только суммы этой схемы: остальные могли остаться от прежней. */
-export function paymentTermBody(values: PaymentTermForm) {
-  const amounts = AMOUNTS[values.scheme];
-  const amount = (field: AmountField) =>
-    amounts.includes(field) ? decimalOrNull(values[field]) : null;
-  return {
-    scheme: values.scheme,
-    fixedAmount: amount('fixedAmount'),
-    perProjectAmount: amount('perProjectAmount'),
-    unitRate: amount('unitRate'),
-    workUnitId: values.scheme === 'PER_UNIT' ? orNull(values.workUnitId) : null,
-    currency: values.currency,
-    comment: orNull(values.comment),
-    reason: values.reason,
-  };
-}

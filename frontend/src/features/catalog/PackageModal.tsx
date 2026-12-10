@@ -29,11 +29,11 @@ import { PackageItemFields } from './PackageItemFields';
 import {
   emptyItem,
   packageBody,
-  packageSchema,
   packageValues,
   type PackageForm as PackageFormValues,
   type PackageItemForm,
 } from './schema';
+import { packageSchemaFor } from './rules';
 
 /** Все услуги, в том числе архивные: они могут остаться в составе пакета. */
 const allServicesQuery = {
@@ -98,11 +98,11 @@ function PackageForm({
   services: ServiceResponse[];
   onClose: () => void;
 }) {
-  const { directionId } = useReferences();
+  const { directionId, workUnits } = useReferences();
   const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<PackageFormValues>({
-    resolver: zodResolver(packageSchema),
+    resolver: zodResolver(packageSchemaFor(workUnits)),
     defaultValues: packageValues(pkg, directionId),
   });
   const { control } = form;
@@ -143,7 +143,12 @@ function PackageForm({
         maxLength={2000}
       />
       <FieldRow>
-        <DecimalField control={control} name="price" label="Цена пакета, ₸" />
+        <DecimalField
+          control={control}
+          name="price"
+          label="Цена пакета, ₸"
+          placeholder="Не задано"
+        />
         <div className="field">
           <span className="field-label">Сумма позиций, для справки</span>
           <output className="field-output">{estimate(watched)}</output>

@@ -93,6 +93,7 @@ export const serviceSchema = z
     workScope: optionalText(500),
     volume: optional(volume()),
     workUnitId: z.string(),
+    specializationIds: z.array(z.string()),
   })
   .superRefine(checkPeriod)
   .superRefine((value, context) => {
@@ -114,6 +115,7 @@ export function serviceValues(
     workScope: service?.workScope ?? '',
     volume: service?.baseVolume ?? '',
     workUnitId: service?.workUnit?.id ?? '',
+    specializationIds: service?.specializationIds ?? [],
   };
 }
 
@@ -127,6 +129,7 @@ export function serviceBody(values: ServiceForm) {
     workScope: orNull(values.workScope),
     workUnitId: orNull(values.workUnitId),
     baseVolume: decimalOrNull(values.volume),
+    specializationIds: values.specializationIds,
   };
 }
 

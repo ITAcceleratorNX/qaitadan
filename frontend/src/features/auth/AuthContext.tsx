@@ -17,9 +17,11 @@ import type {
 import {
   onForbidden,
   onSessionLost,
+  onSessionRefreshed,
   refreshSession,
   setAccessToken,
 } from '../../shared/api/session';
+import { isSensitive } from '../../shared/api/sensitive';
 import * as auth from './api';
 
 /** Право из /auth/me. Интерфейс по нему прячет недоступное, доступ проверяет backend. */
@@ -50,11 +52,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [signedOut, setSignedOut] = useState(false);
 
-  const startSession = useCallback((session: SessionResponse) => {
-    setAccessToken(session.accessToken);
-    setSignedOut(false);
-    setUser(session.user);
-  }, []);
+  /** Кто вошёл в последний раз: данные прежнего пользователя новому не достаются. */
+  const lastUserId = useRef<string | null>(null);
+  const startSession = useCallback(
+    (session: SessionResponse) => {
+      if (lastUserId.current !== null && lastUserId.current !== session.user.id)
+        queryClient.clear();
+      lastUserId.current = session.user.id;
+      setAccessToken(session.accessToken);
+      setSignedOut(false);
+      setUser(session.user);
+    },
+    [queryClient],
+  );
 
   /** Данные прежнего пользователя не должны остаться в кэше. */
   const endSession = useCallback(() => {
@@ -89,6 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const previous = previousRights.current;
     previousRights.current = rights;
     if (previous !== null && rights !== null && previous !== rights) {
+      // Защищённые суммы не ждут повторного запроса: их больше может быть нельзя видеть
+      queryClient.removeQueries({ predicate: isSensitive });
       void queryClient.resetQueries();
     }
   }, [rights, queryClient]);
@@ -96,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     onSessionLost(endSession);
     onForbidden(reloadRights);
+    onSessionRefreshed(startSession);
     // После перезагрузки страницы токена в памяти нет: сессия восстанавливается по cookie
     refreshSession()
       .then((session) => {

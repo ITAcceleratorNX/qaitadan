@@ -24,6 +24,13 @@ export const PROFILES = {
     email: process.env.SMOKE_EMAIL ?? 'ops@qaitadan.local',
     password: DEMO_PASSWORD,
   },
+  /** CEO: единственная демо-роль, которая готовит и активирует финансовый профиль */
+  ceo: {
+    id: 'ceo',
+    name: 'CEO',
+    email: 'ceo@qaitadan.local',
+    password: DEMO_PASSWORD,
+  },
   admin: {
     id: 'admin',
     name: 'администратор',
@@ -127,3 +134,18 @@ export async function expectLoaded(page: Page) {
   await expect(page.getByText('Загрузка…')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
 }
+
+/** Вкладки справочников без ставок и нормативов: им нужны отдельные права. */
+export const REFERENCE_TABS = [
+  'Услуги',
+  'Пакеты',
+  'Направления',
+  'Единицы работ',
+  'Специализации',
+];
+
+/** Ссылки вкладок раздела. */
+export const tabLinks = (page: Page, section: string) =>
+  page
+    .getByRole('navigation', { name: `Вкладки: ${section}` })
+    .getByRole('link');

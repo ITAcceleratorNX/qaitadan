@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import type {
   AssigneeResponse,
@@ -19,7 +19,7 @@ import {
 } from '../../shared/ui/form';
 import { useReferences } from '../references/ReferencesContext';
 import { useToast } from '../../shared/ui/Toast';
-import { EMPLOYEES_KEY, employeesApi, specializationsQuery } from './api';
+import { EMPLOYEES_KEY, employeesApi } from './api';
 import {
   employeeBody,
   employeeSchema,
@@ -27,6 +27,7 @@ import {
   type EmployeeForm,
 } from './schema';
 import { roleNames } from '../users/roles';
+import { SpecializationLevels } from './SpecializationLevels';
 
 export function EmployeeModal({
   employee,
@@ -40,15 +41,14 @@ export function EmployeeModal({
   const { directions, directionId, options } = useReferences();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const { data: specializations = [] } = useQuery(specializationsQuery);
   const form = useForm<EmployeeForm>({
     resolver: zodResolver(employeeSchema),
     defaultValues: employeeValues(employee, directionId),
   });
   const { control } = form;
-  const [category, consentBasis, isProjectPerformer] = useWatch({
+  const [category, consentBasis] = useWatch({
     control,
-    name: ['category', 'consentBasis', 'isProjectPerformer'],
+    name: ['category', 'consentBasis'],
   });
   const save = useMutation({
     mutationFn: (values: EmployeeForm) =>
@@ -117,18 +117,6 @@ export function EmployeeModal({
           name="isProjectPerformer"
           label="Проектный исполнитель"
         />
-        <TextField
-          control={control}
-          name="specializations"
-          label="Специализации через запятую"
-          required={isProjectPerformer}
-          list="specializations"
-        />
-        <datalist id="specializations">
-          {specializations.map(({ id, name }) => (
-            <option key={id} value={name} />
-          ))}
-        </datalist>
         <CheckboxGroupField
           control={control}
           name="directionIds"
@@ -139,6 +127,9 @@ export function EmployeeModal({
                 isActive || employee?.directions.some((d) => d.id === id),
             )
             .map(({ id, name }) => ({ value: id, label: name }))}
+        />
+        <SpecializationLevels
+          saved={employee?.specializations.map(({ name }) => name) ?? []}
         />
         <FieldRow>
           <TextField

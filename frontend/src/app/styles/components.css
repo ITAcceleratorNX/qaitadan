@@ -1037,3 +1037,80 @@ form > .check-line {
     flex-basis: min(300px, 88vw);
   }
 }
+
+/* Версии, «Не задано» и карточки записей (ТЗ №3) */
+.not-set {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.version-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.version-body {
+  margin-top: var(--space-2);
+}
+
+.as-of-date {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.as-of-date label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--muted);
+}
+
+.as-of-date input {
+  min-height: var(--control-md);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-2);
+  font: inherit;
+}
+
+.record-header .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.record-header .back-link:hover {
+  color: var(--accent);
+}
+
+.record-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Поле со своей кнопкой справа: уровень специализации и «Убрать» */
+.field-with-action {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.field-with-action > .field {
+  flex: 1;
+}
+
+/* Вкладки карточки — кнопки, а не ссылки */
+button.section-tab {
+  background: none;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  cursor: pointer;
+}

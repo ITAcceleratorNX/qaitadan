@@ -2,7 +2,7 @@
 
 React 19 + Vite. Каркас CRM из 11 разделов (frontend-ТЗ №1). Рабочие экраны — продажи, клиенты, услуги, пакеты, сотрудники, пользователи и журнал доступов, остальные разделы пока «в разработке». Какие разделы видны, решают права из `/auth/me`.
 
-План и отчёт по ТЗ — [`docs/FE_TZ01_PLAN.md`](docs/FE_TZ01_PLAN.md) и [`docs/FE_TZ01_REPORT.md`](docs/FE_TZ01_REPORT.md).
+План и отчёт по ТЗ — [`docs/FE_TZ01_PLAN.md`](docs/FE_TZ01_PLAN.md) и [`docs/FE_TZ01_REPORT.md`](docs/FE_TZ01_REPORT.md), по ТЗ №3 — [`docs/FE_TZ03_PLAN.md`](docs/FE_TZ03_PLAN.md) и [`docs/FE_TZ03_REPORT.md`](docs/FE_TZ03_REPORT.md).
 
 ## Запуск
 
@@ -41,22 +41,26 @@ npm run dev -w frontend
 | Клиенты | `/clients` | `client.minimal.read` | реестр и карточка клиента: `features/clients/ClientsPage` |
 | Проекты | `/projects` | `project.read`, `project.scope.read` | в разработке, выбор направления |
 | Задачи | `/tasks` | `task.read` | в разработке |
-| Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab` |
+| Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab`; карточка `/team/employees/:id` — `EmployeeCardPage`, вкладка в адресе: `?tab=norms`, `?tab=payment`, `?tab=history` |
 | | `/team/workload` | `workload.read` | в разработке |
 | Календарь | `/calendar` | `event.read` | в разработке |
 | Документы | `/documents` | `contract.read`, `contract.scope.read` | в разработке, выбор направления |
-| Финансы | `/finance` | `accrual.read`, `invoice.read`, `finance.parameters.read`, `project.finance.read`, `compensation.read` | в разработке |
-| Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab` |
-| | `/references/packages` | `catalog.read` | пакеты: `features/catalog/PackagesTab` |
-| | `/references/rates` | `compensation.read` с областью `ALL` | в разработке |
-| | `/references/norms` | `workload.read` | в разработке |
+| Финансы | `/finance/overview` | `accrual.read`, `invoice.read`, `project.finance.read`, `compensation.read` | в разработке |
+| | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства: `features/finance/FinanceSettingsPage`; черновики — `finance.parameters.write`, активация — `finance.parameters.activate` |
+| Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab`; требуемые специализации, история цен на дату |
+| | `/references/packages` | `catalog.read` | пакеты: `features/catalog/PackagesTab`; проверки состава, «Недоступен для выбора», история цен |
+| | `/references/directions` | `references.read` | направления: `features/references/DirectionsTab`; правка и архив — `directions.manage`, новые не создаются |
+| | `/references/work-units` | `references.read` | единицы работ: `features/references/WorkUnitsTab`; запись — `references.write` |
+| | `/references/specializations` | `employees.read` | специализации: `features/references/SpecializationsTab`; запись — `references.write` |
+| | `/references/rates` | `base_rates.read` | базовые ставки: `features/rates/RatesTab`; запись — `base_rates.write` |
+| | `/references/norms` | `workload.read` | общие нормативы: `features/capacity/NormsTab`; запись — `references.write` |
 | Настройки | `/settings/users` | `users.manage` | `features/users/UsersPage` |
 | | `/settings/roles` | `roles.read` | `features/roles/RolesPage`: менять роли — `roles.manage` |
 | | `/settings/access-log` | `access_log.read` | `features/access-log/AccessLogPage` |
 
 Команда и Справочники тоже показывают выбор направления. Вне каркаса — `/login` и `/change-password`.
 
-Что показать по адресу, решает `resolvePage()`: страницу, переход на первую открытую вкладку, 403 (раздел или вкладка закрыты) или 404 (адреса нет). Меню, шапка и рабочая область решают это одинаково. Код страницы загружается, только когда её открыли (`lazy`).
+Что показать по адресу, решает `resolvePage()` (`src/app/resolvePage.ts`): страницу, переход на первую открытую вкладку, 403 (раздел или вкладка закрыты) или 404 (адреса нет). Вкладка с полем `detail` открывает карточку записи по адресу `<вкладка>/<id>`: id страница берёт из `useRecordId()`, заголовок с возвратом к списку и ответ на 404/403 — `RecordHeader` и `RecordState` из `shared/ui/RecordPage`. Меню, шапка и рабочая область решают это одинаково. Код страницы загружается, только когда её открыли (`lazy`).
 
 **Новый раздел или вкладка** — строка в `SECTIONS`: адрес, название, иконка из `shared/ui/Icon.tsx`, права и страница. Без страницы показывается «Раздел в разработке». Тест `app/sections.test.ts` сверяет меню с профилями из `test/profiles.ts`, а `e2e/navigation.spec.ts` — с настоящим backend.
 
@@ -115,7 +119,8 @@ src/
 │   ├── auth/       вход, смена пароля, сессия и права (AuthContext)
 │   ├── references/ направления, единицы работ, подписи значений; выбор направления
 │   ├── catalog/    услуги и пакеты
-│   ├── employees/  сотрудники, условия оплаты, учётная запись, обезличивание
+│   ├── employees/  сотрудники, учётная запись, обезличивание
+│   ├── compensation/  условия оплаты сотрудника (вкладка «Оплата»)
 │   ├── users/      учётные записи и выдача ролей
 │   ├── roles/      роли: права по разделам каталога, направления, «Что изменится», архив
 │   └── access-log/ журнал доступов
@@ -150,7 +155,8 @@ e2e/                проверки в браузере (Playwright)
 | Файл | Что проверяет |
 |---|---|
 | `e2e/navigation.spec.ts` | Опер. директор открывает все 11 разделов и их вкладки. Обновление страницы, «Назад» и «Вперёд», 404. Фильтр Qaitadan, Adwave и «Все направления» на демо-каталоге, метки направлений. Администратор, РОП и тимлид Adwave видят только свои разделы и действия, прямая ссылка в закрытый раздел даёт 403 |
-| `e2e/viewports.spec.ts` | Ширины 1024, 1280 и 1440 px: нет горизонтальной прокрутки страницы, меню, шапка и рабочая область не наезжают друг на друга, пункты меню видны. Панель профиля и свёрнутое меню |
+| `e2e/viewports.spec.ts` | Ширины 1024, 1280 и 1440 px: нет горизонтальной прокрутки страницы, меню, шапка и рабочая область не наезжают друг на друга, пункты меню видны. Справочники ТЗ №3, финансовые настройки, вкладки «Нормативы» и «Оплата» карточки сотрудника. Панель профиля и свёрнутое меню |
+| `e2e/tz03.spec.ts` | ТЗ №3, только чтение: справочники, карточка сотрудника и финансовый профиль у опер. директора; черновики у CEO; РОП без чужой оплаты, ставок и финансов; тимлид — нормативы своей команды |
 | `e2e/smoke.spec.ts` | Вход, создание и архив услуги, обновление сессии, выход |
 
 Каждый сценарий падает при ошибке в консоли браузера. Снимки экрана сохраняются в `test-results/screens/`, в CI — артефакт `ui-screens`.

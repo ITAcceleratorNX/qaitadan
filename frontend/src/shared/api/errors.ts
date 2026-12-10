@@ -117,3 +117,10 @@ export function errorMessage(error: unknown): string {
     ? `${message}. Код ошибки: ${error.requestId}`
     : message;
 }
+
+/**
+ * 403 или 404: нет прав или запись вне области. Что именно — не раскрываем,
+ * чтобы не подсказать, существует ли закрытая запись.
+ */
+export const isAccessDenied = (error: unknown) =>
+  error instanceof ApiError && (error.status === 403 || error.status === 404);

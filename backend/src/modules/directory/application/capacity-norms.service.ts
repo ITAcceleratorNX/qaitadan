@@ -45,6 +45,8 @@ export interface NewCapacityNorm extends NormSubject {
 export interface CapacityNormFilter extends PageRequest {
   readonly projectRoleId?: string;
   readonly employeeId?: string;
+  /** BASE — общие нормативы без сотрудника, PERSONAL — личные. */
+  readonly kind?: 'BASE' | 'PERSONAL';
   readonly specializationId?: string;
   readonly directionId?: string;
   readonly context?: EnumCode<'capacityContext'>;
@@ -89,6 +91,7 @@ export class CapacityNormsService {
       workUnitId,
       projectRoleId,
       employeeId,
+      kind,
       specializationId,
       directionId,
       context,
@@ -114,6 +117,8 @@ export class CapacityNormsService {
           isActive: activeFilter(status),
         },
         directionId ? { OR: [{ directionId: null }, { directionId }] } : {},
+        kind === 'BASE' ? { employeeId: null } : {},
+        kind === 'PERSONAL' ? { employeeId: { not: null } } : {},
         q
           ? {
               OR: [

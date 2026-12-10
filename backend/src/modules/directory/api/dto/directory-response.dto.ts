@@ -198,6 +198,12 @@ export class EmployeeResponse {
   @ApiProperty() updatedAt!: Date;
 }
 
+const AUTHOR_NAME = {
+  type: String,
+  nullable: true,
+  description: 'Имя автора версии; null — учётной записи уже нет',
+} as const;
+
 export class CapacityNormResponse {
   @ApiProperty({ type: SpecializationRefResponse, nullable: true })
   specialization!: SpecializationRefResponse | null;
@@ -211,6 +217,7 @@ export class CapacityNormResponse {
   @ApiProperty() isActive!: boolean;
   @ApiProperty({ type: 'integer' }) version!: number;
   @ApiProperty({ type: String, nullable: true }) createdById!: string | null;
+  @ApiProperty(AUTHOR_NAME) createdByName!: string | null;
   @ApiProperty() createdAt!: Date;
 
   @ApiProperty() id!: string;
@@ -226,6 +233,20 @@ export class CapacityNormResponse {
   @ApiProperty(NULLABLE_DATE) validTo!: string | null;
 }
 
+export class RateCardTierResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: '0.000' }) fromVolume!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'null — без верхней границы',
+  })
+  toVolume!: string | null;
+  @ApiProperty() fromInclusive!: boolean;
+  @ApiProperty() toInclusive!: boolean;
+  @ApiProperty({ example: '15000.00' }) rate!: string;
+}
+
 export class RoleRateCardResponse {
   @ApiProperty() id!: string;
   @ApiProperty({ type: ReferenceRefResponse, nullable: true })
@@ -239,13 +260,14 @@ export class RoleRateCardResponse {
     string | null;
   @ApiProperty({ type: String, nullable: true }) ratePerProject!: string | null;
   @ApiProperty(NULLABLE_REF) workUnit!: ReferenceRefResponse | null;
-  @ApiProperty({ type: 'array' }) tiers!: object[];
+  @ApiProperty({ type: [RateCardTierResponse] }) tiers!: RateCardTierResponse[];
   @ApiProperty(DATE) validFrom!: string;
   @ApiProperty(NULLABLE_DATE) validTo!: string | null;
   @ApiProperty() reason!: string;
   @ApiProperty() isActive!: boolean;
   @ApiProperty() version!: number;
   @ApiProperty({ type: String, nullable: true }) createdById!: string | null;
+  @ApiProperty(AUTHOR_NAME) createdByName!: string | null;
   @ApiProperty() createdAt!: Date;
 }
 
@@ -257,5 +279,6 @@ export class CatalogPriceResponse {
   @ApiProperty(DATE) validFrom!: string;
   @ApiProperty(NULLABLE_DATE) validTo!: string | null;
   @ApiProperty(NULLABLE_TEXT) createdById!: string | null;
+  @ApiProperty(AUTHOR_NAME) createdByName!: string | null;
   @ApiProperty() createdAt!: Date;
 }

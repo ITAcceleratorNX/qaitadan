@@ -37,6 +37,10 @@ export const positiveDecimal = (integer: number, fraction: number) =>
       `Больше нуля, до ${fraction} знаков после точки`,
     );
 
+/** Знаков после запятой без хвостовых нулей: «8,50» → 1. */
+export const fractionDigits = (value: string) =>
+  (toDecimal(value).split('.')[1] ?? '').replace(/0+$/, '').length;
+
 /** Пустая строка — не указано. */
 export const optional = <T extends z.ZodType<string>>(schema: T) =>
   z.union([z.literal(''), schema]);

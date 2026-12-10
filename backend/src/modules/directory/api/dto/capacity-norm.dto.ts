@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import { IsIn, IsOptional, IsUUID, IsInt, Min, Max } from 'class-validator';
 import { NullableText } from '../../../../platform/http/text.decorator';
 import { Omittable } from '../../../../platform/http/omittable.decorator';
@@ -154,6 +155,14 @@ export class CapacityNormQueryDto
   employeeId?: string;
 
   @ApiPropertyOptional({
+    enum: ['BASE', 'PERSONAL'],
+    description: 'BASE — общие нормативы без сотрудника, PERSONAL — личные',
+  })
+  @Omittable()
+  @IsIn(['BASE', 'PERSONAL'])
+  kind?: 'BASE' | 'PERSONAL';
+
+  @ApiPropertyOptional({
     example: '2026-12-01',
     description: 'Только нормативы, которые действуют в этот день',
   })
@@ -196,6 +205,8 @@ export class ApplicableCapacityNormQueryDto {
 
   @ApiPropertyOptional({ minimum: 1 })
   @IsOptional()
+  // Параметр адреса приходит строкой
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(2147483647)

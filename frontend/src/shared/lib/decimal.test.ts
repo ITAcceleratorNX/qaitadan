@@ -1,6 +1,20 @@
-import { hasFraction, isDecimal, multiply, round, sum } from './decimal';
+import {
+  movePoint,
+  compare,
+  hasFraction,
+  isDecimal,
+  multiply,
+  round,
+  sum,
+} from './decimal';
 
 describe('decimal', () => {
+  it('сравнивает строки без потери точности', () => {
+    expect(compare('2', '10')).toBe(-1);
+    expect(compare('6.50', '6.5')).toBe(0);
+    expect(compare('0.30', '0.1')).toBe(1);
+  });
+
   it('складывает без ошибок двоичной дроби', () => {
     expect(sum(['0.1', '0.2'])).toBe('0.3');
     expect(sum(['1500000.50', '0.05', '3'])).toBe('1500003.55');
@@ -26,5 +40,16 @@ describe('decimal', () => {
   it('видит ненулевую дробную часть', () => {
     expect(hasFraction('10.50')).toBe(true);
     expect(hasFraction('10.00')).toBe(false);
+  });
+
+  it('сдвигает запятую без float: доля ↔ процент', () => {
+    expect(movePoint('0.03', 2)).toBe('3');
+    expect(movePoint('0.125000', 2)).toBe('12.5');
+    expect(movePoint('1.000000', 2)).toBe('100');
+    expect(movePoint('0', 2)).toBe('0');
+    expect(movePoint('3', -2)).toBe('0.03');
+    expect(movePoint('12.5', -2)).toBe('0.125');
+    expect(movePoint('100', -2)).toBe('1');
+    expect(movePoint('0.0001', -2)).toBe('0.000001');
   });
 });

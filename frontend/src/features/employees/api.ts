@@ -2,9 +2,7 @@ import { api, unwrap } from '../../shared/api/client';
 import { fetchAll, type PageRequest } from '../../shared/api/page';
 import type {
   CreateEmployeeDto,
-  CreatePaymentTermDto,
   EmployeeResponse,
-  PaymentTermDto,
   UpdateEmployeeDto,
 } from '../../shared/api/schema';
 import type { StatusFilter } from '../../shared/ui/StatusSelect';
@@ -32,6 +30,8 @@ export const employeesApi = {
         signal,
       }),
     ),
+  get: (id: string, signal?: AbortSignal) =>
+    unwrap(api.GET('/api/v1/employees/{id}', { ...byId(id), signal })),
   create: (body: CreateEmployeeDto) =>
     unwrap(api.POST('/api/v1/employees', { body })),
   update: (id: string, body: UpdateEmployeeDto) =>
@@ -84,32 +84,3 @@ export const assigneesQuery = {
   queryFn: async ({ signal }: { signal: AbortSignal }) =>
     (await unwrap(api.GET('/api/v1/users/assignees', { signal }))).items,
 } as const;
-
-const termPath = (employeeId: string) => ({
-  params: { path: { employeeId } },
-});
-
-export const paymentTermsApi = {
-  key: (employeeId: string) => [...EMPLOYEES_KEY, employeeId, 'payment-terms'],
-  list: (employeeId: string, page: PageRequest, signal?: AbortSignal) =>
-    unwrap(
-      api.GET('/api/v1/employees/{employeeId}/payment-terms', {
-        params: { path: { employeeId }, query: page },
-        signal,
-      }),
-    ),
-  create: (employeeId: string, body: CreatePaymentTermDto) =>
-    unwrap(
-      api.POST('/api/v1/employees/{employeeId}/payment-terms', {
-        ...termPath(employeeId),
-        body,
-      }),
-    ),
-  correct: (employeeId: string, id: string, body: PaymentTermDto) =>
-    unwrap(
-      api.PUT('/api/v1/employees/{employeeId}/payment-terms/{id}', {
-        params: { path: { employeeId, id } },
-        body,
-      }),
-    ),
-};

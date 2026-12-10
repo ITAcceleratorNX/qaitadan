@@ -235,6 +235,7 @@ describe('Области и версии индивидуальной оплат
         perProjectAmount: '60000.00',
         reason: next.reason,
         createdById: expect.any(String) as unknown,
+        createdByName: expect.any(String) as unknown,
       },
       {
         id,

@@ -73,3 +73,26 @@ export function round(value: string, digits: number): string {
 export function hasFraction(value: string): boolean {
   return /\.\d*[1-9]/.test(value);
 }
+
+/** Сравнение без перевода в число: −1, 0 или 1. */
+export function compare(a: string, b: string): -1 | 0 | 1 {
+  const x = parse(a);
+  const y = parse(b);
+  const scale = Math.max(x.scale, y.scale);
+  const difference = rescale(x, scale) - rescale(y, scale);
+  return difference < 0n ? -1 : difference > 0n ? 1 : 0;
+}
+
+/**
+ * Сдвиг запятой без float: movePoint('0.03', 2) = '3', movePoint('12.5', -2) =
+ * '0.125'. Хвостовые нули дробной части убираются. Так процент переводится в долю.
+ */
+export function movePoint(value: string, places: number): string {
+  const { units, scale } = parse(value);
+  const next = scale - places;
+  const result =
+    next >= 0
+      ? format({ units, scale: next })
+      : format({ units: units * 10n ** BigInt(-next), scale: 0 });
+  return result.includes('.') ? result.replace(/\.?0+$/, '') : result;
+}

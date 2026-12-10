@@ -306,10 +306,12 @@ describe('Нормативы загрузки и базовые ставки р�
         })
         .expect(201),
     );
-    const ended = dataOf<{ validTo: string | null }>(
-      await ceo.get(`/role-rate-cards/${first.id}`).expect(200),
-    );
+    const ended = dataOf<{
+      validTo: string | null;
+      createdByName: string | null;
+    }>(await ceo.get(`/role-rate-cards/${first.id}`).expect(200));
     expect(ended.validTo).toBe('2026-11-30');
+    expect(ended.createdByName).toEqual(expect.any(String));
     expect(next.id).not.toBe(first.id);
 
     const reader = await createRole(ceo, {

@@ -19,12 +19,27 @@ export const CATALOG_KEY = ['catalog'] as const;
 
 const byId = (id: string) => ({ params: { path: { id } } });
 
+/** История цен; date — только версия, действующая в этот день. */
+export type PriceQuery = { date?: string };
+
 export const servicesApi = {
   key: [...CATALOG_KEY, 'services'] as const,
   list: (filter: CatalogFilter, page: PageRequest, signal?: AbortSignal) =>
     unwrap(
       api.GET('/api/v1/catalog/services', {
         params: { query: { ...filter, ...page } },
+        signal,
+      }),
+    ),
+  prices: (
+    id: string,
+    query: PriceQuery,
+    page: PageRequest,
+    signal?: AbortSignal,
+  ) =>
+    unwrap(
+      api.GET('/api/v1/catalog/services/{id}/prices', {
+        params: { path: { id }, query: { ...query, ...page } },
         signal,
       }),
     ),
@@ -51,6 +66,18 @@ export const packagesApi = {
     ),
   get: (id: string, signal?: AbortSignal) =>
     unwrap(api.GET('/api/v1/catalog/packages/{id}', { ...byId(id), signal })),
+  prices: (
+    id: string,
+    query: PriceQuery,
+    page: PageRequest,
+    signal?: AbortSignal,
+  ) =>
+    unwrap(
+      api.GET('/api/v1/catalog/packages/{id}/prices', {
+        params: { path: { id }, query: { ...query, ...page } },
+        signal,
+      }),
+    ),
   create: (body: CreatePackageDto) =>
     unwrap(api.POST('/api/v1/catalog/packages', { body })),
   update: (id: string, body: UpdatePackageDto) =>

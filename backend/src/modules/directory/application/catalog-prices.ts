@@ -95,21 +95,34 @@ export class CatalogPrices {
     const [items, total] = await Promise.all([
       db.findMany({
         where,
+        include: AUTHOR,
         orderBy: [{ validFrom: 'desc' }, { id: 'asc' }],
         ...pageWindow(page),
       }),
       db.count({ where }),
     ]);
-    return toPage(items.map(toView), total, page);
+    return toPage(items.map(withAuthor), total, page);
   }
 
   async findOne(id: string) {
     const found = await this.txHost.tx.catalogPriceVersion.findUnique({
       where: { id },
+      include: AUTHOR,
     });
     if (!found) throw new DomainError('NOT_FOUND');
-    return toView(found);
+    return withAuthor(found);
   }
+}
+
+/** Имя автора — только в ответе API: журнал хранит лишь его id (§12.4). */
+const AUTHOR = { createdBy: { select: { fullName: true } } } as const;
+
+function withAuthor<
+  T extends Parameters<typeof toView>[0] & {
+    createdBy: { fullName: string } | null;
+  },
+>({ createdBy, ...price }: T) {
+  return { ...toView(price), createdByName: createdBy?.fullName ?? null };
 }
 
 function toView<
