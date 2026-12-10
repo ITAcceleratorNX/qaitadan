@@ -9,6 +9,7 @@ import './app/styles/components.css';
 import './app/styles/app.css';
 import './app/styles/roles.css';
 import './app/styles/sales.css';
+import './app/styles/projects.css';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

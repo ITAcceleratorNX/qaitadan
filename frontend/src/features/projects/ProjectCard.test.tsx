@@ -1,0 +1,168 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from '../../app/App';
+import type { Permission } from '../../shared/api/schema';
+import { projectFixture } from '../../test/project';
+import { page, renderWithProviders, sessionWith } from '../../test/render';
+import { API, fail, http, ok, server } from '../../test/server';
+
+const project = projectFixture();
+const ENUMS = {
+  projectStatus: [
+    { code: 'TEAM_FORMING', labelRu: 'Формирование команды' },
+    { code: 'PREPARATION', labelRu: 'Подготовка' },
+    { code: 'ACTIVE', labelRu: 'В работе' },
+    { code: 'ON_HOLD', labelRu: 'Приостановлен' },
+    { code: 'COMPLETED', labelRu: 'Завершён' },
+    { code: 'TERMINATED', labelRu: 'Расторгнут' },
+  ],
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  server.use(
+    http.get(`${API}/references/directions`, () =>
+      ok(page([{ id: 'd-1', code: 'QAITADAN', name: 'Qaitadan' }])),
+    ),
+    http.get(`${API}/references/work-units`, () => ok(page([]))),
+    http.get(`${API}/references/enums`, () => ok(ENUMS)),
+    http.get(`${API}/projects/${project.id}`, () => ok(project)),
+    http.get(`${API}/projects`, () => ok(page([project]))),
+  );
+});
+
+function open(route: string, permissions: Permission[]) {
+  return renderWithProviders(<App />, {
+    route,
+    session: sessionWith(['references.read', ...permissions]),
+  });
+}
+
+describe('проекты', () => {
+  it('реестр ведёт в карточку проекта', async () => {
+    open('/projects/list', ['project.read']);
+    const link = await screen.findByRole('link', { name: project.name });
+    expect(link).toHaveAttribute('href', `/projects/list/${project.id}`);
+    expect(screen.getByText('Маркетолог Алия')).toBeVisible();
+  });
+
+  it('без project.write карточка только для чтения, подготовка видна', async () => {
+    open(`/projects/list/${project.id}`, ['project.read']);
+    expect(
+      await screen.findByRole('heading', { name: 'Подготовка к работе' }),
+    ).toBeVisible();
+    const checks = screen.getByRole('region', { name: 'Подготовка к работе' });
+    expect(within(checks).getByText('Проведена стратсессия')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Изменить' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Статус' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'История' })).toBeVisible();
+  });
+
+  it('смена статуса отправляет версию, отказ сервера остаётся в окне', async () => {
+    let body: unknown;
+    server.use(
+      http.post(`${API}/projects/${project.id}/status`, async ({ request }) => {
+        body = await request.json();
+        return fail(
+          422,
+          'PROJECT_STRATEGY_SESSION_REQUIRED',
+          'Сначала проведите стратсессию',
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open(`/projects/list/${project.id}`, ['project.read', 'project.write']);
+    await user.click(await screen.findByRole('button', { name: 'Статус' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Статус проекта',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: /Новый статус/ }),
+    );
+    await user.click(await screen.findByRole('option', { name: 'В работе' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Изменить статус' }),
+    );
+    expect(
+      await within(dialog).findByText(/Сначала проведите стратсессию/),
+    ).toBeVisible();
+    expect(body).toEqual({ version: 3, status: 'ACTIVE' });
+  });
+
+  it('у Adwave нет «Подготовки» среди статусов', async () => {
+    server.use(
+      http.get(`${API}/projects/${project.id}`, () =>
+        ok(
+          projectFixture({
+            rules: {
+              requiresStrategySession: false,
+              teamAssignmentMode: 'TEAM_LEADS',
+            },
+            strategySession: null,
+          }),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    open(`/projects/list/${project.id}`, ['project.read', 'project.write']);
+    await user.click(await screen.findByRole('button', { name: 'Статус' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Статус проекта',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: /Новый статус/ }),
+    );
+    expect(
+      await screen.findByRole('option', { name: 'В работе' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('option', { name: 'Подготовка' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('«Ожидают запуска»: причина видна, повтор с ручным окончанием', async () => {
+    let body: unknown;
+    server.use(
+      http.get(`${API}/project-launches`, () =>
+        ok(
+          page([
+            {
+              dealId: 'deal-9',
+              dealNumber: 9,
+              dealTitle: 'Таргет для «Альфы»',
+              clientId: 'c-9',
+              clientName: 'Альфа',
+              directionId: 'd-1',
+              contractId: 'k-9',
+              contractNumber: 'Д-9',
+              signedOn: '2026-12-01',
+              problems: [{ code: 'PROJECT_PERIOD_REQUIRED' }],
+            },
+          ]),
+        ),
+      ),
+      http.post(`${API}/deals/deal-9/project`, async ({ request }) => {
+        body = await request.json();
+        return ok(projectFixture({ id: 'p-9' }), 201);
+      }),
+      http.get(`${API}/projects/p-9`, () => ok(projectFixture({ id: 'p-9' }))),
+    );
+    const user = userEvent.setup();
+    open('/projects/launch', ['project.read', 'project.create']);
+    expect(
+      await screen.findByText('Нет срока: укажите окончание периода'),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Запустить' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Окончание'), '2027-01-31');
+    await user.click(within(dialog).getByRole('button', { name: 'Запустить' }));
+    expect(
+      await screen.findByRole('heading', { name: project.name }),
+    ).toBeVisible();
+    expect(body).toEqual({ endsOn: '2027-01-31' });
+  });
+});

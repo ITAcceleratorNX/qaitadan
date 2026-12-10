@@ -47,6 +47,7 @@ export function presentProject(access: AccessContext, p: ProjectRecord) {
           description: p.description,
           code: p.code,
           responsibleUserId: p.responsibleUserId,
+          responsibleName: p.responsibleName,
           complexityLevelId: p.complexityLevelId,
           complexity: {
             levelId: p.complexityLevelId,

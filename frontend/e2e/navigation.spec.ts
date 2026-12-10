@@ -19,7 +19,11 @@ const SECTIONS: SectionCheck[] = [
   { label: 'Главная', path: '/' },
   { label: 'Продажи', path: '/sales' },
   { label: 'Клиенты', path: '/clients' },
-  { label: 'Проекты', path: '/projects' },
+  {
+    label: 'Проекты',
+    path: '/projects/list',
+    tabs: ['Проекты', 'Ожидают запуска'],
+  },
   { label: 'Задачи', path: '/tasks' },
   {
     label: 'Команда',

@@ -4,6 +4,7 @@ export const PROJECT_ACCESS = {
   'GET /projects/:id': 'project.link.read',
   'POST /deals/:id/project': 'project.create',
   'GET /project-launches': 'project.create',
+  'GET /projects/:id/responsible-candidates': 'project.write',
   'PATCH /projects/:id': 'project.write',
   'POST /projects/:id/status': 'project.write',
   'POST /projects/:id/handover': 'project.handover',

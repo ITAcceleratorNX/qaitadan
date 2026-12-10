@@ -66,6 +66,7 @@ export interface ProjectRecord {
   readonly responsibleUserId: string | null;
   readonly complexityLevelId: string | null;
   readonly complexityName: string | null;
+  readonly responsibleName: string | null;
   readonly complexityComment: string | null;
   readonly complexityAssessedAt: Date | null;
   readonly complexityAssessedById: string | null;

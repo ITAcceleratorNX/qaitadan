@@ -25,8 +25,8 @@ const BUSINESS = [
   ),
 ];
 
-/** ops@ — опер. директор: полный демонстрационный доступ */
-export const OPERATIONS_DIRECTOR = [
+/** Общее у руководства (MANAGEMENT в system-roles.ts) */
+const MANAGEMENT = [
   ...BASIC,
   ...grant(
     'ALL',
@@ -72,9 +72,28 @@ export const OPERATIONS_DIRECTOR = [
   ),
 ];
 
+/** Опер. директор: запуск, команда и передача проектов (system-roles.ts) */
+const OPERATIONS_PROJECTS = [
+  ...grant(
+    'ALL',
+    'task.create',
+    'task.reassign',
+    'project.create',
+    'project.write',
+    'project.team.write',
+    'project.handover',
+    'project.scope.assign',
+    'preliminary_team.write',
+  ),
+  ...grant('RESPONSIBLE', 'project.period.write'),
+];
+
+/** ops@ — опер. директор: полный демонстрационный доступ */
+export const OPERATIONS_DIRECTOR = [...MANAGEMENT, ...OPERATIONS_PROJECTS];
+
 /** CEO: управленческий доступ, базовые ставки и финансовый профиль */
 export const CEO = [
-  ...OPERATIONS_DIRECTOR,
+  ...MANAGEMENT,
   ...grant(
     'ALL',
     'base_rates.write',

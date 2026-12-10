@@ -2109,6 +2109,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/responsible-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Опер. директор: кого можно назначить ответственным проекта (роль и направление) */
+        get: operations["ProjectsController_responsibleCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/status": {
         parameters: {
             query?: never;
@@ -5619,6 +5636,7 @@ export interface components {
             description?: string | null;
             code?: string | null;
             responsibleUserId?: string | null;
+            responsibleName?: string | null;
             complexityLevelId?: string | null;
             complexity?: components["schemas"]["ProjectComplexityResponse"];
             rules?: components["schemas"]["ProjectRulesResponse"];
@@ -5645,6 +5663,10 @@ export interface components {
             responsibleUserId?: string | null;
             startsOn?: string;
             endsOn?: string;
+        };
+        ResponsibleCandidateResponse: {
+            id: string;
+            fullName: string;
         };
         UpdateProjectDto: {
             name?: string;
@@ -6950,6 +6972,7 @@ export type ProjectTeamResponse = components['schemas']['ProjectTeamResponse'];
 export type ProjectStrategySessionResponse = components['schemas']['ProjectStrategySessionResponse'];
 export type ProjectResponse = components['schemas']['ProjectResponse'];
 export type CreateProjectDto = components['schemas']['CreateProjectDto'];
+export type ResponsibleCandidateResponse = components['schemas']['ResponsibleCandidateResponse'];
 export type UpdateProjectDto = components['schemas']['UpdateProjectDto'];
 export type ProjectStatusDto = components['schemas']['ProjectStatusDto'];
 export type ProjectComplexityDto = components['schemas']['ProjectComplexityDto'];
@@ -19281,6 +19304,87 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["ProjectResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectsController_responsibleCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ResponsibleCandidateResponse"][];
                     };
                 };
             };

@@ -120,6 +120,16 @@ describe('Проекты: стратсессия и календарь', () => {
     const current = dataOf<ProjectView>(
       await ops.get(`/projects/${f.project.id}`).expect(200),
     );
+    // Список для выбора — те же люди, которых примет сохранение
+    const options = dataOf<{ id: string }[]>(
+      await ops
+        .get(`/projects/${f.project.id}/responsible-candidates`)
+        .expect(200),
+    ).map((u) => u.id);
+    expect(options).toEqual(
+      expect.arrayContaining([f.owner.user.id, other.user.id]),
+    );
+    expect(options).not.toContain(f.worker.user.id);
     await ops
       .patch(`/projects/${f.project.id}`, {
         version: current.version,

@@ -170,32 +170,20 @@ export class ProjectDirectory {
     directionId: string,
     roleCode: string,
   ) {
-    if (
-      !userId ||
-      (roleCode !== 'TEAM_LEAD' && roleCode !== 'OPERATIONS_MARKETER')
-    )
-      throw new DomainError('PROJECT_RESPONSIBLE_INVALID');
+    if (!userId) throw new DomainError('PROJECT_RESPONSIBLE_INVALID');
     const valid = await this.txHost.tx.user.count({
-      where: {
-        id: userId,
-        isActive: true,
-        employee: {
-          isActive: true,
-          anonymizedAt: null,
-          directions: { some: { directionId } },
-        },
-        // Ответственный за проект — держатель роли CRM с тем же кодом, что у роли в
-        // проекте, в направлении проекта. Перевести на право — §4 плана ролей
-        roles: {
-          some: {
-            // eslint-disable-next-line no-restricted-syntax -- известный долг, §4 плана ролей: нужно решение ПМ, каким правом заменить
-            role: { code: roleCode },
-            directions: { some: { directionId } },
-          },
-        },
-      },
+      where: { AND: [{ id: userId }, responsibleWhere(directionId, roleCode)] },
     });
     if (!valid) throw new DomainError('PROJECT_RESPONSIBLE_INVALID');
+  }
+  /** Кого можно назначить ответственным проекта: тот же отбор, что в проверке. */
+  async responsibleCandidates(directionId: string, roleCode: string) {
+    return this.txHost.tx.user.findMany({
+      where: responsibleWhere(directionId, roleCode),
+      select: { id: true, fullName: true },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      take: 200,
+    });
   }
   /** Уровень сложности выбирается только из шкалы направления проекта. */
   async complexityLevel(id: string, directionId: string) {
@@ -219,4 +207,28 @@ export class ProjectDirectory {
       [id],
     );
   }
+}
+
+/**
+ * Ответственный за проект — держатель роли CRM с тем же кодом, что у роли в проекте, в
+ * направлении проекта. Перевести на право — §4 плана ролей.
+ */
+function responsibleWhere(directionId: string, roleCode: string) {
+  if (roleCode !== 'TEAM_LEAD' && roleCode !== 'OPERATIONS_MARKETER')
+    return { id: { in: [] } };
+  return {
+    isActive: true,
+    employee: {
+      isActive: true,
+      anonymizedAt: null,
+      directions: { some: { directionId } },
+    },
+    roles: {
+      some: {
+        // eslint-disable-next-line no-restricted-syntax -- известный долг, §4 плана ролей: нужно решение ПМ, каким правом заменить
+        role: { code: roleCode },
+        directions: { some: { directionId } },
+      },
+    },
+  };
 }

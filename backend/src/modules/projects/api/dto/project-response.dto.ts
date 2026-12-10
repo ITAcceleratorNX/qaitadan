@@ -132,6 +132,8 @@ export class ProjectResponse {
   @ApiPropertyOptional({ type: String, nullable: true }) code?: string | null;
   @ApiPropertyOptional({ type: String, nullable: true }) responsibleUserId?:
     string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) responsibleName?:
+    string | null;
   @ApiPropertyOptional({ type: String, nullable: true }) complexityLevelId?:
     string | null;
   @ApiPropertyOptional({ type: ProjectComplexityResponse })
@@ -184,6 +186,10 @@ export class ProjectChangeResponse {
   @ApiProperty({ type: String, nullable: true }) actorName!: string | null;
   @ApiProperty({ type: [ProjectFieldChangeResponse] })
   changes!: ProjectFieldChangeResponse[];
+}
+export class ResponsibleCandidateResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() fullName!: string;
 }
 export class LaunchQueueProblemResponse {
   @ApiProperty({

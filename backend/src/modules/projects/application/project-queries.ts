@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type AccessContext, P } from '../../../access/policy';
 import type { PageRequest } from '../../../platform/http/page';
+import { ProjectDirectory } from '../../directory';
 import { PaymentTermPins, type PinnedPaymentTerm } from '../../finance';
 import { ProjectRepository } from './project.repository';
 import type { ProjectFilter } from './project.types';
@@ -9,7 +10,16 @@ export class ProjectQueries {
   constructor(
     private readonly projects: ProjectRepository,
     private readonly terms: PaymentTermPins,
+    private readonly directory: ProjectDirectory,
   ) {}
+  /** Кого опер. директор может выбрать ответственным: проверка та же, что при сохранении. */
+  async responsibleCandidates(access: AccessContext, id: string) {
+    const project = await this.projects.get(access, id, P.PROJECT_WRITE);
+    return this.directory.responsibleCandidates(
+      project.directionId,
+      project.rules.ownerRoleCode,
+    );
+  }
   /**
    * Команда проекта. Условия оплаты добавляются только при compensation.read во всём
    * направлении проекта (ADR-27 D5): без права ставки нет ни в ответе, ни в кэше клиента.

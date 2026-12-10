@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 235.
+Всего маршрутов: 236.
 
 ## audit
 
@@ -267,6 +267,7 @@
 | `GET /projects/:id` | `project.link.read` | Проект с доступными наборами полей |
 | `PATCH /projects/:id` | `project.write` | Опер. директор: изменить карточку и ответственного проекта |
 | `POST /deals/:id/project` | `project.create` | Опер. директор: запустить проект из подписанной сделки вручную (повтор после исправления данных) |
+| `GET /projects/:id/responsible-candidates` | `project.write` | Опер. директор: кого можно назначить ответственным проекта (роль и направление) |
 | `POST /projects/:id/status` | `project.write` | Опер. директор: изменить статус проекта |
 | `POST /projects/:id/handover` | `project.handover` | Опер. директор: передать проект тимлидам на распределение |
 | `PUT /projects/:id/complexity` | `project.write` | Опер. директор: оценить сложность проекта с комментарием |

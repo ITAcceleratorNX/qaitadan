@@ -40,6 +40,7 @@ import {
 } from './dto/project.dto';
 import {
   LaunchQueueItemResponse,
+  ResponsibleCandidateResponse,
   ProjectChangeResponse,
   ProjectResponse,
 } from './dto/project-response.dto';
@@ -106,6 +107,19 @@ export class ProjectsController {
     @Body() dto: CreateProjectDto,
   ) {
     return presentProject(access, await this.creating.execute(access, id, dto));
+  }
+  @Get('projects/:id/responsible-candidates')
+  @RequirePermission(P.PROJECT_WRITE)
+  @ApiDataResponse(ResponsibleCandidateResponse, 'list')
+  @ApiOperation({
+    summary:
+      'Опер. директор: кого можно назначить ответственным проекта (роль и направление)',
+  })
+  responsibleCandidates(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.queries.responsibleCandidates(access, id);
   }
   @Patch('projects/:id')
   @RequirePermission(P.PROJECT_WRITE)

@@ -1,0 +1,182 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useRecordId } from '../../../shared/lib/recordId';
+import { Button } from '../../../shared/ui/Button';
+import { useConfirm } from '../../../shared/ui/ConfirmDialog';
+import { StatusBadge } from '../../../shared/ui/Feedback';
+import { ErrorBanner } from '../../../shared/ui/QueryState';
+import {
+  RecordHeader,
+  RecordState,
+  RecordTabs,
+  type RecordTab,
+} from '../../../shared/ui/RecordPage';
+import { useToast } from '../../../shared/ui/Toast';
+import { useAuth } from '../../auth/AuthContext';
+import { useReferences } from '../../references/ReferencesContext';
+import { projectKey, projectsApi, type Project } from '../api';
+import { ComplexityModal } from '../modals/ComplexityModal';
+import { EditProjectModal } from '../modals/EditProjectModal';
+import { StatusModal } from '../modals/StatusModal';
+import { ProjectDirection } from '../ProjectDirection';
+import { STATUS_TONE, isClosed, nextStatuses } from '../statuses';
+import { useRefreshProjects } from '../useRefreshProjects';
+import { HistoryTab } from './HistoryTab';
+import { MainTab } from './MainTab';
+
+const BACK = { backTo: '/projects/list', backLabel: 'К списку проектов' };
+
+type Dialog = 'edit' | 'status' | 'complexity';
+
+/** Дополнительные вкладки, которые подключают другие части карточки. */
+export type ExtraTabs = (project: Project) => RecordTab[];
+
+/**
+ * Карточка проекта (ТЗ проектов §3–7): вкладка в адресе `?tab=`. Действия видны по правам,
+ * но окончательно их проверяет сервер.
+ */
+export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
+  const id = useRecordId();
+  const { can } = useAuth();
+  const { label } = useReferences();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const refresh = useRefreshProjects();
+  const [params, setParams] = useSearchParams();
+  const [dialog, setDialog] = useState<Dialog>();
+  const {
+    data: project,
+    isPending,
+    error,
+  } = useQuery({
+    queryKey: projectKey(id),
+    queryFn: ({ signal }) => projectsApi.get(id, signal),
+  });
+  const handover = useMutation({
+    mutationFn: (p: Project) => projectsApi.handover(p.id, p.version ?? 0),
+    onSuccess: async () => {
+      await refresh();
+      toast.success('Проект передан тимлидам');
+    },
+    onError: () => refresh(),
+  });
+
+  if (!project)
+    return <RecordState isPending={isPending} error={error} {...BACK} />;
+
+  // Полной карточки нет — только ссылка или распределение: действий нет
+  const full = project.version !== undefined && project.rules !== undefined;
+  const canWrite = full && can('project.write') && !isClosed(project);
+  const canHandover =
+    full &&
+    can('project.handover') &&
+    project.rules?.teamAssignmentMode === 'TEAM_LEADS' &&
+    !project.handedOverAt &&
+    !isClosed(project);
+  const close = () => {
+    setDialog(undefined);
+  };
+  const open = (next: Dialog) => () => {
+    setDialog(next);
+  };
+
+  const tabs: RecordTab[] = [
+    {
+      id: 'main',
+      label: 'Основное',
+      content: (
+        <MainTab
+          project={project}
+          onComplexity={canWrite ? open('complexity') : undefined}
+        />
+      ),
+    },
+    ...(extraTabs?.(project) ?? []),
+    ...(full && can('project.read')
+      ? [
+          {
+            id: 'history',
+            label: 'История',
+            content: <HistoryTab projectId={project.id} />,
+          },
+        ]
+      : []),
+  ];
+  const active = tabs.some((tab) => tab.id === params.get('tab'))
+    ? (params.get('tab') ?? 'main')
+    : 'main';
+
+  const actions: ReactNode[] = [];
+  if (canWrite)
+    actions.push(
+      <Button key="edit" variant="secondary" onClick={open('edit')}>
+        Изменить
+      </Button>,
+    );
+  if (canWrite && nextStatuses(project).length > 0)
+    actions.push(
+      <Button key="status" variant="secondary" onClick={open('status')}>
+        Статус
+      </Button>,
+    );
+  if (canHandover)
+    actions.push(
+      <Button
+        key="handover"
+        loading={handover.isPending}
+        onClick={() =>
+          void confirm({
+            title: 'Передать проект тимлидам?',
+            message:
+              'Проект возьмёт первый тимлид, который назначит своего таргетолога.',
+            confirmLabel: 'Передать',
+          }).then((ok) => {
+            if (ok) handover.mutate(project);
+          })
+        }
+      >
+        Передать тимлидам
+      </Button>,
+    );
+
+  return (
+    <>
+      <RecordHeader
+        {...BACK}
+        title={project.name}
+        badges={
+          <>
+            <ProjectDirection directionId={project.directionId} />
+            {project.status && (
+              <StatusBadge tone={STATUS_TONE[project.status]}>
+                {label('projectStatus', project.status)}
+              </StatusBadge>
+            )}
+          </>
+        }
+        actions={actions.length > 0 && <>{actions}</>}
+      />
+      <ErrorBanner error={handover.error} />
+      <RecordTabs
+        label="Разделы карточки"
+        tabs={tabs}
+        active={active}
+        onChange={(next) => {
+          setParams(next === 'main' ? {} : { tab: next }, { replace: true });
+        }}
+      />
+      {dialog === 'edit' && (
+        <EditProjectModal project={project} onClose={close} />
+      )}
+      {dialog === 'status' && <StatusModal project={project} onClose={close} />}
+      {dialog === 'complexity' && (
+        <ComplexityModal project={project} onClose={close} />
+      )}
+    </>
+  );
+}
+
+export default function ProjectCardPage() {
+  return <ProjectCard />;
+}

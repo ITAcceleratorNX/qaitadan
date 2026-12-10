@@ -80,8 +80,26 @@ export const SECTIONS: readonly Section[] = [
     label: 'Проекты',
     icon: 'projects',
     description: 'Карточки проектов, команда, объёмы, пролонгация.',
-    anyOf: ['project.read', 'project.scope.read'],
     byDirection: true,
+    tabs: [
+      {
+        slug: 'list',
+        label: 'Проекты',
+        description:
+          'Реестр проектов: статус, сроки, ответственный, сложность и команда.',
+        anyOf: ['project.read', 'project.scope.read', 'project.link.read'],
+        page: lazy(() => import('../features/projects/ProjectsTab')),
+        detail: lazy(() => import('../features/projects/card/ProjectCardPage')),
+      },
+      {
+        slug: 'launch',
+        label: 'Ожидают запуска',
+        description:
+          'Подписанные договоры, по которым проект не создан, и чего для этого не хватает.',
+        anyOf: ['project.create'],
+        page: lazy(() => import('../features/projects/LaunchQueueTab')),
+      },
+    ],
   },
   {
     path: '/tasks',

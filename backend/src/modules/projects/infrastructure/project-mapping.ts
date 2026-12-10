@@ -24,6 +24,7 @@ export function projectInclude(access: AccessContext) {
   return {
     client: { select: { name: true } },
     complexity: { select: { name: true } },
+    responsible: { select: { fullName: true } },
     // Проведённая стратсессия — условие перехода в работу (ADR-27, D2)
     strategySession: {
       select: {
@@ -110,6 +111,7 @@ export function toProject(
     ...row,
     clientName: row.client.name,
     complexityName: row.complexity?.name ?? null,
+    responsibleName: row.responsible?.fullName ?? null,
     strategySessionHeld: row.strategySession?.status === 'HELD',
     strategySession: row.strategySession,
     // Состав подставляет ProjectReader одним запросом на страницу
