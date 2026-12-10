@@ -185,7 +185,7 @@ describe('вкладка «Оплата»', () => {
     const dialog = screen.getByRole('dialog', {
       name: 'Новая версия условий',
     });
-    const date = within(dialog).getByLabelText(/Действует с/);
+    const date = within(dialog).getByLabelText(/^Действует с/);
     await user.clear(date);
     await user.type(date, '2026-01-01');
     await user.type(within(dialog).getByLabelText(/Основание/), 'Индексация');

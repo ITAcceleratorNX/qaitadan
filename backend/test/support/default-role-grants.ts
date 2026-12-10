@@ -49,6 +49,7 @@ const MANAGEMENT = [
     P.DEAL_TASK_READ,
     P.CONTRACT_SCOPE_READ,
     P.CONTRACT_READ,
+    P.DOCUMENT_TEMPLATES_READ,
     P.PROJECT_READ,
     P.PROJECT_LINK_READ,
     P.PROJECT_SCOPE_READ,
@@ -180,7 +181,13 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   [Role.FINANCIER]: FINANCE,
   [Role.ACCOUNTANT]: [
     ...FINANCE,
-    ...grant('ALL', P.CONTRACT_SIGN, P.CONTRACT_NUMBER_WRITE),
+    ...grant(
+      'ALL',
+      P.CONTRACT_SIGN,
+      P.CONTRACT_NUMBER_WRITE,
+      P.DOCUMENT_TEMPLATES_READ,
+      P.DOCUMENT_TEMPLATES_WRITE,
+    ),
   ],
   [Role.TEAM_LEAD]: [
     ...BUSINESS,

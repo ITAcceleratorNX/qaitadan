@@ -94,9 +94,23 @@ export interface DealLabels {
   readonly responsibleName: string;
 }
 export interface ProposalRecord {
+  readonly documentInfo?: {
+    readonly title: string;
+    readonly reason: string;
+    readonly origin: string;
+  } | null;
+  readonly confirmation?: {
+    readonly confirmedOn: string;
+    readonly comment: string;
+    readonly createdById: string;
+    readonly createdAt: Date;
+  } | null;
+  readonly sourceCalculationId?: string | null;
   readonly id: string;
   readonly dealId: string;
   readonly versionNo: number;
+  /** Порядковый номер КП в сделке (без расчётов): его видят сотрудники и клиент. */
+  readonly number: number;
   readonly kind: ProposalKind;
   readonly status: ProposalStatus;
   readonly currency: string;

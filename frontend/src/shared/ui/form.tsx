@@ -1,3 +1,4 @@
+import { DateInput } from './DateInput';
 import type { ReactNode } from 'react';
 import { useId, type InputHTMLAttributes } from 'react';
 import {
@@ -58,14 +59,29 @@ export function TextField<T extends FieldValues>({
   return (
     <div className="field">
       <label htmlFor={id}>{labelText(label, required)}</label>
-      <input
-        {...input}
-        {...field}
-        id={id}
-        value={field.value ?? ''}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-      />
+      {input.type === 'date' ? (
+        <DateInput
+          {...field}
+          id={id}
+          label={label}
+          value={field.value ?? ''}
+          min={input.min}
+          max={input.max}
+          disabled={input.disabled}
+          onValueChange={field.onChange}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+        />
+      ) : (
+        <input
+          {...input}
+          {...field}
+          id={id}
+          value={field.value ?? ''}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+        />
+      )}
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );
@@ -228,10 +244,12 @@ export function FormActions({
   onCancel,
   submitLabel = 'Сохранить',
   danger = false,
+  disabled = false,
 }: {
   onCancel: () => void;
   submitLabel?: string;
   danger?: boolean;
+  disabled?: boolean;
 }) {
   const { formState } = useFormContext();
   const serverError = formState.errors.root?.server?.message;
@@ -248,6 +266,7 @@ export function FormActions({
         </Button>
         <Button
           type="submit"
+          disabled={disabled}
           variant={danger ? 'danger' : 'primary'}
           loading={formState.isSubmitting}
         >

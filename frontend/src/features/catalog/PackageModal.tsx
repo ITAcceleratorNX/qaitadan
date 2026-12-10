@@ -108,14 +108,32 @@ function PackageForm({
   const { control } = form;
   const items = useFieldArray({ control, name: 'items' });
   const watched = useWatch({ control, name: 'items' });
+  const selectedDirection = useWatch({ control, name: 'directionId' });
+  const compatible = services.filter(
+    (service) =>
+      !service.direction || service.direction.id === selectedDirection,
+  );
+  const incompatible = services.filter(
+    (service) =>
+      !compatible.includes(service) &&
+      watched.some(
+        (item) => item.source === 'CATALOG' && item.serviceId === service.id,
+      ),
+  );
+  const mismatch = incompatible.length
+    ? 'Замените услуги другого направления: ' +
+      incompatible.map((s) => s.name).join(', ')
+    : '';
   const save = useMutation({
-    mutationFn: (values: PackageFormValues) =>
-      pkg
+    mutationFn: (values: PackageFormValues) => {
+      if (mismatch) throw new Error(mismatch);
+      return pkg
         ? packagesApi.update(pkg.id, {
             ...packageBody(values),
             version: pkg.version,
           })
-        : packagesApi.create(packageBody(values)),
+        : packagesApi.create(packageBody(values));
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: CATALOG_KEY });
       toast.success(pkg ? 'Изменения пакета сохранены' : 'Пакет создан');
@@ -166,7 +184,15 @@ function PackageForm({
         <PackageItemFields
           key={field.id}
           index={index}
-          services={services}
+          services={compatible.filter(
+            (service) =>
+              !watched.some(
+                (item, other) =>
+                  other !== index &&
+                  item.source === 'CATALOG' &&
+                  item.serviceId === service.id,
+              ),
+          )}
           canRemove={items.fields.length > 1}
           onRemove={() => {
             items.remove(index);
@@ -193,7 +219,8 @@ function PackageForm({
           Вручную
         </Button>
       </div>
-      <FormActions onCancel={onClose} />
+      {mismatch && <p className="hint">{mismatch}</p>}
+      <FormActions disabled={!!mismatch} onCancel={onClose} />
     </Form>
   );
 }

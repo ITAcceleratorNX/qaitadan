@@ -164,7 +164,7 @@ export class ContractsController {
         id,
         fields.version,
         fields.signedOn,
-        fields.signedDocumentUrl,
+        fields.signedDocumentId,
       ),
     );
   }

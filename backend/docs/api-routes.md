@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 227.
+Всего маршрутов: 244.
 
 ## audit
 
@@ -110,6 +110,13 @@
 | `PUT /projects/:id/communication-channels/:provider` | `project.write` | Сохранить ссылку проекта без интеграции с мессенджером |
 | `PUT /deals/:id/communication-channels/:provider` | `deal.write` | Сохранить ссылку своей сделки |
 
+## contract-launch
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /contracts/:id/launch` | `authenticated` |  |
+| `POST /contracts/:id/launch/retry` | `authenticated` |  |
+
 ## contract-versions
 
 | Маршрут | Доступ | Назначение |
@@ -151,6 +158,16 @@
 | `GET /deals/:id/notes` | `deal.read` | Потребности и коммуникации, новые первыми |
 | `POST /deals/:id/notes` | `deal.write` | Записать потребность, коммуникацию или внешние данные |
 | `POST /deals/:id/return` | `deal.write` | Вернуть на 1.7 с закрытием договоров и снятием предподбора (§19.1 №26) |
+
+## document-workflow
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /document-templates` | `document_templates.read` |  |
+| `POST /document-templates` | `document_templates.write` |  |
+| `POST /document-templates/:id/archive` | `document_templates.write` |  |
+| `GET /contract-versions/:id/reviews` | `contract.read` |  |
+| `POST /contract-versions/:id/reviews` | `contract.write` |  |
 
 ## documents
 
@@ -225,6 +242,14 @@
 | `POST /preliminary-assignments/:id/replace` | `preliminary_team.write` | Опер. директор: заменить предподобранного участника |
 | `POST /preliminary-assignments/:id/end` | `preliminary_team.write` | Опер. директор: снять предподобранного участника |
 
+## private-files
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `GET /private-files` | `authenticated` |  |
+| `POST /private-files` | `authenticated` |  |
+| `GET /private-files/:id/download` | `authenticated` |  |
+
 ## project-periods
 
 | Маршрут | Доступ | Назначение |
@@ -265,6 +290,15 @@
 | `POST /projects/:id/status` | `project.write` | Опер. директор: изменить статус проекта |
 | `POST /projects/:id/handover` | `project.handover` | Опер. директор: передать проект тимлидам на распределение |
 
+## proposal-documents
+
+| Маршрут | Доступ | Назначение |
+|---|---|---|
+| `POST /deals/:dealId/general-proposals` | `deal.write` |  |
+| `POST /proposals/:id/revisions` | `deal.write` |  |
+| `PATCH /proposals/:id/general` | `deal.write` |  |
+| `GET /proposals/:id/pdf` | `deal.read` |  |
+
 ## proposals
 
 | Маршрут | Доступ | Назначение |
@@ -273,9 +307,12 @@
 | `POST /deals/:dealId/proposals` | `deal.write` | Создать очередную версию КП |
 | `GET /proposals/:id` | `deal.read` | Зафиксированная версия или черновик КП |
 | `PUT /proposals/:id` | `deal.write` | Заменить содержимое черновика КП |
+| `GET /proposals/:id/preview` | `deal.read` | Клиентский просмотр КП без внутренней экономики |
+| `POST /deals/:dealId/proposals/from-calculation` | `deal.write` | Создать КП из зафиксированной версии расчёта |
 | `POST /proposals/:id/send` | `deal.write` | Зафиксировать отправленное КП |
 | `POST /proposals/:id/approve` | `deal.write` | Согласовать КП с клиентом и сохранить его сумму в сделке |
 | `POST /proposals/:id/reject` | `deal.write` | Зафиксировать отказ по отправленной версии КП |
+| `POST /proposals/:id/confirm` | `deal.write` | Подтвердить клиентом финальную версию КП на этапе 1.7 |
 
 ## references
 
@@ -382,7 +419,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 173.
+Всего кодов: 184.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -426,6 +463,7 @@
 | `CONTACT_PRIMARY_EXISTS` | 409 | У клиента уже есть основной контакт. Сначала уберите прежнюю отметку |
 | `CONTRACT_AMOUNT_TOO_LARGE` | 422 | Сумма договора превышает допустимый размер. Проверьте цены, количество и курс |
 | `CONTRACT_APPROVAL_REQUIRED` | 422 | Перед подписанием согласуйте актуальную версию договора |
+| `CONTRACT_COMMERCIAL_MISMATCH` | 422 | Цена или состав договора расходятся с подтверждённым КП. Сначала согласуйте коммерческие изменения |
 | `CONTRACT_DEAL_STAGE_INVALID` | 422 | Договор создаётся на этапе согласования, приложение — к подписанному договору |
 | `CONTRACT_DISCOUNT_INVALID` | 422 | Скидка не может превышать сумму позиций договора |
 | `CONTRACT_ITEMS_REQUIRED` | 422 | Добавьте хотя бы одну позицию договора |
@@ -436,7 +474,9 @@
 | `CONTRACT_PERIOD_INVALID` | 422 | Проверьте даты и длительность периода сотрудничества |
 | `CONTRACT_REJECTION_REASON_REQUIRED` | 422 | Укажите причину отклонения версии |
 | `CONTRACT_SIGNED` | 422 | Подписанный договор изменить нельзя. Оформите приложение |
+| `CONTRACT_SIGNING_INCOMPLETE` | 422 | Нужны согласованная редакция, приложение, подписанный файл и сроки проекта |
 | `CONTRACT_STATE_INVALID` | 422 | Действие недоступно в текущем статусе договора |
+| `CONTRACT_TEMPLATE_INVALID` | 422 | Выберите действующую версию шаблона |
 | `CONTRACT_VERSION_LOCKED` | 422 | Эта версия зафиксирована. Создайте новую версию договора |
 | `CONTRACT_VERSION_STATE_INVALID` | 422 | Действие недоступно в текущем статусе версии договора |
 | `CURRENCY_MISMATCH` | 422 | Нельзя складывать или сравнивать суммы в разных валютах |
@@ -444,13 +484,17 @@
 | `DEAL_AMOUNT_FROM_PROPOSAL` | 422 | Сумма сделки взята из согласованного КП. Создайте и согласуйте новую версию |
 | `DEAL_CLOSED` | 422 | Сделка закрыта, изменить её нельзя |
 | `DEAL_DIRECTION_REQUIRED` | 422 | С этапа расчёта проекта нужно выбрать направление |
-| `DEAL_LOSS_NOT_ALLOWED` | 422 | Отказ возможен только на этапах 1.1–1.7. На 1.8 сначала верните сделку на 1.7 |
+| `DEAL_LOSS_NOT_ALLOWED` | 422 | Отказ возможен только на этапах 1.1–1.7. На согласовании и после подписания договора отказ недоступен |
 | `DEAL_LOSS_REASON_REQUIRED` | 422 | Укажите причину отказа и комментарий |
 | `DEAL_NOTE_EXTERNAL_STAGE` | 422 | Внешние данные отмечаются только на этапах 1.4–1.7 |
 | `DEAL_RESPONSIBLE_INVALID` | 422 | Ответственным должен быть действующий РОП с доступом к направлению сделки |
 | `DEAL_STAGE_INVALID` | 422 | Этот переход недоступен. Обновите карточку и проверьте текущий этап |
 | `DIRECTION_NOT_AVAILABLE` | 422 | Такого направления нет или оно в архиве. Выберите действующее направление |
+| `DOCUMENT_BINDING_INVALID` | 422 | Файл не соответствует сделке, версии или её статусу |
 | `DOCUMENT_BINDING_REQUIRED` | 422 | Укажите запись, к которой относится файл |
+| `DOCUMENT_FILES_REQUIRED` | 422 | Прикрепите редакцию договора и приложение с объёмами |
+| `DOCUMENT_FILE_INVALID` | 422 | Разрешены безопасные PDF и DOCX до 5 МБ. Проверьте содержимое файла |
+| `DOCUMENT_RETURN_NOT_APPROVED` | 422 | Возврат с согласования договора на 1.7 не утверждён |
 | `EMPLOYEE_ACTIVE` | 422 | Обезличить можно только архивную карточку. Сначала отправьте сотрудника в архив |
 | `EMPLOYEE_ANONYMIZED` | 422 | Данные сотрудника обезличены, поэтому карточку нельзя изменить |
 | `EMPLOYEE_HAS_ASSIGNMENTS` | 409 | У сотрудника есть открытые назначения. Перед архивированием передайте или закройте их |
@@ -506,6 +550,10 @@
 | `PROLONGATION_OWNER_REQUIRED` | 403 | Итог пролонгации записывает назначенный ответственный направления |
 | `PROLONGATION_REASON_REQUIRED` | 422 | Выберите причину непродления проекта |
 | `PROPOSAL_AMOUNT_TOO_LARGE` | 422 | Сумма КП превышает допустимый размер. Проверьте количество, цены и курс |
+| `PROPOSAL_CALCULATION_IMMUTABLE` | 422 | Цена и состав взяты из расчёта. Для изменений создайте новую версию расчёта и КП |
+| `PROPOSAL_CALCULATION_REPLACED` | 422 | Расчёт заменён новой версией. Создайте КП на основе актуального расчёта |
+| `PROPOSAL_CONFIRMATION_INVALID` | 422 | Нужны комментарий клиента и дата подтверждения не позднее сегодняшней |
+| `PROPOSAL_CONFIRMATION_REQUIRED` | 422 | На этапе 1.7 выберите отправленное финальное КП из расчёта и укажите подтверждение клиента |
 | `PROPOSAL_DISCOUNT_INVALID` | 422 | Скидка не может превышать сумму позиций |
 | `PROPOSAL_ITEMS_REQUIRED` | 422 | Добавьте хотя бы одну позицию КП |
 | `PROPOSAL_ITEM_INVALID` | 422 | Проверьте источник, количество и единицу объёма позиции КП |

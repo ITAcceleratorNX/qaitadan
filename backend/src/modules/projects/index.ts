@@ -5,3 +5,5 @@ export {
   ProjectWorkFacade,
   type WorkProject,
 } from './application/project-work.facade';
+
+export { ContractLaunchProcessor } from './application/contract-launch.processor';

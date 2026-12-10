@@ -19,6 +19,8 @@ export class ContractItemResponse {
   @ApiPropertyOptional() totalPrice?: string;
 }
 export class ContractVersionResponse {
+  @ApiPropertyOptional({ type: String, nullable: true }) templateVersionId?:
+    string | null;
   @ApiProperty() id!: string;
   @ApiProperty() contractId!: string;
   @ApiProperty() versionNo!: number;
@@ -52,6 +54,8 @@ export class ContractVersionResponse {
     string | null;
 }
 export class ContractResponse {
+  @ApiPropertyOptional() clientName?: string;
+  @ApiPropertyOptional() dealTitle?: string;
   @ApiProperty() id!: string;
   @ApiProperty() number!: string;
   @ApiProperty({ enum: enumCodes('contractKind') }) kind!: string;
@@ -104,7 +108,6 @@ export class DocumentResponse {
   @ApiProperty() id!: string;
   @ApiProperty() type!: string;
   @ApiProperty() fileName!: string;
-  @ApiProperty({ type: String, nullable: true }) storageKey!: string | null;
   @ApiProperty({ type: String, nullable: true }) mimeType!: string | null;
   @ApiProperty({ type: Number, nullable: true }) sizeBytes!: number | null;
   @ApiProperty() uploadedAt!: Date;

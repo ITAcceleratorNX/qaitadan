@@ -61,10 +61,20 @@ export function ApprovedProposal({ deal }: { deal: DealResponse }) {
         {approved.items.map((item) => (
           <li key={item.id}>
             <span>{item.name}</span>
-            <strong>{formatMoney(item.totalPrice, approved.currency)}</strong>
+            <strong>
+              {approved.sourceCalculationId
+                ? (item.volume ?? 'В составе проекта')
+                : formatMoney(item.totalPrice, approved.currency)}
+            </strong>
           </li>
         ))}
       </ul>
+      {approved.sourceCalculationId && (
+        <p>
+          Стоимость проекта:{' '}
+          {formatMoney(approved.totalAmount, approved.currency)}
+        </p>
+      )}
       <p className="muted-line">
         Версия {approved.versionNo}, согласовано{' '}
         {approved.approvedAt ? formatDateTime(approved.approvedAt) : '—'}

@@ -4,16 +4,16 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 67.
+Таблиц с ограничениями: 74.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 165 |
+| CHECK | 170 |
 | EXCLUDE | 12 |
 | UNIQUE | 0 |
-| UNIQUE (индекс) | 58 |
-| FK | 209 |
-| Триггер | 26 |
+| UNIQUE (индекс) | 64 |
+| FK | 219 |
+| Триггер | 27 |
 
 ## accruals
 
@@ -173,6 +173,31 @@
 | `fk_contract_items_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `trg_contract_items_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_locked_contract_item_change()` |
 
+## contract_launches
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_contract_launch_state` | CHECK | `CHECK ((((state)::text = ANY ((ARRAY['PENDING'::character varying, 'FAILED'::character varying, 'SUCCEEDED'::character varying])::text[])) AND (attempts >= 0)))` |
+| `uq_contract_launch_deal` | UNIQUE (индекс) | `(deal_id)` |
+
+## contract_reviews
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_contract_review_text` | CHECK | `CHECK (((length(btrim((text)::text)) > 0) AND ((kind)::text = ANY ((ARRAY['CLIENT'::character varying, 'LEGAL'::character varying, 'SENT'::character varying])::text[]))))` |
+| `fk_contract_review_document` | FK | `FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE RESTRICT` |
+| `fk_contract_review_version` | FK | `FOREIGN KEY (contract_version_id) REFERENCES contract_versions(id) ON DELETE RESTRICT` |
+
+## contract_templates
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_contract_template_dates` | CHECK | `CHECK (((valid_to IS NULL) OR (valid_to >= valid_from)))` |
+| `uq_contract_template_document` | UNIQUE (индекс) | `(document_id)` |
+| `uq_contract_template_request` | UNIQUE (индекс) | `(request_key)` |
+| `uq_contract_template_version` | UNIQUE (индекс) | `(template_key, version_no)` |
+| `fk_contract_template_document` | FK | `FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE RESTRICT` |
+
 ## contract_versions
 
 | Имя | Вид | Определение |
@@ -188,6 +213,7 @@
 | `fk_contract_versions_contract_deal` | FK | `FOREIGN KEY (contract_id, deal_id) REFERENCES contracts(id, deal_id) ON DELETE RESTRICT` |
 | `fk_contract_versions_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `fk_contract_versions_source_proposal` | FK | `FOREIGN KEY (source_proposal_id, deal_id) REFERENCES proposals(id, deal_id) ON DELETE RESTRICT` |
+| `fk_contract_versions_template` | FK | `FOREIGN KEY (template_version_id) REFERENCES contract_templates(id) ON DELETE RESTRICT` |
 | `fk_contract_versions_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `trg_contract_versions_locked` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_locked_contract_version_change()` |
 
@@ -264,6 +290,14 @@
 | `uq_directions_name` | UNIQUE (индекс) | `(name)` |
 | `fk_directions_prolongation_owner_project_role_id` | FK | `FOREIGN KEY (prolongation_owner_project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
+## document_contents
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_document_contents_size` | CHECK | `CHECK ((((octet_length(bytes) >= 1) AND (octet_length(bytes) <= 5242880)) AND ((sha256)::text ~ '^[a-f0-9]{64}$'::text)))` |
+| `fk_document_content_document` | FK | `FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE RESTRICT` |
+| `fk_document_content_proposal` | FK | `FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON DELETE RESTRICT` |
+
 ## document_counters
 
 | Имя | Вид | Определение |
@@ -275,7 +309,7 @@
 
 | Имя | Вид | Определение |
 |---|---|---|
-| `ck_documents_binding` | CHECK | `CHECK ((num_nonnulls(client_id, project_id, contract_id, deal_id, contract_version_id) >= 1))` |
+| `ck_documents_binding` | CHECK | `CHECK (((num_nonnulls(client_id, project_id, contract_id, deal_id, contract_version_id) >= 1) OR ((type)::text = 'TEMPLATE'::text)))` |
 | `ck_documents_size` | CHECK | `CHECK (((size_bytes IS NULL) OR (size_bytes >= 0)))` |
 | `documents_client_id_fkey` | FK | `FOREIGN KEY (client_id) REFERENCES clients(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `documents_contract_id_fkey` | FK | `FOREIGN KEY (contract_id) REFERENCES contracts(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
@@ -519,6 +553,12 @@
 | `uq_complexity_direction_level` | UNIQUE (индекс) | `(direction_id, level)` |
 | `fk_project_complexity_levels_direction_id` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
+## project_launch_events
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `uq_launch_event_deal` | UNIQUE (индекс) | `(deal_id)` |
+
 ## project_periods
 
 | Имя | Вид | Определение |
@@ -597,6 +637,22 @@
 | `uq_prolongation_refusal_reasons_code` | UNIQUE (индекс) | `(code)` |
 | `uq_prolongation_refusal_reasons_name` | UNIQUE (индекс) | `(name)` |
 
+## proposal_confirmations
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_proposal_confirmations_comment` | CHECK | `CHECK ((length(btrim((comment)::text)) > 0))` |
+| `fk_proposal_confirmations_author` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON DELETE RESTRICT` |
+| `fk_proposal_confirmations_proposal` | FK | `FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON DELETE RESTRICT` |
+
+## proposal_document_info
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `uq_proposal_info_request` | UNIQUE (индекс) | `(request_key)` |
+| `fk_proposal_info_proposal` | FK | `FOREIGN KEY (proposal_id) REFERENCES proposals(id) ON DELETE RESTRICT` |
+| `trg_proposal_document_info_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_locked_proposal_item_change()` |
+
 ## proposal_items
 
 | Имя | Вид | Определение |
@@ -626,6 +682,7 @@
 | `fk_proposals_approved_by_id` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_proposals_created_by_id` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `fk_proposals_deal_id` | FK | `FOREIGN KEY (deal_id) REFERENCES deals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_proposals_source_calculation` | FK | `FOREIGN KEY (source_calculation_id, deal_id) REFERENCES proposals(id, deal_id) ON UPDATE RESTRICT ON DELETE RESTRICT` |
 | `fk_proposals_updated_by_id` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `trg_proposals_locked` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION forbid_locked_proposal_change()` |
 

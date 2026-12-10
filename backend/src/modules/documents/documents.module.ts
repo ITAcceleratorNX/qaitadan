@@ -1,6 +1,9 @@
 import { ContractVolumes } from './infrastructure/contract-volumes';
 import { DocumentsFacade } from './application/documents.facade';
 import { DocumentsFacadeImpl } from './application/documents.facade.impl';
+import { PrivateFilesModule } from '../../platform/files/private-files.module';
+import { DocumentFiles } from './application/document-files';
+import { DocumentFilesController } from './api/document-files.controller';
 import { Module } from '@nestjs/common';
 import { DirectoryModule } from '../directory';
 import { SalesModule } from '../sales';
@@ -12,7 +15,11 @@ import { ContractAudit } from './application/contract-audit';
 import { ContractLocks } from './application/contract-locks';
 import { ContractQueries } from './application/contract-queries';
 import { ContractRepository } from './application/contract.repository';
+import { ContractArtifacts } from './application/contract-artifacts';
+import { DocumentTemplates } from './application/document-templates';
+import { DocumentWorkflowController } from './api/document-workflow.controller';
 import { ContractSnapshots } from './application/contract-snapshots';
+import { ContractCommercialTerms } from './application/contract-commercial-terms';
 import { ContractVersionsService } from './application/contract-versions.service';
 import { ContractsService } from './application/contracts.service';
 import { CreateContractUseCase } from './application/create-contract.use-case';
@@ -26,19 +33,25 @@ import { PrismaContractRepository } from './infrastructure/contract.repository';
 import { PrismaDocumentCounters } from './infrastructure/document-counter.repository';
 
 @Module({
-  imports: [DirectoryModule, SalesModule],
+  imports: [DirectoryModule, SalesModule, PrivateFilesModule],
   controllers: [
     ContractsController,
     ContractVersionsController,
     DocumentsController,
+    DocumentWorkflowController,
+    DocumentFilesController,
   ],
   exports: [DocumentsFacade],
   providers: [
     { provide: DocumentsFacade, useClass: DocumentsFacadeImpl },
     ContractLocks,
+    DocumentFiles,
     ContractAudit,
     ContractQueries,
     ContractSnapshots,
+    ContractArtifacts,
+    DocumentTemplates,
+    ContractCommercialTerms,
     ContractVersionsService,
     ContractsService,
     CreateContractUseCase,

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import type { Prisma } from '@prisma/client';
-import { type AccessContext, P } from '../../../access/policy';
+import { type AccessContext, type Permission, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import {
   type PageRequest,
@@ -27,7 +27,11 @@ import type { ProposalStatus } from '../domain/proposal';
 import { CatalogSelection, ExchangeRateSnapshots } from '../../directory';
 import { dealsInScope } from './sales-scope';
 
-const INCLUDE = { items: { orderBy: { lineNo: 'asc' } } } as const;
+const INCLUDE = {
+  items: { orderBy: { lineNo: 'asc' } },
+  confirmation: true,
+  documentInfo: true,
+} as const;
 @Injectable()
 export class PrismaProposalRepository extends ProposalRepository {
   constructor(
@@ -37,17 +41,21 @@ export class PrismaProposalRepository extends ProposalRepository {
   ) {
     super();
   }
-  async get(access: AccessContext, id: string) {
+  async get(
+    access: AccessContext,
+    id: string,
+    permission: Permission = P.DEAL_READ,
+  ) {
     const row = await this.txHost.tx.proposal.findFirst({
       where: {
         id,
         kind: { not: 'CALCULATION' },
-        deal: dealsInScope(access, P.DEAL_READ),
+        deal: dealsInScope(access, permission),
       },
       include: INCLUDE,
     });
     if (!row) throw new DomainError('NOT_FOUND');
-    return toProposal(row);
+    return this.numbered(row);
   }
   async list(dealId: string, page: PageRequest) {
     const db = this.txHost.tx;
@@ -60,10 +68,32 @@ export class PrismaProposalRepository extends ProposalRepository {
       }),
       db.proposal.count({ where: { dealId, kind: { not: 'CALCULATION' } } }),
     ]);
-    return toPage(rows.map(toProposal), total, page);
+    const { skip } = pageWindow(page);
+    // Порядок — по versionNo убыванием, расчёты исключены: номер КП = total - позиция.
+    return toPage(
+      rows.map((row, index) => toProposal(row, total - skip - index)),
+      total,
+      page,
+    );
   }
   async claim(id: string, version: number) {
     await claimVersion(this.txHost.tx.proposal, id, version);
+  }
+  /**
+   * Номер КП в сделке. versionNo общий с расчётами (UNIQUE по сделке), поэтому
+   * клиенту и в интерфейсе показывается порядковый номер среди КП: №1, №2…
+   */
+  private async numbered(
+    row: Prisma.ProposalGetPayload<{ include: typeof INCLUDE }>,
+  ) {
+    const number = await this.txHost.tx.proposal.count({
+      where: {
+        dealId: row.dealId,
+        kind: { not: 'CALCULATION' },
+        versionNo: { lte: row.versionNo },
+      },
+    });
+    return toProposal(row, number);
   }
   async create(dealId: string, actorId: string, fields: ProposalSnapshot) {
     const db = this.txHost.tx;
@@ -72,7 +102,7 @@ export class PrismaProposalRepository extends ProposalRepository {
       where: { dealId },
       _max: { versionNo: true },
     });
-    return toProposal(
+    return this.numbered(
       await db.proposal.create({
         data: {
           ...snapshotData(fields),
@@ -87,7 +117,7 @@ export class PrismaProposalRepository extends ProposalRepository {
   }
   async update(id: string, actorId: string, fields: ProposalSnapshot) {
     await this.txHost.tx.proposalItem.deleteMany({ where: { proposalId: id } });
-    return toProposal(
+    return this.numbered(
       await this.txHost.tx.proposal.update({
         where: { id },
         data: { ...snapshotData(fields), updatedById: actorId },
@@ -105,7 +135,7 @@ export class PrismaProposalRepository extends ProposalRepository {
       where: { id },
       select: { lockedAt: true },
     });
-    return toProposal(
+    return this.numbered(
       await this.txHost.tx.proposal.update({
         where: { id },
         data: {
@@ -127,6 +157,20 @@ export class PrismaProposalRepository extends ProposalRepository {
     await this.txHost.tx.proposal.update({
       where: { id },
       data: { status: 'SUPERSEDED' },
+    });
+  }
+  async confirm(
+    id: string,
+    actorId: string,
+    fields: { confirmedOn: string; comment: string },
+  ) {
+    await this.txHost.tx.proposalConfirmation.create({
+      data: {
+        proposalId: id,
+        createdById: actorId,
+        confirmedOn: businessDateToUtc(fields.confirmedOn),
+        comment: fields.comment,
+      },
     });
   }
   async assertLinks(
@@ -197,9 +241,22 @@ function snapshotData({
 }
 function toProposal(
   row: Prisma.ProposalGetPayload<{ include: typeof INCLUDE }>,
+  number: number,
 ): ProposalRecord {
   return {
     ...row,
+    number,
+    documentInfo: row.documentInfo && {
+      title: row.documentInfo.title,
+      reason: row.documentInfo.reason,
+      origin: row.documentInfo.origin,
+    },
+    confirmation: row.confirmation && {
+      confirmedOn: utcToBusinessDate(row.confirmation.confirmedOn),
+      comment: row.confirmation.comment,
+      createdById: row.confirmation.createdById,
+      createdAt: row.confirmation.createdAt,
+    },
     totalAmount: row.totalAmount.toFixed(2),
     discountAmount: row.discountAmount.toFixed(2),
     fxRate: row.fxRate?.toString() ?? null,

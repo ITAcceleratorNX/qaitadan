@@ -34,6 +34,13 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   audit_log: ['SELECT', 'INSERT'],
   deal_stage_history: ['SELECT', 'INSERT'],
   deal_notes: ['SELECT', 'INSERT'],
+  proposal_confirmations: ['SELECT', 'INSERT'],
+  documents: ['SELECT', 'INSERT'],
+  document_contents: ['SELECT', 'INSERT'],
+  proposal_document_info: ['SELECT', 'INSERT'],
+  contract_reviews: ['SELECT', 'INSERT'],
+  project_launch_events: ['SELECT', 'INSERT'],
+  contract_templates: ['SELECT', 'INSERT'],
   contract_approvals: ['SELECT', 'INSERT'],
 };
 

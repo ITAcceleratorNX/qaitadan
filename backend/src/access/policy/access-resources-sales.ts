@@ -115,6 +115,22 @@ export const SALES_RESOURCES: readonly AccessResource[] = [
     [needs('contracts', 'READ')],
   ),
 
+  resource('document_templates', 'CONTRACTS', 'Шаблоны документов', [
+    {
+      code: 'READ',
+      name: READ,
+      adds: [P.DOCUMENT_TEMPLATES_READ],
+      sensitive: true,
+      scopes: ['ALL'],
+    },
+    {
+      code: 'WRITE',
+      name: WRITE,
+      adds: [P.DOCUMENT_TEMPLATES_WRITE],
+      sensitive: true,
+    },
+  ]),
+
   // ─── Проекты ───────────────────────────────────────────────────────────────
   resource('projects', 'PROJECTS', 'Проекты', [
     {

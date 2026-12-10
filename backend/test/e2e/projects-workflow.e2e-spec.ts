@@ -213,7 +213,7 @@ describe('Проекты: создание, периоды, назначения
       ).version,
     ).toBe(1);
   });
-  it('возврат сделки снимает предподбор; ошибка возврата откатывает закрытие назначений', async () => {
+  it('запрет возврата сделки сохраняет предподбор и договор', async () => {
     const owner = await salesActor(t);
     const fixture = await projectContract(t, ops, { ownerId: owner.user.id });
     const member = await projectActor(t, Role.PERFORMER);
@@ -255,20 +255,20 @@ describe('Проекты: создание, периоды, назначения
         version: ready.version,
         comment: 'Пересогласовать',
       })
-      .expect(200);
+      .expect(422);
     expect(
       (
         await t.prisma.projectAssignment.findUniqueOrThrow({
           where: { id: assignment.id },
         })
       ).endReason,
-    ).toBe('REMOVED');
+    ).toBeNull();
     expect(
       (
         await t.prisma.contract.findUniqueOrThrow({
           where: { id: fixture.contract.id },
         })
       ).status,
-    ).toBe('TERMINATED');
+    ).toBe('DRAFT');
   });
 });

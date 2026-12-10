@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { IconButton } from './Button';
 
 /**
  * Окно поверх страницы: нативный <dialog> держит фокус внутри и закрывается по Escape.
@@ -22,18 +24,28 @@ export function Modal({
     return () => dialog?.close();
   }, []);
 
-  return (
+  return createPortal(
     <dialog
       ref={ref}
       className="modal"
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        event.stopPropagation();
+        if (event.target === event.currentTarget) onClose();
       }}
     >
-      <h2 id={titleId}>{title}</h2>
-      {children}
-    </dialog>
+      <header className="modal-header">
+        <h2 id={titleId}>{title}</h2>
+        <IconButton
+          icon="close"
+          variant="ghost"
+          label={`Закрыть окно «${title}»`}
+          onClick={onClose}
+        />
+      </header>
+      <div className="modal-body">{children}</div>
+    </dialog>,
+    document.body,
   );
 }

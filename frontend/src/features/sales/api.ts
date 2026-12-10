@@ -5,6 +5,8 @@ import type {
   CreateDealNoteDto,
   CreateDealWithClientDto,
   CreateProposalDto,
+  CalculatedProposalDto,
+  ConfirmProposalDto,
   DealResponse,
   UpdateDealDto,
 } from '../../shared/api/schema';
@@ -91,6 +93,17 @@ export const dealsApi = {
 };
 
 export const proposalsApi = {
+  fromCalculation: (dealId: string, body: CalculatedProposalDto) =>
+    unwrap(
+      api.POST('/api/v1/deals/{dealId}/proposals/from-calculation', {
+        params: { path: { dealId } },
+        body,
+      }),
+    ),
+  preview: (id: string, signal?: AbortSignal) =>
+    unwrap(api.GET('/api/v1/proposals/{id}/preview', { ...byId(id), signal })),
+  confirm: (id: string, body: ConfirmProposalDto) =>
+    unwrap(api.POST('/api/v1/proposals/{id}/confirm', { ...byId(id), body })),
   list: (dealId: string, signal?: AbortSignal) =>
     fetchAll((page) =>
       unwrap(

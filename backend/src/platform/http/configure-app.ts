@@ -5,6 +5,7 @@ import {
   VersioningType,
 } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { json } from 'express';
 import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
@@ -49,6 +50,7 @@ export function configureApp(
   app.use(app.get(HttpMetrics).middleware);
   // За reverse proxy реальный IP клиента берётся из X-Forwarded-For (§12.6)
   app.set('trust proxy', config.env.TRUST_PROXY);
+  app.use('/api/v1/private-files', json({ limit: '8mb' }));
   app.useBodyParser('json', { limit: config.env.BODY_LIMIT });
   app.use(cookieParser());
   app.use(noStore);

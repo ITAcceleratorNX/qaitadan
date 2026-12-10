@@ -68,36 +68,38 @@ export function CalculationResult({
       )}
       <p className="hint">Мотивация РОП: {result.motivation.message}</p>
       {details.length > 0 && (
-        <table className="data-table calc-lines">
-          <thead>
-            <tr>
-              <th>Роль</th>
-              <th>Оклад / проектов</th>
-              <th>Ставка за проект</th>
-              <th>ФОТ проекта</th>
-            </tr>
-          </thead>
-          <tbody>
-            {details.map((line, i) => (
-              <tr
-                key={`${line.projectRoleId}-${String(i)}`}
-                className={line.participates ? undefined : 'muted-line'}
-              >
-                <td>
-                  {line.roleName}
-                  {line.participates ? '' : ' (исключена)'}
-                </td>
-                <td>
-                  {line.salary && line.salary !== '0.00'
-                    ? `${formatMoney(line.salary)} / ${line.plannedProjects ?? ''}`
-                    : '—'}
-                </td>
-                <td>{formatMoney(line.ratePerProject ?? '0')}</td>
-                <td>{formatMoney(line.lineTotal ?? '0')}</td>
+        <div className="calc-table-scroll">
+          <table className="data-table calc-lines">
+            <thead>
+              <tr>
+                <th>Роль</th>
+                <th>Оклад / проектов</th>
+                <th>Ставка за проект</th>
+                <th>ФОТ проекта</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {details.map((line, i) => (
+                <tr
+                  key={`${line.projectRoleId}-${String(i)}`}
+                  className={line.participates ? undefined : 'muted-line'}
+                >
+                  <td>
+                    {line.roleName}
+                    {line.participates ? '' : ' (исключена)'}
+                  </td>
+                  <td>
+                    {line.salary && line.salary !== '0.00'
+                      ? `${formatMoney(line.salary)} / ${line.plannedProjects ?? ''}`
+                      : '—'}
+                  </td>
+                  <td>{formatMoney(line.ratePerProject ?? '0')}</td>
+                  <td>{formatMoney(line.lineTotal ?? '0')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {result.profile && (
         <p className="hint">

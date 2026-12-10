@@ -1,7 +1,7 @@
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Money, MoneyDecimal } from '../../../platform/money/money';
 
-export type ProposalKind = 'CALCULATION' | 'INDIVIDUAL' | 'FINAL';
+export type ProposalKind = 'GENERAL' | 'CALCULATION' | 'INDIVIDUAL' | 'FINAL';
 export type ProposalStatus =
   'DRAFT' | 'SENT' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED';
 export interface ProposalLine {

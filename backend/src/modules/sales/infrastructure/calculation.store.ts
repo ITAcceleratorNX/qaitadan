@@ -197,6 +197,15 @@ export class PrismaCalculationStore extends CalculationStore {
     if (!row) throw new DomainError('NOT_FOUND');
     return toRecord(row);
   }
+  number(record: CalculationRecord) {
+    return this.txHost.tx.proposal.count({
+      where: {
+        dealId: record.dealId,
+        kind: CALCULATION,
+        versionNo: { lte: record.versionNo },
+      },
+    });
+  }
   async claim(id: string, version: number) {
     await claimVersion(this.txHost.tx.proposal, id, version);
   }

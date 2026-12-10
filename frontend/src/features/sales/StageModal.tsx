@@ -1,11 +1,13 @@
+import { useStagePrerequisite } from './useStagePrerequisite';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Modal } from '../../shared/ui/Modal';
 import {
   Form,
+  CheckboxField,
   FormActions,
   SelectField,
   TextAreaField,
@@ -15,14 +17,6 @@ import { useReferences } from '../references/ReferencesContext';
 import { dealsApi } from './api';
 import { needsDirection, STAGE_HINTS, type DealStage } from './stages';
 import { useRefreshDeals, type DealModalProps } from './useRefreshDeals';
-
-/**
- * На 1.5 результат — внешний: КП сделано вне CRM. Переход требует итог, он сохраняется
- * в журнал как «Внешние данные». Расчёт 1.4 делается калькулятором, итог не нужен.
- */
-const EXTERNAL_RESULT: Partial<Record<DealStage, string>> = {
-  INDIVIDUAL_PROPOSAL: 'Что отправлено клиенту во внешнем КП',
-};
 
 const stageFormSchema = z
   .object({
@@ -59,22 +53,23 @@ export function StageModal({
   const toast = useToast();
   const refresh = useRefreshDeals();
   const from = deal.stage as DealStage;
-  const external = EXTERNAL_RESULT[from];
+  const prerequisite = useStagePrerequisite(deal, to);
   const needDirection = needsDirection(to) && !deal.directionId;
   const form = useForm<StageFormValues>({
     resolver: zodResolver(stageFormSchema),
     defaultValues: {
       comment: '',
       directionId: '',
-      external: Boolean(external),
+      external: false,
       needDirection,
     },
   });
+  const external = useWatch({ control: form.control, name: 'external' });
   // Запись журнала, сделанная неудачной попыткой: повтор её не задвоит
   const noted = useRef(false);
   const save = useMutation({
     mutationFn: async (values: StageFormValues) => {
-      if (external && !noted.current) {
+      if (values.external && !noted.current) {
         await dealsApi.addNote(deal.id, {
           kind: 'EXTERNAL_DATA',
           text: values.comment,
@@ -91,7 +86,8 @@ export function StageModal({
             })
           ).version ?? version;
       }
-      const comment = !external && values.comment ? values.comment : undefined;
+      const comment =
+        !values.external && values.comment ? values.comment : undefined;
       return dealsApi.stage(deal.id, version, to, comment);
     },
     onSuccess: async () => {
@@ -105,6 +101,7 @@ export function StageModal({
   return (
     <Modal title={`Перевести на «${label('dealStage', to)}»`} onClose={onClose}>
       <p className="hint">{STAGE_HINTS[to]}</p>
+      {prerequisite && <p className="hint">{prerequisite}</p>}
       <Form form={form} onSubmit={save.mutateAsync}>
         {needDirection && (
           <SelectField
@@ -118,11 +115,20 @@ export function StageModal({
             }))}
           />
         )}
+        {from === 'INDIVIDUAL_PROPOSAL' && (
+          <CheckboxField
+            control={form.control}
+            name="external"
+            label="КП подготовлено вне CRM"
+          />
+        )}
         <TextAreaField
           control={form.control}
           name="comment"
-          label={external ?? 'Комментарий'}
-          required={Boolean(external)}
+          label={
+            external ? 'Что отправлено клиенту во внешнем КП' : 'Комментарий'
+          }
+          required={external}
           maxLength={1800}
         />
         {external && (
@@ -131,7 +137,11 @@ export function StageModal({
             расчёт CRM.
           </p>
         )}
-        <FormActions onCancel={onClose} submitLabel="Перевести" />
+        <FormActions
+          disabled={!!prerequisite}
+          onCancel={onClose}
+          submitLabel="Перевести"
+        />
       </Form>
     </Modal>
   );

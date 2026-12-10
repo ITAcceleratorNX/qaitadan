@@ -74,6 +74,8 @@ export function presentContract(
     ...(canReadFull(access, head)
       ? {
           clientId: head.clientId,
+          clientName: head.clientName,
+          dealTitle: head.dealTitle,
           dealId: head.dealId,
           title: head.title,
           signedOn: head.signedOn,
@@ -99,6 +101,7 @@ function fullVersionFields(version: ContractSnapshot) {
   return {
     dealId: version.dealId,
     sourceProposalId: version.sourceProposalId,
+    templateVersionId: version.templateVersionId ?? null,
     currency: version.currency,
     fxRate: version.fxRate,
     fxRateDate: version.fxRateDate,
