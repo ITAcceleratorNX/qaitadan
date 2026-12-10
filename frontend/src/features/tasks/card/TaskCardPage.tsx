@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useRecordId } from '../../../shared/lib/recordId';
 import { Button } from '../../../shared/ui/Button';
 import { useConfirm } from '../../../shared/ui/ConfirmDialog';
@@ -171,6 +171,15 @@ export default function TaskCardPage() {
         actions={buttons.length > 0 ? buttons : undefined}
       />
       <ErrorBanner error={act.error} />
+      {task.type === 'STRATEGY_SESSION' && task.projectId && (
+        <p className="hint">
+          Системная задача: её статус меняют назначение, перенос и проведение
+          стратсессии.{' '}
+          <Link to={`/projects/list/${task.projectId}?tab=strategy`}>
+            Открыть стратсессию проекта
+          </Link>
+        </p>
+      )}
       <TaskSummary task={task} unit={unit} now={now} />
       <TaskShoot task={task} />
       <TaskSubmissions task={task} unit={unit} />

@@ -120,6 +120,11 @@ export function assertTaskKind(
     !periodId
   )
     throw new DomainError('TASK_SOURCE_INVALID');
-  if (type === 'STRATEGY_SESSION' && !parent.requiresStrategySession)
-    throw new DomainError('STRATEGY_SESSION_NOT_REQUIRED');
+  // Задачу стратсессии создаёт и ведёт пункт проекта (ADR-28 D8), руками — нельзя
+  if (type === 'STRATEGY_SESSION')
+    throw new DomainError(
+      parent.requiresStrategySession
+        ? 'TASK_SYSTEM_MANAGED'
+        : 'STRATEGY_SESSION_NOT_REQUIRED',
+    );
 }

@@ -95,8 +95,11 @@ describe('Календарь: стратсессии и ограниченные
       })
       .expect(422);
     await f.worker.api.get(`/events/${event.id}`).expect(200);
+    // Событие задач не ставит: в задачнике только системная задача пункта (ADR-28 D8)
     expect(
-      await t.prisma.task.count({ where: { projectId: f.project.id } }),
+      await t.prisma.task.count({
+        where: { projectId: f.project.id, type: { not: 'STRATEGY_SESSION' } },
+      }),
     ).toBe(0);
   });
   it('календарь участника не открывает чужой проект и не даёт согласование', async () => {

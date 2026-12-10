@@ -852,3 +852,49 @@ describe('Миграция выездов задач', () => {
     }
   });
 });
+describe('Миграция системных задач стратсессии', () => {
+  it('проведённому пункту создаёт принятую задачу организатора с историей', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'strategy_session_tasks' });
+      const f = await createSnapshotProject(prisma);
+      const owner = f.project.createdById;
+      if (!owner) throw new Error('No author');
+      await prisma.$executeRaw`UPDATE employees SET user_id = ${owner}::uuid WHERE id = ${f.employee.id}::uuid`;
+      const held = new Date('2026-12-05T10:00:00Z');
+      const [event] = await prisma.$queryRaw<[{ id: string }]>`
+        INSERT INTO events (id, type, title, project_id, client_id, starts_at,
+          created_by_id, updated_by_id, updated_at)
+        VALUES (gen_random_uuid(), 'STRATEGY_SESSION', 'Стратсессия', ${f.project.id}::uuid,
+          ${f.project.clientId}::uuid, ${held}, ${owner}::uuid, ${owner}::uuid, now())
+        RETURNING id`;
+      await prisma.$executeRaw`
+        INSERT INTO project_strategy_sessions (project_id, status, owner_user_id, event_id,
+          held_at, held_by_id, updated_at)
+        VALUES (${f.project.id}::uuid, 'HELD', ${owner}::uuid, ${event.id}::uuid, ${held},
+          ${owner}::uuid, now())`;
+      applyMigrations(database.url);
+      const task = await prisma.task.findFirstOrThrow({
+        where: { projectId: f.project.id, type: 'STRATEGY_SESSION' },
+        include: { acceptance: true, history: { orderBy: { seqNo: 'asc' } } },
+      });
+      expect(task).toMatchObject({
+        status: 'ACCEPTED',
+        assignerUserId: owner,
+        assigneeEmployeeId: f.employee.id,
+        acceptedAt: held,
+      });
+      expect(task.acceptance?.acceptedVolume.toFixed(3)).toBe('0.000');
+      expect(task.history.map((h) => h.toStatus)).toEqual([
+        'ASSIGNED',
+        'IN_PROGRESS',
+        'ON_REVIEW',
+        'ACCEPTED',
+      ]);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

@@ -7,3 +7,9 @@ export {
 } from './application/project-work.facade';
 
 export { ContractLaunchProcessor } from './application/contract-launch.processor';
+
+export {
+  StrategySessionHook,
+  type StrategySessionListener,
+} from './application/strategy-session-hook';
+export type { StrategySessionRecord } from './application/strategy-session.types';

@@ -11,6 +11,7 @@ export interface WorkTaskView {
   id: string;
   version: number;
   status: string;
+  type: string;
   title: string;
   projectId: string | null;
   dealId: string | null;

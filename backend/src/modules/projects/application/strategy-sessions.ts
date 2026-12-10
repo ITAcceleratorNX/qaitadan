@@ -5,17 +5,13 @@ import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
 import type { ProjectRecord } from './project.types';
+import { StrategySessionHook } from './strategy-session-hook';
 
-export type StrategySessionStatus = 'REQUIRED' | 'SCHEDULED' | 'HELD';
-export interface StrategySessionRecord {
-  readonly projectId: string;
-  readonly status: StrategySessionStatus;
-  readonly ownerUserId: string;
-  readonly eventId: string | null;
-  readonly heldAt: Date | null;
-  readonly heldById: string | null;
-  readonly version: number;
-}
+export type {
+  StrategySessionRecord,
+  StrategySessionStatus,
+} from './strategy-session.types';
+import type { StrategySessionRecord } from './strategy-session.types';
 const SELECT = {
   projectId: true,
   status: true,
@@ -36,6 +32,7 @@ export class StrategySessions {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly audit: AuditWriter,
     private readonly clock: Clock,
+    private readonly hook: StrategySessionHook,
   ) {}
   find(projectId: string): Promise<StrategySessionRecord | null> {
     return this.txHost.tx.projectStrategySession.findUnique({
@@ -57,6 +54,7 @@ export class StrategySessions {
         select: SELECT,
       });
       await this.record(null, created);
+      await this.hook.changed(null, created);
       return;
     }
     if (
@@ -107,6 +105,7 @@ export class StrategySessions {
       select: SELECT,
     });
     await this.record(before, after);
+    await this.hook.changed(before, after);
     return after;
   }
   private record(

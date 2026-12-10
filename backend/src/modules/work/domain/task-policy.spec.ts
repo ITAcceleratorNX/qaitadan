@@ -194,7 +194,7 @@ describe('Жизненный цикл и объём задачи', () => {
     }).not.toThrow();
     expect(() => {
       assertTaskKind('STRATEGY_SESSION', project);
-    }).not.toThrow();
+    }).toThrow('TASK_SYSTEM_MANAGED');
     expect(() => {
       assertTaskKind('STRATEGY_SESSION', {
         ...project,

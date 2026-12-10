@@ -50183,6 +50183,7 @@
                   "EVENT_CLOSED",
                   "EVENT_APPROVAL_REQUIRED",
                   "EVENT_PARTICIPANT_INVALID",
+                  "TASK_SYSTEM_MANAGED",
                   "SHOOT_PROJECT_REQUIRED",
                   "SHOOT_APPROVER_REQUIRED",
                   "CHANNEL_ADDRESS_REQUIRED",

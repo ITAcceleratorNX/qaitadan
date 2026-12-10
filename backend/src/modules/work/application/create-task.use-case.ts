@@ -30,6 +30,8 @@ export class CreateTaskUseCase {
       async (parent) => {
         if (['COMPLETED', 'TERMINATED', 'LOST', 'WON'].includes(parent.status))
           throw new DomainError('WORK_SOURCE_CLOSED');
+        // Вид задачи — до проверок исполнителя: системную стратсессию не ставят никому
+        assertTaskKind(fields.type, parent, fields.projectPeriodId);
         const recipient = await this.directory.employee(
           access,
           fields.assigneeEmployeeId,
@@ -53,7 +55,6 @@ export class CreateTaskUseCase {
         if (unit && !item) await this.directory.unit(unit);
         assertTaskVolume(fields.plannedVolume, unit);
         await this.directory.assertQuantity(unit, fields.plannedVolume);
-        assertTaskKind(fields.type, parent, fields.projectPeriodId);
         const assignmentId = await this.reserve(
           access,
           parent.projectId,

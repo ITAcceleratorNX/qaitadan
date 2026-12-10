@@ -41,6 +41,7 @@ import { AssignmentReader } from './infrastructure/assignment-reader';
 import { AssignmentWriter } from './infrastructure/assignment-writer';
 import { ScopeLinkWriter } from './infrastructure/scope-link-writer';
 import { StrategySessions } from './application/strategy-sessions';
+import { StrategySessionHook } from './application/strategy-session-hook';
 import { ProjectLifecycle } from './application/project-lifecycle';
 import { ConfirmTeamUseCase } from './application/confirm-team.use-case';
 import { ProjectHistory } from './application/project-history';
@@ -55,7 +56,7 @@ import { ProjectHistory } from './application/project-history';
     PreliminaryTeamController,
     ReturnDealController,
   ],
-  exports: [ProjectWorkFacade],
+  exports: [ProjectWorkFacade, StrategySessionHook],
   providers: [
     ScopeFacts,
     { provide: TaskVolumeReader, useClass: TaskVolumes },
@@ -76,6 +77,7 @@ import { ProjectHistory } from './application/project-history';
     ProjectsService,
     ProjectLifecycle,
     StrategySessions,
+    StrategySessionHook,
     ConfirmTeamUseCase,
     ProjectHistory,
     ProjectPeriodsService,

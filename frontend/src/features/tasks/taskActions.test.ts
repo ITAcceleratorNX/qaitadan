@@ -51,4 +51,18 @@ describe('действия карточки задачи', () => {
       ).some(Boolean),
     ).toBe(false);
   });
+
+  it('задачу стратсессии ведёт пункт проекта: кнопок нет даже у организатора', () => {
+    const can = grants(
+      'task.execute',
+      'task.review',
+      'task.create',
+      'task.cancel',
+      'task.delete',
+    );
+    const system = taskFixture({ type: 'STRATEGY_SESSION' });
+    expect(Object.values(taskActions(system, can, 'e-editor'))).not.toContain(
+      true,
+    );
+  });
 });

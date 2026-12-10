@@ -10,9 +10,9 @@
 |---|---|
 | CHECK | 186 |
 | EXCLUDE | 12 |
-| UNIQUE | 3 |
-| UNIQUE (индекс) | 67 |
-| FK | 245 |
+| UNIQUE | 2 |
+| UNIQUE (индекс) | 68 |
+| FK | 244 |
 | Триггер | 35 |
 
 ## accruals
@@ -628,12 +628,10 @@
 | `ck_strategy_sessions_state` | CHECK | `CHECK ((((status = 'REQUIRED'::"StrategySessionStatus") = (event_id IS NULL)) AND ((status = 'HELD'::"StrategySessionStatus") = (held_at IS NOT NULL)) AND ((held_at IS NULL) = (held_by_id IS NULL))))` |
 | `ck_strategy_sessions_version` | CHECK | `CHECK ((version > 0))` |
 | `uq_strategy_sessions_event` | UNIQUE | `UNIQUE (event_id)` |
-| `uq_strategy_sessions_task` | UNIQUE | `UNIQUE (task_id)` |
 | `fk_strategy_sessions_event_project` | FK | `FOREIGN KEY (event_id, project_id) REFERENCES events(id, project_id) ON DELETE RESTRICT` |
 | `fk_strategy_sessions_held_by` | FK | `FOREIGN KEY (held_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_strategy_sessions_owner` | FK | `FOREIGN KEY (owner_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_strategy_sessions_project` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
-| `fk_strategy_sessions_task` | FK | `FOREIGN KEY (task_id) REFERENCES tasks(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## projects
 
@@ -910,6 +908,7 @@
 | `ck_tasks_submitted` | CHECK | `CHECK (((status <> ALL (ARRAY['ON_REVIEW'::"TaskStatus", 'REWORK'::"TaskStatus", 'ACCEPTED'::"TaskStatus"])) OR (submitted_at IS NOT NULL)))` |
 | `ck_tasks_version` | CHECK | `CHECK ((version > 0))` |
 | `ck_tasks_volume` | CHECK | `CHECK (((planned_volume IS NULL) OR ((planned_volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `uq_tasks_strategy_session` | UNIQUE (индекс) | `(project_id) WHERE (type = 'STRATEGY_SESSION'::"TaskType")` |
 | `fk_tasks_allocation` | FK | `FOREIGN KEY (scope_item_id, assignment_id) REFERENCES project_scope_item_assignments(scope_item_id, assignment_id) ON DELETE RESTRICT` |
 | `fk_tasks_assignee` | FK | `FOREIGN KEY (assignee_employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_tasks_assigner` | FK | `FOREIGN KEY (assigner_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |

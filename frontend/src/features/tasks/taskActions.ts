@@ -12,15 +12,27 @@ export type TaskActions = {
   remove: boolean;
 };
 
+const NONE: TaskActions = {
+  start: false,
+  submit: false,
+  review: false,
+  edit: false,
+  reassign: false,
+  cancel: false,
+  remove: false,
+};
+
 /**
  * Какие кнопки показать на карточке: по правам, статусу и тому, чья задача. Это подсказка:
  * каждое действие всё равно проверяет сервер (ADR-28, переходы — task-policy.ts).
  */
 export function taskActions(
-  task: Pick<Task, 'status' | 'assigneeEmployeeId' | 'projectId'>,
+  task: Pick<Task, 'status' | 'assigneeEmployeeId' | 'projectId' | 'type'>,
   can: (permission: Permission) => boolean,
   employeeId: string | null | undefined,
 ): TaskActions {
+  // Задачу стратсессии ведёт пункт проекта (ADR-28 D8): руками её не меняют
+  if (task.type === 'STRATEGY_SESSION') return NONE;
   const mine = Boolean(employeeId) && employeeId === task.assigneeEmployeeId;
   const { status } = task;
   const open = isOpen(task);

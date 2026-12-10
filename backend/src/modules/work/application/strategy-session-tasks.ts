@@ -1,0 +1,90 @@
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { AuditWriter } from '../../../platform/audit/audit-writer';
+import { Clock } from '../../../platform/time/clock';
+import {
+  StrategySessionHook,
+  type StrategySessionRecord,
+} from '../../projects';
+import {
+  StrategyTaskStore,
+  type StrategyTaskState,
+} from './strategy-task.store';
+
+/**
+ * Системная задача стратсессии (ADR-28 D8). Пункт проекта — источник правды, задача
+ * повторяет его в задачнике организатора:
+ *
+ * | Пункт | Задача |
+ * |---|---|
+ * | Требуется | Поставлена организатору |
+ * | Назначена | В работе |
+ * | Событие отменено | Остаётся в работе: организатор ищет новую дату |
+ * | Проведена | Версия без объёма и приёмка организатором |
+ *
+ * Новый организатор получает ту же задачу. Организатор без карточки сотрудника задачи не
+ * получает: она появится при следующем изменении пункта. Руками задачу не меняют
+ * (`TASK_SYSTEM_MANAGED`).
+ */
+@Injectable()
+export class StrategySessionTasks implements OnModuleInit {
+  constructor(
+    private readonly hook: StrategySessionHook,
+    private readonly store: StrategyTaskStore,
+    private readonly audit: AuditWriter,
+    private readonly clock: Clock,
+  ) {}
+  onModuleInit() {
+    this.hook.register((before, after) => this.sync(after));
+  }
+  async sync(session: StrategySessionRecord) {
+    const owner = session.ownerUserId;
+    const employee = await this.store.employeeOf(owner);
+    let task = await this.store.find(session.projectId);
+    if (!task) {
+      if (!employee) return;
+      task = await this.store.create(session.projectId, owner, employee);
+      await this.record(null, task);
+    } else if (
+      employee &&
+      task.status !== 'ACCEPTED' &&
+      (task.assignerUserId !== owner || task.assigneeEmployeeId !== employee)
+    )
+      task = await this.step(task, (t) =>
+        this.store.reassign(t, owner, employee, owner),
+      );
+    if (session.status !== 'REQUIRED' && task.status === 'ASSIGNED')
+      task = await this.step(task, (t) =>
+        this.store.move(t, 'IN_PROGRESS', owner),
+      );
+    if (session.status === 'HELD' && task.status === 'IN_PROGRESS')
+      await this.step(task, (t) =>
+        this.store.complete(
+          t,
+          session.heldById ?? owner,
+          session.heldAt ?? this.clock.now(),
+        ),
+      );
+  }
+  private async step(
+    before: StrategyTaskState,
+    run: (task: StrategyTaskState) => Promise<StrategyTaskState>,
+  ) {
+    const after = await run(before);
+    await this.record(before, after);
+    return after;
+  }
+  private record(before: StrategyTaskState | null, after: StrategyTaskState) {
+    const snapshot = (t: StrategyTaskState) => ({
+      type: 'STRATEGY_SESSION',
+      status: t.status,
+      assignerUserId: t.assignerUserId,
+      assigneeEmployeeId: t.assigneeEmployeeId,
+    });
+    return this.audit.recordChange({
+      entityType: 'Task',
+      entityId: after.id,
+      before: before && snapshot(before),
+      after: snapshot(after),
+    });
+  }
+}

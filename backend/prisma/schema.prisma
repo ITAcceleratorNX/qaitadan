@@ -2024,7 +2024,6 @@ enum ChannelProvider {
 
 /// XOR привязки, цепочка scope → period → project, неизменяемость основания и переходы — SQL миграции 10.
 model Task {
-  strategySession    ProjectStrategySession?     @relation("StrategySessionTask")
   /// Выезд задачи (ADR-28 D7)
   shoot              Event?                      @relation("TaskShoot")
   id                 String                      @id @default(uuid()) @db.Uuid
@@ -2501,8 +2500,6 @@ model ProjectStrategySession {
   /// Организует ответственный проекта (опер. маркетолог)
   ownerUserId String                @map("owner_user_id") @db.Uuid
   eventId     String?               @unique(map: "uq_strategy_sessions_event") @map("event_id") @db.Uuid
-  /// Задел на перенос в общий задачник
-  taskId      String?               @unique(map: "uq_strategy_sessions_task") @map("task_id") @db.Uuid
   heldAt      DateTime?             @map("held_at") @db.Timestamptz(3)
   heldById    String?               @map("held_by_id") @db.Uuid
   version     Int                   @default(1)
@@ -2512,7 +2509,6 @@ model ProjectStrategySession {
   project Project @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_strategy_sessions_project")
   owner   User    @relation("StrategySessionOwner", fields: [ownerUserId], references: [id], onDelete: Restrict, map: "fk_strategy_sessions_owner")
   event   Event?  @relation("StrategySessionEvent", fields: [eventId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_strategy_sessions_event_project")
-  task    Task?   @relation("StrategySessionTask", fields: [taskId], references: [id], onDelete: Restrict, map: "fk_strategy_sessions_task")
   heldBy  User?   @relation("StrategySessionHeldBy", fields: [heldById], references: [id], onDelete: Restrict, map: "fk_strategy_sessions_held_by")
 
   @@index([ownerUserId], map: "ix_strategy_sessions_owner")

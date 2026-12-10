@@ -200,16 +200,23 @@
 
 ### D8. Стратсессия в задачнике (P1)
 
-Пункт `project_strategy_sessions` остаётся источником правды о стратсессии (ADR-27 D8). Рядом с ним появляется **системная задача** с уникальным ключом `tasks.system_key = 'strategy-session:<project_id>'`; связь `project_strategy_sessions.task_id` уже заготовлена.
+Пункт `project_strategy_sessions` остаётся источником правды о стратсессии (ADR-27 D8). Рядом с ним появляется **системная задача** типа `STRATEGY_SESSION`. Её создаёт и ведёт подписчик `StrategySessionTasks` (Work) через `StrategySessionHook` (Projects): вызов идёт в той же транзакции под блокировкой проекта, и ошибка откатывает изменение пункта.
 
 | Пункт | Задача |
 |---|---|
 | Создан (`REQUIRED`) | `ASSIGNED`. Постановщик и исполнитель — организатор (ответственный маркетолог) и его карточка сотрудника |
 | Событие назначено (`SCHEDULED`) | `IN_PROGRESS` |
-| Проведена (`HELD`) | `ON_REVIEW → ACCEPTED`, приёмка без объёма |
-| Событие отменено | `IN_PROGRESS → ASSIGNED`, ждёт новой даты |
+| Событие отменено | Остаётся `IN_PROGRESS`: организатор ищет новую дату |
+| Проведена (`HELD`) | `ON_REVIEW → ACCEPTED`: версия результата без объёма и приёмка организатором |
+| Новый ответственный | Та же задача, `ASSIGNED` на нового организатора |
 
-Задачу двигают только переходы пункта, руками её не меняют (`TASK_SYSTEM_MANAGED`). Миграция создаёт задачи для существующих пунктов в том же состоянии. `UNIQUE(system_key)` и `uq_strategy_sessions_task` исключают дубли и при повторном запуске.
+Задачу двигают только переходы пункта. Руками её не создают и не меняют (`TASK_SYSTEM_MANAGED`): проверка — в `TaskLocks`, через которые проходят все действия с задачей. Частичный индекс `uq_tasks_strategy_session (project_id) WHERE type = 'STRATEGY_SESSION'` исключает дубли. Миграция создаёт задачи для существующих пунктов в том же состоянии.
+
+**Отличия от первоначального плана.**
+
+- Вместо ключа `tasks.system_key` используется связь по проекту и типу. Это достаточно, потому что системная задача — единственная задача этого типа в проекте. Заготовка `project_strategy_sessions.task_id` удалена с предохранителем §8.2.
+- Отмена события не возвращает задачу в `ASSIGNED`. Такой переход запрещён жизненным циклом задачи, а ослаблять триггер ради системной задачи незачем.
+- Организатор без карточки сотрудника задачи не получает: исполнитель задачи — всегда карточка. Задача появится при следующем изменении пункта.
 
 ### D9. Защита от одновременных изменений и идемпотентность
 
@@ -396,6 +403,22 @@ features/workload/
 | | **Итого** | | **≈ 12,5** | |
 
 Порядок критичен только для TSK-1 → TSK-2 → TSK-3: остальное строится на них. Frontend можно начинать после TSK-3, когда контракт API устоялся.
+
+**Фактические коммиты ветки.** Миграция P0 вошла в первый коммит вместе с API, сдача — во второй и третий, а P1 разделён на два коммита:
+
+| Коммит | Подзадачи |
+|---|---|
+| `020005d feat(work): task assignment, result versions and acceptance snapshot` | TSK-1, TSK-3 |
+| `0ce3874 feat(work): volume reservation and task editing` | TSK-2 |
+| `7839c6a feat(work): task files, comments, timeline, reassignment and filters` | TSK-3 (файлы), TSK-4 |
+| `08c9d72 feat(work): workload and accrual bases` | TSK-5 |
+| `91485b3 feat(frontend): task list, board and creation` | TSK-6 |
+| `f6cdb1e feat(frontend): task card with submission, review and history` | TSK-7 |
+| `a4079ff feat(frontend): project tasks and volumes, employee and team workload` | TSK-8 |
+| `60de535 test(work): end-to-end acceptance scenario and demo tasks` | TSK-10 (без отчёта) |
+| `be66b79 feat(work): shoots in the calendar with an approver` | TSK-9: D7 |
+| `feat(work): strategy session task in the task list` | TSK-9: D8 |
+| `docs(work): tasks and workload report` | TSK-10: отчёт |
 
 ### Риски
 

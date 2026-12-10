@@ -13,6 +13,9 @@ import { CreateTaskUseCase } from './application/create-task.use-case';
 import { TaskActionsService } from './application/task-actions.service';
 import { TaskEditService } from './application/task-edit.service';
 import { TaskShootService } from './application/task-shoot.service';
+import { StrategySessionTasks } from './application/strategy-session-tasks';
+import { StrategyTaskStore } from './application/strategy-task.store';
+import { PrismaStrategyTaskStore } from './infrastructure/strategy-task.store';
 import { TaskShootsController } from './api/task-shoots.controller';
 import { TaskOptionsQuery } from './application/task-options.query';
 import { TaskFilesService } from './application/task-files.service';
@@ -54,6 +57,8 @@ import { TaskWriter } from './infrastructure/task-writer';
     TaskActionsService,
     TaskEditService,
     TaskShootService,
+    StrategySessionTasks,
+    { provide: StrategyTaskStore, useClass: PrismaStrategyTaskStore },
     TaskOptionsQuery,
     TaskFilesService,
     TaskCommentsService,
