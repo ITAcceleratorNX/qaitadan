@@ -67,7 +67,10 @@ test('все 11 разделов и вкладки, обновление стр�
 
   for (const section of SECTIONS) {
     await openSection(page, section);
-    if (!section.tabs && !['/sales', '/clients'].includes(section.path)) {
+    if (
+      !section.tabs &&
+      !['/sales', '/clients', '/documents'].includes(section.path)
+    ) {
       await expect(
         page.getByRole('heading', { name: 'Раздел в разработке' }),
       ).toBeVisible();

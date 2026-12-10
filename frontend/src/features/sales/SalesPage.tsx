@@ -52,6 +52,10 @@ export default function SalesPage() {
     queryFn: ({ signal }) => dealsApi.all(boardFilter, signal),
     enabled: view === 'board',
   });
+  // Версия сделки — из свежих данных воронки: после отправки КП или другого
+  // действия она уже изменилась, а снимок карточки в момент перетаскивания — нет.
+  const movingDeal =
+    move && (board.data?.find((d) => d.id === move.deal.id) ?? move.deal);
   const tableFilter: DealFilter = {
     ...boardFilter,
     stage: filters.stage || undefined,
@@ -214,14 +218,14 @@ export default function SalesPage() {
       {move &&
         (move.to === 'LOST' ? (
           <LoseModal
-            deal={move.deal}
+            deal={movingDeal ?? move.deal}
             onClose={() => {
               setMove(null);
             }}
           />
         ) : (
           <StageModal
-            deal={move.deal}
+            deal={movingDeal ?? move.deal}
             to={move.to}
             onClose={() => {
               setMove(null);

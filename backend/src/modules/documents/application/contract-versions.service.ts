@@ -7,6 +7,7 @@ import {
   assertCanCreateVersion,
 } from '../domain/contract-policy';
 import type { VersionFields } from '../domain/contract-snapshot';
+import { ContractArtifacts } from './contract-artifacts';
 import { ContractAudit } from './contract-audit';
 import { ContractLocks } from './contract-locks';
 import { ContractRepository } from './contract.repository';
@@ -21,6 +22,7 @@ export class ContractVersionsService {
     private readonly snapshots: ContractSnapshots,
     private readonly audit: ContractAudit,
     private readonly clock: Clock,
+    private readonly artifacts: ContractArtifacts,
   ) {}
   create(access: AccessContext, id: string, version: number) {
     return this.locks.withContract(
@@ -60,7 +62,12 @@ export class ContractVersionsService {
       async (before, head) => {
         assertUnsigned(head);
         assertDraft(before.status);
-        const snapshot = await this.snapshots.prepare(head, before, fields);
+        const snapshot = await this.snapshots.prepare(
+          access,
+          head,
+          before,
+          fields,
+        );
         const after = await this.contracts.replaceVersion(
           id,
           access.userId,
@@ -80,6 +87,7 @@ export class ContractVersionsService {
       async (before, head) => {
         assertUnsigned(head);
         assertDraft(before.status);
+        await this.artifacts.requireFiles(id);
         await this.contracts.setVersionStatus(
           id,
           access.userId,

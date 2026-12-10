@@ -214,3 +214,162 @@
   align-items: end;
   margin-bottom: var(--space-2);
 }
+
+.card-history > summary {
+  cursor: pointer;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  padding-block: var(--space-2);
+}
+
+.document-picker,
+.file-upload {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.file-upload {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: var(--space-4);
+  margin-top: var(--space-3);
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.file-upload > .document-picker,
+.file-upload > .hint {
+  grid-column: 1 / -1;
+}
+
+.file-upload .hint {
+  margin: 0;
+}
+
+.document-picker-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.document-picker-row input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.document-picker-row:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.document-picker-button {
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.document-picker-name {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.card-section > h4 {
+  margin: 0 0 var(--space-3);
+  font: var(--weight-bold) var(--text-md)/var(--leading-tight) var(--font-ui);
+}
+
+.proposal-sheet {
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.proposal-sheet h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.proposal-sheet h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.proposal-total {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.calc-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 600px) {
+  .file-upload,
+  .calc-resource {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card-section-head {
+    flex-wrap: wrap;
+  }
+}
+
+.plain-list small.muted-line {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+.file-upload > .hint:last-child {
+  background: transparent;
+  padding: 0;
+  color: var(--muted);
+}
+
+.page-content > .view-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: var(--space-1);
+  margin-bottom: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.calc-result .calc-totals {
+  padding: var(--space-4);
+  background: var(--surface-muted);
+  border-radius: var(--radius);
+}
+
+.calc-totals > div {
+  min-width: 0;
+}
+
+.calc-totals dd {
+  margin-top: var(--space-1);
+  font-weight: var(--weight-semibold);
+}

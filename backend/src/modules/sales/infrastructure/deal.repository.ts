@@ -219,6 +219,8 @@ export class PrismaDealRepository extends DealRepository {
           dealId: id,
           kind: 'FINAL',
           status: 'APPROVED',
+          sourceCalculation: { status: 'APPROVED', kind: 'CALCULATION' },
+          confirmation: { isNot: null },
         },
       })) === 1
     );

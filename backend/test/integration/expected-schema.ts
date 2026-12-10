@@ -6,6 +6,11 @@
 
 /** CHECK и EXCLUDE ограничения, «таблица.имя». Каталог инвариантов — §5.4 плана. */
 export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
+  'proposal_confirmations.ck_proposal_confirmations_comment',
+  'document_contents.ck_document_contents_size',
+  'contract_templates.ck_contract_template_dates',
+  'contract_reviews.ck_contract_review_text',
+  'contract_launches.ck_contract_launch_state',
   'catalog_price_versions.ck_catalog_prices_subject',
   'catalog_price_versions.ck_catalog_prices_amount',
   'catalog_price_versions.ck_catalog_prices_period',
@@ -189,6 +194,7 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
 
 /** Пользовательские триггеры, «таблица.имя» (например, запрет правки зафиксированных версий). */
 export const EXPECTED_TRIGGERS: readonly string[] = [
+  'proposal_document_info.trg_proposal_document_info_locked',
   'roles.trg_roles_protected',
 
   'economics_calculations.trg_economics_lines_required',

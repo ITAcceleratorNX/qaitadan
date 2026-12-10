@@ -29,6 +29,7 @@ export abstract class SalesFacade {
     access: AccessContext,
     deal: DealRecord,
     proposalId?: string,
+    permission?: Permission,
   ): Promise<ProposalRecord>;
   abstract markSigned(
     access: AccessContext,

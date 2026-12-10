@@ -27,6 +27,7 @@ export function copySnapshot(snapshot: ContractSnapshot): NewVersionSnapshot {
       .round(),
   );
   return {
+    templateVersionId: snapshot.templateVersionId,
     currency: snapshot.currency,
     fxRate: snapshot.fxRate,
     fxRateDate: snapshot.fxRateDate,

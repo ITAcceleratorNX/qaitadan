@@ -44,7 +44,7 @@ npm run dev -w frontend
 | Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab`; карточка `/team/employees/:id` — `EmployeeCardPage`, вкладка в адресе: `?tab=norms`, `?tab=payment`, `?tab=history` |
 | | `/team/workload` | `workload.read` | в разработке |
 | Календарь | `/calendar` | `event.read` | в разработке |
-| Документы | `/documents` | `contract.read`, `contract.scope.read` | в разработке, выбор направления |
+| Документы | `/documents` | `contract.read`, `contract.scope.read` | реестр договоров, версии, файлы, согласование, подписание и запуск проекта; шаблоны — `document_templates.read` |
 | Финансы | `/finance/overview` | `accrual.read`, `invoice.read`, `project.finance.read`, `compensation.read` | в разработке |
 | | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства: `features/finance/FinanceSettingsPage`; черновики — `finance.parameters.write`, активация — `finance.parameters.activate` |
 | Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab`; требуемые специализации, история цен на дату |

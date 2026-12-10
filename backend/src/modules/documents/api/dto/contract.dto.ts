@@ -8,6 +8,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -85,9 +86,8 @@ export class ContractNumberDto extends VersionDto {
 export class SignContractDto extends VersionDto {
   @ApiProperty() @IsBusinessDate() signedOn!: string;
   @ApiProperty()
-  @Text(2000)
-  @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: false })
-  signedDocumentUrl!: string;
+  @IsUUID()
+  signedDocumentId!: string;
 }
 export class ContractDecisionDto
   extends VersionDto
@@ -96,6 +96,7 @@ export class ContractDecisionDto
   @ApiProperty({ enum: ['APPROVED', 'REJECTED'] })
   @IsIn(['APPROVED', 'REJECTED'])
   decision!: 'APPROVED' | 'REJECTED';
+  @ApiPropertyOptional() @Omittable() @IsBoolean() bothPartiesAgreed?: boolean;
   @ApiPropertyOptional({ type: String, nullable: true })
   @NullableText(2000)
   comment?: string | null;
@@ -130,6 +131,10 @@ export class ContractItemDto implements ContractLine {
   @ApiProperty({ type: String }) @IsMoney() unitPrice!: string;
 }
 export class ContractVersionFieldsDto implements VersionFields {
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsUUID()
+  templateVersionId?: string | null;
   @ApiProperty() @IsCurrency() currency!: string;
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()

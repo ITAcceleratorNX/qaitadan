@@ -143,18 +143,19 @@ model User {
   managedEmployees Employee[]           @relation("EmployeeManager")
   exchangeRates    ExchangeRate[]
 
-  updatedClients     Client[]           @relation("ClientUpdatedBy")
-  anonymizedContacts ClientContact[]    @relation("ContactAnonymizedBy")
-  createdContacts    ClientContact[]    @relation("ContactCreatedBy")
-  updatedContacts    ClientContact[]    @relation("ContactUpdatedBy")
-  responsibleDeals   Deal[]             @relation("DealResponsible")
-  createdDeals       Deal[]             @relation("DealCreatedBy")
-  updatedDeals       Deal[]             @relation("DealUpdatedBy")
-  dealStageChanges   DealStageHistory[]
-  dealNotes          DealNote[]         @relation("DealNoteAuthor")
-  createdProposals   Proposal[]         @relation("ProposalCreatedBy")
-  updatedProposals   Proposal[]         @relation("ProposalUpdatedBy")
-  approvedProposals  Proposal[]         @relation("ProposalApprovedBy")
+  updatedClients        Client[]               @relation("ClientUpdatedBy")
+  anonymizedContacts    ClientContact[]        @relation("ContactAnonymizedBy")
+  createdContacts       ClientContact[]        @relation("ContactCreatedBy")
+  updatedContacts       ClientContact[]        @relation("ContactUpdatedBy")
+  responsibleDeals      Deal[]                 @relation("DealResponsible")
+  createdDeals          Deal[]                 @relation("DealCreatedBy")
+  updatedDeals          Deal[]                 @relation("DealUpdatedBy")
+  dealStageChanges      DealStageHistory[]
+  dealNotes             DealNote[]             @relation("DealNoteAuthor")
+  proposalConfirmations ProposalConfirmation[]
+  createdProposals      Proposal[]             @relation("ProposalCreatedBy")
+  updatedProposals      Proposal[]             @relation("ProposalUpdatedBy")
+  approvedProposals     Proposal[]             @relation("ProposalApprovedBy")
 
   createdContracts        Contract[]         @relation("ContractCreatedBy")
   updatedContracts        Contract[]         @relation("ContractUpdatedBy")
@@ -485,6 +486,7 @@ model DealNote {
 }
 
 enum ProposalKind {
+  GENERAL
   CALCULATION
   INDIVIDUAL
   FINAL
@@ -506,7 +508,10 @@ enum ProposalItemSource {
 
 /// Содержимое зафиксированной версии защищено trg_proposals_locked и trg_proposal_items_locked.
 model Proposal {
+  documentInfo         ProposalDocumentInfo?
+  fileContents         DocumentContent[]
   economicsCalculation EconomicsCalculation?
+  confirmation         ProposalConfirmation?
   id                   String                @id @default(uuid()) @db.Uuid
   dealId               String                @map("deal_id") @db.Uuid
   versionNo            Int                   @map("version_no")
@@ -518,6 +523,7 @@ model Proposal {
   totalAmount          Decimal               @map("total_amount") @db.Decimal(14, 2)
   discountAmount       Decimal               @default(0) @map("discount_amount") @db.Decimal(14, 2)
   validUntil           DateTime?             @map("valid_until") @db.Date
+  sourceCalculationId  String?               @map("source_calculation_id") @db.Uuid
   lockedAt             DateTime?             @map("locked_at") @db.Timestamptz(3)
   approvedAt           DateTime?             @map("approved_at") @db.Timestamptz(3)
   approvedById         String?               @map("approved_by_id") @db.Uuid
@@ -527,21 +533,38 @@ model Proposal {
   createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  deal             Deal                  @relation("DealProposals", fields: [dealId], references: [id], onDelete: Restrict, map: "fk_proposals_deal_id")
-  approvedForDeals Deal[]                @relation("DealApprovedProposal")
-  items            ProposalItem[]
-  approvedBy       User?                 @relation("ProposalApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict, map: "fk_proposals_approved_by_id")
-  createdBy        User?                 @relation("ProposalCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_proposals_created_by_id")
-  updatedBy        User?                 @relation("ProposalUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_proposals_updated_by_id")
-  contractVersions ContractVersion[]
-  resources        CalculationResource[]
+  deal              Deal                  @relation("DealProposals", fields: [dealId], references: [id], onDelete: Restrict, map: "fk_proposals_deal_id")
+  approvedForDeals  Deal[]                @relation("DealApprovedProposal")
+  items             ProposalItem[]
+  approvedBy        User?                 @relation("ProposalApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict, map: "fk_proposals_approved_by_id")
+  createdBy         User?                 @relation("ProposalCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_proposals_created_by_id")
+  updatedBy         User?                 @relation("ProposalUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_proposals_updated_by_id")
+  contractVersions  ContractVersion[]
+  resources         CalculationResource[]
+  sourceCalculation Proposal?             @relation("ProposalCalculationSource", fields: [sourceCalculationId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: Restrict, map: "fk_proposals_source_calculation")
+  derivedProposals  Proposal[]            @relation("ProposalCalculationSource")
 
   @@unique([dealId, versionNo], map: "uq_proposals_version")
   @@unique([id, dealId], map: "uq_proposals_id_deal_id")
   @@index([approvedById], map: "ix_proposals_approved_by_id")
   @@index([createdById], map: "ix_proposals_created_by_id")
   @@index([updatedById], map: "ix_proposals_updated_by_id")
+  @@index([sourceCalculationId, dealId], map: "ix_proposals_source_calculation")
   @@map("proposals")
+}
+
+/// Неизменяемое подтверждение клиентом конкретной финальной версии КП.
+model ProposalConfirmation {
+  proposalId  String   @id @map("proposal_id") @db.Uuid
+  confirmedOn DateTime @map("confirmed_on") @db.Date
+  comment     String   @db.VarChar(4000)
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  proposal    Proposal @relation(fields: [proposalId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_proposal_confirmations_proposal")
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_proposal_confirmations_author")
+
+  @@index([createdById], map: "ix_proposal_confirmations_author")
+  @@map("proposal_confirmations")
 }
 
 /// Плановая команда версии расчёта (КП вида CALCULATION). CHECK значений; неизменна после фиксации.
@@ -908,30 +931,33 @@ model Contract {
 
 /// Содержимое и позиции после передачи на согласование неизменяемы; срок — структурированные поля.
 model ContractVersion {
-  projectPeriods   ProjectPeriod[]
-  id               String                @id @default(uuid()) @db.Uuid
-  contractId       String                @map("contract_id") @db.Uuid
-  dealId           String                @map("deal_id") @db.Uuid
-  versionNo        Int                   @map("version_no")
-  status           ContractVersionStatus @default(DRAFT)
-  sourceProposalId String?               @map("source_proposal_id") @db.Uuid
-  currency         String                @default("KZT") @db.Char(3)
-  fxRate           Decimal?              @map("fx_rate") @db.Decimal(18, 6)
-  fxRateDate       DateTime?             @map("fx_rate_date") @db.Date
-  amount           Decimal               @db.Decimal(14, 2)
-  discountAmount   Decimal               @default(0) @map("discount_amount") @db.Decimal(14, 2)
-  startsOn         DateTime?             @map("starts_on") @db.Date
-  endsOn           DateTime?             @map("ends_on") @db.Date
-  periodLength     Int?                  @map("period_length")
-  periodUnit       PeriodUnit?           @map("period_unit")
-  externalUrl      String?               @map("external_url") @db.VarChar(2000)
-  lockedAt         DateTime?             @map("locked_at") @db.Timestamptz(3)
-  approvedAt       DateTime?             @map("approved_at") @db.Timestamptz(3)
-  version          Int                   @default(1)
-  createdById      String?               @map("created_by_id") @db.Uuid
-  updatedById      String?               @map("updated_by_id") @db.Uuid
-  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  reviews           ContractReview[]
+  templateVersionId String?               @map("template_version_id") @db.Uuid
+  templateVersion   ContractTemplate?     @relation(fields: [templateVersionId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_contract_versions_template")
+  projectPeriods    ProjectPeriod[]
+  id                String                @id @default(uuid()) @db.Uuid
+  contractId        String                @map("contract_id") @db.Uuid
+  dealId            String                @map("deal_id") @db.Uuid
+  versionNo         Int                   @map("version_no")
+  status            ContractVersionStatus @default(DRAFT)
+  sourceProposalId  String?               @map("source_proposal_id") @db.Uuid
+  currency          String                @default("KZT") @db.Char(3)
+  fxRate            Decimal?              @map("fx_rate") @db.Decimal(18, 6)
+  fxRateDate        DateTime?             @map("fx_rate_date") @db.Date
+  amount            Decimal               @db.Decimal(14, 2)
+  discountAmount    Decimal               @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  startsOn          DateTime?             @map("starts_on") @db.Date
+  endsOn            DateTime?             @map("ends_on") @db.Date
+  periodLength      Int?                  @map("period_length")
+  periodUnit        PeriodUnit?           @map("period_unit")
+  externalUrl       String?               @map("external_url") @db.VarChar(2000)
+  lockedAt          DateTime?             @map("locked_at") @db.Timestamptz(3)
+  approvedAt        DateTime?             @map("approved_at") @db.Timestamptz(3)
+  version           Int                   @default(1)
+  createdById       String?               @map("created_by_id") @db.Uuid
+  updatedById       String?               @map("updated_by_id") @db.Uuid
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   contract            Contract           @relation("ContractVersions", fields: [contractId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_contract_versions_contract_deal")
   currentForContracts Contract[]         @relation("ContractCurrentVersion")
@@ -945,6 +971,7 @@ model ContractVersion {
   @@unique([contractId, versionNo], map: "uq_contract_versions_version")
   @@unique([id, contractId], map: "uq_contract_versions_id_contract_id")
   @@unique([id, dealId], map: "uq_contract_versions_id_deal_id")
+  @@index([templateVersionId], map: "ix_contract_versions_template")
   @@index([contractId, dealId], map: "ix_contract_versions_contract_deal")
   @@index([sourceProposalId, dealId], map: "ix_contract_versions_source_proposal")
   @@index([createdById], map: "ix_contract_versions_created_by_id")
@@ -1023,19 +1050,22 @@ model DocumentCounter {
 
 /// Метаданные файла; загрузка вне объёма. CHECK требует хотя бы одну типизированную связь.
 model Document {
-  id                String   @id @default(uuid()) @db.Uuid
-  type              String   @db.VarChar(50)
-  fileName          String   @map("file_name") @db.VarChar(255)
-  storageKey        String?  @map("storage_key") @db.VarChar(2000)
-  mimeType          String?  @map("mime_type") @db.VarChar(100)
-  sizeBytes         Int?     @map("size_bytes")
-  uploadedAt        DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(3)
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  clientId          String?  @map("client_id") @db.Uuid
-  projectId         String?  @map("project_id") @db.Uuid
-  contractId        String?  @map("contract_id") @db.Uuid
-  dealId            String?  @map("deal_id") @db.Uuid
-  contractVersionId String?  @map("contract_version_id") @db.Uuid
+  content           DocumentContent?
+  template          ContractTemplate?
+  reviewAttachments ContractReview[]
+  id                String            @id @default(uuid()) @db.Uuid
+  type              String            @db.VarChar(50)
+  fileName          String            @map("file_name") @db.VarChar(255)
+  storageKey        String?           @map("storage_key") @db.VarChar(2000)
+  mimeType          String?           @map("mime_type") @db.VarChar(100)
+  sizeBytes         Int?              @map("size_bytes")
+  uploadedAt        DateTime          @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  clientId          String?           @map("client_id") @db.Uuid
+  projectId         String?           @map("project_id") @db.Uuid
+  contractId        String?           @map("contract_id") @db.Uuid
+  dealId            String?           @map("deal_id") @db.Uuid
+  contractVersionId String?           @map("contract_version_id") @db.Uuid
 
   client          Client?          @relation(fields: [clientId], references: [id], onDelete: Restrict)
   project         Project?         @relation(fields: [projectId], references: [id], onDelete: Restrict)
@@ -2295,4 +2325,93 @@ model CatalogPriceVersion {
   @@index([packageId], map: "ix_catalog_prices_package")
   @@index([createdById], map: "ix_catalog_prices_created_by")
   @@map("catalog_price_versions")
+}
+
+/// Приватное неизменяемое содержимое существующей записи Document.
+model DocumentContent {
+  documentId String    @id @map("document_id") @db.Uuid
+  bytes      Bytes
+  sha256     String    @db.VarChar(64)
+  proposalId String?   @map("proposal_id") @db.Uuid
+  document   Document  @relation(fields: [documentId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_document_content_document")
+  proposal   Proposal? @relation(fields: [proposalId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_document_content_proposal")
+
+  @@index([proposalId], map: "ix_document_content_proposal")
+  @@map("document_contents")
+}
+
+model ProposalDocumentInfo {
+  clientSnapshot Json?    @map("client_snapshot")
+  proposalId     String   @id @map("proposal_id") @db.Uuid
+  title          String   @db.VarChar(200)
+  reason         String   @db.VarChar(2000)
+  origin         String   @db.VarChar(30)
+  requestKey     String?  @unique(map: "uq_proposal_info_request") @map("request_key") @db.Uuid
+  proposal       Proposal @relation(fields: [proposalId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_proposal_info_proposal")
+
+  @@map("proposal_document_info")
+}
+
+model ContractTemplate {
+  requestKey       String?           @unique(map: "uq_contract_template_request") @map("request_key") @db.Uuid
+  id               String            @id @default(uuid()) @db.Uuid
+  templateKey      String            @map("template_key") @db.Uuid
+  versionNo        Int               @map("version_no")
+  name             String            @db.VarChar(200)
+  documentId       String            @unique(map: "uq_contract_template_document") @map("document_id") @db.Uuid
+  validFrom        DateTime          @map("valid_from") @db.Date
+  validTo          DateTime?         @map("valid_to") @db.Date
+  isActive         Boolean           @default(true) @map("is_active")
+  version          Int               @default(1)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  document         Document          @relation(fields: [documentId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_contract_template_document")
+  contractVersions ContractVersion[]
+
+  @@unique([templateKey, versionNo], map: "uq_contract_template_version")
+  @@map("contract_templates")
+}
+
+model ContractReview {
+  id                String          @id @default(uuid()) @db.Uuid
+  contractVersionId String          @map("contract_version_id") @db.Uuid
+  kind              String          @db.VarChar(20)
+  clause            String?         @db.VarChar(200)
+  text              String          @db.VarChar(4000)
+  receivedOn        DateTime        @map("received_on") @db.Date
+  documentId        String?         @map("document_id") @db.Uuid
+  actorId           String          @map("actor_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  contractVersion   ContractVersion @relation(fields: [contractVersionId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_contract_review_version")
+  document          Document?       @relation(fields: [documentId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_contract_review_document")
+
+  @@index([contractVersionId, createdAt], map: "ix_contract_review_version")
+  @@index([documentId], map: "ix_contract_review_document")
+  @@map("contract_reviews")
+}
+
+model ContractLaunch {
+  contractId        String   @id @map("contract_id") @db.Uuid
+  dealId            String   @unique(map: "uq_contract_launch_deal") @map("deal_id") @db.Uuid
+  contractVersionId String   @map("contract_version_id") @db.Uuid
+  actorId           String   @map("actor_id") @db.Uuid
+  state             String   @default("PENDING") @db.VarChar(20)
+  attempts          Int      @default(0)
+  projectId         String?  @map("project_id") @db.Uuid
+  errorCode         String?  @map("error_code") @db.VarChar(100)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([state, createdAt], map: "ix_contract_launch_state")
+  @@map("contract_launches")
+}
+
+/// Событие для будущего подключения чата. Содержит только идентификаторы.
+model ProjectLaunchEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  dealId     String   @unique(map: "uq_launch_event_deal") @map("deal_id") @db.Uuid
+  projectId  String   @map("project_id") @db.Uuid
+  contractId String   @map("contract_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("project_launch_events")
 }

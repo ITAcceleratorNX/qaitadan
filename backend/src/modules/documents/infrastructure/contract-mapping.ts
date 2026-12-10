@@ -10,7 +10,8 @@ import type {
 } from '../application/contracts.types';
 
 export const HEAD_INCLUDE = {
-  deal: { select: { directionId: true, responsibleUserId: true } },
+  deal: { select: { directionId: true, responsibleUserId: true, title: true } },
+  client: { select: { name: true } },
 } as const;
 export const SNAPSHOT_INCLUDE = {
   items: { orderBy: { lineNo: 'asc' } },
@@ -25,11 +26,15 @@ export const VERSION_INCLUDE = {
 } as const;
 export function toHead({
   deal,
+  client,
   ...row
 }: Prisma.ContractGetPayload<{ include: typeof HEAD_INCLUDE }>): ContractHead {
   return {
     ...row,
-    ...deal,
+    directionId: deal.directionId,
+    responsibleUserId: deal.responsibleUserId,
+    clientName: client.name,
+    dealTitle: deal.title,
     signedOn: row.signedOn && utcToBusinessDate(row.signedOn),
   };
 }

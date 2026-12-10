@@ -1,3 +1,4 @@
+import { useStagePrerequisite } from './useStagePrerequisite';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -23,6 +24,8 @@ import { DealChanges } from './DealChanges';
 import { ApprovedProposal, DealHistory } from './DealHistory';
 import { DealNotes } from './DealNotes';
 import { CalculationPanel } from './calculation/CalculationPanel';
+import { DealDocuments } from '../documents/DealDocuments';
+import { ProposalPanel } from './proposal/ProposalPanel';
 import { useCanWriteDeal } from './useCanWriteDeal';
 import {
   calculationAt,
@@ -84,6 +87,7 @@ export function DealCard({
   const open = deal?.status === 'OPEN';
   const canWrite = !!deal && full && open && canWriteDeal(deal);
   const next = stage && nextStage(stage);
+  const prerequisite = useStagePrerequisite(deal, canWrite ? next : null);
   const needsFinal = stage === 'FINAL_PROPOSAL' && !deal?.approvedProposalId;
   const closeAction = () => {
     setAction(null);
@@ -153,9 +157,14 @@ export function DealCard({
             <CalculationPanel deal={deal} />
           )}
           <ApprovedProposal deal={deal} />
+          <ProposalPanel deal={deal} canWrite={canWrite} />
+          {can('contract.read') && <DealDocuments deal={deal} />}
           <DealNotes deal={deal} canWrite={canWrite} />
-          <DealHistory dealId={deal.id} />
-          <DealChanges dealId={deal.id} />
+          <details className="card-section card-history">
+            <summary>История сделки</summary>
+            <DealHistory dealId={deal.id} />
+            <DealChanges dealId={deal.id} />
+          </details>
         </>
       )}
       <div className="modal-actions">
@@ -182,7 +191,7 @@ export function DealCard({
             Изменить
           </Button>
         )}
-        {canWrite && needsFinal && (
+        {canWrite && stage === 'FINAL_PROPOSAL' && (
           <Button
             onClick={() => {
               setAction({ kind: 'final' });
@@ -191,8 +200,12 @@ export function DealCard({
             Зафиксировать финальное КП
           </Button>
         )}
+        {canWrite && next && !needsFinal && prerequisite && (
+          <p className="hint">{prerequisite}</p>
+        )}
         {canWrite && next && !needsFinal && (
           <Button
+            disabled={!!prerequisite}
             onClick={() => {
               setAction({ kind: 'stage', to: next });
             }}

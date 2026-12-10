@@ -22,6 +22,13 @@ import { DealNotesService } from './application/deal-notes.service';
 import { DealsService } from './application/deals.service';
 import { SalesMetrics } from './application/sales-metrics';
 import { ProposalRepository } from './application/proposal.repository';
+import {
+  ProposalExport,
+  ProposalRenderer,
+} from './application/proposal-export';
+import { ProposalPublication } from './application/proposal-publication';
+import { ProposalPdf } from './infrastructure/proposal-pdf';
+import { ProposalPublicationController } from './api/proposal-publication.controller';
 import { ProposalsService } from './application/proposals.service';
 import { PrismaClientAccess } from './infrastructure/client-access';
 import { PrismaDealRepository } from './infrastructure/deal.repository';
@@ -35,6 +42,7 @@ import { PrismaProposalRepository } from './infrastructure/proposal.repository';
     DealsController,
     DealJournalController,
     ProposalsController,
+    ProposalPublicationController,
     CalculationsController,
   ],
   providers: [
@@ -48,6 +56,9 @@ import { PrismaProposalRepository } from './infrastructure/proposal.repository';
     DealChanges,
     SalesMetrics,
     ProposalsService,
+    ProposalPublication,
+    ProposalExport,
+    { provide: ProposalRenderer, useClass: ProposalPdf },
     CalculationsService,
     { provide: CalculationStore, useClass: PrismaCalculationStore },
     { provide: ClientAccess, useClass: PrismaClientAccess },

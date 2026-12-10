@@ -971,14 +971,47 @@ form > .check-line {
 
 /* Модальное окно */
 .modal {
-  width: min(720px, 100%);
-  max-height: min(92vh, 920px);
-  overflow: auto;
+  width: min(720px, calc(100% - 2rem));
+  max-height: min(88dvh, 840px);
+  overflow: hidden;
   background: var(--surface);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
-  padding: var(--space-5) var(--space-5)
+  padding: 0;
+}
+
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex: 0 0 auto;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.modal-header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.modal-header .btn {
+  flex-shrink: 0;
+}
+
+.modal-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: var(--space-4) var(--space-5)
     calc(var(--space-5) + var(--safe-bottom));
 }
 
@@ -1016,7 +1049,6 @@ form > .check-line {
 @media (min-width: 900px) {
   .modal {
     border-radius: var(--radius-lg);
-    padding: var(--space-6);
   }
 
   .modal-actions {
@@ -1113,4 +1145,131 @@ button.section-tab {
   border-left: 0;
   border-right: 0;
   cursor: pointer;
+}
+
+/* Ссылки внутри рабочих карточек и таблиц. Навигация использует свои стили. */
+:where(.board-area, .modal-body) a:not([class]) {
+  color: var(--accent-deep);
+  font-weight: var(--weight-semibold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+}
+
+:where(.board-area, .modal-body) a:not([class]):hover {
+  color: var(--accent);
+  text-decoration-thickness: 2px;
+}
+
+:where(.board-area, .modal-body)
+  :is(a, input[type='checkbox'], input[type='radio'], summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.field-output {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-md);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-muted);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-body form > h3,
+.calc-resources legend {
+  margin: var(--space-4) 0 var(--space-3);
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.modal-actions > .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.check-group .check-line {
+  min-height: var(--control-sm);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.check-group .check-line:has(input:checked) {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.error-page {
+  max-width: 38rem;
+  margin: var(--space-6) auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--danger);
+  border-radius: var(--radius-lg);
+}
+
+.error-page h2 {
+  margin: 0;
+  font: var(--weight-semibold) var(--text-lg)/var(--leading-tight)
+    var(--font-display);
+}
+
+.error-page p {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) and (max-width: 899px) {
+  .modal {
+    border-radius: var(--radius-lg);
+  }
+
+  .modal .item-row-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.crm-date-input {
+  position: relative;
+  min-width: 0;
+}
+
+.crm-date-input input[type='date'] {
+  width: 100%;
+  padding-inline-end: var(--control-md);
+}
+
+.crm-date-input input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.crm-date-input > .btn {
+  position: absolute;
+  inset-inline-end: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--accent-deep);
+}
+
+.modal:has(.rdp-root) {
+  width: min(24rem, calc(100% - 1rem));
+}
+
+.modal .rdp-root {
+  --rdp-accent-color: var(--accent);
+  --rdp-accent-background-color: var(--accent-soft);
+  --rdp-day-width: min(11vw, 44px);
+  --rdp-day_button-width: min(10vw, 42px);
+  width: fit-content;
+  margin: auto;
+}
+
+.modal .rdp-selected .rdp-day_button {
+  background: var(--accent);
+  color: var(--surface);
 }

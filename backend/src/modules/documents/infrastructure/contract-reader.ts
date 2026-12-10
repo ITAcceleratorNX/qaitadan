@@ -171,7 +171,6 @@ export class ContractReader {
           id: true,
           type: true,
           fileName: true,
-          storageKey: true,
           mimeType: true,
           sizeBytes: true,
           uploadedAt: true,
