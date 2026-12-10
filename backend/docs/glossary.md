@@ -89,7 +89,17 @@
 | Норматив загрузки | Сколько проектов или единиц в месяц может вести роль или сотрудник | `CapacityNorm`, `CapacityMetric` | `capacity_norms` | `/capacity-norms` |
 | Задача | Работа исполнителя по сделке или проекту | `Task`, `TaskType`, `TaskStatus` | `tasks`, `task_status_history` | `/tasks` |
 | Сдача на проверку | Исполнитель закончил, постановщик проверяет | `TaskStatus.ON_REVIEW` | `tasks` | `/tasks/:id` |
-| Приёмка | Подтверждение работы с принятым объёмом в единицах. Одна на задачу и не меняется | `TaskAcceptance` | `task_acceptances` | `POST /tasks/:id/accept`, `GET /tasks/:id/acceptance` |
+| Приёмка | Подтверждение текущей версии результата постановщиком. Объём берётся из версии, приёмка одна на задачу и не меняется | `TaskAcceptance` | `task_acceptances` | `POST /tasks/:id/accept`, `GET /tasks/:id/acceptance` |
+| Учитываемая задача | Задача с позицией объёма и назначением исполнителя: её принятые единицы попадают в факт. Организационная задача единиц не имеет | `ck_tasks_counted` | `tasks.scope_item_id`, `tasks.assignment_id` | `POST /tasks` |
+| Версия результата | Неизменяемая сдача: описание, ссылки, файлы, количество и строки роликов. Возврат и повторная сдача создают следующую версию | `TaskSubmission` | `task_submissions`, `task_submission_items`, `task_submission_files` | `POST /tasks/:id/submit`, `GET /tasks/:id/submissions` |
+| Учёт длительности | Флаг единицы работ: при сдаче нужна длительность каждой штуки в секундах (например, ролика) | `WorkUnit.tracksDuration` | `work_units.tracks_duration` | `/references/work-units` |
+| Персональный план | Объём позиции, распределённый на назначение исполнителя | `ProjectScopeItemAssignment.plannedVolume` | `project_scope_item_assignments` | `/projects/:id/volumes` |
+| Резерв, «в работе» | Сумма планов незакрытых задач по позиции и назначению. Факт не увеличивает | `volumeBalance()` | `tasks` | `/projects/:id/volumes` (`reservedVolume`) |
+| Остаток исполнения | Персональный план минус принятый факт | `volumeBalance()` | — | `/workload/employees/:id` |
+| Доступно для постановки | Персональный план минус принятое и резерв; не больше договорного остатка позиции | `volumeBalance()` | — | `/tasks/options` |
+| Загрузка | Активные проекты сотрудника, план, факт и остаток по периодам и сравнение с совместимым нормативом. Превышение — предупреждение, не запрет | `WorkloadQuery` | — | `/workload`, `/workload/employees/:id` |
+| Основание начисления | Снимок приёмки для финансов: исполнитель, назначение, период, единица, количество, длительности, версия условий оплаты. Без сумм; нет условий — «Не согласована» | `AccrualBasis` | `task_acceptances` | `/accrual-bases` |
+| Выезд | Событие съёмки по задаче видеографа с согласующим (по умолчанию SMM проекта) | `EventType.SHOOT` | `events.task_id` | `/tasks/:id/shoot` |
 | Событие, стратсессия | Встреча, созвон или стратегическая сессия с клиентом. Перенос даты стратсессии требует согласования | `Event`, `EventType.STRATEGY_SESSION` | `events`, `event_participants` | `/events` |
 | Канал связи | Чат клиента в Telegram, WhatsApp или другом мессенджере у сделки или проекта | `CommunicationChannel` | `communication_channels` | `/deals/:id/communication-channels`, `/projects/:id/communication-channels` |
 | Отчётный период | Месяц проекта для отчётов клиенту | `ReportingPeriod` | `reporting_periods` | `/reporting/periods` |
