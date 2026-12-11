@@ -16,7 +16,19 @@ export async function financeFixture(db: PrismaClient) {
       createdById: actorId,
     },
   });
+  await ensureAccrualPeriod(db);
   return { ...f, actorId, parameters };
+}
+/** Расчётный месяц начислений (ADR-29): строка начисления ссылается на него. */
+export async function ensureAccrualPeriod(
+  db: PrismaClient,
+  month = '2026-12-01',
+) {
+  return db.accrualPeriod.upsert({
+    where: { month: new Date(month) },
+    create: { month: new Date(month) },
+    update: {},
+  });
 }
 export function accrualData(
   employeeId: string,

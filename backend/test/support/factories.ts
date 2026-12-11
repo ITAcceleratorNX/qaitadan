@@ -148,6 +148,16 @@ export async function createPackage(
  * Снимки совпадают с текущими значениями справочников на момент создания.
  */
 export async function createSnapshotProject(db: Db) {
+  const f = await createProjectWithoutTerms(db);
+  const paymentTerm = await createPaymentTerm(db, f.employee.id);
+  return { ...f, paymentTerm };
+}
+
+/**
+ * То же без условий оплаты. Тесты миграций создают его на старой схеме: клиент Prisma
+ * пишет в условия оплаты колонки, которых до новых миграций ещё нет.
+ */
+export async function createProjectWithoutTerms(db: Db) {
   const n = next();
   const [service, pkg, employee, user] = await Promise.all([
     createService(db),
@@ -155,7 +165,6 @@ export async function createSnapshotProject(db: Db) {
     createEmployee(db),
     createUser(db),
   ]);
-  const paymentTerm = await createPaymentTerm(db, employee.id);
   const project = await createProjectFixture(db, {
     name: `Test Project ${n}`,
     createdById: user.id,
@@ -163,7 +172,7 @@ export async function createSnapshotProject(db: Db) {
     packageId: pkg.id,
     employeeId: employee.id,
   });
-  return { project, service, pkg, employee, paymentTerm };
+  return { project, service, pkg, employee };
 }
 
 export function createClient(

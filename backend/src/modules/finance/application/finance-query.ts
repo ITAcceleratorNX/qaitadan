@@ -29,16 +29,18 @@ export interface AccrualView {
   readonly kind: string;
   readonly status: string;
   readonly accrualMonth: string;
-  readonly amount: string;
+  /** Нет у строки «Требует уточнения»: сумма не считается без основания (ADR-29). */
+  readonly amount: string | null;
   readonly currency: string;
   readonly fxRate: string | null;
   readonly fxRateDate: string | null;
-  readonly amountKzt: string;
+  readonly amountKzt: string | null;
+  readonly blockerCode: string | null;
   readonly version: number;
   readonly createdAt: Date;
   readonly paymentTermId?: string | null;
   readonly taskAcceptanceId?: string | null;
-  readonly reversesAccrualId?: string | null;
+  readonly adjustsAccrualId?: string | null;
   readonly basis?: AccrualBasis | null;
 }
 export interface FinancialParametersView {

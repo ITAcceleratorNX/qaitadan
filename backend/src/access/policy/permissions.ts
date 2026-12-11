@@ -83,6 +83,16 @@ export const P = {
   BASE_RATES_WRITE: 'base_rates.write',
   ACCRUAL_READ: 'accrual.read',
   ACCRUAL_BASIS_READ: 'accrual.basis.read',
+  /** Предпросмотр и запуск расчёта начислений месяца: только черновики (ADR-29). */
+  ACCRUAL_CALCULATE: 'accrual.calculate',
+  /** Подтверждение основания проектной ставки, начислений и расчётного месяца. */
+  ACCRUAL_APPROVE: 'accrual.approve',
+  ACCRUAL_PERIOD_CLOSE: 'accrual.period.close',
+  /** Корректировка подтверждённого начисления с причиной. */
+  ACCRUAL_ADJUST: 'accrual.adjust',
+  /** Производственный календарь: рабочие дни месяца. */
+  FINANCE_CALENDAR_READ: 'finance.calendar.read',
+  FINANCE_CALENDAR_WRITE: 'finance.calendar.write',
   FINANCE_PARAMETERS_READ: 'finance.parameters.read',
   FINANCE_PARAMETERS_WRITE: 'finance.parameters.write',
   FINANCE_PARAMETERS_ACTIVATE: 'finance.parameters.activate',

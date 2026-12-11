@@ -25,6 +25,8 @@ const SAFE_FOR_STANDARD: readonly Permission[] = [
   P.PROLONGATION_READ,
   P.PROLONGATION_WRITE,
   P.REFERENCES_READ,
+  // Рабочие дни месяца — не деньги и не личные данные
+  P.FINANCE_CALENDAR_READ,
   P.CATALOG_READ,
   P.EMPLOYEES_READ,
   P.EMPLOYEES_CONTACTS_READ,

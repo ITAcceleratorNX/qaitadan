@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { createTestDatabase, type TestDatabase } from '../support/database';
 import { schemaWorkFixture, submitTask } from '../support/work-schema';
-import { accrualData } from '../support/finance';
+import { accrualData, ensureAccrualPeriod } from '../support/finance';
 describe('Начисление за единицу: тариф и приёмка', () => {
   let database: TestDatabase;
   let db: PrismaClient;
@@ -15,6 +15,7 @@ describe('Начисление за единицу: тариф и приёмка
   });
   async function fixture() {
     const f = await schemaWorkFixture(db);
+    await ensureAccrualPeriod(db);
     const task = await db.task.create({
       data: {
         title: 'Метрическая работа',

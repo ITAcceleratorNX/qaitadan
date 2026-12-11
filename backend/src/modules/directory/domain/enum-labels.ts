@@ -174,13 +174,35 @@ export const ENUM_LABELS = {
     PER_UNIT: 'За принятые единицы',
     BONUS: 'Премия',
     MANUAL: 'Ручное начисление',
-    REVERSAL: 'Сторно',
+    ADJUSTMENT: 'Корректировка',
   },
   accrualStatus: {
     DRAFT: 'Черновик',
-    APPROVED: 'Утверждено',
-    PAID: 'Выплачено',
+    NEEDS_REVIEW: 'Требует уточнения',
+    APPROVED: 'Подтверждено',
     CANCELLED: 'Отменено',
+  },
+  accrualBlocker: {
+    RATE_NOT_AGREED: 'Ставка не согласована',
+    RATE_CONFLICT: 'На работу подходит несколько тарифов',
+    DURATION_MISSING: 'У ролика нет длительности',
+    TIER_MISSING: 'Нет тарифа для этого значения',
+    UNIT_MISMATCH: 'Единица работы не совпадает с тарифом',
+    CALENDAR_NOT_CONFIRMED: 'Производственный календарь месяца не подтверждён',
+    START_DATE_MISSING: 'Нет даты старта проекта или назначения',
+    SALARY_PARTIAL_MONTH: 'Оклад за неполный месяц: правило не утверждено',
+    ASSIGNMENT_ENDS_IN_MONTH:
+      'Назначение заканчивается в месяце: правило не утверждено',
+    TERMS_CHANGED_IN_MONTH: 'Условия оплаты сменились внутри месяца',
+  },
+  accrualPeriodStatus: {
+    OPEN: 'Открыт',
+    CONFIRMED: 'Подтверждён',
+    CLOSED: 'Период закрыт',
+  },
+  paymentTierBasis: {
+    VOLUME: 'По объёму',
+    ITEM_DURATION: 'По длительности каждого ролика',
   },
   financialParameterStatus: {
     DRAFT: 'Черновик',

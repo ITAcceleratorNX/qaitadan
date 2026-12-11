@@ -30437,7 +30437,7 @@
                 "PER_UNIT",
                 "BONUS",
                 "MANUAL",
-                "REVERSAL"
+                "ADJUSTMENT"
               ]
             }
           },
@@ -30449,8 +30449,8 @@
               "type": "string",
               "enum": [
                 "DRAFT",
+                "NEEDS_REVIEW",
                 "APPROVED",
-                "PAID",
                 "CANCELLED"
               ]
             }
@@ -37758,6 +37758,12 @@
           "base_rates.write",
           "accrual.read",
           "accrual.basis.read",
+          "accrual.calculate",
+          "accrual.approve",
+          "accrual.period.close",
+          "accrual.adjust",
+          "finance.calendar.read",
+          "finance.calendar.write",
           "finance.parameters.read",
           "finance.parameters.write",
           "finance.parameters.activate",
@@ -42516,7 +42522,7 @@
                     "PER_UNIT",
                     "BONUS",
                     "MANUAL",
-                    "REVERSAL"
+                    "ADJUSTMENT"
                   ]
                 },
                 "labelRu": {
@@ -42538,9 +42544,84 @@
                   "type": "string",
                   "enum": [
                     "DRAFT",
+                    "NEEDS_REVIEW",
                     "APPROVED",
-                    "PAID",
                     "CANCELLED"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "accrualBlocker": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "RATE_NOT_AGREED",
+                    "RATE_CONFLICT",
+                    "DURATION_MISSING",
+                    "TIER_MISSING",
+                    "UNIT_MISMATCH",
+                    "CALENDAR_NOT_CONFIRMED",
+                    "START_DATE_MISSING",
+                    "SALARY_PARTIAL_MONTH",
+                    "ASSIGNMENT_ENDS_IN_MONTH",
+                    "TERMS_CHANGED_IN_MONTH"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "accrualPeriodStatus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "OPEN",
+                    "CONFIRMED",
+                    "CLOSED"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "paymentTierBasis": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "VOLUME",
+                    "ITEM_DURATION"
                   ]
                 },
                 "labelRu": {
@@ -42729,6 +42810,9 @@
           "paymentScheme",
           "accrualKind",
           "accrualStatus",
+          "accrualBlocker",
+          "accrualPeriodStatus",
+          "paymentTierBasis",
           "financialParameterStatus",
           "auditAction",
           "capacityLevel",
@@ -48135,15 +48219,15 @@
               "PER_UNIT",
               "BONUS",
               "MANUAL",
-              "REVERSAL"
+              "ADJUSTMENT"
             ]
           },
           "status": {
             "type": "string",
             "enum": [
               "DRAFT",
+              "NEEDS_REVIEW",
               "APPROVED",
-              "PAID",
               "CANCELLED"
             ]
           },
@@ -48151,7 +48235,8 @@
             "type": "string"
           },
           "amount": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "currency": {
             "type": "string"
@@ -48165,7 +48250,24 @@
             "nullable": true
           },
           "amountKzt": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
+          },
+          "blockerCode": {
+            "type": "string",
+            "enum": [
+              "RATE_NOT_AGREED",
+              "RATE_CONFLICT",
+              "DURATION_MISSING",
+              "TIER_MISSING",
+              "UNIT_MISMATCH",
+              "CALENDAR_NOT_CONFIRMED",
+              "START_DATE_MISSING",
+              "SALARY_PARTIAL_MONTH",
+              "ASSIGNMENT_ENDS_IN_MONTH",
+              "TERMS_CHANGED_IN_MONTH"
+            ],
+            "nullable": true
           },
           "version": {
             "type": "number"
@@ -48182,7 +48284,7 @@
             "type": "string",
             "nullable": true
           },
-          "reversesAccrualId": {
+          "adjustsAccrualId": {
             "type": "string",
             "nullable": true
           },
@@ -48210,6 +48312,7 @@
           "fxRate",
           "fxRateDate",
           "amountKzt",
+          "blockerCode",
           "version",
           "createdAt"
         ]
@@ -50382,6 +50485,11 @@
                   "PACKAGE_SERVICE_DUPLICATE",
                   "CATALOG_PRICE_PERIOD_EXISTS",
                   "FINANCIAL_RECORD_IMMUTABLE",
+                  "ACCRUAL_PERIOD_CLOSED",
+                  "ACCRUAL_PERIOD_STATUS_INVALID",
+                  "ACCRUAL_PERIOD_HAS_BLOCKERS",
+                  "ACCRUAL_BASIS_NOT_CONFIRMED",
+                  "CALENDAR_MONTH_CONFIRMED",
                   "PROJECT_ALREADY_EXISTS_FOR_DEAL",
                   "PROJECT_PERIOD_OVERLAP",
                   "STRATEGY_SESSION_EXISTS",
@@ -50446,6 +50554,8 @@
                   "FINANCE_INPUT_INVALID",
                   "PAYMENT_SCHEME_NOT_SUPPORTED",
                   "ACCRUAL_BASIS_INVALID",
+                  "ACCRUAL_ADJUSTMENT_INVALID",
+                  "CALENDAR_DAY_INVALID",
                   "PROJECT_SIGNED_CONTRACT_REQUIRED",
                   "PROJECT_LAUNCH_BLOCKED",
                   "PROJECT_LAUNCH_START_MISSING",

@@ -36,18 +36,19 @@ export function presentAccrual(
     kind: row.kind,
     status: row.status,
     accrualMonth: utcToBusinessDate(row.accrualMonth),
-    amount: row.amount.toFixed(2),
+    amount: row.amount?.toFixed(2) ?? null,
     currency: row.currency,
     fxRate: row.fxRate?.toString() ?? null,
     fxRateDate: row.fxRateDate ? utcToBusinessDate(row.fxRateDate) : null,
-    amountKzt: row.amountKzt.toFixed(2),
+    amountKzt: row.amountKzt?.toFixed(2) ?? null,
+    blockerCode: row.blockerCode,
     version: row.version,
     createdAt: row.createdAt,
     ...(canReadBasis
       ? {
           paymentTermId: row.paymentTermId,
           taskAcceptanceId: row.taskAcceptanceId,
-          reversesAccrualId: row.reversesAccrualId,
+          adjustsAccrualId: row.adjustsAccrualId,
           basis: basis(row.paymentTermSnapshot),
         }
       : {}),

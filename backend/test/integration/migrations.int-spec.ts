@@ -1,12 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import { type TestDatabase, createEmptyDatabase } from '../support/database';
 import { applyMigrations } from '../support/migrations';
-import { schemaWorkFixture } from '../support/work-schema';
 import {
   createUser,
   createClient,
   createDeal,
-  createSnapshotProject,
+  createProjectWithoutTerms,
 } from '../support/factories';
 
 /**
@@ -771,7 +770,7 @@ describe('Миграция версий результата и снимка п�
     const prisma = new PrismaClient({ datasourceUrl: database.url });
     try {
       applyMigrations(database.url, { before: 'task_results_volumes' });
-      const f = await createSnapshotProject(prisma);
+      const f = await createProjectWithoutTerms(prisma);
       const author = f.project.createdById;
       if (!author) throw new Error('No author');
       const [period] = await prisma.$queryRaw<[{ id: string }]>`
@@ -827,7 +826,7 @@ describe('Миграция выездов задач', () => {
     const prisma = new PrismaClient({ datasourceUrl: database.url });
     try {
       applyMigrations(database.url, { before: 'task_shoots' });
-      const f = await createSnapshotProject(prisma);
+      const f = await createProjectWithoutTerms(prisma);
       const author = f.project.createdById;
       if (!author) throw new Error('No author');
       const [event] = await prisma.$queryRaw<[{ id: string }]>`
@@ -859,7 +858,7 @@ describe('Миграция системных задач стратсессии'
     const prisma = new PrismaClient({ datasourceUrl: database.url });
     try {
       applyMigrations(database.url, { before: 'strategy_session_tasks' });
-      const f = await createSnapshotProject(prisma);
+      const f = await createProjectWithoutTerms(prisma);
       const owner = f.project.createdById;
       if (!owner) throw new Error('No author');
       await prisma.$executeRaw`UPDATE employees SET user_id = ${owner}::uuid WHERE id = ${f.employee.id}::uuid`;
@@ -905,7 +904,7 @@ describe('Миграция отмены выездов', () => {
     const prisma = new PrismaClient({ datasourceUrl: database.url });
     try {
       applyMigrations(database.url, { before: 'shoot_cancel' });
-      const f = await createSnapshotProject(prisma);
+      const f = await createProjectWithoutTerms(prisma);
       const author = f.project.createdById;
       if (!author) throw new Error('No author');
       const [task] = await prisma.$queryRaw<[{ id: string }]>`
@@ -942,7 +941,9 @@ describe('Миграция сдачи за исполнителя', () => {
     const prisma = new PrismaClient({ datasourceUrl: database.url });
     try {
       applyMigrations(database.url, { before: 'submission_on_behalf' });
-      const f = await schemaWorkFixture(prisma);
+      const base = await createProjectWithoutTerms(prisma);
+      if (!base.project.createdById) throw new Error('No author');
+      const f = { ...base, author: base.project.createdById };
       const task = await prisma.task.create({
         data: {
           title: 'Задача',
@@ -969,6 +970,37 @@ describe('Миграция сдачи за исполнителя', () => {
           INSERT INTO task_submissions (id, task_id, seq_no, employee_id, submitted_by_id, submitted_at, result, quantity, on_behalf_reason)
           VALUES (gen_random_uuid(), ${task.id}::uuid, 2, ${f.employee.id}::uuid, ${f.author}::uuid, ${at}, 'Ещё', 0, ' ')`,
       ).rejects.toThrow(/ck_task_submissions_on_behalf/);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+describe('Миграция расчётных периодов начислений', () => {
+  it('прежним месяцам создаёт открытый расчётный период; строки сохраняются, выплаченных и сторно быть не должно', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'accrual_periods' });
+      const f = await createProjectWithoutTerms(prisma);
+      const author = f.project.createdById;
+      if (!author) throw new Error('No author');
+      const [row] = await prisma.$queryRaw<[{ id: string }]>`
+        INSERT INTO accruals (id, employee_id, kind, accrual_month, amount, currency, amount_kzt,
+          idempotency_key, comment, created_by_id, updated_at)
+        VALUES (gen_random_uuid(), ${f.employee.id}::uuid, 'MANUAL', '2026-11-01', 100, 'KZT', 100,
+          'legacy-manual', 'Ручное', ${author}::uuid, now())
+        RETURNING id`;
+      applyMigrations(database.url);
+      const period = await prisma.accrualPeriod.findUniqueOrThrow({
+        where: { month: new Date('2026-11-01') },
+      });
+      expect(period.status).toBe('OPEN');
+      const accrual = await prisma.accrual.findUniqueOrThrow({
+        where: { id: row.id },
+      });
+      expect(accrual).toMatchObject({ status: 'DRAFT', kind: 'MANUAL' });
+      expect(accrual.amount?.toString()).toBe('100');
     } finally {
       await prisma.$disconnect();
       await database.drop();

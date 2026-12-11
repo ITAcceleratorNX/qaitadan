@@ -21,18 +21,20 @@ export class AccrualResponse {
   @ApiProperty({ enum: enumCodes('accrualKind') }) kind!: string;
   @ApiProperty({ enum: enumCodes('accrualStatus') }) status!: string;
   @ApiProperty() accrualMonth!: string;
-  @ApiProperty() amount!: string;
+  @ApiProperty({ type: String, nullable: true }) amount!: string | null;
   @ApiProperty() currency!: string;
   @ApiProperty({ type: String, nullable: true }) fxRate!: string | null;
   @ApiProperty({ type: String, nullable: true }) fxRateDate!: string | null;
-  @ApiProperty() amountKzt!: string;
+  @ApiProperty({ type: String, nullable: true }) amountKzt!: string | null;
+  @ApiProperty({ enum: enumCodes('accrualBlocker'), nullable: true })
+  blockerCode!: string | null;
   @ApiProperty() version!: number;
   @ApiProperty() createdAt!: Date;
   @ApiPropertyOptional({ type: String, nullable: true }) paymentTermId?:
     string | null;
   @ApiPropertyOptional({ type: String, nullable: true }) taskAcceptanceId?:
     string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) reversesAccrualId?:
+  @ApiPropertyOptional({ type: String, nullable: true }) adjustsAccrualId?:
     string | null;
   @ApiPropertyOptional({ type: AccrualBasisResponse, nullable: true })
   basis?: AccrualBasisResponse | null;

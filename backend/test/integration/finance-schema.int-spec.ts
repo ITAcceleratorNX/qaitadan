@@ -134,7 +134,7 @@ describe('Финансовый фундамент: ограничения Postgr
         amountKzt: '505.12',
       }),
     });
-    expect(row.amountKzt.toFixed(2)).toBe('505.12');
+    expect(row.amountKzt?.toFixed(2)).toBe('505.12');
   });
   it('отклоняет NaN при прямой записи числовых полей', async () => {
     const f = await financeFixture(db);
@@ -186,7 +186,7 @@ describe('Финансовый фундамент: ограничения Postgr
       currency: 'KZT',
     });
   });
-  it('после утверждения меняет только статус выплаты; исправление — точное сторно, одно на исходную запись', async () => {
+  it('утверждённая строка неизменна; исправление — корректировка с тем же основанием, итог не отрицательный', async () => {
     const f = await financeFixture(db);
     const row = await db.accrual.create({
       data: accrualData(f.employee.id, f.actorId, {
@@ -195,31 +195,38 @@ describe('Финансовый фундамент: ограничения Postgr
         approvedAt: new Date(),
       }),
     });
-    await expect(
-      db.accrual.update({
-        where: { id: row.id },
-        data: { amount: '1', amountKzt: '1' },
-      }),
-    ).rejects.toThrow();
-    await db.accrual.update({
-      where: { id: row.id },
-      data: { status: 'PAID' },
+    for (const data of [
+      { amount: '1', amountKzt: '1' },
+      { status: 'CANCELLED' as const },
+    ])
+      await expect(
+        db.accrual.update({ where: { id: row.id }, data }),
+      ).rejects.toThrow();
+    const adjustment = accrualData(f.employee.id, f.actorId, {
+      kind: 'ADJUSTMENT',
+      adjustsAccrualId: row.id,
+      amount: '-23.45',
+      amountKzt: '-23.45',
     });
-    const reversal = accrualData(f.employee.id, f.actorId, {
-      kind: 'REVERSAL',
-      reversesAccrualId: row.id,
-      amount: '-123.45',
-      amountKzt: '-123.45',
+    for (const data of [
+      { ...adjustment, comment: null },
+      { ...adjustment, amount: '0', amountKzt: '0' },
+      { ...adjustment, amount: '-200', amountKzt: '-200' },
+      { ...adjustment, projectId: f.project.id },
+    ])
+      await expect(db.accrual.create({ data })).rejects.toThrow();
+    await db.accrual.create({ data: adjustment });
+    await db.accrual.create({
+      data: { ...adjustment, idempotencyKey: 'second-adjustment' },
     });
     await expect(
       db.accrual.create({
-        data: { ...reversal, amount: '-1', amountKzt: '-1' },
-      }),
-    ).rejects.toThrow();
-    await db.accrual.create({ data: reversal });
-    await expect(
-      db.accrual.create({
-        data: { ...reversal, idempotencyKey: 'duplicate-reversal' },
+        data: {
+          ...adjustment,
+          idempotencyKey: 'third-adjustment',
+          amount: '-100',
+          amountKzt: '-100',
+        },
       }),
     ).rejects.toThrow();
     await expect(

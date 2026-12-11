@@ -66,6 +66,8 @@ const MANAGEMENT = [
     P.BASE_RATES_READ,
     P.ACCRUAL_READ,
     P.ACCRUAL_BASIS_READ,
+    P.ACCRUAL_CALCULATE,
+    P.FINANCE_CALENDAR_READ,
     P.INVOICE_READ,
     P.EMPLOYEES_CONTACTS_READ,
     P.EMPLOYEES_NOTES_READ,
@@ -101,6 +103,7 @@ const FINANCE = [
     P.ACCRUAL_READ,
     P.ACCRUAL_BASIS_READ,
     P.FINANCE_PARAMETERS_READ,
+    P.FINANCE_CALENDAR_READ,
     P.INVOICE_READ,
   ),
 ];
@@ -113,6 +116,7 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
     ...MANAGEMENT,
     ...grant('ALL', P.BASE_RATES_WRITE),
     ...grant('ALL', P.FINANCE_PARAMETERS_WRITE, P.FINANCE_PARAMETERS_ACTIVATE),
+    ...grant('ALL', P.FINANCE_CALENDAR_WRITE),
     ...grant('ALL', P.TASK_CREATE, P.STRATEGY_SESSION_WRITE),
     ...grant(
       'PARTICIPANT',
@@ -178,7 +182,11 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
     ),
     ...grant('SELF', P.COMPENSATION_READ, P.ACCRUAL_READ, P.ACCRUAL_BASIS_READ),
   ],
-  [Role.FINANCIER]: FINANCE,
+  /** Расчёт черновиков и календарь; подтверждение по умолчанию не выдаётся (ADR-29). */
+  [Role.FINANCIER]: [
+    ...FINANCE,
+    ...grant('ALL', P.ACCRUAL_CALCULATE, P.FINANCE_CALENDAR_WRITE),
+  ],
   [Role.ACCOUNTANT]: [
     ...FINANCE,
     ...grant(

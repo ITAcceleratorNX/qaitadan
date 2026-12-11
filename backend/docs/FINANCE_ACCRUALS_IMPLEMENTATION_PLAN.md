@@ -185,7 +185,7 @@ OPEN ──confirm──▶ CONFIRMED ──close──▶ CLOSED
 
 ### D8. Безопасность данных
 
-- Ответы строятся явными наборами полей: исполнитель видит свою сумму и вид, но не ставку, тариф и формулу без `accrual.basis.read`; маржа и план — только с `project.economics.read`.
+- Ответы строятся явными наборами полей: исполнитель видит свою сумму и вид, но не ставку, тариф и формулу без `accrual.basis.read`; маржа и план — только с `project.finance.read`.
 - Области применяются в SQL до пагинации и итогов (`scopeWhere()`); итог «по выбранной области» считается тем же `where`.
 - В журнал (`audit_log`) пишутся смена статуса, подтверждение основания, корректировка, подтверждение/закрытие периода — с автором, временем и причиной; сотрудник в журнале других сущностей — только `id` (§12.4 плана). Финансовые записи и журнал защищены триггерами и `grants.sql` (без `DELETE`).
 - В логи не попадают суммы и параметры запроса.
@@ -228,8 +228,8 @@ OPEN ──confirm──▶ CONFIRMED ──close──▶ CLOSED
 | `GET` | `/finance/accruals/:id` | `accrual.read` | Детализация: основание, разбивка, блокеры, корректировки, история |
 | `POST` | `/finance/accruals/:id/confirm-basis` | `accrual.approve` | Подтвердить основание проектной ставки (комментарий) |
 | `POST` | `/finance/accruals/:id/adjustments` | `accrual.adjust` | Корректировка (дельта, причина) |
-| `GET` | `/finance/project-economics` | `project.economics.read` | План/факт по договорным периодам, фильтры |
-| `GET` | `/finance/project-economics/:periodId` | `project.economics.read` | Разбивка ФОТ по сотрудникам и видам |
+| `GET` | `/finance/project-economics` | `project.finance.read` | План/факт по договорным периодам, фильтры |
+| `GET` | `/finance/project-economics/:periodId` | `project.finance.read` | Разбивка ФОТ по сотрудникам и видам |
 | `GET` | `/employees/:id/accruals` | `accrual.read` (SELF/ALL) | Вкладка сотрудника: по месяцам и проектам |
 | `GET` | `/finance/accrual-summary` | `accrual.read` | Агрегаты для аналитики Dev 2 (месяц × направление × вид) |
 | `GET` | `/finance/accruals/export` | `accrual.export` | P1: CSV по разрешённым полям |
@@ -258,7 +258,7 @@ OPEN ──confirm──▶ CONFIRMED ──close──▶ CLOSED
 | `accrual.period.close` | `accruals` / «Закрытие периода» | ALL | не выдаётся |
 | `accrual.adjust` | `accruals` / «Корректировки» | ALL | не выдаётся |
 | `accrual.export` | `accruals` / «Выгрузка» (P1) | ALL | не выдаётся |
-| `project.economics.read` | `project_economics` / «Чтение» | ALL + направления | CEO, опер. директор (системные) |
+| `project.finance.read` | существующий `project_finance` («Маржа проекта») | ALL + направления | как сейчас; отдельный ресурс не нужен (решение при реализации FIN-1) |
 | `finance.calendar.read/write` | `work_calendar` | ALL | чтение — у всех с `accrual.read`; запись — см. [В2](#10-вопросы) |
 
 Существующие права не меняются: CEO и опер. директор — все начисления и маржа; финансист и бухгалтер — начисления, суммы договоров, основания (без маржи); исполнитель и РОП — `SELF`; тимлиды, маркетологи, технический админ, внешние — ничего. Все проверки — через `access.can()/allows()/scopeWhere()`, без кодов ролей. `EXPECTED_ACCESS`, `default-role-grants.ts`, миграция `role_grants`, e2e: роль по умолчанию + настраиваемая роль только из нового ресурса + отказ исполнителю на чужие ставки/маржу через API.
@@ -276,7 +276,7 @@ features/employees/       + вкладка «Начисления» (EmployeeAcc
 
 ### Маршруты (`SECTIONS`)
 
-«Финансы»: «Обзор» (существующий) → «Начисления» (`accrual.read`), «Экономика проектов» (`project.economics.read`), «Финансовые настройки» + «Производственный календарь». Вкладка «Начисления» в карточке сотрудника.
+«Финансы»: «Обзор» (существующий) → «Начисления» (`accrual.read`), «Экономика проектов» (`project.finance.read`), «Финансовые настройки» + «Производственный календарь». Вкладка «Начисления» в карточке сотрудника.
 
 ### Правила экранов
 

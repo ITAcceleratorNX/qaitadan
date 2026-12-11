@@ -4,43 +4,62 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 79.
+Таблиц с ограничениями: 82.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 187 |
+| CHECK | 199 |
 | EXCLUDE | 12 |
 | UNIQUE | 2 |
 | UNIQUE (индекс) | 68 |
-| FK | 244 |
-| Триггер | 35 |
+| FK | 252 |
+| Триггер | 38 |
+
+## accrual_periods
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_accrual_periods_month` | CHECK | `CHECK ((EXTRACT(day FROM month) = (1)::numeric))` |
+| `ck_accrual_periods_reason` | CHECK | `CHECK (((reopen_reason IS NULL) OR (btrim((reopen_reason)::text) <> ''::text)))` |
+| `ck_accrual_periods_state` | CHECK | `CHECK ((((status = 'OPEN'::"AccrualPeriodStatus") AND (confirmed_by_id IS NULL) AND (confirmed_at IS NULL) AND (closed_by_id IS NULL) AND (closed_at IS NULL)) OR ((status = 'CONFIRMED'::"AccrualPeriodStatus") AND (confirmed_by_id IS NOT NULL) AND (confirmed_at IS NOT NULL) AND (closed_by_id IS NULL) AND (closed_at IS NULL)) OR ((status = 'CLOSED'::"AccrualPeriodStatus") AND (confirmed_by_id IS NOT NULL) AND (confirmed_at IS NOT NULL) AND (closed_by_id IS NOT NULL) AND (closed_at IS NOT NULL))))` |
+| `ck_accrual_periods_version` | CHECK | `CHECK ((version > 0))` |
+| `fk_accrual_periods_closed_by` | FK | `FOREIGN KEY (closed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_accrual_periods_confirmed_by` | FK | `FOREIGN KEY (confirmed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_accrual_periods_lifecycle` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_accrual_period()` |
 
 ## accruals
 
 | Имя | Вид | Определение |
 |---|---|---|
+| `ck_accruals_adjustment` | CHECK | `CHECK ((((kind = 'ADJUSTMENT'::"AccrualKind") AND (adjusts_accrual_id IS NOT NULL) AND (amount IS NOT NULL) AND (amount <> (0)::numeric) AND (comment IS NOT NULL) AND (btrim((comment)::text) <> ''::text)) OR ((kind <> 'ADJUSTMENT'::"AccrualKind") AND (adjusts_accrual_id IS NULL) AND ((amount IS NULL) OR (amount >= (0)::numeric)))))` |
 | `ck_accruals_amount_kzt` | CHECK | `CHECK (((amount_kzt = round((amount * COALESCE(fx_rate, (1)::numeric)), 2)) AND (amount <> 'NaN'::numeric)))` |
-| `ck_accruals_approval` | CHECK | `CHECK ((((approved_by_id IS NULL) = (approved_at IS NULL)) AND ((status <> ALL (ARRAY['APPROVED'::"AccrualStatus", 'PAID'::"AccrualStatus"])) OR (approved_at IS NOT NULL))))` |
+| `ck_accruals_approval` | CHECK | `CHECK ((((approved_by_id IS NULL) = (approved_at IS NULL)) AND ((status <> 'APPROVED'::"AccrualStatus") OR (approved_at IS NOT NULL))))` |
+| `ck_accruals_basis` | CHECK | `CHECK ((((basis_confirmed_by_id IS NULL) = (basis_confirmed_at IS NULL)) AND ((basis_confirmed_at IS NULL) OR (kind = 'PROJECT_RATE'::"AccrualKind")) AND ((kind <> 'PROJECT_RATE'::"AccrualKind") OR (status <> 'APPROVED'::"AccrualStatus") OR (basis_confirmed_at IS NOT NULL))))` |
 | `ck_accruals_binding` | CHECK | `CHECK ((((project_period_id IS NULL) AND (reporting_period_id IS NULL)) OR (project_id IS NOT NULL)))` |
+| `ck_accruals_calculation` | CHECK | `CHECK ((((quantity IS NULL) OR ((quantity > (0)::numeric) AND (quantity <> 'NaN'::numeric))) AND ((unit_rate IS NULL) OR ((unit_rate >= (0)::numeric) AND (unit_rate <> 'NaN'::numeric))) AND ((factor IS NULL) OR ((factor >= (0)::numeric) AND (factor <= (1)::numeric))) AND ((working_days IS NULL) = (month_working_days IS NULL)) AND ((month_working_days IS NULL) OR ((month_working_days > 0) AND ((working_days >= 0) AND (working_days <= month_working_days)))) AND ((formula_version IS NULL) OR (btrim((formula_version)::text) <> ''::text))))` |
 | `ck_accruals_currency` | CHECK | `CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))` |
 | `ck_accruals_fx_rate` | CHECK | `CHECK (((((currency)::text = 'KZT'::text) AND (fx_rate IS NULL) AND (fx_rate_date IS NULL)) OR (((currency)::text <> 'KZT'::text) AND (fx_rate IS NOT NULL) AND (fx_rate > (0)::numeric) AND (fx_rate <> 'NaN'::numeric) AND (fx_rate_date IS NOT NULL))))` |
 | `ck_accruals_key` | CHECK | `CHECK ((btrim((idempotency_key)::text) <> ''::text))` |
 | `ck_accruals_month` | CHECK | `CHECK ((EXTRACT(day FROM accrual_month) = (1)::numeric))` |
-| `ck_accruals_project_rate` | CHECK | `CHECK (((kind <> 'PROJECT_RATE'::"AccrualKind") OR (project_id IS NOT NULL)))` |
-| `ck_accruals_reversal` | CHECK | `CHECK ((((kind = 'REVERSAL'::"AccrualKind") AND (reverses_accrual_id IS NOT NULL) AND (amount < (0)::numeric) AND (comment IS NOT NULL) AND (btrim((comment)::text) <> ''::text)) OR ((kind <> 'REVERSAL'::"AccrualKind") AND (reverses_accrual_id IS NULL) AND (amount >= (0)::numeric))))` |
-| `ck_accruals_salary_not_project` | CHECK | `CHECK (((kind <> 'SALARY'::"AccrualKind") OR ((project_id IS NULL) AND (project_period_id IS NULL) AND (reporting_period_id IS NULL) AND (task_acceptance_id IS NULL))))` |
+| `ck_accruals_project_rate` | CHECK | `CHECK (((kind <> 'PROJECT_RATE'::"AccrualKind") OR ((project_id IS NOT NULL) AND (assignment_id IS NOT NULL))))` |
+| `ck_accruals_review` | CHECK | `CHECK ((((amount IS NULL) = (amount_kzt IS NULL)) AND ((amount IS NOT NULL) OR (status = ANY (ARRAY['NEEDS_REVIEW'::"AccrualStatus", 'CANCELLED'::"AccrualStatus"]))) AND ((status <> 'NEEDS_REVIEW'::"AccrualStatus") OR ((amount IS NULL) AND (blocker_code IS NOT NULL))) AND ((blocker_code IS NULL) OR (status = ANY (ARRAY['NEEDS_REVIEW'::"AccrualStatus", 'CANCELLED'::"AccrualStatus"])))))` |
+| `ck_accruals_salary_not_project` | CHECK | `CHECK (((kind <> 'SALARY'::"AccrualKind") OR ((project_id IS NULL) AND (project_period_id IS NULL) AND (reporting_period_id IS NULL) AND (task_acceptance_id IS NULL) AND (assignment_id IS NULL))))` |
 | `ck_accruals_unit_acceptance` | CHECK | `CHECK (((kind <> 'PER_UNIT'::"AccrualKind") OR ((task_acceptance_id IS NOT NULL) AND (project_id IS NOT NULL))))` |
 | `ck_accruals_version` | CHECK | `CHECK ((version > 0))` |
 | `uq_accruals_accepted_unit` | UNIQUE (индекс) | `(task_acceptance_id) WHERE ((kind = 'PER_UNIT'::"AccrualKind") AND (status <> 'CANCELLED'::"AccrualStatus"))` |
+| `uq_accruals_assignment_month` | UNIQUE (индекс) | `(assignment_id, accrual_month) WHERE ((kind = 'PROJECT_RATE'::"AccrualKind") AND (status <> 'CANCELLED'::"AccrualStatus"))` |
 | `uq_accruals_idempotency_key` | UNIQUE (индекс) | `(idempotency_key)` |
-| `uq_accruals_reversal` | UNIQUE (индекс) | `(reverses_accrual_id)` |
 | `uq_accruals_salary_month` | UNIQUE (индекс) | `(employee_id, accrual_month) WHERE ((kind = 'SALARY'::"AccrualKind") AND (status <> 'CANCELLED'::"AccrualStatus"))` |
 | `accruals_approved_by_id_fkey` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `accruals_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `accruals_employee_id_fkey` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `accruals_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
-| `accruals_reverses_accrual_id_fkey` | FK | `FOREIGN KEY (reverses_accrual_id) REFERENCES accruals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_accruals_acceptance_employee` | FK | `FOREIGN KEY (task_acceptance_id, employee_id) REFERENCES task_acceptances(id, employee_id) ON DELETE RESTRICT` |
+| `fk_accruals_adjusts` | FK | `FOREIGN KEY (adjusts_accrual_id) REFERENCES accruals(id) ON DELETE RESTRICT` |
+| `fk_accruals_assignment_employee` | FK | `FOREIGN KEY (assignment_id, employee_id) REFERENCES project_assignments(id, employee_id) ON DELETE RESTRICT` |
+| `fk_accruals_assignment_project` | FK | `FOREIGN KEY (assignment_id, project_id) REFERENCES project_assignments(id, project_id) ON DELETE RESTRICT` |
+| `fk_accruals_basis_confirmed_by` | FK | `FOREIGN KEY (basis_confirmed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_accruals_period_month` | FK | `FOREIGN KEY (accrual_month) REFERENCES accrual_periods(month) ON DELETE RESTRICT` |
 | `fk_accruals_period_project` | FK | `FOREIGN KEY (project_period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
 | `fk_accruals_reporting_project` | FK | `FOREIGN KEY (reporting_period_id, project_id) REFERENCES reporting_periods(id, project_id) ON DELETE RESTRICT` |
 | `fk_accruals_term_employee` | FK | `FOREIGN KEY (payment_term_id, employee_id) REFERENCES payment_terms(id, employee_id) ON DELETE RESTRICT` |
@@ -507,6 +526,7 @@
 | `ck_payment_terms_reason` | CHECK | `CHECK ((length(btrim((reason)::text)) > 0))` |
 | `ck_payment_terms_scheme_fields` | CHECK | `CHECK ( CASE scheme WHEN 'FIXED'::"PaymentScheme" THEN ((fixed_amount IS NOT NULL) AND (num_nonnulls(per_project_amount, unit_rate, work_unit_id) = 0)) WHEN 'PER_PROJECT'::"PaymentScheme" THEN ((per_project_amount IS NOT NULL) AND (num_nonnulls(fixed_amount, unit_rate, work_unit_id) = 0)) WHEN 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme" THEN ((num_nulls(fixed_amount, per_project_amount) = 0) AND (num_nonnulls(unit_rate, work_unit_id) = 0)) WHEN 'PER_UNIT'::"PaymentScheme" THEN ((work_unit_id IS NOT NULL) AND (num_nonnulls(fixed_amount, per_project_amount) = 0)) WHEN 'MANUAL'::"PaymentScheme" THEN ((comment IS NOT NULL) AND (num_nonnulls(per_project_amount, unit_rate, work_unit_id) = 0)) ELSE false END)` |
 | `ck_payment_terms_scope` | CHECK | `CHECK (((scheme <> ALL (ARRAY['FIXED'::"PaymentScheme", 'FIXED_PLUS_PER_PROJECT'::"PaymentScheme"])) OR ((specialization_id IS NULL) AND (direction_id IS NULL))))` |
+| `ck_payment_terms_tier_basis` | CHECK | `CHECK (((tier_basis = 'VOLUME'::"PaymentTierBasis") OR ((scheme = 'PER_UNIT'::"PaymentScheme") AND (unit_rate IS NULL) AND (tier_unit_id IS NULL))))` |
 | `ck_payment_terms_valid_period` | CHECK | `CHECK ((valid_from <= valid_to))` |
 | `ck_payment_terms_version` | CHECK | `CHECK ((version > 0))` |
 | `ex_payment_terms_individual_no_overlap` | EXCLUDE | `EXCLUDE USING gist (assignment_id WITH =, daterange(valid_from, valid_to, '[]'::text) WITH &&) WHERE ((assignment_id IS NOT NULL))` |
@@ -520,7 +540,7 @@
 | `fk_payment_terms_specialization_id` | FK | `FOREIGN KEY (specialization_id) REFERENCES specializations(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_payment_terms_tier_unit_id` | FK | `FOREIGN KEY (tier_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_payment_terms_work_unit_id` | FK | `FOREIGN KEY (work_unit_id) REFERENCES work_units(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
-| `ck_payment_terms_tiers_scheme` | Триггер | `AFTER INSERT OR UPDATE OF scheme, unit_rate, tier_unit_id DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION validate_payment_term_tiers()` |
+| `ck_payment_terms_tiers_scheme` | Триггер | `AFTER INSERT OR UPDATE OF scheme, unit_rate, tier_unit_id, tier_basis, work_unit_id DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION validate_payment_term_tiers()` |
 
 ## payments
 
@@ -948,6 +968,24 @@
 |---|---|---|
 | `ck_users_email_normalized` | CHECK | `CHECK ((email = lower(btrim(email))))` |
 | `users_email_key` | UNIQUE (индекс) | `(email)` |
+
+## work_calendar_days
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_work_calendar_days_exception` | CHECK | `CHECK ((is_working = (EXTRACT(isodow FROM day) > (5)::numeric)))` |
+| `ck_work_calendar_days_name` | CHECK | `CHECK ((btrim((name)::text) <> ''::text))` |
+| `fk_work_calendar_days_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_work_calendar_days_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_calendar()` |
+
+## work_calendar_months
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_work_calendar_months_days` | CHECK | `CHECK (((working_days >= 0) AND (working_days <= 31)))` |
+| `ck_work_calendar_months_month` | CHECK | `CHECK ((EXTRACT(day FROM month) = (1)::numeric))` |
+| `fk_work_calendar_months_confirmed_by` | FK | `FOREIGN KEY (confirmed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_work_calendar_months_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_work_calendar()` |
 
 ## work_units
 

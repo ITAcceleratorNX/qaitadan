@@ -170,6 +170,59 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
       adds: [P.ACCRUAL_BASIS_READ],
     },
   ]),
+  // Права на расчёт и подтверждение по умолчанию не выдаются (ТЗ финансов §7, ADR-29)
+  single(
+    'accrual_calculation',
+    'MONEY',
+    'Расчёт начислений',
+    {
+      name: 'Предпросмотр и запуск расчёта месяца (черновики)',
+      adds: [P.ACCRUAL_CALCULATE],
+      scopes: ['ALL'],
+      sensitive: true,
+    },
+    [needs('accruals', 'BASIS')],
+  ),
+  single(
+    'accrual_approval',
+    'MONEY',
+    'Подтверждение начислений',
+    {
+      name: 'Подтверждение оснований, начислений и расчётного месяца',
+      adds: [P.ACCRUAL_APPROVE],
+      scopes: ['ALL'],
+      sensitive: true,
+    },
+    [needs('accrual_calculation', 'ALLOWED')],
+  ),
+  single(
+    'accrual_period_close',
+    'MONEY',
+    'Закрытие расчётного месяца',
+    { adds: [P.ACCRUAL_PERIOD_CLOSE], scopes: ['ALL'], sensitive: true },
+    [needs('accrual_approval', 'ALLOWED')],
+  ),
+  single(
+    'accrual_adjustments',
+    'MONEY',
+    'Корректировки начислений',
+    { adds: [P.ACCRUAL_ADJUST], scopes: ['ALL'], sensitive: true },
+    [needs('accruals', 'BASIS')],
+  ),
+  resource('work_calendar', 'MONEY', 'Производственный календарь', [
+    {
+      code: 'READ',
+      name: READ,
+      adds: [P.FINANCE_CALENDAR_READ],
+      scopes: ['ALL'],
+    },
+    {
+      code: 'WRITE',
+      name: 'Чтение, исключения и подтверждение месяца',
+      adds: [P.FINANCE_CALENDAR_WRITE],
+      sensitive: true,
+    },
+  ]),
   resource('finance_parameters', 'MONEY', 'Финансовые параметры', [
     {
       code: 'READ',

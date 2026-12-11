@@ -19,6 +19,8 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   economics_fot_lines: ['SELECT', 'INSERT'],
   accruals: ['SELECT', 'INSERT', 'UPDATE'],
   financial_parameter_sets: ['SELECT', 'INSERT', 'UPDATE'],
+  accrual_periods: ['SELECT', 'INSERT', 'UPDATE'],
+  work_calendar_months: ['SELECT', 'INSERT', 'DELETE'],
   task_status_history: ['SELECT', 'INSERT'],
   task_acceptances: ['SELECT', 'INSERT'],
   task_submissions: ['SELECT', 'INSERT'],
