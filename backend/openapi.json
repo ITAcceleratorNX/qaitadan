@@ -33714,6 +33714,491 @@
         ]
       }
     },
+    "/api/v1/finance/project-economics": {
+      "get": {
+        "operationId": "ProjectEconomicsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProjectEconomicsResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "План и расчётный факт по договорным периодам проектов",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/project-economics/{periodId}": {
+      "get": {
+        "operationId": "ProjectEconomicsController_get",
+        "parameters": [
+          {
+            "name": "periodId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectEconomicsDetailResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Экономика периода; ФОТ по сотрудникам и оклады — с правом на основания начислений",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/accrual-summary": {
+      "get": {
+        "operationId": "ProjectEconomicsController_summary",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "monthFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "monthTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-12-01",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AccrualSummaryResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Сводка начислений: месяц × направление × вид × статус",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/reporting/periods": {
       "get": {
         "operationId": "ReportingController_periods",
@@ -51472,6 +51957,391 @@
         "required": [
           "accrualMonth",
           "projectId",
+          "kind",
+          "status",
+          "count",
+          "amountKzt"
+        ]
+      },
+      "PlanProfileResponse": {
+        "type": "object",
+        "properties": {
+          "taxRate": {
+            "type": "string"
+          },
+          "plannedProjectsCount": {
+            "type": "string"
+          },
+          "avgAgencyCheck": {
+            "type": "string"
+          },
+          "adminExpensesTotal": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taxRate",
+          "plannedProjectsCount",
+          "avgAgencyCheck",
+          "adminExpensesTotal"
+        ]
+      },
+      "PlanResponse": {
+        "type": "object",
+        "properties": {
+          "calculationId": {
+            "type": "string"
+          },
+          "checkAmount": {
+            "type": "string"
+          },
+          "fotTotal": {
+            "type": "string"
+          },
+          "taxAmount": {
+            "type": "string"
+          },
+          "adminShare": {
+            "type": "string"
+          },
+          "margin": {
+            "type": "string"
+          },
+          "marginPct": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile": {
+            "description": "Версия профиля плана: по ней же считаются налог и адм. доля факта",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanProfileResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "calculationId",
+          "checkAmount",
+          "fotTotal",
+          "taxAmount",
+          "adminShare",
+          "margin",
+          "marginPct",
+          "profile"
+        ]
+      },
+      "ActualResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CALCULATED",
+              "NOT_CALCULATED"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Почему не посчитано (только NOT_CALCULATED)",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CHECK_MISSING",
+                "PARAMETERS_MISSING",
+                "SALARY_BASE_MISSING",
+                "LINES_NEED_REVIEW"
+              ]
+            }
+          },
+          "fotApproved": {
+            "type": "string",
+            "description": "ФОТ по подтверждённым строкам"
+          },
+          "fotPreliminary": {
+            "type": "string",
+            "description": "ФОТ по предварительным строкам"
+          },
+          "salaryShare": {
+            "type": "string",
+            "description": "Распределённый оклад"
+          },
+          "fotTotal": {
+            "type": "string"
+          },
+          "taxAmount": {
+            "type": "string"
+          },
+          "adminShare": {
+            "type": "string"
+          },
+          "margin": {
+            "type": "string",
+            "description": "Модельная маржа, не прибыль"
+          },
+          "marginPct": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "DeviationResponse": {
+        "type": "object",
+        "properties": {
+          "fotTotal": {
+            "type": "string"
+          },
+          "margin": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fotTotal",
+          "margin"
+        ]
+      },
+      "ProjectEconomicsResponse": {
+        "type": "object",
+        "properties": {
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "seqNo": {
+            "type": "number"
+          },
+          "startsOn": {
+            "type": "string"
+          },
+          "endsOn": {
+            "type": "string"
+          },
+          "plan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanResponse"
+              }
+            ]
+          },
+          "checkKzt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Договорный чек, KZT"
+          },
+          "actual": {
+            "$ref": "#/components/schemas/ActualResponse"
+          },
+          "deviation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeviationResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "projectPeriodId",
+          "projectId",
+          "directionId",
+          "seqNo",
+          "startsOn",
+          "endsOn",
+          "plan",
+          "checkKzt",
+          "actual",
+          "deviation"
+        ]
+      },
+      "FotGroupResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "BONUS",
+              "MANUAL",
+              "ADJUSTMENT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "NEEDS_REVIEW",
+              "APPROVED",
+              "CANCELLED"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "amountKzt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "employeeId",
+          "kind",
+          "status",
+          "count",
+          "amountKzt"
+        ]
+      },
+      "SalaryShareResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "salaryKzt": {
+            "type": "string"
+          },
+          "plannedProjects": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "employeeId",
+          "month",
+          "salaryKzt",
+          "plannedProjects"
+        ]
+      },
+      "ProjectEconomicsDetailResponse": {
+        "type": "object",
+        "properties": {
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "seqNo": {
+            "type": "number"
+          },
+          "startsOn": {
+            "type": "string"
+          },
+          "endsOn": {
+            "type": "string"
+          },
+          "plan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanResponse"
+              }
+            ]
+          },
+          "checkKzt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Договорный чек, KZT"
+          },
+          "actual": {
+            "$ref": "#/components/schemas/ActualResponse"
+          },
+          "deviation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeviationResponse"
+              }
+            ]
+          },
+          "fot": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FotGroupResponse"
+            }
+          },
+          "salaryShares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryShareResponse"
+            }
+          }
+        },
+        "required": [
+          "projectPeriodId",
+          "projectId",
+          "directionId",
+          "seqNo",
+          "startsOn",
+          "endsOn",
+          "plan",
+          "checkKzt",
+          "actual",
+          "deviation"
+        ]
+      },
+      "AccrualSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "accrualMonth": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "BONUS",
+              "MANUAL",
+              "ADJUSTMENT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "NEEDS_REVIEW",
+              "APPROVED",
+              "CANCELLED"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "amountKzt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accrualMonth",
+          "directionId",
           "kind",
           "status",
           "count",

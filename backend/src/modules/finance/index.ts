@@ -6,6 +6,12 @@ export {
 } from './application/payment-term-pins';
 // Сдельная строка за приёмку: Work вызывает в транзакции приёмки (ADR-29 D1)
 export { PieceAccruals } from './application/piece-accruals';
+// Агрегаты начислений для аналитики (Dev 2, план финансов §5)
+export { FinanceFacade } from './application/finance-facade';
+export type {
+  AccrualSummaryFilter,
+  AccrualSummaryRow,
+} from './application/finance-query';
 
 // Калькулятор проекта: чистые функции, их вызывает модуль продаж (карточка сделки).
 export {

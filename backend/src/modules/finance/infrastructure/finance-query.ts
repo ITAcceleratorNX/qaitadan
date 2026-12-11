@@ -12,6 +12,8 @@ import {
 import {
   FinanceQuery,
   type AccrualFilter,
+  type AccrualSummaryFilter,
+  type AccrualSummaryRow,
   type FinanceFilter,
   type ParametersFilter,
 } from '../application/finance-query';
@@ -157,6 +159,73 @@ export class PrismaFinanceQuery extends FinanceQuery {
         changes: entry.changes,
       })),
     };
+  }
+  /**
+   * Сводка в области `accrual.read`. Направление — поле проекта, groupBy по нему Prisma не
+   * умеет: группы по проекту сворачиваются в направления здесь (данных мало, ADR-29 D7).
+   */
+  async accrualSummary(access: AccessContext, filter: AccrualSummaryFilter) {
+    const groups = await this.txHost.tx.accrual.groupBy({
+      by: ['accrualMonth', 'projectId', 'kind', 'status'],
+      where: {
+        AND: [
+          scopedAccruals(access),
+          {
+            accrualMonth: {
+              gte: filter.monthFrom
+                ? businessDateToUtc(filter.monthFrom)
+                : undefined,
+              lte: filter.monthTo
+                ? businessDateToUtc(filter.monthTo)
+                : undefined,
+            },
+          },
+        ],
+      },
+      _count: { _all: true },
+      _sum: { amountKzt: true },
+    });
+    const projects = await this.txHost.tx.project.findMany({
+      where: {
+        id: {
+          in: groups.flatMap((group) =>
+            group.projectId ? [group.projectId] : [],
+          ),
+        },
+      },
+      select: { id: true, directionId: true },
+    });
+    const direction = new Map(projects.map((row) => [row.id, row.directionId]));
+    const rows = new Map<string, AccrualSummaryRow>();
+    for (const group of groups) {
+      const directionId = group.projectId
+        ? (direction.get(group.projectId) ?? null)
+        : null;
+      const accrualMonth = utcToBusinessDate(group.accrualMonth);
+      const key = [accrualMonth, directionId, group.kind, group.status].join(
+        ':',
+      );
+      const before = rows.get(key);
+      rows.set(key, {
+        accrualMonth,
+        directionId,
+        kind: group.kind,
+        status: group.status,
+        count: (before?.count ?? 0) + group._count._all,
+        amountKzt: new Prisma.Decimal(before?.amountKzt ?? 0)
+          .plus(group._sum.amountKzt ?? 0)
+          .toFixed(2),
+      });
+    }
+    const sorted = [...rows.values()].sort(
+      (a, b) =>
+        b.accrualMonth.localeCompare(a.accrualMonth) ||
+        (a.directionId ?? '').localeCompare(b.directionId ?? '') ||
+        a.kind.localeCompare(b.kind) ||
+        a.status.localeCompare(b.status),
+    );
+    const { skip, take } = pageWindow(filter);
+    return toPage(sorted.slice(skip, skip + take), sorted.length, filter);
   }
   async employeeAccruals(
     access: AccessContext,

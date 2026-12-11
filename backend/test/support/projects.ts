@@ -92,6 +92,8 @@ export interface ScopeLine {
   readonly name: string;
   readonly workUnitId: string;
   readonly volume: string;
+  /** Цена позиции; по умолчанию 100,25 и 50 — суммы договора тесту не важны. */
+  readonly unitPrice?: string;
 }
 export async function projectContract(
   t: TestApp,
@@ -124,7 +126,7 @@ export async function projectContract(
           workUnitId: line.workUnitId,
           volume: line.volume,
           quantity: '1',
-          unitPrice: index === 0 ? '100.25' : '50',
+          unitPrice: line.unitPrice ?? (index === 0 ? '100.25' : '50'),
         })),
       })
       .expect(200),

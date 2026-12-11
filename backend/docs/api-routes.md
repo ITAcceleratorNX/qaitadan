@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 286.
+Всего маршрутов: 289.
 
 ## audit
 
@@ -240,6 +240,9 @@
 | `POST /finance/calendar/months/:month/confirm` | `finance.calendar.write` | Подтвердить рабочие дни месяца |
 | `POST /finance/calendar/months/:month/unconfirm` | `finance.calendar.write` | Снять подтверждение месяца, пока расчётный месяц открыт |
 | `GET /employees/:employeeId/accruals` | `accrual.read` | Начисления сотрудника по месяцам, проектам, видам и статусам; со своей областью — только свои |
+| `GET /finance/project-economics` | `project.finance.read` | План и расчётный факт по договорным периодам проектов |
+| `GET /finance/project-economics/:periodId` | `project.finance.read` | Экономика периода; ФОТ по сотрудникам и оклады — с правом на основания начислений |
+| `GET /finance/accrual-summary` | `accrual.read` | Сводка начислений: месяц × направление × вид × статус |
 
 ## health
 

@@ -6,6 +6,13 @@ import { PrismaClientLedgerQuery } from './infrastructure/client-ledger.query';
 import { Module } from '@nestjs/common';
 import { AccrualPeriodsController } from './api/accrual-periods.controller';
 import { EmployeeAccrualsController } from './api/employee-accruals.controller';
+import { ProjectEconomicsController } from './api/project-economics.controller';
+import { FinanceFacade } from './application/finance-facade';
+import {
+  ProjectEconomicsService,
+  ProjectEconomicsSources,
+} from './application/project-economics.service';
+import { PrismaProjectEconomicsSources } from './infrastructure/project-economics.sources';
 import {
   AccrualAdjustmentsService,
   AdjustmentStore,
@@ -44,8 +51,9 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AccrualPeriodsController,
     WorkCalendarController,
     EmployeeAccrualsController,
+    ProjectEconomicsController,
   ],
-  exports: [PaymentTermPins, PieceAccruals],
+  exports: [PaymentTermPins, PieceAccruals, FinanceFacade],
   providers: [
     PaymentTermsService,
     PaymentTermPins,
@@ -54,6 +62,12 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AccrualPeriodsService,
     AccrualBasisService,
     AccrualAdjustmentsService,
+    FinanceFacade,
+    ProjectEconomicsService,
+    {
+      provide: ProjectEconomicsSources,
+      useClass: PrismaProjectEconomicsSources,
+    },
     { provide: AdjustmentStore, useClass: PrismaAdjustmentStore },
     WorkCalendarService,
     FinanceMetrics,

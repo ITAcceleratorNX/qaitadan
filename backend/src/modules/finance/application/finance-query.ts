@@ -109,6 +109,20 @@ export interface AccrualDetailView extends AccrualView {
   readonly calculation?: AccrualCalculationView;
   readonly history?: readonly AccrualHistoryEntry[];
 }
+/** Сводка для аналитики (Dev 2): месяц × направление × вид × статус. */
+export interface AccrualSummaryFilter extends PageRequest {
+  readonly monthFrom?: string;
+  readonly monthTo?: string;
+}
+export interface AccrualSummaryRow {
+  readonly accrualMonth: string;
+  /** null — строка без проекта (оклад, ручное начисление). */
+  readonly directionId: string | null;
+  readonly kind: string;
+  readonly status: string;
+  readonly count: number;
+  readonly amountKzt: string;
+}
 /** Начисления сотрудника по месяцам, проектам, видам и статусам. */
 export interface EmployeeAccrualGroup {
   readonly accrualMonth: string;
@@ -147,6 +161,10 @@ export abstract class FinanceQuery {
     access: AccessContext,
     filter: AccrualFilter,
   ): Promise<AccrualTotalsView>;
+  abstract accrualSummary(
+    access: AccessContext,
+    filter: AccrualSummaryFilter,
+  ): Promise<Page<AccrualSummaryRow>>;
   abstract employeeAccruals(
     access: AccessContext,
     employeeId: string,

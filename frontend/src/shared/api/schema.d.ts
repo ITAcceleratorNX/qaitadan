@@ -3532,6 +3532,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/project-economics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** План и расчётный факт по договорным периодам проектов */
+        get: operations["ProjectEconomicsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/project-economics/{periodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Экономика периода; ФОТ по сотрудникам и оклады — с правом на основания начислений */
+        get: operations["ProjectEconomicsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accrual-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Сводка начислений: месяц × направление × вид × статус */
+        get: operations["ProjectEconomicsController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reporting/periods": {
         parameters: {
             query?: never;
@@ -7660,6 +7711,98 @@ export interface components {
             count: number;
             amountKzt: string;
         };
+        PlanProfileResponse: {
+            taxRate: string;
+            plannedProjectsCount: string;
+            avgAgencyCheck: string;
+            adminExpensesTotal: string;
+        };
+        PlanResponse: {
+            calculationId: string;
+            checkAmount: string;
+            fotTotal: string;
+            taxAmount: string;
+            adminShare: string;
+            margin: string;
+            marginPct: string | null;
+            /** @description Версия профиля плана: по ней же считаются налог и адм. доля факта */
+            profile: components["schemas"]["PlanProfileResponse"];
+        };
+        ActualResponse: {
+            /** @enum {string} */
+            status: "CALCULATED" | "NOT_CALCULATED";
+            /** @description Почему не посчитано (только NOT_CALCULATED) */
+            reasons?: ("CHECK_MISSING" | "PARAMETERS_MISSING" | "SALARY_BASE_MISSING" | "LINES_NEED_REVIEW")[];
+            /** @description ФОТ по подтверждённым строкам */
+            fotApproved?: string;
+            /** @description ФОТ по предварительным строкам */
+            fotPreliminary?: string;
+            /** @description Распределённый оклад */
+            salaryShare?: string;
+            fotTotal?: string;
+            taxAmount?: string;
+            adminShare?: string;
+            /** @description Модельная маржа, не прибыль */
+            margin?: string;
+            marginPct?: string | null;
+        };
+        DeviationResponse: {
+            fotTotal: string;
+            margin: string;
+        };
+        ProjectEconomicsResponse: {
+            projectPeriodId: string;
+            projectId: string;
+            directionId: string;
+            seqNo: number;
+            startsOn: string;
+            endsOn: string;
+            plan: components["schemas"]["PlanResponse"] | null;
+            /** @description Договорный чек, KZT */
+            checkKzt: string | null;
+            actual: components["schemas"]["ActualResponse"];
+            deviation: components["schemas"]["DeviationResponse"] | null;
+        };
+        FotGroupResponse: {
+            employeeId: string;
+            /** @enum {string} */
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            /** @enum {string} */
+            status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
+            count: number;
+            amountKzt: string;
+        };
+        SalaryShareResponse: {
+            employeeId: string;
+            month: string;
+            salaryKzt: string;
+            plannedProjects: number | null;
+        };
+        ProjectEconomicsDetailResponse: {
+            projectPeriodId: string;
+            projectId: string;
+            directionId: string;
+            seqNo: number;
+            startsOn: string;
+            endsOn: string;
+            plan: components["schemas"]["PlanResponse"] | null;
+            /** @description Договорный чек, KZT */
+            checkKzt: string | null;
+            actual: components["schemas"]["ActualResponse"];
+            deviation: components["schemas"]["DeviationResponse"] | null;
+            fot?: components["schemas"]["FotGroupResponse"][];
+            salaryShares?: components["schemas"]["SalaryShareResponse"][];
+        };
+        AccrualSummaryResponse: {
+            accrualMonth: string;
+            directionId: string | null;
+            /** @enum {string} */
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            /** @enum {string} */
+            status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
+            count: number;
+            amountKzt: string;
+        };
         ReportingPeriodsResponse: {
             /** @description Пока всегда пусто */
             items: Record<string, never>[];
@@ -8524,6 +8667,15 @@ export type CalendarDayDto = components['schemas']['CalendarDayDto'];
 export type CalendarUnconfirmedResponse = components['schemas']['CalendarUnconfirmedResponse'];
 export type CalendarUnconfirmDto = components['schemas']['CalendarUnconfirmDto'];
 export type EmployeeAccrualGroupResponse = components['schemas']['EmployeeAccrualGroupResponse'];
+export type PlanProfileResponse = components['schemas']['PlanProfileResponse'];
+export type PlanResponse = components['schemas']['PlanResponse'];
+export type ActualResponse = components['schemas']['ActualResponse'];
+export type DeviationResponse = components['schemas']['DeviationResponse'];
+export type ProjectEconomicsResponse = components['schemas']['ProjectEconomicsResponse'];
+export type FotGroupResponse = components['schemas']['FotGroupResponse'];
+export type SalaryShareResponse = components['schemas']['SalaryShareResponse'];
+export type ProjectEconomicsDetailResponse = components['schemas']['ProjectEconomicsDetailResponse'];
+export type AccrualSummaryResponse = components['schemas']['AccrualSummaryResponse'];
 export type ReportingPeriodsResponse = components['schemas']['ReportingPeriodsResponse'];
 export type TaskContextResponse = components['schemas']['TaskContextResponse'];
 export type TaskAcceptanceResponse = components['schemas']['TaskAcceptanceResponse'];
@@ -29144,6 +29296,269 @@ export interface operations {
                         success: true;
                         data: {
                             items: components["schemas"]["EmployeeAccrualGroupResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectEconomicsController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                projectId?: string;
+                directionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProjectEconomicsResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectEconomicsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProjectEconomicsDetailResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectEconomicsController_summary: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                monthFrom?: string;
+                monthTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["AccrualSummaryResponse"][];
                             meta: {
                                 page: number;
                                 limit: number;
