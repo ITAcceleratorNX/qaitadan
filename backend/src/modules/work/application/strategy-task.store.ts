@@ -31,9 +31,11 @@ export abstract class StrategyTaskStore {
     actorId: string,
   ): Promise<StrategyTaskState>;
   /** Проведение: версия результата без объёма и приёмка организатором. */
+  /** Закрыть системную задачу: версия без объёма с текстом result и приёмка постановщиком. */
   abstract complete(
     task: StrategyTaskState,
     actorId: string,
     at: Date,
+    result?: string,
   ): Promise<StrategyTaskState>;
 }

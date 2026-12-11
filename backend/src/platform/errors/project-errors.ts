@@ -150,6 +150,18 @@ export const PROJECT_ERRORS = {
     status: 422,
     message: 'Выберите причину непродления проекта',
   },
+  ANALYTICS_RANGE_INVALID: {
+    status: 422,
+    message: 'Период обзора: дата «с» не позже даты «по», не длиннее года',
+  },
+  PROLONGATION_CALL_INCOMPLETE: {
+    status: 422,
+    message: 'Для проведённого созвона укажите дату и итоги',
+  },
+  PROLONGATION_REPORT_URL_INVALID: {
+    status: 422,
+    message: 'Ссылка на отчёт должна начинаться с http:// или https://',
+  },
   PROLONGATION_OWNER_REQUIRED: {
     status: 403,
     message:

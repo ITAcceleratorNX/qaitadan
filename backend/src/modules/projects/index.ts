@@ -13,3 +13,11 @@ export {
   type StrategySessionListener,
 } from './application/strategy-session-hook';
 export type { StrategySessionRecord } from './application/strategy-session.types';
+export {
+  ProlongationHook,
+  type ProlongationListener,
+} from './application/prolongation-hook';
+export {
+  PROLONGATION_TASK_LEAD_DAYS,
+  type ProlongationState,
+} from './application/prolongation-state';

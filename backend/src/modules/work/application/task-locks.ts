@@ -5,9 +5,12 @@ import { TaskRepository } from './task.repository';
 import type { TaskRecord } from './task.types';
 import { DomainError } from '../../../platform/errors/domain-error';
 
-/** Задачу стратсессии меняют только переходы пункта проекта (ADR-28 D8). */
+/**
+ * Системные задачи меняет только их источник: стратсессию — пункт проекта (ADR-28 D8),
+ * «Подготовить отчёт и созвон» — пролонгация периода (ТЗ «Пролонгация и аналитика» §4.1).
+ */
 function assertManual(task: TaskRecord) {
-  if (task.type === 'STRATEGY_SESSION')
+  if (task.type === 'STRATEGY_SESSION' || task.type === 'PROLONGATION_REPORT')
     throw new DomainError('TASK_SYSTEM_MANAGED');
 }
 @Injectable()

@@ -12,6 +12,7 @@ import { DomainError } from '../../../platform/errors/domain-error';
 import { claimVersion } from '../../../platform/records';
 import { SalesFacade } from '../../sales';
 import { StrategySessions } from './strategy-sessions';
+import { ProlongationsService } from './prolongations.service';
 import { TaskVolumeReader } from './task-volume.reader';
 import { assertReservable, volumeBalance } from '../domain/volume-balance';
 export interface WorkProject {
@@ -34,7 +35,24 @@ export class ProjectWorkFacade {
     private readonly sales: SalesFacade,
     private readonly sessions: StrategySessions,
     private readonly volumes: TaskVolumeReader,
+    private readonly prolongations: ProlongationsService,
   ) {}
+  /** Периоды, которым нужна или у которых открыта автозадача пролонгации (§4.1). */
+  prolongationCandidates(today: string) {
+    return this.prolongations.candidates(today);
+  }
+  /** Блокирует проект периода (FOR UPDATE) до конца транзакции; false — периода нет. */
+  lockProlongationPeriod(periodId: string) {
+    return this.prolongations.lockPeriodProject(periodId);
+  }
+  /** Состояние пролонгации периода: ответственный, блокер, подготовка и созвон. */
+  prolongationState(periodId: string, today: string) {
+    return this.prolongations.stateOf(periodId, today);
+  }
+  /** Событие созвона в календаре создано: ссылка на него — у подготовки периода. */
+  attachProlongationCall(periodId: string, eventId: string) {
+    return this.prolongations.attachCallEvent(periodId, eventId);
+  }
   /** Пункты стратсессий организатора, заблокированные до конца транзакции (ADR-28 D8). */
   strategySessionsOwnedBy(userId: string) {
     return this.sessions.lockOwnedBy(userId);

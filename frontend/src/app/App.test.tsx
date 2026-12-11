@@ -50,12 +50,10 @@ describe('каркас CRM', () => {
       'aria-current',
       'page',
     );
+    // Главная — управленческий обзор, а не заглушка раздела
     expect(
-      screen.getByText('Обзор и управленческие показатели.'),
-    ).toBeVisible();
-    expect(
-      screen.getByRole('heading', { name: 'Раздел в разработке' }),
-    ).toBeVisible();
+      screen.queryByRole('heading', { name: 'Раздел в разработке' }),
+    ).toBeNull();
   });
 
   it('прямая ссылка в закрытый раздел — 403, пункта нет в меню', async () => {

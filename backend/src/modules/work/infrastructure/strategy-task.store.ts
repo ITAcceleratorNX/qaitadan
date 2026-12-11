@@ -79,7 +79,12 @@ export class PrismaStrategyTaskStore extends StrategyTaskStore {
       await this.history(task.id, task.status, 'ASSIGNED', actorId);
     return after;
   }
-  async complete(task: StrategyTaskState, actorId: string, at: Date) {
+  async complete(
+    task: StrategyTaskState,
+    actorId: string,
+    at: Date,
+    result = 'Стратсессия проведена',
+  ) {
     const db = this.txHost.tx;
     await this.update(
       task.id,
@@ -95,7 +100,7 @@ export class PrismaStrategyTaskStore extends StrategyTaskStore {
         employeeId: task.assigneeEmployeeId,
         submittedById: actorId,
         submittedAt: at,
-        result: 'Стратсессия проведена',
+        result,
         quantity: '0',
       },
     });
@@ -107,9 +112,14 @@ export class PrismaStrategyTaskStore extends StrategyTaskStore {
       { status: 'ACCEPTED', acceptedAt: at },
       actorId,
     );
-    // Приёмка — от постановщика-организатора: так требует снимок приёмки
+    // Приёмка — от постановщика, снимок привязок — из задачи: так требует trg_task_acceptances_immutable
+    const binding = await db.task.findUniqueOrThrow({
+      where: { id: task.id },
+      select: { projectPeriodId: true, scopeItemId: true, workUnitId: true },
+    });
     await db.taskAcceptance.create({
       data: {
+        ...binding,
         taskId: task.id,
         submissionId: submission.id,
         employeeId: task.assigneeEmployeeId,

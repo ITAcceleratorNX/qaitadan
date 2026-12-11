@@ -4,15 +4,15 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 79.
+Таблиц с ограничениями: 80.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 187 |
+| CHECK | 189 |
 | EXCLUDE | 12 |
 | UNIQUE | 2 |
-| UNIQUE (индекс) | 68 |
-| FK | 244 |
+| UNIQUE (индекс) | 70 |
+| FK | 248 |
 | Триггер | 35 |
 
 ## accruals
@@ -531,6 +531,18 @@
 | `payments_period_id_fkey` | FK | `FOREIGN KEY (period_id) REFERENCES reporting_periods(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `payments_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
+## period_prolongations
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_period_prolongations_call` | CHECK | `CHECK (((NOT call_held) OR ((call_at IS NOT NULL) AND (length(btrim((COALESCE(call_summary, ''::character varying))::text)) > 0))))` |
+| `ck_period_prolongations_report_url` | CHECK | `CHECK (((report_url IS NULL) OR ((report_url)::text ~ '^https?://'::text)))` |
+| `uq_period_prolongations_call_event` | UNIQUE (индекс) | `(call_event_id)` |
+| `fk_period_prolongations_call_event` | FK | `FOREIGN KEY (call_event_id) REFERENCES events(id) ON DELETE RESTRICT` |
+| `fk_period_prolongations_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON DELETE RESTRICT` |
+| `fk_period_prolongations_period` | FK | `FOREIGN KEY (period_id) REFERENCES project_periods(id) ON DELETE RESTRICT` |
+| `fk_period_prolongations_updated_by` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON DELETE RESTRICT` |
+
 ## project_assignments
 
 | Имя | Вид | Определение |
@@ -909,6 +921,7 @@
 | `ck_tasks_submitted` | CHECK | `CHECK (((status <> ALL (ARRAY['ON_REVIEW'::"TaskStatus", 'REWORK'::"TaskStatus", 'ACCEPTED'::"TaskStatus"])) OR (submitted_at IS NOT NULL)))` |
 | `ck_tasks_version` | CHECK | `CHECK ((version > 0))` |
 | `ck_tasks_volume` | CHECK | `CHECK (((planned_volume IS NULL) OR ((planned_volume > (0)::numeric) AND (work_unit_id IS NOT NULL))))` |
+| `uq_tasks_prolongation_report` | UNIQUE (индекс) | `(project_period_id) WHERE (type = 'PROLONGATION_REPORT'::"TaskType")` |
 | `uq_tasks_strategy_session` | UNIQUE (индекс) | `(project_id) WHERE (type = 'STRATEGY_SESSION'::"TaskType")` |
 | `fk_tasks_allocation` | FK | `FOREIGN KEY (scope_item_id, assignment_id) REFERENCES project_scope_item_assignments(scope_item_id, assignment_id) ON DELETE RESTRICT` |
 | `fk_tasks_assignee` | FK | `FOREIGN KEY (assignee_employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |

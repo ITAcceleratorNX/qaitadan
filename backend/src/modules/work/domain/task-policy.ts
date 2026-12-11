@@ -120,6 +120,9 @@ export function assertTaskKind(
     !periodId
   )
     throw new DomainError('TASK_SOURCE_INVALID');
+  // «Подготовить отчёт и созвон» ставит пролонгация периода (§4.1), руками — нельзя
+  if (type === 'PROLONGATION_REPORT')
+    throw new DomainError('TASK_SYSTEM_MANAGED');
   // Задачу стратсессии создаёт и ведёт пункт проекта (ADR-28 D8), руками — нельзя
   if (type === 'STRATEGY_SESSION')
     throw new DomainError(

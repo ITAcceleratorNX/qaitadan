@@ -96,6 +96,8 @@ model RoleDirection {
 }
 
 model User {
+  prolongationsCreated        PeriodProlongation[]     @relation("PeriodProlongationCreatedBy")
+  prolongationsUpdated        PeriodProlongation[]     @relation("PeriodProlongationUpdatedBy")
   ownedStrategySessions       ProjectStrategySession[] @relation("StrategySessionOwner")
   heldStrategySessions        ProjectStrategySession[] @relation("StrategySessionHeldBy")
   createdFinancialParameters  FinancialParameterSet[]  @relation("FinancialParametersCreated")
@@ -1945,6 +1947,7 @@ model ProjectPeriod {
   scopeItems            ProjectScopeItem[]         @relation("PeriodScope")
   sourceScopeItems      ProjectScopeItem[]         @relation("PeriodSourceScope")
   reportingPeriods      ReportingPeriod[]
+  prolongation          PeriodProlongation?
 
   @@unique([projectId, seqNo], map: "uq_periods_project_seq")
   @@unique([id, projectId], map: "uq_periods_id_project_id")
@@ -1957,6 +1960,34 @@ model ProjectPeriod {
   @@index([updatedById], map: "ix_periods_updated_by_id")
   @@index([previousPeriodId, projectId], map: "ix_periods_previous_project")
   @@map("project_periods")
+}
+
+/// Подготовка к пролонгации периода: отчёт и созвон (ТЗ «Пролонгация и аналитика» §4).
+/// История правок — в audit_log; итог пролонгации — в project_periods.
+model PeriodProlongation {
+  periodId      String        @id @map("period_id") @db.Uuid
+  reportReady   Boolean       @default(false) @map("report_ready")
+  reportComment String?       @map("report_comment") @db.VarChar(2000)
+  reportUrl     String?       @map("report_url") @db.VarChar(500)
+  callAt        DateTime?     @map("call_at") @db.Timestamptz(3)
+  callEventId   String?       @unique(map: "uq_period_prolongations_call_event") @map("call_event_id") @db.Uuid
+  callHeld      Boolean       @default(false) @map("call_held")
+  callSummary   String?       @map("call_summary") @db.VarChar(4000)
+  callFeedback  String?       @map("call_feedback") @db.VarChar(4000)
+  nextPlan      String?       @map("next_plan") @db.VarChar(4000)
+  version       Int           @default(1)
+  createdById   String        @map("created_by_id") @db.Uuid
+  updatedById   String        @map("updated_by_id") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  period        ProjectPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_period_prolongations_period")
+  callEvent     Event?        @relation(fields: [callEventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_period_prolongations_call_event")
+  createdBy     User          @relation("PeriodProlongationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_period_prolongations_created_by")
+  updatedBy     User          @relation("PeriodProlongationUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_period_prolongations_updated_by")
+
+  @@index([createdById], map: "ix_period_prolongations_created_by")
+  @@index([updatedById], map: "ix_period_prolongations_updated_by")
+  @@map("period_prolongations")
 }
 
 model ProjectScopeItemAssignment {
@@ -2266,6 +2297,8 @@ model Event {
   participants        EventParticipant[]
   /// Не больше одной строки: uq_strategy_sessions_event
   strategySessions    ProjectStrategySession[] @relation("StrategySessionEvent")
+  /// Созвон пролонгации периода: не больше одной строки (uq_period_prolongations_call_event)
+  prolongation        PeriodProlongation?
 
   @@unique([id, clientId], map: "uq_events_id_client")
   @@unique([id, projectId], map: "uq_events_id_project")

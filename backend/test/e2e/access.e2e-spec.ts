@@ -183,6 +183,7 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /role-rate-cards/:id/archive': 'base_rates.write',
   'POST /role-rate-cards/:id/restore': 'base_rates.write',
   'GET /reporting/periods': 'project.read',
+  'GET /analytics/overview': 'analytics.read',
   'GET /finance/invoices': 'invoice.read',
   'GET /finance/payments': 'invoice.read',
   'GET /finance/schedule': 'invoice.read',

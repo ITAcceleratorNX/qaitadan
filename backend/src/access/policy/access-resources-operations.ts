@@ -200,6 +200,13 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
     sensitive: true,
   }),
 
+  // ─── Аналитика ─────────────────────────────────────────────────────────────
+  single('analytics', 'ANALYTICS', 'Управленческая аналитика', {
+    name: READ,
+    adds: [P.ANALYTICS_READ],
+    scopes: ['ALL'],
+  }),
+
   // ─── Справочники и система ─────────────────────────────────────────────────
   resource('references', 'SYSTEM', 'Справочники', [
     { code: 'READ', name: READ, adds: [P.REFERENCES_READ], scopes: ['ALL'] },

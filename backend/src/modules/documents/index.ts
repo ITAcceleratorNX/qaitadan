@@ -20,3 +20,6 @@ export {
   presentDeal as presentReturnedDeal,
   SalesDealResponse as ReturnedDealResponse,
 } from '../sales';
+
+// Область договоров — для сводной аналитики (reporting).
+export { contractsInScope } from './infrastructure/contract-scope';

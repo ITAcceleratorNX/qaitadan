@@ -16,6 +16,9 @@ import { TaskShootService } from './application/task-shoot.service';
 import { StrategySessionTasks } from './application/strategy-session-tasks';
 import { StrategyTaskStore } from './application/strategy-task.store';
 import { PrismaStrategyTaskStore } from './infrastructure/strategy-task.store';
+import { ProlongationTasks } from './application/prolongation-tasks';
+import { ProlongationTaskStore } from './application/prolongation-task.store';
+import { PrismaProlongationTaskStore } from './infrastructure/prolongation-task.store';
 import { TaskShootsController } from './api/task-shoots.controller';
 import { TaskOptionsQuery } from './application/task-options.query';
 import { TaskFilesService } from './application/task-files.service';
@@ -59,6 +62,8 @@ import { TaskWriter } from './infrastructure/task-writer';
     TaskShootService,
     StrategySessionTasks,
     { provide: StrategyTaskStore, useClass: PrismaStrategyTaskStore },
+    ProlongationTasks,
+    { provide: ProlongationTaskStore, useClass: PrismaProlongationTaskStore },
     TaskOptionsQuery,
     TaskFilesService,
     TaskCommentsService,
