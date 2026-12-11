@@ -109,11 +109,22 @@ export async function setInitialPassword(
  * Ошибки консоли — тоже сбой: например, CSP заблокировал шрифт или скрипт.
  * 401 штатный: без сессии её проверка отвечает 401.
  */
+/**
+ * Ответ 404, который экран показывает как обычное состояние: расчётного месяца ещё нет
+ * («За этот месяц начислений ещё нет»). Браузер всё равно пишет его в консоль.
+ */
+const EXPECTED_NOT_FOUND =
+  /\/api\/v1\/finance\/accrual-periods\/\d{4}-\d{2}-01$/;
+
 export function watchConsole(page: Page) {
   const errors: string[] = [];
   page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    // У сообщения о неудачном запросе адрес — сам запрос
+    const url = message.location().url.split('?')[0] ?? '';
+    if (message.text().includes('404') && EXPECTED_NOT_FOUND.test(url)) return;
     // Начала строки хватает, чтобы понять причину: data:-адреса бывают огромными
-    if (message.type() === 'error') errors.push(message.text().slice(0, 200));
+    errors.push(message.text().slice(0, 200));
   });
   return () =>
     errors.filter(
