@@ -197,3 +197,15 @@ export async function allocate(
     plannedVolume: volume,
   });
 }
+
+/** Созвон пролонгации проведён: без него «Продлён» не записывается (PROLONGATION_CALL_REQUIRED). */
+export async function holdProlongationCall(api: ApiClient, periodId: string) {
+  await api
+    .put(`/prolongations/${periodId}/call`, {
+      version: 0,
+      callHeld: true,
+      callAt: '2026-12-20T10:00:00+05:00',
+      callSummary: 'Клиент продлевает',
+    })
+    .expect(200);
+}

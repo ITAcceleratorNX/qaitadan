@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../app/App';
 import type { EventResponse, Permission } from '../../shared/api/schema';
@@ -187,10 +187,13 @@ describe('вкладка «Стратсессия»', () => {
     expect(await screen.findByText('Клиент заболел')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Назначить' }));
     const dialog = await screen.findByRole('dialog');
-    await user.type(
-      within(dialog).getByLabelText(/Начало/),
-      '2026-12-10T14:00',
-    );
+    // Дата и время — отдельные поля (DateTimeInput)
+    fireEvent.change(within(dialog).getByLabelText(/^Начало( \*)?$/), {
+      target: { value: '2026-12-10' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Начало: время'), {
+      target: { value: '14:00' },
+    });
     await user.click(
       within(dialog).getByRole('button', { name: 'Предложить дату' }),
     );

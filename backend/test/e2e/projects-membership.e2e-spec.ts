@@ -9,6 +9,7 @@ import {
   projectActor,
   signedProject,
   assignProject,
+  holdProlongationCall,
 } from '../support/projects';
 class CalendarClock extends Clock {
   private value = new Date('2026-12-02T18:59:59Z');
@@ -68,6 +69,7 @@ describe('Проекты: бизнес-дата участия и конкуре
       responsibleUserId: owner.user.id,
     });
     await assignProject(ops, project.id, owner);
+    await holdProlongationCall(owner.api, project.latestPeriod.id);
     const results = await Promise.all(
       [1, 2].map(() =>
         owner.api.post(

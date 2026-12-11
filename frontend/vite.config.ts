@@ -19,7 +19,8 @@ export default defineConfig({
       '/api': {
         target: apiTarget,
         changeOrigin: true,
-        headers: { origin: apiTarget },
+        // Только для стенда: у npm run start:dev доверенный адрес — сам Vite (APP_ORIGIN)
+        ...(process.env.API_TARGET ? { headers: { origin: apiTarget } } : {}),
       },
     },
   },

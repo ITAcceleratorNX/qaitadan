@@ -47,6 +47,11 @@ export const PROJECT_ERRORS = {
     status: 422,
     message: 'По этому периоду уже записано решение о продлении',
   },
+  PROJECT_PERIOD_NOT_STARTED: {
+    status: 422,
+    message:
+      'Период ещё не начался: итог пролонгации записывается по идущему периоду',
+  },
   PROJECT_CLOSED: {
     status: 422,
     message: 'Проект завершён: изменения недоступны',
@@ -153,6 +158,10 @@ export const PROJECT_ERRORS = {
   ANALYTICS_RANGE_INVALID: {
     status: 422,
     message: 'Период обзора: дата «с» не позже даты «по», не длиннее года',
+  },
+  PROLONGATION_CALL_REQUIRED: {
+    status: 422,
+    message: '«Продлён» записывается после проведённого созвона с клиентом',
   },
   PROLONGATION_CALL_INCOMPLETE: {
     status: 422,

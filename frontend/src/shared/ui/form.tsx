@@ -1,4 +1,5 @@
 import { DateInput } from './DateInput';
+import { DateTimeInput } from './DateTimeInput';
 import type { ReactNode } from 'react';
 import { useId, type InputHTMLAttributes } from 'react';
 import {
@@ -67,6 +68,17 @@ export function TextField<T extends FieldValues>({
           value={field.value ?? ''}
           min={input.min}
           max={input.max}
+          disabled={input.disabled}
+          onValueChange={field.onChange}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+        />
+      ) : input.type === 'datetime-local' ? (
+        <DateTimeInput
+          {...field}
+          id={id}
+          label={label}
+          value={field.value ?? ''}
           disabled={input.disabled}
           onValueChange={field.onChange}
           aria-invalid={error ? true : undefined}

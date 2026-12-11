@@ -8,7 +8,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { IconButton } from './Button';
+import { useTopModal } from './modal-stack';
 
 type ToastTone = 'success' | 'error';
 type Item = { id: number; tone: ToastTone; text: string };
@@ -82,29 +84,36 @@ export function ToastProvider({
     [show],
   );
 
+  // Над открытым окном уведомление видно, только если оно внутри него (modal-stack.ts)
+  const host = useTopModal();
+
+  const region = (
+    <div className="toast-region" aria-live="polite">
+      {items.map(({ id, tone, text }) => (
+        <div
+          key={id}
+          className={`toast tone-${tone}`}
+          role={tone === 'error' ? 'alert' : 'status'}
+        >
+          <p>{text}</p>
+          <IconButton
+            icon="close"
+            label="Закрыть уведомление"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              dismiss(id);
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="toast-region" aria-live="polite">
-        {items.map(({ id, tone, text }) => (
-          <div
-            key={id}
-            className={`toast tone-${tone}`}
-            role={tone === 'error' ? 'alert' : 'status'}
-          >
-            <p>{text}</p>
-            <IconButton
-              icon="close"
-              label="Закрыть уведомление"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                dismiss(id);
-              }}
-            />
-          </div>
-        ))}
-      </div>
+      {host ? createPortal(region, host) : region}
     </ToastContext.Provider>
   );
 }

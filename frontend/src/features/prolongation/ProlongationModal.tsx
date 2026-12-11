@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { formatDate, formatDateTime } from '../../shared/lib/format';
+import { formatDate, formatDateTime, today } from '../../shared/lib/format';
 import { StatusBadge } from '../../shared/ui/Feedback';
 import { Modal } from '../../shared/ui/Modal';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
@@ -56,6 +56,14 @@ const FIELD_LABELS: Record<string, string> = {
   prolongationDueOn: 'дата пролонгации',
 };
 
+/** Служебные поля журнала (автор, отметки времени, версия) в истории не показываются */
+function historyFields(fields: readonly string[]) {
+  const labels = fields
+    .map((field) => FIELD_LABELS[field])
+    .filter((label) => label !== undefined);
+  return labels.length > 0 ? labels.join(', ') : 'изменения';
+}
+
 function useRefresh(periodId: string) {
   const client = useQueryClient();
   return () =>
@@ -97,7 +105,7 @@ export function ProlongationModal({
           <Summary item={item} />
           <ReportSection item={item} editable={editable} onClose={onClose} />
           <CallSection item={item} editable={editable} onClose={onClose} />
-          {editable && <DecisionSection item={item} onClose={onClose} />}
+          {editable && <Decision item={item} onClose={onClose} />}
           <History item={item} />
         </>
       )}
@@ -315,6 +323,27 @@ function CallSection({
   );
 }
 
+/** Итог — по идущему периоду; до его начала вместо формы подсказка (сервер проверяет то же). */
+function Decision({
+  item,
+  onClose,
+}: {
+  item: ProlongationDetail;
+  onClose: () => void;
+}) {
+  if (item.startsOn > today())
+    return (
+      <section className="card-section" aria-label="Итог">
+        <h3>Итог переговоров</h3>
+        <p className="hint">
+          Период начнётся {formatDate(item.startsOn)}. Итог записывается по
+          идущему периоду.
+        </p>
+      </section>
+    );
+  return <DecisionSection item={item} onClose={onClose} />;
+}
+
 function DecisionSection({
   item,
   onClose,
@@ -322,12 +351,18 @@ function DecisionSection({
   item: ProlongationDetail;
   onClose: () => void;
 }) {
+  // «Продлён» — после проведённого созвона; отказ можно записать и без него
+  const callHeld = item.notes?.callHeld ?? false;
   const toast = useToast();
   const refresh = useRefresh(item.periodId);
   const reasons = useQuery(refusalReasonsQuery);
   const form = useForm<DecisionForm>({
     resolver: zodResolver(decisionSchema),
-    defaultValues: { result: 'EXTENDED', refusalReasonId: '', comment: '' },
+    defaultValues: {
+      result: callHeld ? 'EXTENDED' : 'NOT_EXTENDED',
+      refusalReasonId: '',
+      comment: '',
+    },
   });
   const result = form.watch('result');
   const save = useMutation({
@@ -357,10 +392,15 @@ function DecisionSection({
           label="Итог"
           required
           options={[
-            { value: 'EXTENDED', label: 'Продлён' },
+            ...(callHeld ? [{ value: 'EXTENDED', label: 'Продлён' }] : []),
             { value: 'NOT_EXTENDED', label: 'Не продлён' },
           ]}
         />
+        {!callHeld && (
+          <p className="hint">
+            «Продлён» станет доступен, когда созвон будет отмечен проведённым.
+          </p>
+        )}
         {result === 'NOT_EXTENDED' && (
           <>
             <SelectField
@@ -398,7 +438,7 @@ function History({ item }: { item: ProlongationDetail }) {
           <li key={h.id}>
             {formatDateTime(h.occurredAt)} · {h.actorName ?? 'Система'} ·{' '}
             {h.subject === 'PERIOD' ? 'период' : 'подготовка'}:{' '}
-            {h.fields.map((f) => FIELD_LABELS[f] ?? f).join(', ') || h.action}
+            {historyFields(h.fields)}
           </li>
         ))}
       </ul>

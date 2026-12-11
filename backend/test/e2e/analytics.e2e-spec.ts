@@ -9,6 +9,7 @@ import {
   signedProject,
   assignProject,
   allocate,
+  holdProlongationCall,
 } from '../support/projects';
 import { type WorkTaskView, submitTask } from '../support/work';
 
@@ -83,6 +84,8 @@ describe('Управленческая аналитика (ТЗ «Пролонг
       });
       await assignProject(ops, project.id, owner);
       if (!result) continue;
+      if (result === 'EXTENDED')
+        await holdProlongationCall(owner.api, project.latestPeriod.id);
       await owner.api
         .post(`/project-periods/${project.latestPeriod.id}/prolongation`, {
           version: project.latestPeriod.version,
