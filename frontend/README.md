@@ -14,7 +14,7 @@ npm install
 npm run dev -w frontend
 ```
 
-Прокси `/api` → `http://localhost:3000` настроен в `vite.config.ts`. Вход — демо-пользователи из seed, пароли — `ADMIN_PASSWORD` и `DEMO_PASSWORD` из `backend/.env`.
+Прокси `/api` → `http://localhost:3000` настроен в `vite.config.ts`. Против стенда `infra/local/up.sh`: `API_TARGET=http://localhost:8080 npm run dev -w frontend`. Вход — демо-пользователи из seed, пароли — `ADMIN_PASSWORD` и `DEMO_PASSWORD` из `backend/.env`.
 
 ## Команды
 
@@ -89,7 +89,7 @@ npm run dev -w frontend
 
 ## Общие компоненты
 
-Цвета, шрифты, отступы, размеры и слои — CSS-переменные в `src/app/styles/tokens.css`. Стили компонентов — в `components.css`, каркаса — в `app.css`.
+Цвета, шрифты, отступы, размеры и слои — CSS-переменные в `src/app/styles/tokens.css`. Стили компонентов — в `components.css`, каркаса — в `app.css`. Правила визуальной системы (цвет только для смысла, один шрифт, метка направления, без градиентов и полос сбоку) — [`DESIGN.md`](../DESIGN.md), аудит, с которого начался редизайн, — [`docs/DESIGN_AUDIT.md`](docs/DESIGN_AUDIT.md).
 
 | Компонент | Файл | Назначение |
 |---|---|---|
@@ -98,7 +98,8 @@ npm run dev -w frontend
 | `PageHeader` | `shared/ui/PageHeader.tsx` | Заголовок вкладки, описание, место для действий |
 | `FilterBar`, `SearchField` | `shared/ui/FilterBar.tsx` | Поиск, фильтры и «Сбросить» |
 | `Select`, `StatusSelect` | `shared/ui/Select.tsx`, `StatusSelect.tsx` | Выбор из списка (listbox), фильтр «Активные / Архив / Все» |
-| `DataTable`, `RowActions` | `shared/ui/DataTable.tsx` | Таблица: колонки, сортировка, действия строки, пустое состояние, прокрутка внутри панели |
+| `DataTable`, `RowActions` | `shared/ui/DataTable.tsx` | Таблица: колонки, сортировка, действия строки (до двух — кнопками, больше — первое и меню «⋯»), пустое состояние; на узком экране строка становится карточкой |
+| `ActionMenu` | `shared/ui/ActionMenu.tsx` | Меню действий «⋯»: поверх страницы, стрелки и Escape |
 | `LoadMore` | `shared/ui/LoadMore.tsx` | «Показать ещё» под списком |
 | `EntityCard`, `CardRow`, `CardDates` | `shared/ui/EntityCard.tsx`, `CardDates.tsx` | Карточка записи: заголовок, данные, срок действия, действия |
 | `KanbanBoard` | `shared/ui/KanbanBoard.tsx` | Колонки по статусам с перетаскиванием |

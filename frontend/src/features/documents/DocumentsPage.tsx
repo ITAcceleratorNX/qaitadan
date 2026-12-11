@@ -43,14 +43,15 @@ export default function DocumentsPage() {
       key: 'number',
       header: 'Договор / приложение',
       render: (c) => (
-        <Button
-          variant="secondary"
+        <button
+          type="button"
+          className="link-button record-link"
           onClick={() => {
             setParams({ contract: c.id });
           }}
         >
           {c.number}
-        </Button>
+        </button>
       ),
     },
     {

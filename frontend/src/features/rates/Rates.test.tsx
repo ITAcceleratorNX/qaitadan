@@ -183,7 +183,9 @@ describe('Базовые ставки', () => {
     const row = (await screen.findByText('Оклад и доплата за проект')).closest(
       'tr',
     ) as HTMLElement;
-    await user.click(within(row).getByRole('button', { name: 'В архив' }));
+    // Третье действие строки — в меню «⋯»
+    await user.click(within(row).getByRole('button', { name: 'Ещё действия' }));
+    await user.click(screen.getByRole('menuitem', { name: 'В архив' }));
     const dialog = screen.getByRole('dialog', {
       name: 'Перенести ставку в архив?',
     });

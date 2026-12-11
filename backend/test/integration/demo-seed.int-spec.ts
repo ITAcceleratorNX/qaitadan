@@ -32,6 +32,11 @@ describe('Демо-seed (SEC-9)', () => {
       packageItems: await prisma.packageItem.count(),
       projects: await prisma.project.count(),
       tasks: await prisma.task.count(),
+      clients: await prisma.client.count(),
+      deals: await prisma.deal.count(),
+      lostDeals: await prisma.deal.count({ where: { status: 'LOST' } }),
+      dealNotes: await prisma.dealNote.count(),
+      events: await prisma.event.count(),
       submissions: await prisma.taskSubmission.count(),
       calendarDays: await prisma.workCalendarDay.count(),
       calendarMonths: await prisma.workCalendarMonth.count(),
@@ -41,8 +46,16 @@ describe('Демо-seed (SEC-9)', () => {
   it('повторный запуск ничего не дублирует и не меняет пароль администратора', async () => {
     await seedDemoData(prisma, ENV);
     const before = await counts();
-    // Демо-задачи монтажёра: назначенная и сданная на проверку версией 1
-    expect(before).toMatchObject({ tasks: 2, submissions: 1 });
+    // Задачи монтажёра (2) и SMM-специалиста (3): две сданы на проверку
+    expect(before).toMatchObject({ tasks: 5, submissions: 2 });
+    // Продажи: 10 клиентов демо-воронки и 2 клиента демо-проектов, 14 сделок, 2 отказа
+    expect(before).toMatchObject({
+      clients: 12,
+      deals: 14,
+      lostDeals: 2,
+      dealNotes: 8,
+      events: 5,
+    });
     // Календарь 2026: прошедшие месяцы подтверждены (триггер сверил рабочие дни)
     expect(before).toMatchObject({ calendarDays: 15, calendarMonths: 11 });
     expect(

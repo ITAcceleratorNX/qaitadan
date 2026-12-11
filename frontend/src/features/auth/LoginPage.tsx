@@ -49,13 +49,12 @@ export function LoginPage() {
 
   return (
     <div className="login-page">
-      <aside className="login-hero">
-        <h1 className="login-hero-brand">Qaitadan CRM</h1>
-        <p>
-          Внутренняя CRM в логике воронки: справочники услуг, пакетов и
-          исполнителей — дальше сделки, проекты и финансы.
-        </p>
-      </aside>
+      <header className="login-hero">
+        <span className="sidebar-logo" aria-hidden="true">
+          Q
+        </span>
+        <span className="login-hero-brand">Qaitadan CRM</span>
+      </header>
 
       <div className="login-panel">
         <form
@@ -64,7 +63,7 @@ export function LoginPage() {
           onSubmit={(event) => void onSubmit(event)}
         >
           <h1>Вход в CRM</h1>
-          <p>Рабочее пространство команды Qaitadan</p>
+          <p>Войдите рабочей почтой агентства</p>
           {errors.root?.server && (
             <div className="error-banner" role="alert">
               {errors.root.server.message}

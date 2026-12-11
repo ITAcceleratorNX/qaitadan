@@ -2,6 +2,10 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+// По умолчанию — backend из npm run start:dev. API_TARGET=http://localhost:8080 —
+// стенд infra/local/up.sh: адрес стенда подставляется и в Origin, его проверяет backend
+const apiTarget = process.env.API_TARGET ?? 'http://localhost:3000';
+
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -13,8 +17,9 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: apiTarget,
         changeOrigin: true,
+        headers: { origin: apiTarget },
       },
     },
   },

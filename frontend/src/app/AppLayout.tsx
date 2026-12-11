@@ -71,6 +71,8 @@ function Workspace({
       <SectionTabs section={section} />
       <PageHeader
         title={tab?.label}
+        // Вкладка уже подчёркнута: второй раз её название видит только диктор
+        titleHidden={(section.tabs?.length ?? 0) >= 2}
         description={(tab ?? section).description}
       />
       {Page ? <Page /> : <PlaceholderPage />}

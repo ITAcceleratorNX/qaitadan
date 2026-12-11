@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ActionMenu, type MenuAction } from './ActionMenu';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { Loading } from './QueryState';
@@ -119,6 +120,8 @@ export function DataTable<T>({
                   <td
                     key={column.key}
                     className={column.align === 'end' ? 'align-end' : undefined}
+                    // На узком экране строка становится карточкой «подпись — значение»
+                    data-label={column.header}
                   >
                     {column.render(row)}
                   </td>
@@ -134,18 +137,25 @@ export function DataTable<T>({
   );
 }
 
-export type RowAction = {
-  label: string;
-  onClick: () => void;
-  danger?: boolean;
-};
+export type RowAction = MenuAction;
 
-/** Действия строки или карточки столбиком, чтобы не раздвигать таблицу. */
+/** Сколько действий помещается в строку. Остальные уходят в меню «⋯». */
+const INLINE_ACTIONS = 2;
+
+/**
+ * Действия строки или карточки в одну линию. Если их больше двух, на виду остаётся
+ * первое обычное действие, остальные — в меню «⋯»: строка не растёт в высоту.
+ */
 export function RowActions({ actions }: { actions: RowAction[] }) {
   if (actions.length === 0) return null;
+  const inline =
+    actions.length <= INLINE_ACTIONS
+      ? actions
+      : actions.filter((action) => !action.danger).slice(0, 1);
+  const rest = actions.filter((action) => !inline.includes(action));
   return (
-    <div className="actions-stack">
-      {actions.map(({ label, onClick, danger }) => (
+    <div className="actions-row">
+      {inline.map(({ label, onClick, danger }) => (
         <Button
           key={label}
           variant="ghost"
@@ -156,6 +166,7 @@ export function RowActions({ actions }: { actions: RowAction[] }) {
           {label}
         </Button>
       ))}
+      <ActionMenu actions={rest} />
     </div>
   );
 }

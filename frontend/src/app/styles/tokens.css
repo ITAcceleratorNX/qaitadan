@@ -1,63 +1,72 @@
 /*
  * Токены оформления: цвета, шрифты, отступы, размеры, радиусы, тени и слои.
  * Компоненты и страницы берут значения отсюда, а не пишут свои числа.
+ * Система описана в DESIGN.md в корне репозитория.
  */
 :root {
-  /* Цвета: поверхности */
-  --board: #e7efec;
-  --column: #edf4f1;
-  --card: #fcfefd;
-  --surface: #ffffff;
-  --surface-muted: #f5faf8;
-  --surface-sunken: #f3f8f6;
-  --overlay: rgba(15, 23, 42, 0.45);
+  /* Цвета: поверхности. Холодно-серый стол, белая бумага данных */
+  --bg: oklch(96.7% 0.004 260);
+  --board: var(--bg);
+  --column: oklch(95.2% 0.005 260);
+  --surface: oklch(100% 0 0);
+  --card: var(--surface);
+  --surface-2: oklch(97.9% 0.003 260);
+  --surface-muted: var(--surface-2);
+  --surface-sunken: oklch(95.8% 0.004 260);
+  --surface-hover: oklch(97.2% 0.006 264);
+  --overlay: oklch(22% 0.02 265 / 0.4);
 
   /* Цвета: текст и линии */
-  --ink: #102a2d;
-  --muted: #5a6b6e;
-  --line: #c9d6d2;
-  --line-soft: #e6efec;
+  --ink: oklch(23% 0.02 265);
+  --ink-2: oklch(36% 0.018 265);
+  --muted: oklch(49% 0.016 260);
+  --faint: oklch(62% 0.012 260);
+  --line: oklch(89.5% 0.006 260);
+  --line-soft: oklch(93.5% 0.004 260);
+  --line-strong: oklch(82% 0.008 260);
 
-  /* Цвета: боковое меню */
-  --sidebar: #102a2d;
-  --sidebar-2: #16363a;
-  --sidebar-hover: #1d4549;
-  --sidebar-active: #0d7a66;
-  --sidebar-text: #b7d0cb;
-  --sidebar-muted: #8fb3ad;
+  /* Цвета: боковое меню — второй нейтральный слой */
+  --sidebar: oklch(98.4% 0.003 260);
+  --sidebar-hover: oklch(95% 0.005 260);
+  --sidebar-active: oklch(93.6% 0.022 264);
+  --sidebar-text: var(--ink-2);
+  --sidebar-muted: var(--muted);
 
-  /* Цвета: смысл */
-  --accent: #0d7a66;
-  --accent-deep: #095647;
-  --accent-soft: #d7f0e8;
-  --accent-glow: rgba(13, 122, 102, 0.18);
-  --success: #0d7a66;
-  --success-soft: #d7f0e8;
-  --neutral: #647a76;
-  --neutral-soft: #e8efec;
-  --warn: #8a6419;
-  --warn-soft: #f5eed8;
-  --danger: #b42318;
-  --danger-deep: #8f1c13;
-  --danger-soft: #f8e4e1;
-  --info: #1f6f8b;
-  --info-soft: #dcecf2;
+  /* Цвета: смысл. Акцент — только действие, выделение и фокус */
+  --accent: oklch(47% 0.15 264);
+  --accent-hover: oklch(42% 0.15 264);
+  --accent-deep: oklch(39% 0.14 264);
+  --accent-soft: oklch(95.5% 0.022 264);
+  --accent-glow: oklch(47% 0.15 264 / 0.25);
+  --on-accent: oklch(100% 0 0);
+  --success: oklch(48% 0.11 155);
+  --success-soft: oklch(95.6% 0.03 155);
+  --neutral: oklch(52% 0.012 260);
+  --neutral-soft: oklch(95.2% 0.004 260);
+  --warn: oklch(48% 0.1 65);
+  --warn-soft: oklch(96.4% 0.04 85);
+  --danger: oklch(51% 0.18 27);
+  --danger-deep: oklch(43% 0.16 27);
+  --danger-soft: oklch(96.2% 0.022 27);
+  --info: oklch(46% 0.07 240);
+  --info-soft: oklch(96.2% 0.012 240);
 
-  /* Шрифты */
-  --font-ui: 'Manrope', sans-serif;
-  --font-display: 'Sora', 'Manrope', sans-serif;
-  --text-xs: 0.72rem;
-  --text-sm: 0.82rem;
-  --text-md: 0.9rem;
+  /* Шрифт: один, цифры в данных — табличные */
+  --font-ui: 'Manrope', system-ui, sans-serif;
+  --font-display: var(--font-ui);
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
   --text-base: 1rem;
-  --text-lg: 1.2rem;
-  --text-xl: 1.45rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-semibold: 650;
+  --weight-semibold: 600;
   --weight-bold: 700;
   --leading-tight: 1.25;
-  --leading-normal: 1.4;
+  --leading-normal: 1.45;
+  --tracking-tight: -0.01em;
 
   /* Отступы: шаг 0,25rem */
   --space-1: 0.25rem;
@@ -69,23 +78,31 @@
   --space-8: 2rem;
 
   /* Размеры элементов */
-  --control-sm: 34px;
-  --control-md: 42px;
+  --control-sm: 32px;
+  --control-md: 36px;
+  --row-height: 44px;
   --icon-sm: 16px;
-  --icon-md: 20px;
-  --sidebar-width: 220px;
-  --sidebar-collapsed: 64px;
+  --icon-md: 18px;
+  --sidebar-width: 232px;
+  --sidebar-collapsed: 60px;
+  --topbar-height: 56px;
   --table-min-width: 720px;
+  --swatch: 8px;
 
-  /* Радиусы и тени */
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius: 12px;
-  --radius-lg: 16px;
+  /* Радиусы и тени. Структуру задают линии, тень — только у всплывающих слоёв */
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
-  --shadow: 0 12px 28px rgba(16, 42, 45, 0.1);
-  --shadow-raised: 0 12px 24px rgba(27, 36, 49, 0.12);
+  --shadow: 0 1px 2px oklch(23% 0.02 265 / 0.04);
+  --shadow-raised:
+    0 1px 2px oklch(23% 0.02 265 / 0.06), 0 8px 24px oklch(23% 0.02 265 / 0.12);
   --focus-ring: 0 0 0 3px var(--accent-glow);
+
+  /* Движение */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration: 160ms;
 
   /* Слои */
   --z-sticky: 15;

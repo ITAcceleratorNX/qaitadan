@@ -11,7 +11,8 @@ import { ensureDemoRole } from './demo-role';
 import { ensureDemoCalendar } from './demo-calendar';
 import { ensureDemoEconomics } from './demo-economics';
 import { ensureDemoNorms } from './demo-norms';
-import { ensureDemoTasks } from './demo-tasks';
+import { ensureDemoSales } from './demo-sales';
+import { DEMO_SMM_TASKS, ensureDemoTasks } from './demo-tasks';
 import { DEMO_ACCOUNTS, DEMO_TEAM, type DemoTeamMember } from './demo-team';
 import { hashPassword } from '../src/platform/security/password';
 import {
@@ -272,6 +273,20 @@ export async function seedDemoData(
       employeeId: editor.id,
       employeeUserId: editorAccount.id,
     });
+
+  // Задачи SMM-специалиста ставит опер. директор: у неё есть учётная запись для показа
+  const smmAccount = smm.userId ?? ops.id;
+  await ensureDemoTasks(
+    prisma,
+    {
+      projectId: project.id,
+      assignerUserId: ops.id,
+      employeeId: smm.id,
+      employeeUserId: smmAccount,
+    },
+    DEMO_SMM_TASKS,
+  );
+  await ensureDemoSales(prisma, { salesId: sales.id, opsId: ops.id });
 
   return {
     users: [admin, sales, ...accounts.values()].map((user) => user.email),

@@ -116,6 +116,42 @@ describe('DataTable', () => {
     expect(onArchive).toHaveBeenCalledTimes(1);
   });
 
+  it('больше двух действий: первое на виду, остальные — в меню «⋯»', async () => {
+    const user = userEvent.setup();
+    const onPay = vi.fn();
+    render(
+      <RowActions
+        actions={[
+          { label: 'Изменить', onClick: vi.fn() },
+          { label: 'Оплата', onClick: onPay },
+          { label: 'В архив', onClick: vi.fn(), danger: true },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Изменить' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Оплата' }),
+    ).not.toBeInTheDocument();
+
+    const more = screen.getByRole('button', { name: 'Ещё действия' });
+    await user.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Оплата' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'В архив' })).toHaveClass(
+      'is-danger',
+    );
+
+    // Escape закрывает меню и возвращает фокус на кнопку
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(more).toHaveFocus();
+
+    await user.click(more);
+    await user.click(screen.getByRole('menuitem', { name: 'Оплата' }));
+    expect(onPay).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
   it('без доступных действий ничего не рисует', () => {
     const { container } = render(<RowActions actions={[]} />);
     expect(container).toBeEmptyDOMElement();
