@@ -117,7 +117,13 @@
 | Финансовые параметры | Налоги, комиссии и доли для расчёта экономики. Активная версия не меняется | `FinancialParameterSet` | `financial_parameter_sets`, `admin_expense_items` | `/finance/parameter-sets` |
 | ФОТ, маржа, юнит-экономика | Плановый расчёт проекта: фонд оплаты труда, расходы и маржа, как в Excel агентства | `EconomicsCalculation`, `economics-formula.ts` | `economics_calculations`, `economics_fot_lines` | — |
 | Расход | Фактический расход по проекту | `Expense` | `expenses` | — |
-| Начисление | Сумма к выплате сотруднику: оклад, за проект, за единицу, премия. Повтор не удваивает его (ключ идемпотентности) | `Accrual`, `AccrualKind` | `accruals` | `/finance/accruals` |
-| Сторно | Исправление начисления противоположной записью, а не правкой суммы | `AccrualKind.REVERSAL` | `accruals` | `/finance/accruals` |
+| Начисление | Сумма к выплате сотруднику: оклад, за проект, за единицу. Формируется автоматически, повтор не удваивает его (ключ идемпотентности). Отметки «Выплачено» нет | `Accrual`, `AccrualKind` | `accruals` | `/finance/accruals` |
+| Требует уточнения | Строка начисления без суммы: ставка не согласована, нет длительности или тарифа, календарь не подтверждён или правило не утверждено. Утвердить её нельзя | `AccrualStatus.NEEDS_REVIEW`, `blocker_code` | `accruals` | `/finance/accruals` |
+| Подтверждение основания | Отметка уполномоченного сотрудника, что проектная ставка за месяц заработана. Без неё ставку не утвердить | `basis_confirmed_at` | `accruals` | `POST /finance/accruals/:id/confirm-basis` |
+| Корректировка | Исправление утверждённого начисления: сумма-дельта со ссылкой на исходную строку и причиной, в открытом месяце. Исходная сумма не меняется | `AccrualKind.ADJUSTMENT` | `accruals` | `POST /finance/accruals/:id/adjustments` |
+| Расчётный период | Календарный месяц начислений: открыт, подтверждён, закрыт. Договорный период проекта хранится отдельно | `AccrualPeriod` | `accrual_periods` | `/finance/accrual-periods` |
+| Производственный календарь | Рабочие дни: пн–пт с исключениями. Месяц используется в расчёте только после подтверждения | `WorkCalendarDay`, `WorkCalendarMonth` | `work_calendar_days`, `work_calendar_months` | `/finance/calendar` |
+| Коэффициент неполного месяца | Рабочие дни с даты старта до конца месяца / рабочие дни месяца. Применяется к проектной ставке и плану первого месяца, не к сдельным единицам | `firstMonthFactor()` | `accruals.factor` | — |
+| Расчётный факт, модельная маржа | Факт проекта за договорный период: начисления + доля оклада, модельные налоги и адм. доля. Это не прибыль по оплаченным счетам | `actualEconomics()` | — | `/finance/project-economics` |
 | Счёт, оплата, график платежей | Деньги клиента по договору | `Invoice`, `Payment`, `PaymentScheduleItem` | `invoices`, `payments`, `payment_schedule_items` | `/finance/invoices`, `/finance/payments`, `/finance/schedule` |
 | Деньги | Суммы, курсы и объёмы передаются строками и считаются без потери точности: `numeric` в базе, `platform/money` в backend, `shared/lib/decimal.ts` во фронтенде | `@IsMoney()`, `MoneyValue` | — | — |
