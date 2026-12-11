@@ -168,3 +168,71 @@ export class ApplicablePaymentTermResponse extends PaymentTermResponse {
   @ApiProperty({ type: PaymentTermTierResponse, nullable: true })
   applicableTier!: PaymentTermTierResponse | null;
 }
+export class AccrualTotalByStatusResponse {
+  @ApiProperty({ enum: enumCodes('accrualStatus') }) status!: string;
+  @ApiProperty() count!: number;
+  @ApiProperty({ description: 'Сумма в тенге; строки без суммы не входят' })
+  amountKzt!: string;
+}
+export class AccrualTotalsResponse {
+  @ApiProperty() count!: number;
+  @ApiProperty({ type: [AccrualTotalByStatusResponse] })
+  byStatus!: AccrualTotalByStatusResponse[];
+}
+export class AccrualCalculationResponse {
+  @ApiProperty({ type: String, nullable: true }) assignmentId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) quantity!: string | null;
+  @ApiProperty({ type: String, nullable: true }) unitRate!: string | null;
+  @ApiProperty({ type: String, nullable: true }) factor!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) workingDays!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) monthWorkingDays!:
+    number | null;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+    description: 'Разбивка расчёта: штуки, тарифы, формула, блокеры',
+  })
+  breakdown!: unknown;
+  @ApiProperty({ type: String, nullable: true }) formulaVersion!: string | null;
+  @ApiProperty({ type: String, nullable: true }) comment!: string | null;
+  @ApiProperty({ type: String, nullable: true }) basisConfirmedById!:
+    string | null;
+  @ApiProperty({ type: Date, nullable: true }) basisConfirmedAt!: Date | null;
+  @ApiProperty({ type: String, nullable: true }) approvedById!: string | null;
+  @ApiProperty({ type: Date, nullable: true }) approvedAt!: Date | null;
+}
+export class AccrualHistoryResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() occurredAt!: Date;
+  @ApiProperty() action!: string;
+  @ApiProperty({ type: String, nullable: true }) actorUserId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) reason!: string | null;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+  })
+  changes!: unknown;
+}
+export class AccrualDetailResponse extends AccrualResponse {
+  @ApiProperty({ type: [AccrualResponse] }) adjustments!: AccrualResponse[];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Исходная сумма с неотменёнными корректировками',
+  })
+  adjustedAmount!: string | null;
+  @ApiPropertyOptional({ type: AccrualCalculationResponse })
+  calculation?: AccrualCalculationResponse;
+  @ApiPropertyOptional({ type: [AccrualHistoryResponse] })
+  history?: AccrualHistoryResponse[];
+}
+export class EmployeeAccrualGroupResponse {
+  @ApiProperty() accrualMonth!: string;
+  @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
+  @ApiProperty({ enum: enumCodes('accrualKind') }) kind!: string;
+  @ApiProperty({ enum: enumCodes('accrualStatus') }) status!: string;
+  @ApiProperty() count!: number;
+  @ApiProperty() amountKzt!: string;
+}

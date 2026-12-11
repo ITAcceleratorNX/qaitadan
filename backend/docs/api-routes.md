@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 283.
+Всего маршрутов: 286.
 
 ## audit
 
@@ -217,7 +217,8 @@
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
 | `GET /finance/accruals` | `accrual.read` | Начисления в разрешённой области |
-| `GET /finance/accruals/:id` | `accrual.read` | Начисление; основание отдельным набором полей |
+| `GET /finance/accruals/totals` | `accrual.read` | Итог реестра по тем же фильтрам и области, что и список |
+| `GET /finance/accruals/:id` | `accrual.read` | Детализация начисления: корректировки; основание, расчёт и история — с правом на основания |
 | `GET /finance/parameter-sets` | `finance.parameters.read` | Версии плановых финансовых параметров, KZT |
 | `POST /finance/parameter-sets` | `finance.parameters.write` | Создать черновик финансового профиля |
 | `GET /finance/parameter-sets/on-date` | `finance.parameters.read` | Финансовый профиль агентства на дату |
@@ -233,10 +234,12 @@
 | `POST /finance/accrual-periods/:month/reopen` | `accrual.approve` | Вернуть подтверждённый месяц в работу с причиной |
 | `POST /finance/accrual-periods/:month/close` | `accrual.period.close` | Закрыть подтверждённый месяц окончательно |
 | `POST /finance/accruals/:id/confirm-basis` | `accrual.approve` | Подтвердить основание проектной ставки |
+| `POST /finance/accruals/:id/adjustments` | `accrual.adjust` | Корректировка подтверждённого начисления: черновик текущего открытого месяца |
 | `GET /finance/calendar/:year` | `finance.calendar.read` | Месяцы и исключения года |
 | `PUT /finance/calendar/days/:date` | `finance.calendar.write` | Исключение дня: праздник или рабочий выходной |
 | `POST /finance/calendar/months/:month/confirm` | `finance.calendar.write` | Подтвердить рабочие дни месяца |
 | `POST /finance/calendar/months/:month/unconfirm` | `finance.calendar.write` | Снять подтверждение месяца, пока расчётный месяц открыт |
+| `GET /employees/:employeeId/accruals` | `accrual.read` | Начисления сотрудника по месяцам, проектам, видам и статусам; со своей областью — только свои |
 
 ## health
 
@@ -463,7 +466,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 230.
+Всего кодов: 231.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -472,6 +475,7 @@
 | `ACCRUAL_ADJUSTMENT_INVALID` | 422 | Корректировка относится к подтверждённому начислению, повторяет его основание, требует причину и не делает итог отрицательным |
 | `ACCRUAL_BASIS_INVALID` | 422 | Основание начисления должно соответствовать сотруднику, проекту, периоду и валюте |
 | `ACCRUAL_BASIS_NOT_CONFIRMED` | 409 | Сначала подтвердите основание проектной ставки |
+| `ACCRUAL_NOT_APPROVED` | 409 | Корректировать можно только подтверждённое начисление |
 | `ACCRUAL_PERIOD_CLOSED` | 409 | Расчётный месяц подтверждён или закрыт: начисления в нём не меняются, исправление — корректировкой в открытом месяце |
 | `ACCRUAL_PERIOD_HAS_BLOCKERS` | 409 | В месяце есть черновики или строки «Требует уточнения»: подтвердите или уточните их |
 | `ACCRUAL_PERIOD_NOT_ENDED` | 409 | Месяц ещё не закончился: подтвердить его можно со следующего дня |

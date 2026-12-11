@@ -5,9 +5,13 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { type AccessContext, P, scopeWhere } from '../../../access/policy';
 import { pageWindow, toPage } from '../../../platform/http/page';
 import { DomainError } from '../../../platform/errors/domain-error';
-import { businessDateToUtc } from '../../../platform/time/business-date';
+import {
+  businessDateToUtc,
+  utcToBusinessDate,
+} from '../../../platform/time/business-date';
 import {
   FinanceQuery,
+  type AccrualFilter,
   type FinanceFilter,
   type ParametersFilter,
 } from '../application/finance-query';
@@ -27,6 +31,31 @@ const scopedAccruals = (access: AccessContext) =>
     },
   });
 const INCLUDE = { project: { select: { directionId: true } } } as const;
+const HISTORY_LIMIT = 50;
+const kzt = (value: Prisma.Decimal | null) =>
+  (value ?? new Prisma.Decimal(0)).toFixed(2);
+/** Область доступа и фильтры реестра одним условием: страница и итог считают одно и то же. */
+const accrualWhere = (
+  access: AccessContext,
+  filter: AccrualFilter,
+): Prisma.AccrualWhereInput => ({
+  AND: [
+    scopedAccruals(access),
+    {
+      employeeId: filter.employeeId,
+      projectId: filter.projectId,
+      projectPeriodId: filter.projectPeriodId,
+      status: filter.status,
+      kind: filter.kind,
+      accrualMonth: filter.accrualMonth
+        ? businessDateToUtc(filter.accrualMonth)
+        : undefined,
+      project: filter.directionId
+        ? { directionId: filter.directionId }
+        : undefined,
+    },
+  ],
+});
 @Injectable()
 export class PrismaFinanceQuery extends FinanceQuery {
   constructor(
@@ -35,20 +64,7 @@ export class PrismaFinanceQuery extends FinanceQuery {
     super();
   }
   async accruals(access: AccessContext, filter: FinanceFilter) {
-    const where = {
-      AND: [
-        scopedAccruals(access),
-        {
-          employeeId: filter.employeeId,
-          projectId: filter.projectId,
-          status: filter.status,
-          kind: filter.kind,
-          accrualMonth: filter.accrualMonth
-            ? businessDateToUtc(filter.accrualMonth)
-            : undefined,
-        },
-      ],
-    };
+    const where = accrualWhere(access, filter);
     const [rows, total] = await Promise.all([
       this.txHost.tx.accrual.findMany({
         where,
@@ -64,13 +80,119 @@ export class PrismaFinanceQuery extends FinanceQuery {
       filter,
     );
   }
+  async accrualTotals(access: AccessContext, filter: AccrualFilter) {
+    const groups = await this.txHost.tx.accrual.groupBy({
+      by: ['status'],
+      where: accrualWhere(access, filter),
+      _count: { _all: true },
+      _sum: { amountKzt: true },
+      orderBy: { status: 'asc' },
+    });
+    return {
+      count: groups.reduce((sum, group) => sum + group._count._all, 0),
+      byStatus: groups.map((group) => ({
+        status: group.status,
+        count: group._count._all,
+        amountKzt: kzt(group._sum.amountKzt),
+      })),
+    };
+  }
   async accrual(access: AccessContext, id: string) {
     const row = await this.txHost.tx.accrual.findFirst({
       where: { AND: [{ id }, scopedAccruals(access)] },
       include: INCLUDE,
     });
     if (!row) throw new DomainError('NOT_FOUND');
-    return presentAccrual(access, row);
+    const view = presentAccrual(access, row);
+    const adjustments = await this.txHost.tx.accrual.findMany({
+      where: { AND: [{ adjustsAccrualId: id }, scopedAccruals(access)] },
+      include: INCLUDE,
+      orderBy: { createdAt: 'asc' },
+    });
+    const adjustedAmount =
+      row.amount === null
+        ? null
+        : adjustments
+            .filter((line) => line.status !== 'CANCELLED')
+            .reduce(
+              (sum, line) => sum.plus(line.amount ?? 0),
+              new Prisma.Decimal(row.amount),
+            )
+            .toFixed(2);
+    const detail = {
+      ...view,
+      adjustments: adjustments.map((line) => presentAccrual(access, line)),
+      adjustedAmount,
+    };
+    // Основание, расчёт и журнал — с теми же правами, что основание строки (ADR-29 D8)
+    if (view.basis === undefined) return detail;
+    const history = await this.txHost.tx.auditLog.findMany({
+      where: { entityType: 'Accrual', entityId: id },
+      orderBy: { id: 'desc' },
+      take: HISTORY_LIMIT,
+    });
+    return {
+      ...detail,
+      calculation: {
+        assignmentId: row.assignmentId,
+        quantity: row.quantity?.toString() ?? null,
+        unitRate: row.unitRate?.toFixed(2) ?? null,
+        factor: row.factor?.toString() ?? null,
+        workingDays: row.workingDays,
+        monthWorkingDays: row.monthWorkingDays,
+        breakdown: row.breakdown,
+        formulaVersion: row.formulaVersion,
+        comment: row.comment,
+        basisConfirmedById: row.basisConfirmedById,
+        basisConfirmedAt: row.basisConfirmedAt,
+        approvedById: row.approvedById,
+        approvedAt: row.approvedAt,
+      },
+      history: history.map((entry) => ({
+        id: entry.id.toString(),
+        occurredAt: entry.occurredAt,
+        action: entry.action,
+        actorUserId: entry.actorUserId,
+        reason: entry.reason,
+        changes: entry.changes,
+      })),
+    };
+  }
+  async employeeAccruals(
+    access: AccessContext,
+    employeeId: string,
+    filter: PageRequest,
+  ) {
+    const where = accrualWhere(access, { employeeId });
+    const by = ['accrualMonth', 'projectId', 'kind', 'status'] as const;
+    const [groups, all] = await Promise.all([
+      this.txHost.tx.accrual.groupBy({
+        by: [...by],
+        where,
+        _count: { _all: true },
+        _sum: { amountKzt: true },
+        orderBy: [
+          { accrualMonth: 'desc' },
+          { projectId: 'asc' },
+          { kind: 'asc' },
+          { status: 'asc' },
+        ],
+        ...pageWindow(filter),
+      }),
+      this.txHost.tx.accrual.groupBy({ by: [...by], where }),
+    ]);
+    return toPage(
+      groups.map((group) => ({
+        accrualMonth: utcToBusinessDate(group.accrualMonth),
+        projectId: group.projectId,
+        kind: group.kind,
+        status: group.status,
+        count: group._count._all,
+        amountKzt: kzt(group._sum.amountKzt),
+      })),
+      all.length,
+      filter,
+    );
   }
   async periods(access: AccessContext, filter: PageRequest) {
     const [rows, total] = await Promise.all([
@@ -122,7 +244,7 @@ export class PrismaFinanceQuery extends FinanceQuery {
         kind: line.kind,
         status: line.status,
         count: line._count._all,
-        amountKzt: (line._sum.amountKzt ?? new Prisma.Decimal(0)).toFixed(2),
+        amountKzt: kzt(line._sum.amountKzt),
       })),
       blockers: blockers.flatMap((line) =>
         line.blockerCode

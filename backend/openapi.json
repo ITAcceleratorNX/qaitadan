@@ -30418,6 +30418,24 @@
             }
           },
           {
+            "name": "projectPeriodId",
+            "required": false,
+            "in": "query",
+            "description": "Договорный период проекта",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление проекта строки",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "accrualMonth",
             "required": false,
             "in": "query",
@@ -30595,16 +30613,80 @@
         ]
       }
     },
-    "/api/v1/finance/accruals/{id}": {
+    "/api/v1/finance/accruals/totals": {
       "get": {
-        "operationId": "AccrualsController_get",
+        "operationId": "AccrualsController_totals",
         "parameters": [
           {
-            "name": "id",
-            "required": true,
-            "in": "path",
+            "name": "employeeId",
+            "required": false,
+            "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectPeriodId",
+            "required": false,
+            "in": "query",
+            "description": "Договорный период проекта",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление проекта строки",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accrualMonth",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALARY",
+                "PROJECT_RATE",
+                "PER_UNIT",
+                "BONUS",
+                "MANUAL",
+                "ADJUSTMENT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "NEEDS_REVIEW",
+                "APPROVED",
+                "CANCELLED"
+              ]
             }
           }
         ],
@@ -30627,7 +30709,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/AccrualResponse"
+                      "$ref": "#/components/schemas/AccrualTotalsResponse"
                     }
                   }
                 }
@@ -30710,7 +30792,128 @@
             "bearer": []
           }
         ],
-        "summary": "Начисление; основание отдельным набором полей",
+        "summary": "Итог реестра по тем же фильтрам и области, что и список",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/accruals/{id}": {
+      "get": {
+        "operationId": "AccrualsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AccrualDetailResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Детализация начисления: корректировки; основание, расчёт и история — с правом на основания",
         "tags": [
           "finance"
         ]
@@ -32613,7 +32816,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/AccrualResponse"
+                      "$ref": "#/components/schemas/AccrualDetailResponse"
                     }
                   }
                 }
@@ -32697,6 +32900,137 @@
           }
         ],
         "summary": "Подтвердить основание проектной ставки",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/accruals/{id}/adjustments": {
+      "post": {
+        "operationId": "AccrualPeriodsController_adjust",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AccrualDetailResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Корректировка подтверждённого начисления: черновик текущего открытого месяца",
         "tags": [
           "finance"
         ]
@@ -33202,6 +33536,179 @@
           }
         ],
         "summary": "Снять подтверждение месяца, пока расчётный месяц открыт",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/employees/{employeeId}/accruals": {
+      "get": {
+        "operationId": "EmployeeAccrualsController_list",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/EmployeeAccrualGroupResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Начисления сотрудника по месяцам, проектам, видам и статусам; со своей областью — только свои",
         "tags": [
           "finance"
         ]
@@ -49876,6 +50383,312 @@
           "createdAt"
         ]
       },
+      "AccrualTotalByStatusResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "NEEDS_REVIEW",
+              "APPROVED",
+              "CANCELLED"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "amountKzt": {
+            "type": "string",
+            "description": "Сумма в тенге; строки без суммы не входят"
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "amountKzt"
+        ]
+      },
+      "AccrualTotalsResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "byStatus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccrualTotalByStatusResponse"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "byStatus"
+        ]
+      },
+      "AccrualCalculationResponse": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitRate": {
+            "type": "string",
+            "nullable": true
+          },
+          "factor": {
+            "type": "string",
+            "nullable": true
+          },
+          "workingDays": {
+            "type": "number",
+            "nullable": true
+          },
+          "monthWorkingDays": {
+            "type": "number",
+            "nullable": true
+          },
+          "breakdown": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Разбивка расчёта: штуки, тарифы, формула, блокеры"
+          },
+          "formulaVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "basisConfirmedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "basisConfirmedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "approvedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "assignmentId",
+          "quantity",
+          "unitRate",
+          "factor",
+          "workingDays",
+          "monthWorkingDays",
+          "breakdown",
+          "formulaVersion",
+          "comment",
+          "basisConfirmedById",
+          "basisConfirmedAt",
+          "approvedById",
+          "approvedAt"
+        ]
+      },
+      "AccrualHistoryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "actorUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "changes": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "action",
+          "actorUserId",
+          "reason",
+          "changes"
+        ]
+      },
+      "AccrualDetailResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportingPeriodId": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectPeriodId": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "BONUS",
+              "MANUAL",
+              "ADJUSTMENT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "NEEDS_REVIEW",
+              "APPROVED",
+              "CANCELLED"
+            ]
+          },
+          "accrualMonth": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "fxRate": {
+            "type": "string",
+            "nullable": true
+          },
+          "fxRateDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountKzt": {
+            "type": "string",
+            "nullable": true
+          },
+          "blockerCode": {
+            "type": "string",
+            "enum": [
+              "RATE_NOT_AGREED",
+              "RATE_CONFLICT",
+              "DURATION_MISSING",
+              "TIER_MISSING",
+              "UNIT_MISMATCH",
+              "CALENDAR_NOT_CONFIRMED",
+              "START_DATE_MISSING",
+              "SALARY_PARTIAL_MONTH",
+              "ASSIGNMENT_ENDS_IN_MONTH",
+              "TERMS_CHANGED_IN_MONTH",
+              "FX_RATE_MISSING"
+            ],
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "paymentTermId": {
+            "type": "string",
+            "nullable": true
+          },
+          "taskAcceptanceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "adjustsAccrualId": {
+            "type": "string",
+            "nullable": true
+          },
+          "basis": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccrualBasisResponse"
+              }
+            ]
+          },
+          "adjustments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccrualResponse"
+            }
+          },
+          "adjustedAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "Исходная сумма с неотменёнными корректировками"
+          },
+          "calculation": {
+            "$ref": "#/components/schemas/AccrualCalculationResponse"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccrualHistoryResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "projectId",
+          "reportingPeriodId",
+          "projectPeriodId",
+          "kind",
+          "status",
+          "accrualMonth",
+          "amount",
+          "currency",
+          "fxRate",
+          "fxRateDate",
+          "amountKzt",
+          "blockerCode",
+          "version",
+          "createdAt",
+          "adjustments",
+          "adjustedAmount"
+        ]
+      },
       "FinancialParametersResponse": {
         "type": "object",
         "properties": {
@@ -50454,6 +51267,24 @@
           "version"
         ]
       },
+      "AdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "-20000.00",
+            "description": "Подписанная дельта в валюте исходной строки, не ноль"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "amount",
+          "reason"
+        ]
+      },
       "ConfirmedMonthResponse": {
         "type": "object",
         "properties": {
@@ -50599,6 +51430,52 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "EmployeeAccrualGroupResponse": {
+        "type": "object",
+        "properties": {
+          "accrualMonth": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "BONUS",
+              "MANUAL",
+              "ADJUSTMENT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "NEEDS_REVIEW",
+              "APPROVED",
+              "CANCELLED"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "amountKzt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accrualMonth",
+          "projectId",
+          "kind",
+          "status",
+          "count",
+          "amountKzt"
         ]
       },
       "ReportingPeriodsResponse": {
@@ -52569,6 +53446,7 @@
                   "ACCRUAL_STATUS_INVALID",
                   "ACCRUAL_PERIOD_HAS_BLOCKERS",
                   "ACCRUAL_BASIS_NOT_CONFIRMED",
+                  "ACCRUAL_NOT_APPROVED",
                   "CALENDAR_MONTH_CONFIRMED",
                   "PROJECT_ALREADY_EXISTS_FOR_DEAL",
                   "PROJECT_PERIOD_OVERLAP",

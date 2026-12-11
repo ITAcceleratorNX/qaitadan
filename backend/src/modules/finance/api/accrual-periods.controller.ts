@@ -21,16 +21,18 @@ import {
 } from '../../../platform/http/api-data-response.decorator';
 import { PageQueryDto } from '../../../platform/http/page';
 import { VersionDto } from '../../../platform/http/version.dto';
+import { AccrualAdjustmentsService } from '../application/accrual-adjustments.service';
 import { AccrualBasisService } from '../application/accrual-basis.service';
 import { AccrualPeriodsService } from '../application/accrual-periods.service';
 import { FinanceQuery } from '../application/finance-query';
 import {
   AccrualPeriodResponse,
+  AdjustmentDto,
   BasisConfirmationDto,
   MonthCalculationResponse,
   PeriodReasonDto,
 } from './dto/accrual-period.dto';
-import { AccrualResponse } from './dto/finance-response.dto';
+import { AccrualDetailResponse } from './dto/finance-response.dto';
 import { ParseMonthPipe } from './finance-params';
 
 /** Расчётные месяцы начислений (ADR-29 D4–D5). */
@@ -42,6 +44,7 @@ export class AccrualPeriodsController {
   constructor(
     private readonly periods: AccrualPeriodsService,
     private readonly basis: AccrualBasisService,
+    private readonly adjustments: AccrualAdjustmentsService,
     private readonly query: FinanceQuery,
   ) {}
 
@@ -136,13 +139,29 @@ export class AccrualPeriodsController {
   @HttpCode(200)
   @RequirePermission(P.ACCRUAL_APPROVE)
   @ApiOperation({ summary: 'Подтвердить основание проектной ставки' })
-  @ApiDataResponse(AccrualResponse)
+  @ApiDataResponse(AccrualDetailResponse)
   async confirmBasis(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: BasisConfirmationDto,
   ) {
     await this.basis.confirm(access, id, body.version, body.comment);
+    return this.query.accrual(access, id);
+  }
+
+  @Post('accruals/:id/adjustments')
+  @RequirePermission(P.ACCRUAL_ADJUST)
+  @ApiOperation({
+    summary:
+      'Корректировка подтверждённого начисления: черновик текущего открытого месяца',
+  })
+  @ApiDataResponse(AccrualDetailResponse, 'one', 201)
+  async adjust(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AdjustmentDto,
+  ) {
+    await this.adjustments.adjust(access, id, body);
     return this.query.accrual(access, id);
   }
 }

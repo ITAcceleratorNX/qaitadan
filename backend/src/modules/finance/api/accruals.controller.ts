@@ -28,9 +28,15 @@ import {
   FinancialParametersReasonDto,
   UpdateFinancialParametersDto,
 } from './dto/financial-parameters.dto';
-import { AccrualQueryDto, ParametersQueryDto } from './dto/finance-query.dto';
 import {
+  AccrualFilterDto,
+  AccrualQueryDto,
+  ParametersQueryDto,
+} from './dto/finance-query.dto';
+import {
+  AccrualDetailResponse,
   AccrualResponse,
+  AccrualTotalsResponse,
   FinancialParametersResponse,
 } from './dto/finance-response.dto';
 @ApiTags('finance')
@@ -52,10 +58,25 @@ export class AccrualsController {
   ) {
     return this.query.accruals(access, filter);
   }
+  @Get('accruals/totals')
+  @RequirePermission(P.ACCRUAL_READ)
+  @ApiOperation({
+    summary: 'Итог реестра по тем же фильтрам и области, что и список',
+  })
+  @ApiDataResponse(AccrualTotalsResponse)
+  totals(
+    @CurrentAccess() access: AccessContext,
+    @Query() filter: AccrualFilterDto,
+  ) {
+    return this.query.accrualTotals(access, filter);
+  }
   @Get('accruals/:id')
   @RequirePermission(P.ACCRUAL_READ)
-  @ApiOperation({ summary: 'Начисление; основание отдельным набором полей' })
-  @ApiDataResponse(AccrualResponse)
+  @ApiOperation({
+    summary:
+      'Детализация начисления: корректировки; основание, расчёт и история — с правом на основания',
+  })
+  @ApiDataResponse(AccrualDetailResponse)
   get(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,

@@ -5,6 +5,11 @@ import { ClientLedgerQuery } from './application/client-ledger.query';
 import { PrismaClientLedgerQuery } from './infrastructure/client-ledger.query';
 import { Module } from '@nestjs/common';
 import { AccrualPeriodsController } from './api/accrual-periods.controller';
+import { EmployeeAccrualsController } from './api/employee-accruals.controller';
+import {
+  AccrualAdjustmentsService,
+  AdjustmentStore,
+} from './application/accrual-adjustments.service';
 import { WorkCalendarController } from './api/work-calendar.controller';
 import { AccrualBasisService } from './application/accrual-basis.service';
 import { AccrualPeriodStore } from './application/accrual-period-store';
@@ -18,7 +23,10 @@ import { PrismaAccrualPeriodStore } from './infrastructure/accrual-period-store'
 import { PrismaWorkCalendarStore } from './infrastructure/work-calendar.store';
 import { AccrualStore } from './application/accrual-store';
 import { PieceAccruals } from './application/piece-accruals';
-import { PrismaAccrualStore } from './infrastructure/accrual-store';
+import {
+  PrismaAccrualStore,
+  PrismaAdjustmentStore,
+} from './infrastructure/accrual-store';
 import { DirectoryModule } from '../directory';
 import { FinanceController } from './api/finance.controller';
 import { PaymentTermsController } from './api/payment-terms.controller';
@@ -35,6 +43,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AccrualsController,
     AccrualPeriodsController,
     WorkCalendarController,
+    EmployeeAccrualsController,
   ],
   exports: [PaymentTermPins, PieceAccruals],
   providers: [
@@ -44,6 +53,8 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PieceAccruals,
     AccrualPeriodsService,
     AccrualBasisService,
+    AccrualAdjustmentsService,
+    { provide: AdjustmentStore, useClass: PrismaAdjustmentStore },
     WorkCalendarService,
     FinanceMetrics,
     { provide: AccrualPeriodStore, useClass: PrismaAccrualPeriodStore },

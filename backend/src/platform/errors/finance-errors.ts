@@ -43,6 +43,10 @@ export const FINANCE_ERRORS = {
     status: 409,
     message: 'Сначала подтвердите основание проектной ставки',
   },
+  ACCRUAL_NOT_APPROVED: {
+    status: 409,
+    message: 'Корректировать можно только подтверждённое начисление',
+  },
   ACCRUAL_ADJUSTMENT_INVALID: {
     status: 422,
     message:

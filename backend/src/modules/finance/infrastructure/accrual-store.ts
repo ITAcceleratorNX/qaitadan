@@ -15,6 +15,11 @@ import {
   type PieceSource,
   type StoredAccrual,
 } from '../application/accrual-store';
+import { AdjustmentStore } from '../application/accrual-adjustments.service';
+import type {
+  AdjustedSource,
+  AdjustmentAmounts,
+} from '../domain/accruals/adjustment';
 
 const STORED = {
   id: true,
@@ -212,6 +217,78 @@ export class PrismaAccrualStore extends AccrualStore {
           basisConfirmedById: null,
           basisConfirmedAt: null,
           version: { increment: 1 },
+        },
+        select: STORED,
+      }),
+    );
+  }
+}
+
+/** Корректировка наследует основание исходной строки; совпадение сверяет триггер. */
+@Injectable()
+export class PrismaAdjustmentStore extends AdjustmentStore {
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+  ) {
+    super();
+  }
+
+  async lockSource(id: string): Promise<AdjustedSource | null> {
+    const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM accruals WHERE id = ${id}::uuid FOR UPDATE`;
+    if (locked.length === 0) return null;
+    const [row, adjusted, adjustments] = await Promise.all([
+      this.txHost.tx.accrual.findUniqueOrThrow({ where: { id } }),
+      this.txHost.tx.accrual.aggregate({
+        where: { adjustsAccrualId: id, status: { not: 'CANCELLED' } },
+        _sum: { amount: true },
+      }),
+      this.txHost.tx.accrual.count({ where: { adjustsAccrualId: id } }),
+    ]);
+    return {
+      id: row.id,
+      kind: row.kind,
+      status: row.status,
+      amount: row.amount?.toFixed(2) ?? null,
+      currency: row.currency,
+      fxRate: row.fxRate?.toString() ?? null,
+      adjusted: (adjusted._sum.amount ?? new Prisma.Decimal(0)).toFixed(2),
+      adjustments,
+    };
+  }
+
+  async create(
+    sourceId: string,
+    month: string,
+    amounts: AdjustmentAmounts,
+    reason: string,
+    actorUserId: string,
+  ) {
+    const source = await this.txHost.tx.accrual.findUniqueOrThrow({
+      where: { id: sourceId },
+    });
+    return present(
+      await this.txHost.tx.accrual.create({
+        data: {
+          kind: 'ADJUSTMENT',
+          status: 'DRAFT',
+          adjustsAccrualId: source.id,
+          idempotencyKey: amounts.idempotencyKey,
+          accrualMonth: businessDateToUtc(month),
+          employeeId: source.employeeId,
+          projectId: source.projectId,
+          projectPeriodId: source.projectPeriodId,
+          reportingPeriodId: source.reportingPeriodId,
+          paymentTermId: source.paymentTermId,
+          taskAcceptanceId: source.taskAcceptanceId,
+          assignmentId: source.assignmentId,
+          currency: source.currency,
+          fxRate: source.fxRate,
+          fxRateDate: source.fxRateDate,
+          amount: amounts.amount,
+          amountKzt: amounts.amountKzt,
+          comment: reason,
+          createdById: actorUserId,
         },
         select: STORED,
       }),

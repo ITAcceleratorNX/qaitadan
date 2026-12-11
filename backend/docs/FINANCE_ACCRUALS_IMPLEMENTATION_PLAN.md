@@ -225,6 +225,7 @@ OPEN ──confirm──▶ CONFIRMED ──close──▶ CLOSED
 | `POST` | `/finance/accrual-periods/:month/reopen` | `accrual.approve` | Вернуть в работу (причина) |
 | `POST` | `/finance/accrual-periods/:month/close` | `accrual.period.close` | Закрыть период |
 | `GET` | `/finance/accruals` | `accrual.read` | Реестр (изменяется: фильтры периода, направления, сотрудника, проекта, вида, статуса; итог области) |
+| `GET` | `/finance/accruals/totals` | `accrual.read` | Итог реестра по тем же фильтрам и области: количество и сумма в тенге по статусам |
 | `GET` | `/finance/accruals/:id` | `accrual.read` | Детализация: основание, разбивка, блокеры, корректировки, история |
 | `POST` | `/finance/accruals/:id/confirm-basis` | `accrual.approve` | Подтвердить основание проектной ставки (комментарий) |
 | `POST` | `/finance/accruals/:id/adjustments` | `accrual.adjust` | Корректировка (дельта, причина) |

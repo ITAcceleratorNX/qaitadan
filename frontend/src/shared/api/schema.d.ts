@@ -3170,6 +3170,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/accruals/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Итог реестра по тем же фильтрам и области, что и список */
+        get: operations["AccrualsController_totals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/accruals/{id}": {
         parameters: {
             query?: never;
@@ -3177,7 +3194,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Начисление; основание отдельным набором полей */
+        /** Детализация начисления: корректировки; основание, расчёт и история — с правом на основания */
         get: operations["AccrualsController_get"];
         put?: never;
         post?: never;
@@ -3410,6 +3427,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/accruals/{id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Корректировка подтверждённого начисления: черновик текущего открытого месяца */
+        post: operations["AccrualPeriodsController_adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/calendar/{year}": {
         parameters: {
             query?: never;
@@ -3475,6 +3509,23 @@ export interface paths {
         put?: never;
         /** Снять подтверждение месяца, пока расчётный месяц открыт */
         post: operations["WorkCalendarController_unconfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{employeeId}/accruals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Начисления сотрудника по месяцам, проектам, видам и статусам; со своей областью — только свои */
+        get: operations["EmployeeAccrualsController_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7331,6 +7382,79 @@ export interface components {
             adjustsAccrualId?: string | null;
             basis?: components["schemas"]["AccrualBasisResponse"] | null;
         };
+        AccrualTotalByStatusResponse: {
+            /** @enum {string} */
+            status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
+            count: number;
+            /** @description Сумма в тенге; строки без суммы не входят */
+            amountKzt: string;
+        };
+        AccrualTotalsResponse: {
+            count: number;
+            byStatus: components["schemas"]["AccrualTotalByStatusResponse"][];
+        };
+        AccrualCalculationResponse: {
+            assignmentId: string | null;
+            quantity: string | null;
+            unitRate: string | null;
+            factor: string | null;
+            workingDays: number | null;
+            monthWorkingDays: number | null;
+            /** @description Разбивка расчёта: штуки, тарифы, формула, блокеры */
+            breakdown: {
+                [key: string]: unknown;
+            } | null;
+            formulaVersion: string | null;
+            comment: string | null;
+            basisConfirmedById: string | null;
+            /** Format: date-time */
+            basisConfirmedAt: string | null;
+            approvedById: string | null;
+            /** Format: date-time */
+            approvedAt: string | null;
+        };
+        AccrualHistoryResponse: {
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            action: string;
+            actorUserId: string | null;
+            reason: string | null;
+            changes: {
+                [key: string]: unknown;
+            } | null;
+        };
+        AccrualDetailResponse: {
+            id: string;
+            employeeId: string;
+            projectId: string | null;
+            reportingPeriodId: string | null;
+            projectPeriodId: string | null;
+            /** @enum {string} */
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            /** @enum {string} */
+            status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
+            accrualMonth: string;
+            amount: string | null;
+            currency: string;
+            fxRate: string | null;
+            fxRateDate: string | null;
+            amountKzt: string | null;
+            /** @enum {string|null} */
+            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | null;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            paymentTermId?: string | null;
+            taskAcceptanceId?: string | null;
+            adjustsAccrualId?: string | null;
+            basis?: components["schemas"]["AccrualBasisResponse"] | null;
+            adjustments: components["schemas"]["AccrualResponse"][];
+            /** @description Исходная сумма с неотменёнными корректировками */
+            adjustedAmount: string | null;
+            calculation?: components["schemas"]["AccrualCalculationResponse"];
+            history?: components["schemas"]["AccrualHistoryResponse"][];
+        };
         FinancialParametersResponse: {
             id: string;
             name: string;
@@ -7477,6 +7601,14 @@ export interface components {
             version: number;
             comment?: string | null;
         };
+        AdjustmentDto: {
+            /**
+             * @description Подписанная дельта в валюте исходной строки, не ноль
+             * @example -20000.00
+             */
+            amount: string;
+            reason: string;
+        };
         ConfirmedMonthResponse: {
             /** @example 2027-03-01 */
             month: string;
@@ -7517,6 +7649,16 @@ export interface components {
         };
         CalendarUnconfirmDto: {
             reason: string;
+        };
+        EmployeeAccrualGroupResponse: {
+            accrualMonth: string;
+            projectId: string | null;
+            /** @enum {string} */
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            /** @enum {string} */
+            status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
+            count: number;
+            amountKzt: string;
         };
         ReportingPeriodsResponse: {
             /** @description Пока всегда пусто */
@@ -8088,7 +8230,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -8356,6 +8498,11 @@ export type PaymentTermDto = components['schemas']['PaymentTermDto'];
 export type CreatePaymentTermVersionDto = components['schemas']['CreatePaymentTermVersionDto'];
 export type AccrualBasisResponse = components['schemas']['AccrualBasisResponse'];
 export type AccrualResponse = components['schemas']['AccrualResponse'];
+export type AccrualTotalByStatusResponse = components['schemas']['AccrualTotalByStatusResponse'];
+export type AccrualTotalsResponse = components['schemas']['AccrualTotalsResponse'];
+export type AccrualCalculationResponse = components['schemas']['AccrualCalculationResponse'];
+export type AccrualHistoryResponse = components['schemas']['AccrualHistoryResponse'];
+export type AccrualDetailResponse = components['schemas']['AccrualDetailResponse'];
 export type FinancialParametersResponse = components['schemas']['FinancialParametersResponse'];
 export type FinancialParametersInputDto = components['schemas']['FinancialParametersInputDto'];
 export type UpdateFinancialParametersDto = components['schemas']['UpdateFinancialParametersDto'];
@@ -8368,6 +8515,7 @@ export type CalculationItemResponse = components['schemas']['CalculationItemResp
 export type MonthCalculationResponse = components['schemas']['MonthCalculationResponse'];
 export type PeriodReasonDto = components['schemas']['PeriodReasonDto'];
 export type BasisConfirmationDto = components['schemas']['BasisConfirmationDto'];
+export type AdjustmentDto = components['schemas']['AdjustmentDto'];
 export type ConfirmedMonthResponse = components['schemas']['ConfirmedMonthResponse'];
 export type CalendarMonthResponse = components['schemas']['CalendarMonthResponse'];
 export type CalendarDayResponse = components['schemas']['CalendarDayResponse'];
@@ -8375,6 +8523,7 @@ export type CalendarYearResponse = components['schemas']['CalendarYearResponse']
 export type CalendarDayDto = components['schemas']['CalendarDayDto'];
 export type CalendarUnconfirmedResponse = components['schemas']['CalendarUnconfirmedResponse'];
 export type CalendarUnconfirmDto = components['schemas']['CalendarUnconfirmDto'];
+export type EmployeeAccrualGroupResponse = components['schemas']['EmployeeAccrualGroupResponse'];
 export type ReportingPeriodsResponse = components['schemas']['ReportingPeriodsResponse'];
 export type TaskContextResponse = components['schemas']['TaskContextResponse'];
 export type TaskAcceptanceResponse = components['schemas']['TaskAcceptanceResponse'];
@@ -27034,6 +27183,10 @@ export interface operations {
                 limit?: number;
                 employeeId?: string;
                 projectId?: string;
+                /** @description Договорный период проекта */
+                projectPeriodId?: string;
+                /** @description Направление проекта строки */
+                directionId?: string;
                 accrualMonth?: string;
                 kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
                 status?: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
@@ -27121,6 +27274,95 @@ export interface operations {
             };
         };
     };
+    AccrualsController_totals: {
+        parameters: {
+            query?: {
+                employeeId?: string;
+                projectId?: string;
+                /** @description Договорный период проекта */
+                projectPeriodId?: string;
+                /** @description Направление проекта строки */
+                directionId?: string;
+                accrualMonth?: string;
+                kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+                status?: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AccrualTotalsResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     AccrualsController_get: {
         parameters: {
             query?: never;
@@ -27140,7 +27382,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["AccrualResponse"];
+                        data: components["schemas"]["AccrualDetailResponse"];
                     };
                 };
             };
@@ -28399,7 +28641,92 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["AccrualResponse"];
+                        data: components["schemas"]["AccrualDetailResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AccrualPeriodsController_adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AccrualDetailResponse"];
                     };
                 };
             };
@@ -28732,6 +29059,97 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["CalendarUnconfirmedResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    EmployeeAccrualsController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["EmployeeAccrualGroupResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
                     };
                 };
             };

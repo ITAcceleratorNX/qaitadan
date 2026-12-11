@@ -2,13 +2,17 @@ import type { PageRequest, Page } from '../../../platform/http/page';
 import type { AccessContext } from '../../../access/policy';
 import type { EnumCode } from '../../directory';
 import type { PeriodRow } from './accrual-period-store';
-export interface FinanceFilter extends PageRequest {
+/** Фильтры реестра: только по видимым полям строки (§6 плана ТЗ №1). */
+export interface AccrualFilter {
   readonly projectId?: string;
+  readonly projectPeriodId?: string;
+  readonly directionId?: string;
   readonly employeeId?: string;
   readonly accrualMonth?: string;
   readonly kind?: EnumCode<'accrualKind'>;
   readonly status?: EnumCode<'accrualStatus'>;
 }
+export interface FinanceFilter extends AccrualFilter, PageRequest {}
 export interface ParametersFilter extends PageRequest {
   readonly status?: EnumCode<'financialParameterStatus'>;
   readonly asOf?: string;
@@ -64,6 +68,56 @@ export interface FinancialParametersView {
   readonly approvedById: string | null;
   readonly approvedAt: Date | null;
 }
+/** Итог реестра по выбранной области: тот же `where`, что у страницы (ADR-29 D8). */
+export interface AccrualTotalsView {
+  readonly count: number;
+  readonly byStatus: readonly {
+    readonly status: string;
+    readonly count: number;
+    readonly amountKzt: string;
+  }[];
+}
+/** Детализация: основание и расчёт — только с правом на основания. */
+export interface AccrualCalculationView {
+  readonly assignmentId: string | null;
+  readonly quantity: string | null;
+  readonly unitRate: string | null;
+  readonly factor: string | null;
+  readonly workingDays: number | null;
+  readonly monthWorkingDays: number | null;
+  readonly breakdown: unknown;
+  readonly formulaVersion: string | null;
+  readonly comment: string | null;
+  readonly basisConfirmedById: string | null;
+  readonly basisConfirmedAt: Date | null;
+  readonly approvedById: string | null;
+  readonly approvedAt: Date | null;
+}
+export interface AccrualHistoryEntry {
+  readonly id: string;
+  readonly occurredAt: Date;
+  readonly action: string;
+  readonly actorUserId: string | null;
+  readonly reason: string | null;
+  readonly changes: unknown;
+}
+export interface AccrualDetailView extends AccrualView {
+  /** Корректировки этой строки, видимые пользователю. */
+  readonly adjustments: readonly AccrualView[];
+  /** Исходная сумма + неотменённые корректировки; null — суммы нет. */
+  readonly adjustedAmount: string | null;
+  readonly calculation?: AccrualCalculationView;
+  readonly history?: readonly AccrualHistoryEntry[];
+}
+/** Начисления сотрудника по месяцам, проектам, видам и статусам. */
+export interface EmployeeAccrualGroup {
+  readonly accrualMonth: string;
+  readonly projectId: string | null;
+  readonly kind: string;
+  readonly status: string;
+  readonly count: number;
+  readonly amountKzt: string;
+}
 /** Расчётный месяц и итоги его строк в области доступа пользователя. */
 export interface AccrualPeriodView extends PeriodRow {
   /** Строки по виду и статусу: количество и сумма в тенге (без строк без суммы). */
@@ -85,7 +139,19 @@ export abstract class FinanceQuery {
     access: AccessContext,
     filter: FinanceFilter,
   ): Promise<Page<AccrualView>>;
-  abstract accrual(access: AccessContext, id: string): Promise<AccrualView>;
+  abstract accrual(
+    access: AccessContext,
+    id: string,
+  ): Promise<AccrualDetailView>;
+  abstract accrualTotals(
+    access: AccessContext,
+    filter: AccrualFilter,
+  ): Promise<AccrualTotalsView>;
+  abstract employeeAccruals(
+    access: AccessContext,
+    employeeId: string,
+    filter: PageRequest,
+  ): Promise<Page<EmployeeAccrualGroup>>;
   abstract periods(
     access: AccessContext,
     filter: PageRequest,

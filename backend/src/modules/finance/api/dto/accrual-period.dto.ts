@@ -4,6 +4,8 @@ import { NullableText, Text } from '../../../../platform/http/text.decorator';
 import { VersionDto } from '../../../../platform/http/version.dto';
 import { enumCodes } from '../../../directory';
 import type { CalendarDayInput } from '../../application/work-calendar.service';
+import type { AdjustmentInput } from '../../application/accrual-adjustments.service';
+import { IsMoney } from '../../../../platform/money/is-money.decorator';
 
 export class PeriodReasonDto extends VersionDto {
   @ApiProperty({ maxLength: 1000 }) @Text(1000) reason!: string;
@@ -132,4 +134,13 @@ export class CalendarYearResponse {
   months!: CalendarMonthResponse[];
   @ApiProperty({ type: [CalendarDayResponse] })
   exceptions!: CalendarDayResponse[];
+}
+export class AdjustmentDto implements AdjustmentInput {
+  @ApiProperty({
+    example: '-20000.00',
+    description: 'Подписанная дельта в валюте исходной строки, не ноль',
+  })
+  @IsMoney({ allowNegative: true })
+  amount!: string;
+  @ApiProperty({ maxLength: 500 }) @Text(500) reason!: string;
 }
