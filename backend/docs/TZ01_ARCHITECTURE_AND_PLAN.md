@@ -375,35 +375,20 @@ SOLID и DRY — средства снизить стоимость измене
 | Принцип | Нарушение сейчас | Как делаем |
 |---|---|---|
 | **S** — единственная ответственность | `PackagesService` валидирует, ходит в БД, считает сумму и формирует ответ (ARCH-1) | Use case — сценарий; домен — правило; репозиторий — данные; presenter — ответ. Признак нарушения: класс > 250 строк или > 5 зависимостей в конструкторе |
-| **O** — открыт для расширения, закрыт для изменения | Новая роль = правка `@Roles` во всех контроллерах + `meta.controller.ts` + фронт (ARCH-4); новый справочник = копия модуля | Политика доступа — данные (каталог доступа и роли в базе, ADR-26); политика направлений — строки таблицы `directions`; схемы оплаты — стратегии в реестре (пример ниже); справочник — одна строка конфигурации |
+| **O** — открыт для расширения, закрыт для изменения | Новая роль = правка `@Roles` во всех контроллерах + `meta.controller.ts` + фронт (ARCH-4); новый справочник = копия модуля | Политика доступа — данные (каталог доступа и роли в базе, ADR-26); политика направлений — строки таблицы `directions`; схемы оплаты — функции расчёта строки (пример ниже); справочник — одна строка конфигурации |
 | **L** — подстановка Лисков | `TransformInterceptor` по-разному ведёт себя с объектами, у которых есть поле `success` (ARCH-6) | Каждая реализация порта (Prisma-репозиторий и in-memory фейк для тестов) проходит **один и тот же контрактный набор тестов** |
 | **I** — разделение интерфейсов | Каждый сервис получает `PrismaService` с доступом ко всем 25 таблицам (ARCH-5) | Узкие фасады: `DirectoryFacade.getDirectionPolicy(id)`, а не весь `DirectoryService`; репозиторий отдаёт только нужные агрегату методы |
 | **D** — инверсия зависимостей | Сервисы создают зависимости сами: `new Date()`, прямой `bcrypt`, конкретный `PrismaService` | Use case зависит от абстракций (`Clock`, `PasswordHasher`, `DealRepository`); реализацию подставляет DI Nest. Абстрактный класс служит и типом, и DI-токеном |
 | **DRY** | `ensureEmployee` ×2, archive/restore ×3, фильтр статуса ×3 (ARCH-2), спреды `undefined` (ARCH-3), роли в трёх местах (ARCH-4), типы API продублированы на фронте (FE-2) | Знание о правиле живёт в одном месте: общий помощник, обобщённый модуль, генерация типов из OpenAPI |
 
-**Пример O + D: схемы оплаты исполнителей.** Агентство платит исполнителям по-разному (оклад, ставка за проект, за единицу работ, смешанно), и схем станет больше. Новая схема — новый класс, существующий код не меняется:
+**Пример O: схемы оплаты исполнителей.** Агентство платит исполнителям по-разному (оклад, ставка за проект, за единицу работ, смешанно), и схем станет больше. Расчёт — чистые функции домена без Nest и Prisma, по одной на вид строки; новая схема — новая функция или ветка выбора ставки, остальной расчёт не меняется. Блокер — не исключение, а строка «Требует уточнения» ([ADR-29](adr/0029-accrual-periods-and-project-economics.md); стратегии в реестре, описанные здесь до финансового ТЗ, заменены этими функциями):
 
 ```ts
-// modules/finance/domain/accrual-strategy.ts — домен, без Nest и Prisma
-export interface AccrualStrategy {
-  readonly scheme: PaymentScheme;                    // FIXED | PER_PROJECT | PER_UNIT | ...
-  calculate(input: AccrualInput): AccrualDraft[];    // чистая функция на Decimal
-}
-
-// modules/finance/application/accrual-strategy.registry.ts
-@Injectable()
-export class AccrualStrategyRegistry {
-  private readonly byScheme: Map<PaymentScheme, AccrualStrategy>;
-  constructor(@Inject(ACCRUAL_STRATEGIES) strategies: AccrualStrategy[]) {
-    this.byScheme = new Map(strategies.map((s) => [s.scheme, s]));
-  }
-  get(scheme: PaymentScheme): AccrualStrategy {
-    const s = this.byScheme.get(scheme);
-    if (!s) throw new DomainError('PAYMENT_SCHEME_NOT_SUPPORTED', { scheme });
-    return s;
-  }
-}
-// Тест реестра проверяет, что для каждого значения enum PaymentScheme есть стратегия
+// modules/finance/domain/accruals/ — домен, без Nest и Prisma
+salaryLine(input: SalaryInput): AccrualLine | null;           // оклад за месяц
+projectRateLine(input: ProjectRateInput): AccrualLine | null; // ставка × коэффициент месяца
+pieceLine(input: PieceInput): AccrualLine | null;             // объём × ставка или тариф по длительности
+// AccrualLine: DRAFT с суммой или NEEDS_REVIEW с blockerCode, разбивкой и formulaVersion
 ```
 
 **Пример D: межмодульная зависимость через фасад.**
