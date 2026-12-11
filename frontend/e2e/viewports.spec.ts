@@ -47,7 +47,8 @@ const PAGES = [
   {
     name: 'finance-economics',
     path: '/finance/economics',
-    ready: 'Направление',
+    // Таблица или пустое состояние: «Направление» — фильтр, а не заголовок
+    ready: /^(Экономика проектов|Договорных периодов нет)$/,
   },
   {
     name: 'finance-calendar',
