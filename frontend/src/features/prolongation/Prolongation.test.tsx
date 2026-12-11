@@ -111,6 +111,86 @@ describe('пролонгация', () => {
     });
   });
 
+  it('история: служебные поля журнала не показываются', async () => {
+    server.use(
+      http.get(`${API}/prolongations/p-1`, () =>
+        ok({
+          ...detail,
+          history: [
+            {
+              id: 'h-1',
+              occurredAt: '2026-12-11T07:48:00.000Z',
+              action: 'UPDATE',
+              subject: 'PERIOD',
+              actorName: 'Тимур Касымов',
+              fields: [
+                'decidedAt',
+                'decidedById',
+                'prolongationResult',
+                'updatedById',
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<App />, {
+      route: '/projects/prolongation',
+      session: sessionWith(['references.read', 'prolongation.read']),
+    });
+    await screen.findByText('Кофейня «Бариста»');
+    await user.click(firstOpen());
+    const history = await screen.findByRole('region', { name: 'История' });
+    expect(within(history).getByRole('listitem')).toHaveTextContent(
+      /Тимур Касымов · период: итог$/,
+    );
+  });
+
+  it('итог: до начала периода — подсказка; без созвона нет «Продлён»', async () => {
+    let card: ProlongationCardDetailResponse = {
+      ...detail,
+      startsOn: '2099-01-01',
+      endsOn: '2099-01-31',
+    };
+    server.use(http.get(`${API}/prolongations/p-1`, () => ok(card)));
+    const user = userEvent.setup();
+    renderWithProviders(<App />, {
+      route: '/projects/prolongation',
+      session: sessionWith([
+        'references.read',
+        'prolongation.read',
+        'prolongation.write',
+      ]),
+    });
+    await screen.findByText('Кофейня «Бариста»');
+    await user.click(firstOpen());
+    let decision = await within(await screen.findByRole('dialog')).findByRole(
+      'region',
+      { name: 'Итог' },
+    );
+    expect(decision).toHaveTextContent(/Период начнётся 01\.01\.2099/);
+    expect(
+      within(decision).queryByRole('button', { name: 'Записать итог' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Закрыть окно' }));
+
+    card = { ...detail };
+    await user.click(firstOpen());
+    decision = await within(await screen.findByRole('dialog')).findByRole(
+      'region',
+      { name: 'Итог' },
+    );
+    expect(decision).toHaveTextContent(/станет доступен, когда созвон/);
+    await user.click(within(decision).getByRole('button', { name: /^Итог/ }));
+    expect(
+      screen.queryByRole('option', { name: 'Продлён' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: 'Не продлён' }),
+    ).toBeInTheDocument();
+  });
+
   it('«Не продлён» без причины не отправляется', async () => {
     let sent = false;
     server.use(

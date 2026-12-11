@@ -244,6 +244,17 @@ describe('Пролонгация: автозадача, подготовка, с
           .expect(422),
       ).code,
     ).toBe('PROLONGATION_REASON_REQUIRED');
+    // «Продлён» — результат переговоров: без проведённого созвона не записывается
+    expect(
+      errorOf(
+        await owner.api
+          .post(`/project-periods/${periodId}/prolongation`, {
+            version: state.periodVersion,
+            result: 'EXTENDED',
+          })
+          .expect(422),
+      ).code,
+    ).toBe('PROLONGATION_CALL_REQUIRED');
     const reason = await t.prisma.prolongationRefusalReason.findFirstOrThrow({
       where: { isActive: true },
     });

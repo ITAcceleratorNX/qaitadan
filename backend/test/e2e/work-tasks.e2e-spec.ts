@@ -13,7 +13,7 @@ import {
   type WorkTaskView,
   type AcceptanceView,
 } from '../support/work';
-import type { ScopeView } from '../support/projects';
+import { type ScopeView, holdProlongationCall } from '../support/projects';
 describe('Задачи: работа, история и принятые единицы', () => {
   let t: TestApp;
   let ops: ApiClient;
@@ -97,6 +97,7 @@ describe('Задачи: работа, история и принятые еди�
     expect(scope.items.find((i) => i.id === f.item.id)?.completedVolume).toBe(
       '1.005',
     );
+    await holdProlongationCall(f.owner.api, f.project.latestPeriod.id);
     const prolonged = dataOf<{ nextPeriod: { items: ScopeView[] } }>(
       await f.owner.api
         .post(`/project-periods/${f.project.latestPeriod.id}/prolongation`, {

@@ -17,6 +17,7 @@ import {
   signedProject,
   assignProject,
   allocate,
+  holdProlongationCall,
 } from '../support/projects';
 describe('Проекты: создание, периоды, назначения и пролонгация', () => {
   let t: TestApp;
@@ -133,6 +134,7 @@ describe('Проекты: создание, периоды, назначения
         endsOn: '2026-12-30',
       })
       .expect(404);
+    await holdProlongationCall(owner.api, changed.id);
     const next = dataOf<{ period: PeriodView; nextPeriod: PeriodView }>(
       await owner.api
         .post(`/project-periods/${changed.id}/prolongation`, {
@@ -180,21 +182,17 @@ describe('Проекты: создание, периоды, назначения
         result: 'EXTENDED',
       })
       .expect(422);
-    await owner.api
-      .post(`/project-periods/${next.nextPeriod.id}/prolongation`, {
-        version: 1,
-        result: 'NOT_EXTENDED',
-      })
-      .expect(422);
+    // Следующий период ещё не начался: итог по нему не записывается
     const reason = await t.prisma.prolongationRefusalReason.findFirstOrThrow();
-    await owner.api
+    const early = await owner.api
       .post(`/project-periods/${next.nextPeriod.id}/prolongation`, {
         version: 1,
         result: 'NOT_EXTENDED',
         refusalReasonId: reason.id,
         comment: 'Завершили сотрудничество',
       })
-      .expect(200);
+      .expect(422);
+    expect(errorOf(early).code).toBe('PROJECT_PERIOD_NOT_STARTED');
   });
   it('гонка правок не теряет изменения; ошибка перекрывающегося периода откатывает решение и аудит', async () => {
     const owner = await projectActor(t, Role.OPERATIONS_MARKETER);
@@ -214,6 +212,7 @@ describe('Проекты: создание, периоды, назначения
       ),
     );
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    await holdProlongationCall(owner.api, project.latestPeriod.id);
     const audit = await t.prisma.auditLog.count();
     const failed = await owner.api
       .post(`/project-periods/${project.latestPeriod.id}/prolongation`, {

@@ -199,6 +199,15 @@ export class ProlongationsService {
     return row ? toProlongationState(row) : null;
   }
 
+  /** Созвон отмечен проведённым: без него «Продлён» не записывается (переговоры, §4.2). */
+  async callHeld(periodId: string) {
+    const row = await this.txHost.tx.periodProlongation.findUnique({
+      where: { periodId },
+      select: { callHeld: true },
+    });
+    return row?.callHeld === true;
+  }
+
   /** Блокировка проекта периода: порядок блокировок тот же, что у правок проекта. */
   async lockPeriodProject(periodId: string) {
     const rows = await this.txHost.tx.$queryRaw<{ id: string }[]>`

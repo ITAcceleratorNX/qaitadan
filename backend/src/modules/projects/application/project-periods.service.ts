@@ -2,19 +2,21 @@ import { Injectable } from '@nestjs/common';
 import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
-import { addDays } from '../../../platform/time/business-date';
+import { addDays, toBusinessDate } from '../../../platform/time/business-date';
 import { ProlongationSource } from './prolongation-source';
 import {
   assertOpenProject,
   assertPeriodDates,
   assertProlongation,
   periodDates,
+  periodStatus,
   type PeriodDates,
 } from '../domain/project-policy';
 import { ProjectLocks } from './project-locks';
 import { ProjectRepository } from './project.repository';
 import { ProjectAudit } from './project-audit';
 import { ProlongationHook } from './prolongation-hook';
+import { ProlongationsService } from './prolongations.service';
 import type { ProlongationFields, PeriodRecord } from './project.types';
 @Injectable()
 export class ProjectPeriodsService {
@@ -25,6 +27,7 @@ export class ProjectPeriodsService {
     private readonly audit: ProjectAudit,
     private readonly clock: Clock,
     private readonly hook: ProlongationHook,
+    private readonly prolongations: ProlongationsService,
   ) {}
   update(
     access: AccessContext,
@@ -72,6 +75,11 @@ export class ProjectPeriodsService {
       async (before, project) => {
         assertOpenProject(project.status);
         assertPending(before);
+        // Итог — результат переговоров по идущему периоду; будущий период не продлевают
+        if (
+          periodStatus(before, toBusinessDate(this.clock.now())) === 'PLANNED'
+        )
+          throw new DomainError('PROJECT_PERIOD_NOT_STARTED');
         if (
           !(await this.projects.isOwner(
             access,
@@ -81,6 +89,12 @@ export class ProjectPeriodsService {
         )
           throw new DomainError('PROLONGATION_OWNER_REQUIRED');
         assertProlongation(fields.result, fields.refusalReasonId);
+        // «Продлён» — после созвона; отказ можно записать и без него (письмо клиента)
+        if (
+          fields.result === 'EXTENDED' &&
+          !(await this.prolongations.callHeld(id))
+        )
+          throw new DomainError('PROLONGATION_CALL_REQUIRED');
         await this.sources.validate(fields);
         const next =
           fields.result === 'EXTENDED'
