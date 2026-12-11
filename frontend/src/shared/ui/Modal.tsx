@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { IconButton } from './Button';
+import { pushModal, removeModal } from './modal-stack';
 
 /**
  * Окно поверх страницы: нативный <dialog> держит фокус внутри и закрывается по Escape.
@@ -20,8 +21,13 @@ export function Modal({
 
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => dialog?.close();
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    pushModal(dialog);
+    return () => {
+      removeModal(dialog);
+      dialog.close();
+    };
   }, []);
 
   return createPortal(

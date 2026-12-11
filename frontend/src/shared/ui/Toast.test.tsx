@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { Modal } from './Modal';
 import { ToastProvider, useToast } from './Toast';
 
 function Actions() {
@@ -73,5 +75,41 @@ describe('Toast', () => {
     const success = screen.getByRole('button', { name: 'Успех' });
     for (let i = 0; i < 4; i += 1) fireEvent.click(success);
     expect(screen.getAllByRole('status')).toHaveLength(3);
+  });
+
+  it('над открытым окном — внутри него, после закрытия — на странице', () => {
+    function WithModal() {
+      const toast = useToast();
+      const [open, setOpen] = useState(true);
+      return open ? (
+        <Modal
+          title="Карточка"
+          onClose={() => {
+            setOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              toast.success('Отчёт сохранён');
+            }}
+          >
+            Сохранить
+          </button>
+        </Modal>
+      ) : null;
+    }
+    render(
+      <ToastProvider>
+        <WithModal />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    const dialog = screen.getByRole('dialog', { name: 'Карточка' });
+    expect(dialog).toContainElement(screen.getByRole('status'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть окно' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Отчёт сохранён');
   });
 });
