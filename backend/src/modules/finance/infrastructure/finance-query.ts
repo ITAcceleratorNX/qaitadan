@@ -16,7 +16,8 @@ import {
   presentParameters,
 } from '../application/financial-parameters-view';
 import { presentAccrual } from './finance-mapping';
-const scopedAccruals = (access: AccessContext) =>
+/** Область начислений: та же у списка начислений и у сводной аналитики. */
+export const scopedAccruals = (access: AccessContext) =>
   scopeWhere<Prisma.AccrualWhereInput>(access, P.ACCRUAL_READ, {
     direction: (ids) => ({ project: { directionId: { in: ids } } }),
     scopes: {

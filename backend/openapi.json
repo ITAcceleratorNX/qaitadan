@@ -25418,6 +25418,611 @@
         ]
       }
     },
+    "/api/v1/prolongations": {
+      "get": {
+        "operationId": "ProlongationsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleEmployeeId",
+            "required": false,
+            "in": "query",
+            "description": "Ответственный (карточка сотрудника)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UPCOMING",
+                "OVERDUE",
+                "BLOCKED",
+                "DECIDED"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Дата пролонгации — с",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Дата пролонгации — по",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProlongationCardResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Реестр пролонгаций: дата, ответственный, подготовка, просрочка, блокер и итог",
+        "tags": [
+          "prolongations"
+        ]
+      }
+    },
+    "/api/v1/prolongations/{periodId}": {
+      "get": {
+        "operationId": "ProlongationsController_get",
+        "parameters": [
+          {
+            "name": "periodId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProlongationCardDetailResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Карточка пролонгации периода: отчёт, созвон, итог и история",
+        "tags": [
+          "prolongations"
+        ]
+      }
+    },
+    "/api/v1/prolongations/{periodId}/report": {
+      "put": {
+        "operationId": "ProlongationsController_report",
+        "parameters": [
+          {
+            "name": "periodId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProlongationReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProlongationCardResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ответственный: готовность предварительного отчёта, комментарий, ссылка",
+        "tags": [
+          "prolongations"
+        ]
+      }
+    },
+    "/api/v1/prolongations/{periodId}/call": {
+      "put": {
+        "operationId": "ProlongationsController_call",
+        "parameters": [
+          {
+            "name": "periodId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProlongationCallDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProlongationCardResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ответственный: дата созвона (событие в календаре), итоги, обратная связь и план",
+        "tags": [
+          "prolongations"
+        ]
+      }
+    },
     "/api/v1/contracts": {
       "get": {
         "operationId": "ContractsController_list",
@@ -31762,6 +32367,154 @@
         ]
       }
     },
+    "/api/v1/analytics/overview": {
+      "get": {
+        "operationId": "AnalyticsController_overview",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "С даты; по умолчанию — начало месяца",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату; по умолчанию — сегодня",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "description": "Ответственный сделки или проекта (учётная запись)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsOverviewResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Управленческий обзор: продажи, проекты, команда, финансы и пролонгация в области прав",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/api/v1/tasks": {
       "post": {
         "operationId": "TasksController_create",
@@ -37737,6 +38490,7 @@
           "preliminary_team.write",
           "prolongation.read",
           "prolongation.write",
+          "analytics.read",
           "project.finance.read",
           "task.read",
           "task.create",
@@ -38172,6 +38926,7 @@
           "WORK",
           "TEAM",
           "MONEY",
+          "ANALYTICS",
           "SYSTEM"
         ]
       },
@@ -46371,6 +47126,521 @@
           "comment"
         ]
       },
+      "ProlongationCardResponsibleResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "employeeId",
+          "fullName"
+        ]
+      },
+      "ProlongationCardNotesResponse": {
+        "type": "object",
+        "properties": {
+          "reportReady": {
+            "type": "boolean"
+          },
+          "reportComment": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "callAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "callEventId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Событие созвона в календаре"
+          },
+          "callHeld": {
+            "type": "boolean"
+          },
+          "callSummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "callFeedback": {
+            "type": "string",
+            "nullable": true
+          },
+          "nextPlan": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "description": "version для следующей правки подготовки"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "reportReady",
+          "reportComment",
+          "reportUrl",
+          "callAt",
+          "callEventId",
+          "callHeld",
+          "callSummary",
+          "callFeedback",
+          "nextPlan",
+          "version",
+          "updatedAt"
+        ]
+      },
+      "ProlongationCardTaskResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "dueAt"
+        ]
+      },
+      "ProlongationCardResponse": {
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "type": "string"
+          },
+          "periodVersion": {
+            "type": "number",
+            "description": "version периода — для записи итога"
+          },
+          "seqNo": {
+            "type": "number"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "projectStatus": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "directionName": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Дата пролонгации"
+          },
+          "taskFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "С этой даты в задачнике стоит «Подготовить отчёт и созвон»"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "EXTENDED",
+              "NOT_EXTENDED",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "refusalReasonName": {
+            "type": "string",
+            "nullable": true
+          },
+          "refusalComment": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsible": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProlongationCardResponsibleResponse"
+              }
+            ]
+          },
+          "blocker": {
+            "type": "string",
+            "enum": [
+              "NO_RESPONSIBLE",
+              "SEVERAL_RESPONSIBLE",
+              "RESPONSIBLE_WITHOUT_ACCOUNT"
+            ],
+            "nullable": true,
+            "description": "Почему автозадачу нельзя поставить"
+          },
+          "preparation": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "REPORT_READY",
+              "CALL_HELD"
+            ]
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "Дата прошла, итога нет"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProlongationCardNotesResponse"
+              }
+            ]
+          },
+          "task": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProlongationCardTaskResponse"
+              }
+            ]
+          },
+          "contractVersionId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Редакция договора периода"
+          }
+        },
+        "required": [
+          "periodId",
+          "periodVersion",
+          "seqNo",
+          "projectId",
+          "projectName",
+          "projectStatus",
+          "clientId",
+          "directionId",
+          "directionName",
+          "startsOn",
+          "endsOn",
+          "dueOn",
+          "taskFrom",
+          "result",
+          "decidedAt",
+          "refusalReasonName",
+          "refusalComment",
+          "responsible",
+          "blocker",
+          "preparation",
+          "overdue",
+          "notes",
+          "task",
+          "contractVersionId"
+        ]
+      },
+      "ProlongationCardHistoryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "PERIOD",
+              "PREPARATION"
+            ]
+          },
+          "actorName": {
+            "type": "string",
+            "nullable": true
+          },
+          "fields": {
+            "description": "Изменённые поля",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "action",
+          "subject",
+          "actorName",
+          "fields"
+        ]
+      },
+      "ProlongationCardDetailResponse": {
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "type": "string"
+          },
+          "periodVersion": {
+            "type": "number",
+            "description": "version периода — для записи итога"
+          },
+          "seqNo": {
+            "type": "number"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "projectStatus": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "directionName": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Дата пролонгации"
+          },
+          "taskFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "С этой даты в задачнике стоит «Подготовить отчёт и созвон»"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "EXTENDED",
+              "NOT_EXTENDED",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "refusalReasonName": {
+            "type": "string",
+            "nullable": true
+          },
+          "refusalComment": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsible": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProlongationCardResponsibleResponse"
+              }
+            ]
+          },
+          "blocker": {
+            "type": "string",
+            "enum": [
+              "NO_RESPONSIBLE",
+              "SEVERAL_RESPONSIBLE",
+              "RESPONSIBLE_WITHOUT_ACCOUNT"
+            ],
+            "nullable": true,
+            "description": "Почему автозадачу нельзя поставить"
+          },
+          "preparation": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "REPORT_READY",
+              "CALL_HELD"
+            ]
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "Дата прошла, итога нет"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProlongationCardNotesResponse"
+              }
+            ]
+          },
+          "task": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProlongationCardTaskResponse"
+              }
+            ]
+          },
+          "contractVersionId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Редакция договора периода"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProlongationCardHistoryResponse"
+            }
+          }
+        },
+        "required": [
+          "periodId",
+          "periodVersion",
+          "seqNo",
+          "projectId",
+          "projectName",
+          "projectStatus",
+          "clientId",
+          "directionId",
+          "directionName",
+          "startsOn",
+          "endsOn",
+          "dueOn",
+          "taskFrom",
+          "result",
+          "decidedAt",
+          "refusalReasonName",
+          "refusalComment",
+          "responsible",
+          "blocker",
+          "preparation",
+          "overdue",
+          "notes",
+          "task",
+          "contractVersionId",
+          "history"
+        ]
+      },
+      "ProlongationReportDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "notes.version из последнего ответа, 0 — подготовки ещё нет. Если её уже изменили — 409"
+          },
+          "reportReady": {
+            "type": "boolean",
+            "description": "Предварительный итоговый отчёт готов"
+          },
+          "reportComment": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ссылка на отчёт; содержание отчёта CRM не генерирует"
+          }
+        },
+        "required": [
+          "version",
+          "reportReady"
+        ]
+      },
+      "ProlongationCallDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "notes.version из последнего ответа, 0 — подготовки ещё нет. Если её уже изменили — 409"
+          },
+          "callAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Дата и время созвона. Назначение создаёт событие в календаре, перенос его обновляет"
+          },
+          "callHeld": {
+            "type": "boolean",
+            "description": "Созвон проведён: нужны дата и итоги"
+          },
+          "callSummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "callFeedback": {
+            "type": "string",
+            "nullable": true
+          },
+          "nextPlan": {
+            "type": "string",
+            "nullable": true,
+            "description": "План на следующий месяц"
+          }
+        },
+        "required": [
+          "version",
+          "callHeld"
+        ]
+      },
       "ContractItemResponse": {
         "type": "object",
         "properties": {
@@ -48439,6 +49709,573 @@
           "message"
         ]
       },
+      "CountedResponse": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "count"
+        ]
+      },
+      "SignedContractsResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "amountKzt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Сумма в ₸; null — не рассчитано: у части договоров нет курса"
+          },
+          "withoutRate": {
+            "type": "number",
+            "description": "Договоров без курса к ₸"
+          }
+        },
+        "required": [
+          "count",
+          "amountKzt",
+          "withoutRate"
+        ]
+      },
+      "SalesDataResponse": {
+        "type": "object",
+        "properties": {
+          "newDeals": {
+            "type": "number",
+            "description": "Новые сделки по дате создания"
+          },
+          "byStage": {
+            "description": "Открытые сделки по стадиям на дату снимка",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountedResponse"
+            }
+          },
+          "lostDeals": {
+            "type": "number",
+            "description": "Отказы по дате перехода"
+          },
+          "lostReasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountedResponse"
+            }
+          },
+          "signedContracts": {
+            "nullable": true,
+            "description": "null — нет права на договоры",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SignedContractsResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "newDeals",
+          "byStage",
+          "lostDeals",
+          "lostReasons",
+          "signedContracts"
+        ]
+      },
+      "SalesBlockResponse": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "NO_ACCESS"
+            ],
+            "description": "OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник"
+          },
+          "data": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesDataResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "data"
+        ]
+      },
+      "ProjectRowResponse": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "directionName": {
+            "type": "string"
+          },
+          "responsibleName": {
+            "type": "string",
+            "nullable": true
+          },
+          "teamSize": {
+            "type": "number"
+          },
+          "prolongationDueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "amountKzt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Сумма договора периода в ₸: только при праве на договор проекта; null — нет курса или версии"
+          }
+        },
+        "required": [
+          "projectId",
+          "name",
+          "status",
+          "directionId",
+          "directionName",
+          "responsibleName",
+          "teamSize",
+          "prolongationDueOn"
+        ]
+      },
+      "ProjectsDataResponse": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "number",
+            "description": "Действующие проекты на дату снимка"
+          },
+          "byDirection": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountedResponse"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRowResponse"
+            }
+          }
+        },
+        "required": [
+          "active",
+          "byDirection",
+          "items"
+        ]
+      },
+      "ProjectsBlockResponse": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "NO_ACCESS"
+            ],
+            "description": "OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник"
+          },
+          "data": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectsDataResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "data"
+        ]
+      },
+      "EmployeeLoadResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "number",
+            "description": "Уникальных проектов"
+          }
+        },
+        "required": [
+          "employeeId",
+          "fullName",
+          "projects"
+        ]
+      },
+      "PlanFactResponse": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "periodId": {
+            "type": "string"
+          },
+          "periodStartsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEndsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "item": {
+            "type": "string"
+          },
+          "workUnitName": {
+            "type": "string",
+            "description": "Единица работ: объёмы разных единиц не складываются"
+          },
+          "planned": {
+            "type": "string",
+            "nullable": true
+          },
+          "personalPlan": {
+            "type": "string",
+            "nullable": true
+          },
+          "accepted": {
+            "type": "string"
+          },
+          "remaining": {
+            "type": "string",
+            "nullable": true
+          },
+          "percent": {
+            "type": "string",
+            "nullable": true,
+            "description": "Принято / план × 100; null при нулевом плане («—»)"
+          }
+        },
+        "required": [
+          "projectId",
+          "projectName",
+          "periodId",
+          "periodStartsOn",
+          "periodEndsOn",
+          "item",
+          "workUnitName",
+          "planned",
+          "personalPlan",
+          "accepted",
+          "remaining",
+          "percent"
+        ]
+      },
+      "TeamDataResponse": {
+        "type": "object",
+        "properties": {
+          "activeAssignments": {
+            "type": "number"
+          },
+          "employees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeLoadResponse"
+            }
+          },
+          "planFact": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanFactResponse"
+            }
+          }
+        },
+        "required": [
+          "activeAssignments",
+          "employees",
+          "planFact"
+        ]
+      },
+      "TeamBlockResponse": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "NO_ACCESS"
+            ],
+            "description": "OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник"
+          },
+          "data": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TeamDataResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "data"
+        ]
+      },
+      "AccrualTotalsResponse": {
+        "type": "object",
+        "properties": {
+          "confirmedKzt": {
+            "type": "string",
+            "description": "Подтверждённые: утверждённые и выплаченные, ₸"
+          },
+          "preliminaryKzt": {
+            "type": "string",
+            "description": "Предварительные (черновики), ₸"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "confirmedKzt",
+          "preliminaryKzt",
+          "count"
+        ]
+      },
+      "EconomicsTotalsResponse": {
+        "type": "object",
+        "properties": {
+          "periods": {
+            "type": "number",
+            "description": "Периодов в выборке"
+          },
+          "calculated": {
+            "type": "number",
+            "description": "Из них с расчётом экономики"
+          },
+          "plannedRevenue": {
+            "type": "string"
+          },
+          "costTotal": {
+            "type": "string",
+            "description": "Плановая себестоимость (ФОТ)"
+          },
+          "margin": {
+            "type": "string"
+          },
+          "weightedMarginPct": {
+            "type": "string",
+            "nullable": true,
+            "description": "Сумма маржи / сумма плановой выручки × 100; null — не у всех периодов есть расчёт"
+          }
+        },
+        "required": [
+          "periods",
+          "calculated",
+          "plannedRevenue",
+          "costTotal",
+          "margin",
+          "weightedMarginPct"
+        ]
+      },
+      "FinanceDataResponse": {
+        "type": "object",
+        "properties": {
+          "accruals": {
+            "nullable": true,
+            "description": "null — нет права на начисления",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccrualTotalsResponse"
+              }
+            ]
+          },
+          "economics": {
+            "nullable": true,
+            "description": "null — нет права на маржу",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EconomicsTotalsResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accruals",
+          "economics"
+        ]
+      },
+      "FinanceBlockResponse": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "NO_ACCESS"
+            ],
+            "description": "OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник"
+          },
+          "data": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FinanceDataResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "data"
+        ]
+      },
+      "ProlongationDataResponse": {
+        "type": "object",
+        "properties": {
+          "upcoming": {
+            "type": "number",
+            "description": "Ожидают итога, дата в выбранном интервале"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Дата прошла, итога нет — на дату снимка"
+          },
+          "extended": {
+            "type": "number"
+          },
+          "notExtended": {
+            "type": "number"
+          },
+          "ratePct": {
+            "type": "string",
+            "nullable": true,
+            "description": "Продлённые / с итогом × 100; null — итогов нет («—»)"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountedResponse"
+            }
+          }
+        },
+        "required": [
+          "upcoming",
+          "overdue",
+          "extended",
+          "notExtended",
+          "ratePct",
+          "reasons"
+        ]
+      },
+      "ProlongationBlockResponse": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "NO_ACCESS"
+            ],
+            "description": "OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник"
+          },
+          "data": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProlongationDataResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "data"
+        ]
+      },
+      "AnalyticsOverviewResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date",
+            "description": "Дата снимка текущих состояний"
+          },
+          "sales": {
+            "$ref": "#/components/schemas/SalesBlockResponse"
+          },
+          "projects": {
+            "$ref": "#/components/schemas/ProjectsBlockResponse"
+          },
+          "team": {
+            "$ref": "#/components/schemas/TeamBlockResponse"
+          },
+          "finance": {
+            "$ref": "#/components/schemas/FinanceBlockResponse"
+          },
+          "prolongation": {
+            "$ref": "#/components/schemas/ProlongationBlockResponse"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "asOf",
+          "sales",
+          "projects",
+          "team",
+          "finance",
+          "prolongation"
+        ]
+      },
       "TaskContextResponse": {
         "type": "object",
         "properties": {
@@ -50475,6 +52312,9 @@
                   "PROJECT_SCOPE_VOLUME_INVALID",
                   "PROJECT_SCOPE_BELOW_COMMITTED",
                   "PROLONGATION_REASON_REQUIRED",
+                  "ANALYTICS_RANGE_INVALID",
+                  "PROLONGATION_CALL_INCOMPLETE",
+                  "PROLONGATION_REPORT_URL_INVALID",
                   "WORK_SOURCE_CLOSED",
                   "WORK_BINDING_INVALID",
                   "TASK_TRANSITION_INVALID",

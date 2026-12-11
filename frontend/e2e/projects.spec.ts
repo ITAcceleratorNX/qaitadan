@@ -45,6 +45,7 @@ test('опер. директор: проекты Qaitadan и Adwave, очере�
     'Проекты',
     'Ожидают запуска',
     'Подбор команды',
+    'Пролонгация',
   ]);
 
   // Qaitadan: команда, объёмы и журнал; участник из seed — в составе
@@ -79,6 +80,7 @@ test('опер. директор: проекты Qaitadan и Adwave, очере�
   for (const [slug, heading] of [
     ['launch', 'Ожидают запуска'],
     ['preliminary', 'Подбор команды'],
+    ['prolongation', 'Пролонгация'],
   ] as const) {
     await page.goto(`/projects/${slug}`);
     await expect(

@@ -24,6 +24,8 @@ const SAFE_FOR_STANDARD: readonly Permission[] = [
   P.PROJECT_PERIOD_WRITE,
   P.PROLONGATION_READ,
   P.PROLONGATION_WRITE,
+  // Открывает только обзор: блоки считаются по собственным правам роли
+  P.ANALYTICS_READ,
   P.REFERENCES_READ,
   P.CATALOG_READ,
   P.EMPLOYEES_READ,

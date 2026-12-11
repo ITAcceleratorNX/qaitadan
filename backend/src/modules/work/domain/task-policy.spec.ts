@@ -189,8 +189,12 @@ describe('Жизненный цикл и объём задачи', () => {
     expect(() => {
       assertTaskKind('PROLONGATION_CALL', project);
     }).toThrow();
+    // Автозадачу пролонгации ставит период (§4.1), руками — нельзя
     expect(() => {
       assertTaskKind('PROLONGATION_REPORT', project, 'period');
+    }).toThrow('TASK_SYSTEM_MANAGED');
+    expect(() => {
+      assertTaskKind('PROLONGATION_CALL', project, 'period');
     }).not.toThrow();
     expect(() => {
       assertTaskKind('STRATEGY_SESSION', project);
