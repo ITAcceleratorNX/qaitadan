@@ -29,6 +29,8 @@ export interface ProjectRateInput {
     readonly validFrom: BusinessDate | null;
     /** Первый день без назначения (интервал `[)`); null — бессрочно. */
     readonly validTo: BusinessDate | null;
+    /** Назначение заменило другое: замена в середине месяца не утверждена (ТЗ §6). */
+    readonly replacement?: boolean;
   };
   /** Договорный период проекта: старт и последний день включительно. */
   readonly period: {
@@ -92,7 +94,10 @@ export function projectRateLine(input: ProjectRateInput): AccrualLine | null {
   const blockers: AccrualBlockerCode[] = [];
   if (rate === null) blockers.push('RATE_NOT_AGREED');
   if (startsOn === null) blockers.push('START_DATE_MISSING');
-  if (endsInMonth(input, last)) blockers.push('ASSIGNMENT_ENDS_IN_MONTH');
+  const replacedInMonth =
+    assignment.replacement === true && startsOn !== null && startsOn > first;
+  if (endsInMonth(input, last) || replacedInMonth)
+    blockers.push('ASSIGNMENT_ENDS_IN_MONTH');
   const factor =
     startsOn === null ? null : monthFactor(first, startsOn, input.calendar);
   if (factor && 'blocker' in factor) blockers.push(factor.blocker);

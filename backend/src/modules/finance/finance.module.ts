@@ -4,6 +4,18 @@ import { PrismaFinanceQuery } from './infrastructure/finance-query';
 import { ClientLedgerQuery } from './application/client-ledger.query';
 import { PrismaClientLedgerQuery } from './infrastructure/client-ledger.query';
 import { Module } from '@nestjs/common';
+import { AccrualPeriodsController } from './api/accrual-periods.controller';
+import { WorkCalendarController } from './api/work-calendar.controller';
+import { AccrualBasisService } from './application/accrual-basis.service';
+import { AccrualPeriodStore } from './application/accrual-period-store';
+import { AccrualPeriodsService } from './application/accrual-periods.service';
+import { FinanceMetrics } from './application/finance-metrics';
+import {
+  WorkCalendarService,
+  WorkCalendarStore,
+} from './application/work-calendar.service';
+import { PrismaAccrualPeriodStore } from './infrastructure/accrual-period-store';
+import { PrismaWorkCalendarStore } from './infrastructure/work-calendar.store';
 import { AccrualStore } from './application/accrual-store';
 import { PieceAccruals } from './application/piece-accruals';
 import { PrismaAccrualStore } from './infrastructure/accrual-store';
@@ -17,13 +29,25 @@ import { FinancialParametersService } from './application/financial-parameters.s
 /** Финансы (§4.1 плана): условия оплаты. Чтение финансового фундамента, запись — после финансового ТЗ. */
 @Module({
   imports: [DirectoryModule],
-  controllers: [FinanceController, PaymentTermsController, AccrualsController],
+  controllers: [
+    FinanceController,
+    PaymentTermsController,
+    AccrualsController,
+    AccrualPeriodsController,
+    WorkCalendarController,
+  ],
   exports: [PaymentTermPins, PieceAccruals],
   providers: [
     PaymentTermsService,
     PaymentTermPins,
     FinancialParametersService,
     PieceAccruals,
+    AccrualPeriodsService,
+    AccrualBasisService,
+    WorkCalendarService,
+    FinanceMetrics,
+    { provide: AccrualPeriodStore, useClass: PrismaAccrualPeriodStore },
+    { provide: WorkCalendarStore, useClass: PrismaWorkCalendarStore },
     { provide: AccrualStore, useClass: PrismaAccrualStore },
     { provide: FinanceQuery, useClass: PrismaFinanceQuery },
     { provide: ClientLedgerQuery, useClass: PrismaClientLedgerQuery },

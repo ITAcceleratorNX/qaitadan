@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { claimVersion } from '../../../platform/records';
 import {
   businessDateToUtc,
   toBusinessDate,
@@ -26,6 +27,7 @@ const STORED = {
   amount: true,
   amountKzt: true,
   blockerCode: true,
+  basisConfirmedAt: true,
   version: true,
 } as const satisfies Prisma.AccrualSelect;
 
@@ -177,6 +179,28 @@ export class PrismaAccrualStore extends AccrualStore {
     );
   }
 
+  async findById(id: string) {
+    const row = await this.txHost.tx.accrual.findUnique({
+      where: { id },
+      select: STORED,
+    });
+    return row && present(row);
+  }
+
+  claim(id: string, version: number) {
+    return claimVersion(this.txHost.tx.accrual, id, version);
+  }
+
+  async confirmBasis(id: string, actorUserId: string, at: Date) {
+    return present(
+      await this.txHost.tx.accrual.update({
+        where: { id },
+        data: { basisConfirmedById: actorUserId, basisConfirmedAt: at },
+        select: STORED,
+      }),
+    );
+  }
+
   async recalculate(id: string, row: CalculatedAccrual) {
     return present(
       await this.txHost.tx.accrual.update({
@@ -184,6 +208,9 @@ export class PrismaAccrualStore extends AccrualStore {
         data: {
           ...calculated(row),
           paymentTermId: row.paymentTermId,
+          // Пересчёт меняет сумму или основание: подтверждение основания нужно заново
+          basisConfirmedById: null,
+          basisConfirmedAt: null,
           version: { increment: 1 },
         },
         select: STORED,

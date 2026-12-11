@@ -23,7 +23,7 @@ export function lastDayOfMonth(month: BusinessDate): BusinessDate {
   return addDays(addMonths(firstDayOfMonth(month), 1), -1);
 }
 
-function isWeekday(day: BusinessDate) {
+export function isWeekday(day: BusinessDate) {
   const weekday = new Date(`${day}T00:00:00.000Z`).getUTCDay();
   return weekday !== 0 && weekday !== 6;
 }

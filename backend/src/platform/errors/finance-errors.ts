@@ -26,6 +26,14 @@ export const FINANCE_ERRORS = {
     status: 409,
     message: 'Такой переход статуса расчётного месяца недоступен',
   },
+  ACCRUAL_PERIOD_NOT_ENDED: {
+    status: 409,
+    message: 'Месяц ещё не закончился: подтвердить его можно со следующего дня',
+  },
+  ACCRUAL_STATUS_INVALID: {
+    status: 409,
+    message: 'Действие недоступно в текущем статусе начисления',
+  },
   ACCRUAL_PERIOD_HAS_BLOCKERS: {
     status: 409,
     message:

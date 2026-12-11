@@ -16,6 +16,9 @@ import {
   presentParameters,
 } from '../application/financial-parameters-view';
 import { presentAccrual } from './finance-mapping';
+import { presentPeriod } from './accrual-period-store';
+import type { PageRequest } from '../../../platform/http/page';
+import type { AccrualPeriodView } from '../application/finance-query';
 const scopedAccruals = (access: AccessContext) =>
   scopeWhere<Prisma.AccrualWhereInput>(access, P.ACCRUAL_READ, {
     direction: (ids) => ({ project: { directionId: { in: ids } } }),
@@ -68,6 +71,65 @@ export class PrismaFinanceQuery extends FinanceQuery {
     });
     if (!row) throw new DomainError('NOT_FOUND');
     return presentAccrual(access, row);
+  }
+  async periods(access: AccessContext, filter: PageRequest) {
+    const [rows, total] = await Promise.all([
+      this.txHost.tx.accrualPeriod.findMany({
+        orderBy: { month: 'desc' },
+        ...pageWindow(filter),
+      }),
+      this.txHost.tx.accrualPeriod.count(),
+    ]);
+    return toPage(
+      await Promise.all(rows.map((row) => this.periodTotals(access, row))),
+      total,
+      filter,
+    );
+  }
+  async period(access: AccessContext, month: string) {
+    const row = await this.txHost.tx.accrualPeriod.findUnique({
+      where: { month: businessDateToUtc(month) },
+    });
+    if (!row) throw new DomainError('NOT_FOUND');
+    return this.periodTotals(access, row);
+  }
+  /** Итоги считаются тем же условием области, что и реестр (ADR-29 D8). */
+  private async periodTotals(
+    access: AccessContext,
+    row: Prisma.AccrualPeriodGetPayload<object>,
+  ): Promise<AccrualPeriodView> {
+    const where = {
+      AND: [scopedAccruals(access), { accrualMonth: row.month }],
+    };
+    const [lines, blockers] = await Promise.all([
+      this.txHost.tx.accrual.groupBy({
+        by: ['kind', 'status'],
+        where,
+        _count: { _all: true },
+        _sum: { amountKzt: true },
+        orderBy: [{ kind: 'asc' }, { status: 'asc' }],
+      }),
+      this.txHost.tx.accrual.groupBy({
+        by: ['blockerCode'],
+        where: { AND: [where, { status: 'NEEDS_REVIEW' }] },
+        _count: { _all: true },
+        orderBy: { blockerCode: 'asc' },
+      }),
+    ]);
+    return {
+      ...presentPeriod(row),
+      lines: lines.map((line) => ({
+        kind: line.kind,
+        status: line.status,
+        count: line._count._all,
+        amountKzt: (line._sum.amountKzt ?? new Prisma.Decimal(0)).toFixed(2),
+      })),
+      blockers: blockers.flatMap((line) =>
+        line.blockerCode
+          ? [{ code: line.blockerCode, count: line._count._all }]
+          : [],
+      ),
+    };
   }
   async parameters(access: AccessContext, filter: ParametersFilter) {
     const canManage = access.can(P.FINANCE_PARAMETERS_WRITE);

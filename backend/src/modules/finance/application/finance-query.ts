@@ -1,6 +1,7 @@
 import type { PageRequest, Page } from '../../../platform/http/page';
 import type { AccessContext } from '../../../access/policy';
 import type { EnumCode } from '../../directory';
+import type { PeriodRow } from './accrual-period-store';
 export interface FinanceFilter extends PageRequest {
   readonly projectId?: string;
   readonly employeeId?: string;
@@ -63,6 +64,21 @@ export interface FinancialParametersView {
   readonly approvedById: string | null;
   readonly approvedAt: Date | null;
 }
+/** Расчётный месяц и итоги его строк в области доступа пользователя. */
+export interface AccrualPeriodView extends PeriodRow {
+  /** Строки по виду и статусу: количество и сумма в тенге (без строк без суммы). */
+  readonly lines: readonly {
+    readonly kind: string;
+    readonly status: string;
+    readonly count: number;
+    readonly amountKzt: string;
+  }[];
+  /** Строки «Требует уточнения» по причинам. */
+  readonly blockers: readonly {
+    readonly code: string;
+    readonly count: number;
+  }[];
+}
 /** Порт чтения. Право на финансовую запись не открывает родительскую карточку. */
 export abstract class FinanceQuery {
   abstract accruals(
@@ -70,6 +86,14 @@ export abstract class FinanceQuery {
     filter: FinanceFilter,
   ): Promise<Page<AccrualView>>;
   abstract accrual(access: AccessContext, id: string): Promise<AccrualView>;
+  abstract periods(
+    access: AccessContext,
+    filter: PageRequest,
+  ): Promise<Page<AccrualPeriodView>>;
+  abstract period(
+    access: AccessContext,
+    month: string,
+  ): Promise<AccrualPeriodView>;
   abstract parameters(
     access: AccessContext,
     filter: ParametersFilter,

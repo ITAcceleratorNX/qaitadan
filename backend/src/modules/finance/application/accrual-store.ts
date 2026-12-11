@@ -43,6 +43,7 @@ export interface StoredAccrual {
   readonly amount: string | null;
   readonly amountKzt: string | null;
   readonly blockerCode: string | null;
+  readonly basisConfirmedAt: Date | null;
   readonly version: number;
 }
 
@@ -58,6 +59,15 @@ export abstract class AccrualStore {
   abstract lockMonth(month: BusinessDate): Promise<AccrualPeriodState>;
   abstract findByKey(idempotencyKey: string): Promise<StoredAccrual | null>;
   abstract create(row: CalculatedAccrual): Promise<StoredAccrual>;
+  abstract findById(id: string): Promise<StoredAccrual | null>;
+  /** `claimVersion()`: первая операция правки строки (§11.7 плана). */
+  abstract claim(id: string, version: number): Promise<void>;
+  /** Отметка подтверждения основания проектной ставки: автор и время. */
+  abstract confirmBasis(
+    id: string,
+    actorUserId: string,
+    at: Date,
+  ): Promise<StoredAccrual>;
   /** Пересчёт черновика или строки «Требует уточнения» с тем же ключом. */
   abstract recalculate(
     id: string,
