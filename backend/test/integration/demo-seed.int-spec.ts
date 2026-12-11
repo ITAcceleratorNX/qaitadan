@@ -33,6 +33,8 @@ describe('Демо-seed (SEC-9)', () => {
       projects: await prisma.project.count(),
       tasks: await prisma.task.count(),
       submissions: await prisma.taskSubmission.count(),
+      calendarDays: await prisma.workCalendarDay.count(),
+      calendarMonths: await prisma.workCalendarMonth.count(),
     };
   }
 
@@ -41,6 +43,13 @@ describe('Демо-seed (SEC-9)', () => {
     const before = await counts();
     // Демо-задачи монтажёра: назначенная и сданная на проверку версией 1
     expect(before).toMatchObject({ tasks: 2, submissions: 1 });
+    // Календарь 2026: прошедшие месяцы подтверждены (триггер сверил рабочие дни)
+    expect(before).toMatchObject({ calendarDays: 15, calendarMonths: 11 });
+    expect(
+      await prisma.workCalendarMonth.findUniqueOrThrow({
+        where: { month: new Date('2026-03-01') },
+      }),
+    ).toMatchObject({ workingDays: 18 });
     await prisma.service.updateMany({ data: { unitPrice: '777.00' } });
     const role = await prisma.role.findUniqueOrThrow({
       where: { name: 'Координатор клиентского сервиса (демо)' },

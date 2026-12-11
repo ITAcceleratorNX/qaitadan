@@ -18,3 +18,18 @@ export class MutableClock extends Clock {
     this.offsetMs += hours * HOUR + minutes * MINUTE + seconds * SECOND;
   }
 }
+
+/** Часы на заданной дате, которые тест переводит: например, из рабочего месяца в расчётный. */
+export class SettableClock extends Clock {
+  constructor(private at: Date) {
+    super();
+  }
+
+  now(): Date {
+    return this.at;
+  }
+
+  set(at: string): void {
+    this.at = new Date(at);
+  }
+}

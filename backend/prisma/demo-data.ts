@@ -8,6 +8,7 @@ import {
 import { ensureAdwaveCatalog, ensureCatalog } from './demo-catalog';
 import { ensureDemoCatalogExtras } from './demo-catalog-extras';
 import { ensureDemoRole } from './demo-role';
+import { ensureDemoCalendar } from './demo-calendar';
 import { ensureDemoEconomics } from './demo-economics';
 import { ensureDemoNorms } from './demo-norms';
 import { ensureDemoTasks } from './demo-tasks';
@@ -235,6 +236,7 @@ export async function seedDemoData(
   const adwave = await ensureAdwaveCatalog(prisma, designer.id);
   await ensureDemoTeam(prisma, accounts);
   await ensureDemoEconomics(prisma, admin.id);
+  await ensureDemoCalendar(prisma, admin.id);
   await ensureDemoNorms(prisma, admin.id);
   await ensureDemoCatalogExtras(prisma, {
     qaitadan: smm.id,
