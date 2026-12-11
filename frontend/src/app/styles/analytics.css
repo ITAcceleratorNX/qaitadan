@@ -1,16 +1,21 @@
 /* Главная: управленческий обзор и карточка пролонгации (ТЗ «Пролонгация и аналитика» §6.1). */
+/* Показатели — одна полоса с разделителями, а не россыпь карточек */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   margin-bottom: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 
+/* Разделители — правая и нижняя линии; крайние срезает overflow у полосы */
 .kpi {
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-md);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  box-shadow:
+    1px 0 0 var(--line-soft),
+    0 1px 0 var(--line-soft);
 }
 
 .kpi-label {
@@ -21,6 +26,8 @@
 .kpi-value {
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
   margin-top: var(--space-1);
 }
 
@@ -35,8 +42,9 @@
 }
 
 .overview-block h2 {
-  font-size: var(--text-lg);
-  margin: 0 0 var(--space-3);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  margin: 0 0 var(--space-2);
 }
 
 .details-grid {

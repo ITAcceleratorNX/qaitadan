@@ -172,7 +172,9 @@ describe('Нормативы', () => {
     const row = (await screen.findByText('Объём работ, Рилс')).closest(
       'tr',
     ) as HTMLElement;
-    await user.click(within(row).getByRole('button', { name: 'Новая версия' }));
+    // Третье действие строки — в меню «⋯»
+    await user.click(within(row).getByRole('button', { name: 'Ещё действия' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Новая версия' }));
     const dialog = screen.getByRole('dialog', {
       name: 'Новая версия норматива',
     });

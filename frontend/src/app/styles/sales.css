@@ -73,8 +73,7 @@
 .history-list {
   list-style: none;
   margin: 0;
-  padding: 0 0 0 var(--space-4);
-  border-left: 2px solid var(--line);
+  padding: 0;
   display: grid;
   gap: var(--space-3);
 }
@@ -91,18 +90,17 @@
   overflow-wrap: anywhere;
 }
 
-.view-toggle {
-  display: inline-flex;
-  gap: var(--space-1);
-}
-
 /* Воронка: девять колонок этапов шире экрана — прокручивается сама доска */
 .deal-board .kanban-column {
   flex-basis: min(280px, 85vw);
 }
 
 .column-sum {
-  padding: var(--space-2) var(--space-4) 0;
+  margin: calc(var(--space-2) * -1) 0 var(--space-2);
+  padding: 0 var(--space-3);
+  color: var(--ink-2);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 
 .deal-board .kanban-column.drop-closed {
@@ -114,7 +112,7 @@
   display: block;
   width: 100%;
   cursor: pointer;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
 }
 
 .deal-tile-button:focus-visible {
@@ -190,7 +188,7 @@
 
 .calc-history caption {
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   padding-bottom: var(--space-2);
 }
 

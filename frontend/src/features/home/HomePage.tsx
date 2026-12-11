@@ -9,6 +9,7 @@ import {
   today,
 } from '../../shared/lib/format';
 import { DataTable } from '../../shared/ui/DataTable';
+import { DateInput } from '../../shared/ui/DateInput';
 import { EmptyState } from '../../shared/ui/Feedback';
 import { FilterBar } from '../../shared/ui/FilterBar';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
@@ -100,30 +101,28 @@ export default function HomePage() {
   return (
     <div>
       <FilterBar>
-        <label className="field-inline">
-          С{' '}
-          <input
-            type="date"
-            aria-label="Период с"
+        <span className="field-inline">
+          С
+          <DateInput
+            label="Период с"
             value={from}
             max={to}
-            onChange={(e) => {
-              if (e.target.value) setFrom(e.target.value);
+            onValueChange={(value) => {
+              if (value) setFrom(value);
             }}
           />
-        </label>
-        <label className="field-inline">
-          по{' '}
-          <input
-            type="date"
-            aria-label="Период по"
+        </span>
+        <span className="field-inline">
+          по
+          <DateInput
+            label="Период по"
             value={to}
             min={from}
-            onChange={(e) => {
-              if (e.target.value) setTo(e.target.value);
+            onValueChange={(value) => {
+              if (value) setTo(value);
             }}
           />
-        </label>
+        </span>
       </FilterBar>
       <ErrorBanner error={overview.error} />
       {overview.isPending && <Loading />}
