@@ -5,6 +5,7 @@ export interface StoredMonthLine {
   readonly id: string;
   readonly idempotencyKey: string;
   readonly kind: string;
+  readonly employeeId: string;
   readonly status: string;
   readonly amount: string | null;
   readonly blockerCode: string | null;

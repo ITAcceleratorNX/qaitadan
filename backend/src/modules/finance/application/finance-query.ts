@@ -28,7 +28,9 @@ export interface AccrualBasis {
 export interface AccrualView {
   readonly id: string;
   readonly employeeId: string;
+  readonly employeeName: string;
   readonly projectId: string | null;
+  readonly projectName: string | null;
   readonly reportingPeriodId: string | null;
   readonly projectPeriodId: string | null;
   readonly kind: string;

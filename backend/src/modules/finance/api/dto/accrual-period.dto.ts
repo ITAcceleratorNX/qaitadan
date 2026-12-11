@@ -77,6 +77,7 @@ class CalculationItemResponse {
   @ApiProperty() idempotencyKey!: string;
   @ApiProperty({ enum: enumCodes('accrualKind') }) kind!: string;
   @ApiProperty({ type: String, nullable: true }) employeeId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) employeeName!: string | null;
   @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
   @ApiProperty({ type: String, nullable: true }) projectPeriodId!:
     string | null;

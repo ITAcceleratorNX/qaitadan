@@ -39,6 +39,16 @@ const PAGES = [
   { name: 'norms', path: '/references/norms', ready: 'Нормативы' },
   { name: 'employees', path: '/team/employees', ready: 'Сотрудники' },
   {
+    name: 'finance-accruals',
+    path: '/finance/accruals',
+    ready: 'Расчётный месяц',
+  },
+  {
+    name: 'finance-calendar',
+    path: '/finance/calendar',
+    ready: 'Исключения',
+  },
+  {
     name: 'finance-settings',
     path: '/finance/settings',
     ready: 'Профиль на дату',

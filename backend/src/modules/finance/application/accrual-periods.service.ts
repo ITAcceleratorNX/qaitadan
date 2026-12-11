@@ -23,6 +23,7 @@ export interface MonthCalculationItem {
   readonly idempotencyKey: string;
   readonly kind: string;
   readonly employeeId: string | null;
+  readonly employeeName: string | null;
   readonly projectId: string | null;
   readonly projectPeriodId: string | null;
   readonly assignmentId: string | null;
@@ -46,7 +47,11 @@ export interface MonthCalculation {
   readonly items: readonly MonthCalculationItem[];
 }
 
-function present(month: string, items: PreviewItem[]): MonthCalculation {
+function present(
+  month: string,
+  items: PreviewItem[],
+  names: ReadonlyMap<string, string>,
+): MonthCalculation {
   return {
     month,
     summary: previewSummary(items),
@@ -56,7 +61,9 @@ function present(month: string, items: PreviewItem[]): MonthCalculation {
         outcome,
         idempotencyKey,
         kind: line?.kind ?? stored?.kind ?? '',
-        employeeId: calculated?.employeeId ?? null,
+        employeeId: calculated?.employeeId ?? stored?.employeeId ?? null,
+        employeeName:
+          names.get(calculated?.employeeId ?? stored?.employeeId ?? '') ?? null,
         projectId: calculated?.projectId ?? null,
         projectPeriodId: calculated?.projectPeriodId ?? null,
         assignmentId: calculated?.assignmentId ?? null,
@@ -98,7 +105,7 @@ export class AccrualPeriodsService {
       calculateMonth(await this.periods.sources(month)),
       await this.periods.monthLines(month),
     );
-    return present(month, items);
+    return present(month, items, await this.periods.employeeNames(items));
   }
 
   async calculate(
@@ -120,7 +127,7 @@ export class AccrualPeriodsService {
       await this.periods.monthLines(month),
     );
     for (const item of items) await this.apply(access, item);
-    return present(month, items);
+    return present(month, items, await this.periods.employeeNames(items));
   }
 
   private async apply(access: AccessContext, item: PreviewItem) {

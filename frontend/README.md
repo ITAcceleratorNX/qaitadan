@@ -46,6 +46,8 @@ npm run dev -w frontend
 | Календарь | `/calendar` | `event.read` | в разработке |
 | Документы | `/documents` | `contract.read`, `contract.scope.read` | реестр договоров, версии, файлы, согласование, подписание и запуск проекта; шаблоны — `document_templates.read` |
 | Финансы | `/finance/overview` | `accrual.read`, `invoice.read`, `project.finance.read`, `compensation.read` | в разработке |
+| | `/finance/accruals` | `accrual.read` | реестр начислений, расчётный месяц, детализация: `features/accruals/AccrualsPage`; расчёт — `accrual.calculate`, подтверждение и основание — `accrual.approve`, закрытие — `accrual.period.close`, корректировка — `accrual.adjust`; расчёт и история строки — только с `accrual.basis.read` |
+| | `/finance/calendar` | `finance.calendar.read` | производственный календарь: `features/work-calendar/WorkCalendarPage`; исключения и подтверждение месяцев — `finance.calendar.write` |
 | | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства: `features/finance/FinanceSettingsPage`; черновики — `finance.parameters.write`, активация — `finance.parameters.activate` |
 | Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab`; требуемые специализации, история цен на дату |
 | | `/references/packages` | `catalog.read` | пакеты: `features/catalog/PackagesTab`; проверки состава, «Недоступен для выбора», история цен |

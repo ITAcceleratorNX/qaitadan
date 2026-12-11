@@ -55,6 +55,8 @@ const MANAGEMENT = [
     'base_rates.read',
     'accrual.read',
     'accrual.basis.read',
+    'accrual.calculate',
+    'finance.calendar.read',
     'invoice.read',
     'employees.contacts.read',
     'employees.notes.read',
@@ -99,6 +101,7 @@ export const CEO = [
     'base_rates.write',
     'finance.parameters.write',
     'finance.parameters.activate',
+    'finance.calendar.write',
   ),
 ];
 
@@ -116,8 +119,10 @@ export const FINANCIER = [
     'accrual.read',
     'accrual.basis.read',
     'finance.parameters.read',
+    'finance.calendar.read',
     'invoice.read',
   ),
+  ...grant('ALL', 'accrual.calculate', 'finance.calendar.write'),
 ];
 
 /** admin@ — только учётные записи и доступы */

@@ -50749,7 +50749,14 @@
           "employeeId": {
             "type": "string"
           },
+          "employeeName": {
+            "type": "string"
+          },
           "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectName": {
             "type": "string",
             "nullable": true
           },
@@ -50852,7 +50859,9 @@
         "required": [
           "id",
           "employeeId",
+          "employeeName",
           "projectId",
+          "projectName",
           "reportingPeriodId",
           "projectPeriodId",
           "kind",
@@ -51033,7 +51042,14 @@
           "employeeId": {
             "type": "string"
           },
+          "employeeName": {
+            "type": "string"
+          },
           "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectName": {
             "type": "string",
             "nullable": true
           },
@@ -51156,7 +51172,9 @@
         "required": [
           "id",
           "employeeId",
+          "employeeName",
           "projectId",
+          "projectName",
           "reportingPeriodId",
           "projectPeriodId",
           "kind",
@@ -51575,6 +51593,10 @@
             "type": "string",
             "nullable": true
           },
+          "employeeName": {
+            "type": "string",
+            "nullable": true
+          },
           "projectId": {
             "type": "string",
             "nullable": true
@@ -51677,6 +51699,7 @@
           "idempotencyKey",
           "kind",
           "employeeId",
+          "employeeName",
           "projectId",
           "projectPeriodId",
           "assignmentId",

@@ -172,6 +172,7 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
         id: true,
         idempotencyKey: true,
         kind: true,
+        employeeId: true,
         status: true,
         amount: true,
         blockerCode: true,
@@ -180,6 +181,27 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
       orderBy: { idempotencyKey: 'asc' },
     });
     return rows.map((row) => ({ ...row, amount: decimal(row.amount) }));
+  }
+
+  async employeeNames(
+    items: readonly {
+      readonly calculated?: { readonly employeeId: string } | null;
+      readonly stored?: { readonly employeeId: string } | null;
+    }[],
+  ) {
+    const ids = [
+      ...new Set(
+        items.flatMap((item) => [
+          ...(item.calculated ? [item.calculated.employeeId] : []),
+          ...(item.stored ? [item.stored.employeeId] : []),
+        ]),
+      ),
+    ];
+    const rows = await this.txHost.tx.employee.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, fullName: true },
+    });
+    return new Map(rows.map((row) => [row.id, row.fullName]));
   }
 
   async readiness(month: string): Promise<MonthReadiness> {

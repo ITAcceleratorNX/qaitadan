@@ -40,6 +40,13 @@ export abstract class AccrualPeriodStore {
   /** Создаёт месяц, если его нет, и блокирует FOR UPDATE: расчёт и подтверждение по очереди. */
   abstract lock(month: BusinessDate): Promise<PeriodRow>;
   abstract monthLines(month: BusinessDate): Promise<StoredMonthLine[]>;
+  /** Имена сотрудников строк предпросмотра: экран показывает людей, а не id. */
+  abstract employeeNames(
+    items: readonly {
+      readonly calculated?: { readonly employeeId: string } | null;
+      readonly stored?: { readonly employeeId: string } | null;
+    }[],
+  ): Promise<ReadonlyMap<string, string>>;
   abstract readiness(month: BusinessDate): Promise<MonthReadiness>;
   /** Утверждает все черновики месяца; возвращает id утверждённых строк. */
   abstract approveDrafts(

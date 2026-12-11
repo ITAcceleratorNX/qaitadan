@@ -20,7 +20,10 @@ function basis(snapshot: unknown): AccrualBasis | null {
 }
 export function presentAccrual(
   access: AccessContext,
-  row: Accrual & { project: { directionId: string } | null },
+  row: Accrual & {
+    project: { directionId: string; name: string } | null;
+    employee: { fullName: string };
+  },
 ): AccrualView {
   const canReadBasis = access.allows(
     P.ACCRUAL_BASIS_READ,
@@ -30,7 +33,9 @@ export function presentAccrual(
   return {
     id: row.id,
     employeeId: row.employeeId,
+    employeeName: row.employee.fullName,
     projectId: row.projectId,
+    projectName: row.project?.name ?? null,
     projectPeriodId: row.projectPeriodId,
     reportingPeriodId: row.reportingPeriodId,
     kind: row.kind,

@@ -103,6 +103,7 @@ describe('Предпросмотр месяца', () => {
     id: key,
     idempotencyKey: key,
     kind: 'SALARY',
+    employeeId: 'e1',
     status,
     amount,
     blockerCode: null,

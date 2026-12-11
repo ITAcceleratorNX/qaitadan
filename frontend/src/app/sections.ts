@@ -133,6 +133,22 @@ export const SECTIONS: readonly Section[] = [
         ],
       },
       {
+        slug: 'accruals',
+        label: 'Начисления',
+        description:
+          'Начисления сотрудникам за месяц: расчёт окладов и ставок, подтверждение, закрытие и корректировки.',
+        anyOf: ['accrual.read'],
+        page: lazy(() => import('../features/accruals/AccrualsPage')),
+      },
+      {
+        slug: 'calendar',
+        label: 'Производственный календарь',
+        description:
+          'Рабочие дни месяцев для пропорции окладов: праздники, переносы и подтверждение месяцев.',
+        anyOf: ['finance.calendar.read'],
+        page: lazy(() => import('../features/work-calendar/WorkCalendarPage')),
+      },
+      {
         slug: 'settings',
         label: 'Финансовые настройки',
         description:

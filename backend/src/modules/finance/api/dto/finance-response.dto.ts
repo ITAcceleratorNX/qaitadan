@@ -13,7 +13,9 @@ export class AccrualBasisResponse {
 export class AccrualResponse {
   @ApiProperty() id!: string;
   @ApiProperty() employeeId!: string;
+  @ApiProperty() employeeName!: string;
   @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) projectName!: string | null;
   @ApiProperty({ type: String, nullable: true }) reportingPeriodId!:
     string | null;
   @ApiProperty({ type: String, nullable: true }) projectPeriodId!:

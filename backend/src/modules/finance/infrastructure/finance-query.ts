@@ -32,7 +32,10 @@ const scopedAccruals = (access: AccessContext) =>
       SELF: (ctx) => (ctx.employeeId ? { employeeId: ctx.employeeId } : null),
     },
   });
-const INCLUDE = { project: { select: { directionId: true } } } as const;
+const INCLUDE = {
+  project: { select: { directionId: true, name: true } },
+  employee: { select: { fullName: true } },
+} as const;
 const HISTORY_LIMIT = 50;
 const kzt = (value: Prisma.Decimal | null) =>
   (value ?? new Prisma.Decimal(0)).toFixed(2);

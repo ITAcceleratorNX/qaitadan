@@ -7410,7 +7410,9 @@ export interface components {
         AccrualResponse: {
             id: string;
             employeeId: string;
+            employeeName: string;
             projectId: string | null;
+            projectName: string | null;
             reportingPeriodId: string | null;
             projectPeriodId: string | null;
             /** @enum {string} */
@@ -7478,7 +7480,9 @@ export interface components {
         AccrualDetailResponse: {
             id: string;
             employeeId: string;
+            employeeName: string;
             projectId: string | null;
+            projectName: string | null;
             reportingPeriodId: string | null;
             projectPeriodId: string | null;
             /** @enum {string} */
@@ -7612,6 +7616,7 @@ export interface components {
             /** @enum {string} */
             kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
             employeeId: string | null;
+            employeeName: string | null;
             projectId: string | null;
             projectPeriodId: string | null;
             assignmentId: string | null;
