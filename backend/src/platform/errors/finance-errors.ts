@@ -1,4 +1,9 @@
 export const FINANCE_ERRORS = {
+  ACCRUAL_EXPORT_TOO_LARGE: {
+    status: 422,
+    message:
+      'В выгрузку попадает больше 10 000 строк: сузьте фильтры, например по месяцу',
+  },
   FINANCE_INPUT_INVALID: {
     status: 422,
     message: 'Проверьте суммы, плановую выручку и ставку налога',

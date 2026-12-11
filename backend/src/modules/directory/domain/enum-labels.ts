@@ -247,3 +247,9 @@ export function enumCodes<Name extends keyof Labels>(
 ): EnumCode<Name>[] {
   return Object.keys(ENUM_LABELS[name]) as EnumCode<Name>[];
 }
+
+/** Русская подпись значения для файлов и писем; неизвестный код остаётся кодом. */
+export function enumLabel(name: keyof Labels, code: string): string {
+  const labels: Readonly<Record<string, string>> = ENUM_LABELS[name];
+  return labels[code] ?? code;
+}

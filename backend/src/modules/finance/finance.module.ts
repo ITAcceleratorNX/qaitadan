@@ -1,4 +1,10 @@
 import { AccrualsController } from './api/accruals.controller';
+import { AccrualReportsController } from './api/accrual-reports.controller';
+import {
+  AccrualExportService,
+  AccrualReports,
+} from './application/accrual-reports';
+import { PrismaAccrualReports } from './infrastructure/accrual-reports';
 import { FinanceQuery } from './application/finance-query';
 import { PrismaFinanceQuery } from './infrastructure/finance-query';
 import { ClientLedgerQuery } from './application/client-ledger.query';
@@ -47,6 +53,8 @@ import { FinancialParametersService } from './application/financial-parameters.s
   controllers: [
     FinanceController,
     PaymentTermsController,
+    // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
+    AccrualReportsController,
     AccrualsController,
     AccrualPeriodsController,
     WorkCalendarController,
@@ -71,6 +79,8 @@ import { FinancialParametersService } from './application/financial-parameters.s
     { provide: AdjustmentStore, useClass: PrismaAdjustmentStore },
     WorkCalendarService,
     FinanceMetrics,
+    AccrualExportService,
+    { provide: AccrualReports, useClass: PrismaAccrualReports },
     { provide: AccrualPeriodStore, useClass: PrismaAccrualPeriodStore },
     { provide: WorkCalendarStore, useClass: PrismaWorkCalendarStore },
     { provide: AccrualStore, useClass: PrismaAccrualStore },

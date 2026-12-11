@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { signedMoney } from '../../shared/lib/format';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { formatDate } from '../../shared/lib/format';
 import { DataTable, RowActions } from '../../shared/ui/DataTable';
@@ -9,12 +10,7 @@ import { ProtectedError } from '../../shared/ui/QueryState';
 import { useReferences } from '../references/ReferencesContext';
 import { economicsApi, type Economics } from './api';
 import { EconomicsDetailsModal } from './EconomicsDetailsModal';
-import {
-  ActualState,
-  money,
-  NotCalculatedReasons,
-  signedMoney,
-} from './format';
+import { ActualState, money, NotCalculatedReasons } from './format';
 
 /**
  * Финансы → Экономика проектов (ТЗ финансов §8, ADR-29 D7): план против расчётного

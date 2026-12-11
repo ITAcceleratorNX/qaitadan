@@ -3,11 +3,12 @@ import type {
   Accrual,
   AccrualDetail,
   Calculation,
+  Comparison,
   Period,
 } from '../features/accruals/api';
 import type { Permission } from '../shared/api/schema';
 import { page, renderWithProviders, sessionWith } from './render';
-import { API, fail, http, ok, server } from './server';
+import { API, HttpResponse, fail, http, ok, server } from './server';
 
 /** Начисления для тестов экранов финансов. Люди и проекты вымышленные. */
 export const ENUMS = {
@@ -134,6 +135,36 @@ export const PREVIEW: Calculation = {
   ],
 };
 
+export const COMPARISON: Comparison = {
+  month: '2026-11-01',
+  baseMonth: '2026-10-01',
+  rows: [
+    {
+      kind: 'PER_UNIT',
+      count: 3,
+      amountKzt: '130000.00',
+      baseCount: 2,
+      baseAmountKzt: '100000.00',
+      deltaKzt: '30000.00',
+    },
+    {
+      kind: 'SALARY',
+      count: 0,
+      amountKzt: '0.00',
+      baseCount: 1,
+      baseAmountKzt: '50000.00',
+      deltaKzt: '-50000.00',
+    },
+  ],
+  total: {
+    count: 3,
+    amountKzt: '130000.00',
+    baseCount: 3,
+    baseAmountKzt: '150000.00',
+    deltaKzt: '-20000.00',
+  },
+};
+
 /**
  * Экран «Начисления» с ответами API: реестр, итог, месяц, детализация. Возвращает
  * параметры запросов списка и тела изменяющих запросов.
@@ -171,6 +202,16 @@ export function renderAccruals(
         ],
       }),
     ),
+    http.get(`${API}/finance/accruals/comparison`, ({ request }) => {
+      listed.push(new URL(request.url).searchParams);
+      return ok(COMPARISON);
+    }),
+    http.get(`${API}/finance/accruals/export`, ({ request }) => {
+      listed.push(new URL(request.url).searchParams);
+      return new HttpResponse('\uFEFFМесяц;Сотрудник\r\n', {
+        headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+      });
+    }),
     http.get(`${API}/finance/accruals/:id`, () =>
       ok({
         ...APPROVED,

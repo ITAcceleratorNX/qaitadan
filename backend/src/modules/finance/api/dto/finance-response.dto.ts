@@ -239,3 +239,23 @@ export class EmployeeAccrualGroupResponse {
   @ApiProperty() count!: number;
   @ApiProperty() amountKzt!: string;
 }
+class ComparisonAmountsResponse {
+  @ApiProperty() count!: number;
+  @ApiProperty({ description: 'Сумма месяца, KZT' }) amountKzt!: string;
+  @ApiProperty() baseCount!: number;
+  @ApiProperty({ description: 'Сумма месяца сравнения, KZT' })
+  baseAmountKzt!: string;
+  @ApiProperty({ description: 'Разница: месяц минус месяц сравнения' })
+  deltaKzt!: string;
+}
+class ComparisonRowResponse extends ComparisonAmountsResponse {
+  @ApiProperty({ enum: enumCodes('accrualKind') }) kind!: string;
+}
+export class AccrualComparisonResponse {
+  @ApiProperty() month!: string;
+  @ApiProperty() baseMonth!: string;
+  @ApiProperty({ type: [ComparisonRowResponse] })
+  rows!: ComparisonRowResponse[];
+  @ApiProperty({ type: ComparisonAmountsResponse })
+  total!: ComparisonAmountsResponse;
+}

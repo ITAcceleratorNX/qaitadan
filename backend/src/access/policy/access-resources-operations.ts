@@ -209,6 +209,19 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
     { adds: [P.ACCRUAL_ADJUST], scopes: ['ALL'], sensitive: true },
     [needs('accruals', 'BASIS')],
   ),
+  // Выгрузка по умолчанию не выдаётся: файл уходит из CRM вместе с суммами (ADR-29)
+  single(
+    'accrual_export',
+    'MONEY',
+    'Выгрузка начислений',
+    {
+      name: 'Выгрузка реестра в CSV по разрешённым полям',
+      adds: [P.ACCRUAL_EXPORT],
+      scopes: ['ALL'],
+      sensitive: true,
+    },
+    [needs('accruals', 'READ')],
+  ),
   resource('work_calendar', 'MONEY', 'Производственный календарь', [
     {
       code: 'READ',

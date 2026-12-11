@@ -188,6 +188,8 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'GET /finance/schedule': 'invoice.read',
   'GET /finance/accruals': 'accrual.read',
   'GET /finance/accruals/totals': 'accrual.read',
+  'GET /finance/accruals/comparison': 'accrual.read',
+  'GET /finance/accruals/export': 'accrual.export',
   'GET /finance/accrual-summary': 'accrual.read',
   'GET /finance/project-economics': 'project.finance.read',
   'GET /finance/project-economics/:periodId': 'project.finance.read',

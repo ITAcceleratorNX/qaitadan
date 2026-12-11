@@ -1,4 +1,5 @@
 import { api, unwrap } from '../../shared/api/client';
+import { saveBlob } from '../../shared/lib/download';
 import { fetchAll, type PageRequest } from '../../shared/api/page';
 import type {
   CreateContractDto,
@@ -194,12 +195,5 @@ export function saveDownload(file: {
   base64: string;
 }) {
   const bytes = Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: file.mimeType }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.fileName;
-  link.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1000);
+  saveBlob(new Blob([bytes], { type: file.mimeType }), file.fileName);
 }

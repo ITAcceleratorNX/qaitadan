@@ -1,4 +1,4 @@
-import { hasFraction, isDecimal, round } from './decimal';
+import { compare, hasFraction, isDecimal, round } from './decimal';
 
 /** Деньги, даты и время для экрана. */
 
@@ -43,4 +43,11 @@ export function formatDateTime(instant: string) {
 /** Сегодняшняя дата агентства, YYYY-MM-DD. */
 export function today() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format();
+}
+
+/** Разница со знаком: «+22 500 ₸» или «−22 500 ₸». */
+export function signedMoney(value: string, currency = 'KZT') {
+  const sign = compare(value, '0');
+  const text = formatMoney(value.replace(/^-/, ''), currency);
+  return sign > 0 ? `+${text}` : sign < 0 ? `−${text}` : text;
 }

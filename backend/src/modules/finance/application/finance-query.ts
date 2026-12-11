@@ -11,6 +11,8 @@ export interface AccrualFilter {
   readonly accrualMonth?: string;
   readonly kind?: EnumCode<'accrualKind'>;
   readonly status?: EnumCode<'accrualStatus'>;
+  /** Поиск по ФИО сотрудника и названию проекта */
+  readonly q?: string;
 }
 export interface FinanceFilter extends AccrualFilter, PageRequest {}
 export interface ParametersFilter extends PageRequest {

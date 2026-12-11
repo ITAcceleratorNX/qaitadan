@@ -72,7 +72,7 @@
 | Реестр, детализация, экономика, вкладка сотрудника (§9) | ❌ | Есть только «Финансовые настройки» | Раздел «Финансы» ([§7](#7-frontend)) | P0 |
 | Права на расчёт/подтверждение/закрытие/корректировку (§10) | ❌ | Только `accrual.read`, `accrual.basis.read` | Новые разрешения каталога ([§6](#6-доступ)) | P0 |
 | Агрегаты для аналитики Dev 2 (§10) | ❌ | — | `GET /finance/accrual-summary` и `FinanceFacade` | P0 |
-| Удобные фильтры, сравнение периодов, выгрузка (§3 P1) | ❌ | — | P1 ([§9](#9-план-коммитов-оценки-и-риски)) | P1 |
+| Удобные фильтры, сравнение периодов, выгрузка (§3 P1) | ✅ | Поиск по сотруднику и проекту, фильтр направления; сравнение расчётных месяцев по видам (`/finance/accruals/comparison`); CSV (`/finance/accruals/export`). План/факт договорных периодов — экономика проектов | FIN-10 | P1 |
 
 Вне задачи по ТЗ §3: фактические выплаты (статус «Выплачено»), платёжные интеграции, налоговый и кадровый расчёт зарплаты, бухгалтерская отчётность, калькулятор продаж, пролонгация, управленческая аналитика Dev 2, мотивация РОП (§8), отмена приёмки (§7).
 
@@ -233,7 +233,8 @@ OPEN ──confirm──▶ CONFIRMED ──close──▶ CLOSED
 | `GET` | `/finance/project-economics/:periodId` | `project.finance.read` | Разбивка ФОТ по сотрудникам и видам |
 | `GET` | `/employees/:id/accruals` | `accrual.read` (SELF/ALL) | Вкладка сотрудника: по месяцам и проектам |
 | `GET` | `/finance/accrual-summary` | `accrual.read` | Агрегаты для аналитики Dev 2 (месяц × направление × вид) |
-| `GET` | `/finance/accruals/export` | `accrual.export` | P1: CSV по разрешённым полям |
+| `GET` | `/finance/accruals/comparison` | `accrual.read` | P1: суммы двух расчётных месяцев по видам и разница, фильтры реестра; отменённые строки — только если выбраны фильтром |
+| `GET` | `/finance/accruals/export` | `accrual.export` | P1: CSV (UTF-8 с BOM, «;») по фильтрам реестра, не больше 10 000 строк; колонки расчёта — по `accrual.basis.read` строки |
 
 Новые коды ошибок: `ACCRUAL_PERIOD_CLOSED`, `ACCRUAL_PERIOD_NOT_ENDED`, `ACCRUAL_PERIOD_HAS_BLOCKERS`, `ACCRUAL_BASIS_NOT_CONFIRMED`, `ACCRUAL_NOT_APPROVED`, `ACCRUAL_ADJUSTMENT_INVALID`, `CALENDAR_MONTH_CONFIRMED`, `CALENDAR_NOT_CONFIRMED`. После изменения API — `npm run openapi -w backend` и `npm run api:generate -w frontend`.
 
@@ -258,7 +259,7 @@ OPEN ──confirm──▶ CONFIRMED ──close──▶ CLOSED
 | `accrual.approve` | `accruals` / «Подтверждение» | ALL | не выдаётся (ТЗ §7) |
 | `accrual.period.close` | `accruals` / «Закрытие периода» | ALL | не выдаётся |
 | `accrual.adjust` | `accruals` / «Корректировки» | ALL | не выдаётся |
-| `accrual.export` | `accruals` / «Выгрузка» (P1) | ALL | не выдаётся |
+| `accrual.export` | отдельный ресурс `accrual_export` («Выгрузка начислений», нужен `accruals` READ) | ALL | не выдаётся |
 | `project.finance.read` | существующий `project_finance` («Маржа проекта») | ALL + направления | как сейчас; отдельный ресурс не нужен (решение при реализации FIN-1) |
 | `finance.calendar.read/write` | `work_calendar` | ALL | чтение — у всех с `accrual.read`; запись — см. [В2](#10-вопросы) |
 

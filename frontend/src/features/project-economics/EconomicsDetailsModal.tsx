@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { signedMoney } from '../../shared/lib/format';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { formatDate } from '../../shared/lib/format';
 import { DataTable } from '../../shared/ui/DataTable';
@@ -7,13 +8,7 @@ import { Loading, ProtectedError } from '../../shared/ui/QueryState';
 import { Detail, formatMonth } from '../accruals/format';
 import { useReferences } from '../references/ReferencesContext';
 import { economicsApi, type EconomicsDetail } from './api';
-import {
-  ActualState,
-  money,
-  NotCalculatedReasons,
-  percent,
-  signedMoney,
-} from './format';
+import { ActualState, money, NotCalculatedReasons, percent } from './format';
 
 type Fot = NonNullable<EconomicsDetail['fot']>[number];
 type Share = NonNullable<EconomicsDetail['salaryShares']>[number];

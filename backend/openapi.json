@@ -30376,6 +30376,391 @@
         ]
       }
     },
+    "/api/v1/finance/accruals/comparison": {
+      "get": {
+        "operationId": "AccrualReportsController_comparison",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectPeriodId",
+            "required": false,
+            "in": "query",
+            "description": "Договорный период проекта",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление проекта строки",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALARY",
+                "PROJECT_RATE",
+                "PER_UNIT",
+                "BONUS",
+                "MANUAL",
+                "ADJUSTMENT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "NEEDS_REVIEW",
+                "APPROVED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "ФИО сотрудника или название проекта",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "description": "Месяц",
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "baseMonth",
+            "required": true,
+            "in": "query",
+            "description": "С каким месяцем сравнить",
+            "schema": {
+              "example": "2026-10-01",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AccrualComparisonResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Сравнение месяцев по видам начислений: те же фильтры и область, что у реестра",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/accruals/export": {
+      "get": {
+        "operationId": "AccrualReportsController_export",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectPeriodId",
+            "required": false,
+            "in": "query",
+            "description": "Договорный период проекта",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление проекта строки",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accrualMonth",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALARY",
+                "PROJECT_RATE",
+                "PER_UNIT",
+                "BONUS",
+                "MANUAL",
+                "ADJUSTMENT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "NEEDS_REVIEW",
+                "APPROVED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "ФИО сотрудника или название проекта",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Файл CSV",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Выгрузка реестра в CSV (UTF-8, «;»): колонки расчёта — с правом на основания",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/finance/accruals": {
       "get": {
         "operationId": "AccrualsController_list",
@@ -30471,6 +30856,15 @@
                 "APPROVED",
                 "CANCELLED"
               ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "ФИО сотрудника или название проекта",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -30687,6 +31081,15 @@
                 "APPROVED",
                 "CANCELLED"
               ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "ФИО сотрудника или название проекта",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -40311,6 +40714,7 @@
           "accrual.approve",
           "accrual.period.close",
           "accrual.adjust",
+          "accrual.export",
           "finance.calendar.read",
           "finance.calendar.write",
           "finance.parameters.read",
@@ -50703,6 +51107,104 @@
           "validFrom"
         ]
       },
+      "ComparisonRowResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "amountKzt": {
+            "type": "string",
+            "description": "Сумма месяца, KZT"
+          },
+          "baseCount": {
+            "type": "number"
+          },
+          "baseAmountKzt": {
+            "type": "string",
+            "description": "Сумма месяца сравнения, KZT"
+          },
+          "deltaKzt": {
+            "type": "string",
+            "description": "Разница: месяц минус месяц сравнения"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "BONUS",
+              "MANUAL",
+              "ADJUSTMENT"
+            ]
+          }
+        },
+        "required": [
+          "count",
+          "amountKzt",
+          "baseCount",
+          "baseAmountKzt",
+          "deltaKzt",
+          "kind"
+        ]
+      },
+      "ComparisonAmountsResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "amountKzt": {
+            "type": "string",
+            "description": "Сумма месяца, KZT"
+          },
+          "baseCount": {
+            "type": "number"
+          },
+          "baseAmountKzt": {
+            "type": "string",
+            "description": "Сумма месяца сравнения, KZT"
+          },
+          "deltaKzt": {
+            "type": "string",
+            "description": "Разница: месяц минус месяц сравнения"
+          }
+        },
+        "required": [
+          "count",
+          "amountKzt",
+          "baseCount",
+          "baseAmountKzt",
+          "deltaKzt"
+        ]
+      },
+      "AccrualComparisonResponse": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "baseMonth": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonRowResponse"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/ComparisonAmountsResponse"
+          }
+        },
+        "required": [
+          "month",
+          "baseMonth",
+          "rows",
+          "total"
+        ]
+      },
       "AccrualBasisResponse": {
         "type": "object",
         "properties": {
@@ -54423,6 +54925,7 @@
               "code": {
                 "type": "string",
                 "enum": [
+                  "ACCRUAL_EXPORT_TOO_LARGE",
                   "FINANCE_INPUT_INVALID",
                   "PAYMENT_SCHEME_NOT_SUPPORTED",
                   "ACCRUAL_BASIS_INVALID",

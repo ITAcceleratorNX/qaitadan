@@ -1,6 +1,7 @@
 import { api, unwrap } from '../../shared/api/client';
 import type { PageRequest } from '../../shared/api/page';
 import type {
+  AccrualComparisonResponse,
   AccrualDetailResponse,
   AccrualPeriodResponse,
   AccrualResponse,
@@ -9,6 +10,7 @@ import type {
 } from '../../shared/api/schema';
 
 export type Accrual = AccrualResponse;
+export type Comparison = AccrualComparisonResponse;
 export type EmployeeAccrualGroup = EmployeeAccrualGroupResponse;
 export type AccrualDetail = AccrualDetailResponse;
 export type Period = AccrualPeriodResponse;
@@ -22,6 +24,9 @@ export type AccrualFilter = {
   status?: Accrual['status'];
   employeeId?: string;
   projectId?: string;
+  directionId?: string;
+  /** ФИО сотрудника или название проекта */
+  q?: string;
 };
 
 /**
@@ -44,6 +49,29 @@ export const accrualsApi = {
         signal,
       }),
     ),
+  /** Суммы по видам за месяц и месяц сравнения: фильтры — те же, что у реестра. */
+  comparison: (
+    filter: Omit<AccrualFilter, 'accrualMonth'> & {
+      month: string;
+      baseMonth: string;
+    },
+    signal?: AbortSignal,
+  ) =>
+    unwrap(
+      api.GET('/api/v1/finance/accruals/comparison', {
+        params: { query: filter },
+        signal,
+      }),
+    ),
+  /** CSV реестра по тем же фильтрам; колонки расчёта — если видны основания. */
+  exportCsv: async (filter: AccrualFilter) => {
+    const { data } = await api.GET('/api/v1/finance/accruals/export', {
+      params: { query: filter },
+      parseAs: 'blob',
+    });
+    if (!data) throw new Error('Пустой ответ сервера');
+    return data;
+  },
   get: (id: string, signal?: AbortSignal) =>
     unwrap(
       api.GET('/api/v1/finance/accruals/{id}', {

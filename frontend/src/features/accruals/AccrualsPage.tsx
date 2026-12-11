@@ -3,14 +3,20 @@ import { useMemo, useState } from 'react';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { formatMoney, today } from '../../shared/lib/format';
+import { useDebouncedValue } from '../../shared/lib/useDebouncedValue';
 import { DataTable, RowActions } from '../../shared/ui/DataTable';
 import { EmptyState } from '../../shared/ui/Feedback';
-import { FilterBar, FilterSelect } from '../../shared/ui/FilterBar';
+import {
+  FilterBar,
+  FilterSelect,
+  SearchField,
+} from '../../shared/ui/FilterBar';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { ProtectedError } from '../../shared/ui/QueryState';
 import { Select } from '../../shared/ui/Select';
 import { useReferences } from '../references/ReferencesContext';
 import { AccrualDetailsModal } from './AccrualDetailsModal';
+import { AccrualExport } from './AccrualExport';
 import { accrualsApi, type Accrual, type AccrualFilter } from './api';
 import {
   AccrualAmount,
@@ -19,10 +25,11 @@ import {
   monthOf,
   monthOptions,
 } from './format';
+import { MonthComparison } from './MonthComparison';
 import { PeriodPanel } from './PeriodPanel';
 
-type Filters = { kind: string; status: string };
-const NO_FILTERS: Filters = { kind: '', status: '' };
+type Filters = { kind: string; status: string; directionId: string };
+const NO_FILTERS: Filters = { kind: '', status: '', directionId: '' };
 
 /** Итог реестра по тем же фильтрам и области, что и список (ADR-29 D8). */
 function RegistryTotals({ filter }: { filter: AccrualFilter }) {
@@ -51,27 +58,36 @@ function RegistryTotals({ filter }: { filter: AccrualFilter }) {
  * детализация. Строки, суммы и область видимости — из API; действия — по правам.
  */
 export default function AccrualsPage() {
-  const { label, options } = useReferences();
+  const { label, options, directions } = useReferences();
   const current = monthOf(today());
   const [month, setMonth] = useState(current);
   const [filters, setFilters] = useState(NO_FILTERS);
+  const [q, setQ] = useState('');
+  const search = useDebouncedValue(q.trim());
+  const [baseMonth, setBaseMonth] = useState('');
   const [opened, setOpened] = useState<string>();
-  const filter = useMemo<AccrualFilter>(
+  const filter = useMemo(
     () => ({
       accrualMonth: month,
+      ...(search ? { q: search } : {}),
+      ...(filters.directionId ? { directionId: filters.directionId } : {}),
       ...(filters.kind ? { kind: filters.kind as Accrual['kind'] } : {}),
       ...(filters.status
         ? { status: filters.status as Accrual['status'] }
         : {}),
     }),
-    [month, filters],
-  );
+    [month, filters, search],
+  ) satisfies AccrualFilter;
   const list = usePagedQuery(
     [...accrualsApi.key, 'list', filter],
     (page, signal) => accrualsApi.list(filter, page, signal),
     { sensitive: true },
   );
-  const changed = filters.kind !== '' || filters.status !== '';
+  const changed =
+    filters.kind !== '' ||
+    filters.status !== '' ||
+    filters.directionId !== '' ||
+    q !== '';
 
   return (
     <div>
@@ -82,6 +98,21 @@ export default function AccrualsPage() {
           onChange={setMonth}
           options={monthOptions(current)}
         />
+        <Select
+          aria-label="Сравнить с месяцем"
+          value={baseMonth}
+          onChange={setBaseMonth}
+          options={[
+            { value: '', label: 'Без сравнения' },
+            ...monthOptions(current)
+              .filter((option) => option.value !== month)
+              .map((option) => ({
+                ...option,
+                label: `Сравнить с: ${option.label}`,
+              })),
+          ]}
+        />
+        <AccrualExport filter={filter} />
       </div>
       <PeriodPanel month={month} />
 
@@ -90,10 +121,30 @@ export default function AccrualsPage() {
           changed
             ? () => {
                 setFilters(NO_FILTERS);
+                setQ('');
               }
             : undefined
         }
       >
+        <SearchField
+          label="Поиск по сотруднику или проекту"
+          value={q}
+          onChange={setQ}
+        />
+        {directions.length > 1 && (
+          <FilterSelect
+            label="Направление"
+            any="Все направления"
+            value={filters.directionId}
+            onChange={(directionId) => {
+              setFilters({ ...filters, directionId });
+            }}
+            options={directions.map((direction) => ({
+              value: direction.id,
+              label: direction.name,
+            }))}
+          />
+        )}
         <FilterSelect
           label="Вид начисления"
           any="Все виды"
@@ -114,6 +165,7 @@ export default function AccrualsPage() {
         />
       </FilterBar>
       <RegistryTotals filter={filter} />
+      {baseMonth && <MonthComparison filter={filter} baseMonth={baseMonth} />}
       <ProtectedError error={list.error} />
       {!list.error && (
         <DataTable

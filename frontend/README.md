@@ -46,7 +46,7 @@ npm run dev -w frontend
 | Календарь | `/calendar` | `event.read` | в разработке |
 | Документы | `/documents` | `contract.read`, `contract.scope.read` | реестр договоров, версии, файлы, согласование, подписание и запуск проекта; шаблоны — `document_templates.read` |
 | Финансы | `/finance/overview` | `accrual.read`, `invoice.read`, `project.finance.read`, `compensation.read` | в разработке |
-| | `/finance/accruals` | `accrual.read` | реестр начислений, расчётный месяц, детализация: `features/accruals/AccrualsPage`; расчёт — `accrual.calculate`, подтверждение и основание — `accrual.approve`, закрытие — `accrual.period.close`, корректировка — `accrual.adjust`; расчёт и история строки — только с `accrual.basis.read` |
+| | `/finance/accruals` | `accrual.read` | реестр начислений, расчётный месяц, детализация: `features/accruals/AccrualsPage`; расчёт — `accrual.calculate`, подтверждение и основание — `accrual.approve`, закрытие — `accrual.period.close`, корректировка — `accrual.adjust`, выгрузка CSV — `accrual.export`; поиск, направление и сравнение месяцев — с `accrual.read`; расчёт и история строки — только с `accrual.basis.read` |
 | | `/finance/economics` | `project.finance.read` | план против расчётного факта по договорным периодам: `features/project-economics/ProjectEconomicsPage`; разбивка ФОТ и доли окладов — только с `accrual.basis.read` |
 | | `/finance/calendar` | `finance.calendar.read` | производственный календарь: `features/work-calendar/WorkCalendarPage`; исключения и подтверждение месяцев — `finance.calendar.write` |
 | | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства: `features/finance/FinanceSettingsPage`; черновики — `finance.parameters.write`, активация — `finance.parameters.activate` |

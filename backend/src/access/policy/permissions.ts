@@ -90,6 +90,8 @@ export const P = {
   ACCRUAL_PERIOD_CLOSE: 'accrual.period.close',
   /** Корректировка подтверждённого начисления с причиной. */
   ACCRUAL_ADJUST: 'accrual.adjust',
+  /** Выгрузка реестра начислений в CSV по разрешённым полям (P1). */
+  ACCRUAL_EXPORT: 'accrual.export',
   /** Производственный календарь: рабочие дни месяца. */
   FINANCE_CALENDAR_READ: 'finance.calendar.read',
   FINANCE_CALENDAR_WRITE: 'finance.calendar.write',

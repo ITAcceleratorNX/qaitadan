@@ -21,13 +21,6 @@ export const money = (value: string | null | undefined) =>
 export const percent = (value: string | null | undefined) =>
   value ? `${formatQuantity(round(movePoint(value, 2), 1))} %` : '—';
 
-/** Отклонение со знаком: «+22 500 ₸» или «−22 500 ₸». */
-export function signedMoney(value: string) {
-  const sign = compare(value, '0');
-  const text = formatMoney(value.replace(/^-/, ''));
-  return sign > 0 ? `+${text}` : sign < 0 ? `−${text}` : text;
-}
-
 /** Факт: посчитан, предварительный (есть неподтверждённые строки) или нет. */
 export function ActualState({ actual }: { actual: Economics['actual'] }) {
   if (actual.status === 'NOT_CALCULATED')

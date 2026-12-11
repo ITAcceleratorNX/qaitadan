@@ -22,45 +22,16 @@ import {
   presentParameters,
 } from '../application/financial-parameters-view';
 import { presentAccrual } from './finance-mapping';
+import {
+  ACCRUAL_INCLUDE as INCLUDE,
+  accrualWhere,
+  kzt,
+  scopedAccruals,
+} from './accrual-where';
 import { presentPeriod } from './accrual-period-store';
 import type { PageRequest } from '../../../platform/http/page';
 import type { AccrualPeriodView } from '../application/finance-query';
-const scopedAccruals = (access: AccessContext) =>
-  scopeWhere<Prisma.AccrualWhereInput>(access, P.ACCRUAL_READ, {
-    direction: (ids) => ({ project: { directionId: { in: ids } } }),
-    scopes: {
-      SELF: (ctx) => (ctx.employeeId ? { employeeId: ctx.employeeId } : null),
-    },
-  });
-const INCLUDE = {
-  project: { select: { directionId: true, name: true } },
-  employee: { select: { fullName: true } },
-} as const;
 const HISTORY_LIMIT = 50;
-const kzt = (value: Prisma.Decimal | null) =>
-  (value ?? new Prisma.Decimal(0)).toFixed(2);
-/** Область доступа и фильтры реестра одним условием: страница и итог считают одно и то же. */
-const accrualWhere = (
-  access: AccessContext,
-  filter: AccrualFilter,
-): Prisma.AccrualWhereInput => ({
-  AND: [
-    scopedAccruals(access),
-    {
-      employeeId: filter.employeeId,
-      projectId: filter.projectId,
-      projectPeriodId: filter.projectPeriodId,
-      status: filter.status,
-      kind: filter.kind,
-      accrualMonth: filter.accrualMonth
-        ? businessDateToUtc(filter.accrualMonth)
-        : undefined,
-      project: filter.directionId
-        ? { directionId: filter.directionId }
-        : undefined,
-    },
-  ],
-});
 @Injectable()
 export class PrismaFinanceQuery extends FinanceQuery {
   constructor(
