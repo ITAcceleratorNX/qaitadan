@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { App } from '../../app/App';
 import type {
   EventResponse,
@@ -349,10 +349,13 @@ describe('карточка задачи', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Назначить выезд',
     });
-    await user.type(
-      within(dialog).getByLabelText(/Начало/),
-      '2026-12-08T10:00',
-    );
+    // Дата и время — отдельные поля (DateTimeInput)
+    fireEvent.change(within(dialog).getByLabelText(/^Начало( \*)?$/), {
+      target: { value: '2026-12-08' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Начало: время'), {
+      target: { value: '10:00' },
+    });
     await user.click(within(dialog).getByRole('button', { name: 'Назначить' }));
     await vi.waitFor(() => {
       expect(scheduled).toMatchObject({

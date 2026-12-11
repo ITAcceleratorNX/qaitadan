@@ -1615,6 +1615,13 @@ button.section-tab {
   color: var(--accent-deep);
 }
 
+/* Дата с календарём и время рядом: datetime-local в стиле остальных полей */
+.crm-datetime-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  gap: var(--space-2);
+}
+
 .modal:has(.rdp-root) {
   width: min(24rem, calc(100% - 1rem));
 }
