@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { DirectoryModule } from '../directory';
 import { ProjectsModule } from '../projects';
 import { SalesModule } from '../sales';
+import { FinanceModule } from '../finance';
 import { TasksController } from './api/tasks.controller';
 import { TaskQueriesController } from './api/task-queries.controller';
 import { EventsController } from './api/events.controller';
@@ -42,7 +43,13 @@ import { PrismaChannelRepository } from './infrastructure/channel.repository';
 import { TaskReader } from './infrastructure/task-reader';
 import { TaskWriter } from './infrastructure/task-writer';
 @Module({
-  imports: [DirectoryModule, ProjectsModule, SalesModule, PrivateFilesModule],
+  imports: [
+    DirectoryModule,
+    ProjectsModule,
+    SalesModule,
+    FinanceModule,
+    PrivateFilesModule,
+  ],
   controllers: [
     TasksController,
     TaskQueriesController,

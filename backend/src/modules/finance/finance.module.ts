@@ -4,6 +4,9 @@ import { PrismaFinanceQuery } from './infrastructure/finance-query';
 import { ClientLedgerQuery } from './application/client-ledger.query';
 import { PrismaClientLedgerQuery } from './infrastructure/client-ledger.query';
 import { Module } from '@nestjs/common';
+import { AccrualStore } from './application/accrual-store';
+import { PieceAccruals } from './application/piece-accruals';
+import { PrismaAccrualStore } from './infrastructure/accrual-store';
 import { DirectoryModule } from '../directory';
 import { FinanceController } from './api/finance.controller';
 import { PaymentTermsController } from './api/payment-terms.controller';
@@ -15,11 +18,13 @@ import { FinancialParametersService } from './application/financial-parameters.s
 @Module({
   imports: [DirectoryModule],
   controllers: [FinanceController, PaymentTermsController, AccrualsController],
-  exports: [PaymentTermPins],
+  exports: [PaymentTermPins, PieceAccruals],
   providers: [
     PaymentTermsService,
     PaymentTermPins,
     FinancialParametersService,
+    PieceAccruals,
+    { provide: AccrualStore, useClass: PrismaAccrualStore },
     { provide: FinanceQuery, useClass: PrismaFinanceQuery },
     { provide: ClientLedgerQuery, useClass: PrismaClientLedgerQuery },
   ],

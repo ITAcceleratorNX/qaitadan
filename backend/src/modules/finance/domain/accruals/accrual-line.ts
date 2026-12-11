@@ -17,7 +17,8 @@ export type AccrualBlockerCode =
   | 'START_DATE_MISSING'
   | 'SALARY_PARTIAL_MONTH'
   | 'ASSIGNMENT_ENDS_IN_MONTH'
-  | 'TERMS_CHANGED_IN_MONTH';
+  | 'TERMS_CHANGED_IN_MONTH'
+  | 'FX_RATE_MISSING';
 
 export type CalculatedKind = 'SALARY' | 'PROJECT_RATE' | 'PER_UNIT';
 
@@ -103,6 +104,57 @@ export function reviewLine(
     amount: null,
     blockerCode: blockers[0],
     breakdown: { ...details.breakdown, blockers: [...new Set(blockers)] },
+  };
+}
+
+/** Курс к тенге на бизнес-дату; null — курса в справочнике нет. */
+export interface FxRate {
+  readonly rate: string;
+  readonly date: BusinessDate;
+}
+
+/** Строка с суммой в тенге: ровно то, что проверяет ck_accruals_amount_kzt. */
+export interface LineInKzt {
+  readonly line: AccrualLine;
+  readonly amountKzt: string | null;
+  readonly fxRate: string | null;
+  readonly fxRateDate: BusinessDate | null;
+}
+
+/**
+ * Пересчёт в тенге по курсу на дату основания. Валютная строка без курса не считается:
+ * она требует уточнения (FX_RATE_MISSING), сумма в валюте сохраняется в разбивке.
+ */
+export function inKzt(line: AccrualLine, fx: FxRate | null): LineInKzt {
+  if (line.currency === 'KZT')
+    return { line, amountKzt: line.amount, fxRate: null, fxRateDate: null };
+  if (!fx) {
+    const blockers = line.breakdown.blockers;
+    return {
+      line: {
+        ...line,
+        status: 'NEEDS_REVIEW',
+        amount: null,
+        blockerCode: line.blockerCode ?? 'FX_RATE_MISSING',
+        breakdown: {
+          ...line.breakdown,
+          amountInCurrency: line.amount,
+          blockers: [...new Set([...blockers, 'FX_RATE_MISSING' as const])],
+        },
+      },
+      amountKzt: null,
+      fxRate: null,
+      fxRateDate: null,
+    };
+  }
+  return {
+    line,
+    amountKzt:
+      line.amount === null
+        ? null
+        : lineAmount(new MoneyDecimal(line.amount).times(fx.rate)),
+    fxRate: fx.rate,
+    fxRateDate: fx.date,
   };
 }
 

@@ -4,6 +4,7 @@ import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
 import { WorkDirectory } from '../../directory';
 import { ProjectWorkFacade } from '../../projects';
+import { PieceAccruals } from '../../finance';
 import {
   assertTaskDeletable,
   assertTaskTransition,
@@ -36,6 +37,7 @@ export class TaskActionsService {
     private readonly metrics: WorkMetrics,
     private readonly projects: ProjectWorkFacade,
     private readonly shoots: TaskShootService,
+    private readonly accruals: PieceAccruals,
   ) {}
   /** Исполнитель начинает работу или возвращается к ней после доработки. */
   start(access: AccessContext, id: string, version: number) {
@@ -196,6 +198,8 @@ export class TaskActionsService {
           cmd.comment,
         );
         await this.audit.acceptance(acceptance);
+        // Сдельная строка — в той же транзакции: приёмка без неё не фиксируется (ADR-29 D1)
+        await this.accruals.onAccepted(acceptance.id, access.userId);
         return { acceptance, created: true };
       },
     );

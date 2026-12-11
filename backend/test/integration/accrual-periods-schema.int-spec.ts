@@ -303,6 +303,27 @@ describe('Начисления по периодам: ограничения Pos
     await runtime.workCalendarDay.delete({ where: { day: holiday.day } });
   });
 
+  it('валютная строка без курса — только «Требует уточнения»', async () => {
+    const f = await financeFixture(db);
+    const accrualMonth = await freshMonth();
+    const usd = accrualData(f.employee.id, f.actorId, {
+      accrualMonth,
+      currency: 'USD',
+    });
+    await expect(db.accrual.create({ data: usd })).rejects.toThrow(
+      'ck_accruals_fx_rate',
+    );
+    await db.accrual.create({
+      data: {
+        ...usd,
+        status: 'NEEDS_REVIEW',
+        blockerCode: 'FX_RATE_MISSING',
+        amount: null,
+        amountKzt: null,
+      },
+    });
+  });
+
   it('тариф по длительности — только сдельный, без ставки и единицы диапазона', async () => {
     const f = await financeFixture(db);
     await expect(

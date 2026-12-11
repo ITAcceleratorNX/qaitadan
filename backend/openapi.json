@@ -42576,7 +42576,8 @@
                     "START_DATE_MISSING",
                     "SALARY_PARTIAL_MONTH",
                     "ASSIGNMENT_ENDS_IN_MONTH",
-                    "TERMS_CHANGED_IN_MONTH"
+                    "TERMS_CHANGED_IN_MONTH",
+                    "FX_RATE_MISSING"
                   ]
                 },
                 "labelRu": {
@@ -48265,7 +48266,8 @@
               "START_DATE_MISSING",
               "SALARY_PARTIAL_MONTH",
               "ASSIGNMENT_ENDS_IN_MONTH",
-              "TERMS_CHANGED_IN_MONTH"
+              "TERMS_CHANGED_IN_MONTH",
+              "FX_RATE_MISSING"
             ],
             "nullable": true
           },

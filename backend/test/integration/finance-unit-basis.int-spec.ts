@@ -73,9 +73,31 @@ describe('Начисление за единицу: тариф и приёмка
     });
     return { ...f, term, data };
   }
-  it('не применяет тариф другой единицы к принятому объёму', async () => {
+  it('не применяет тариф другой единицы к принятому объёму: такая строка только «Требует уточнения»', async () => {
     const f = await fixture();
-    await expect(db.accrual.create({ data: f.data })).rejects.toThrow();
+    await expect(db.accrual.create({ data: f.data })).rejects.toThrow(
+      'ck_accruals_acceptance_source',
+    );
+    const review = await db.accrual.create({
+      data: {
+        ...f.data,
+        status: 'NEEDS_REVIEW',
+        blockerCode: 'UNIT_MISMATCH',
+        amount: null,
+        amountKzt: null,
+      },
+    });
+    await expect(
+      db.accrual.update({
+        where: { id: review.id },
+        data: {
+          status: 'DRAFT',
+          blockerCode: null,
+          amount: '1',
+          amountKzt: '1',
+        },
+      }),
+    ).rejects.toThrow('ck_accruals_acceptance_source');
   });
   it('сохраняет согласованную единицу и не удваивает приёмку другим ключом при гонке', async () => {
     const f = await fixture();

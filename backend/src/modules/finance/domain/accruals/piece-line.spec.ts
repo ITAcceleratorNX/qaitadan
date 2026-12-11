@@ -1,3 +1,4 @@
+import { inKzt } from './accrual-line';
 import { pieceLine, type PieceInput, type PieceTerm } from './piece-line';
 
 // ТЗ финансов §4: [1, 45) — 3 500, [45, 60] — 5 500, (60, ∞) — 7 500
@@ -139,5 +140,42 @@ describe('Сдельная строка за приёмку', () => {
     expect(
       pieceLine({ ...videos(30), term: { ...term, scheme: 'FIXED' } }),
     ).toBeNull();
+  });
+});
+
+describe('Сумма в тенге', () => {
+  const usd = pieceLine({
+    ...videos(30),
+    term: {
+      ...term,
+      currency: 'USD',
+      tiers: [{ ...MIDDLE_TIER, fromVolume: '1', rate: '10.00' }],
+    },
+  });
+
+  it('валютная строка пересчитывается по курсу на дату приёмки', () => {
+    if (!usd) throw new Error('No line');
+    expect(
+      inKzt(usd, { rate: '500.123456', date: '2027-02-17' }),
+    ).toMatchObject({
+      amountKzt: '5001.23',
+      fxRate: '500.123456',
+      fxRateDate: '2027-02-17',
+      line: { status: 'DRAFT', amount: '10.00' },
+    });
+  });
+
+  it('без курса — «Требует уточнения», сумма в валюте остаётся в разбивке', () => {
+    if (!usd) throw new Error('No line');
+    expect(inKzt(usd, null)).toMatchObject({
+      amountKzt: null,
+      fxRate: null,
+      line: {
+        status: 'NEEDS_REVIEW',
+        amount: null,
+        blockerCode: 'FX_RATE_MISSING',
+        breakdown: { amountInCurrency: '10.00', blockers: ['FX_RATE_MISSING'] },
+      },
+    });
   });
 });

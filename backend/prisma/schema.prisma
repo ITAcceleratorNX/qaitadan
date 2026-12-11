@@ -1787,6 +1787,8 @@ enum AccrualBlocker {
   ASSIGNMENT_ENDS_IN_MONTH
   /// Условия оплаты сменились внутри месяца
   TERMS_CHANGED_IN_MONTH
+  /// Условия в валюте, а курса на дату нет
+  FX_RATE_MISSING
 }
 
 /// Расчётный период — календарный месяц (ADR-29 D4)

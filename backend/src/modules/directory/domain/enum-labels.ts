@@ -194,6 +194,7 @@ export const ENUM_LABELS = {
     ASSIGNMENT_ENDS_IN_MONTH:
       'Назначение заканчивается в месяце: правило не утверждено',
     TERMS_CHANGED_IN_MONTH: 'Условия оплаты сменились внутри месяца',
+    FX_RATE_MISSING: 'Нет курса валюты на дату',
   },
   accrualPeriodStatus: {
     OPEN: 'Открыт',

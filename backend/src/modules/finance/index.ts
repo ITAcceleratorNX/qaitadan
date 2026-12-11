@@ -4,6 +4,8 @@ export {
   PaymentTermPins,
   type PinnedPaymentTerm,
 } from './application/payment-term-pins';
+// Сдельная строка за приёмку: Work вызывает в транзакции приёмки (ADR-29 D1)
+export { PieceAccruals } from './application/piece-accruals';
 
 // Калькулятор проекта: чистые функции, их вызывает модуль продаж (карточка сделки).
 export {
