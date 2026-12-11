@@ -253,10 +253,21 @@ export class PrismaFinanceQuery extends FinanceQuery {
       }),
       this.txHost.tx.accrual.groupBy({ by: [...by], where }),
     ]);
+    const projectIds = [
+      ...new Set(groups.flatMap((group) => group.projectId ?? [])),
+    ];
+    const projects = await this.txHost.tx.project.findMany({
+      where: { id: { in: projectIds } },
+      select: { id: true, name: true },
+    });
+    const names = new Map(projects.map((row) => [row.id, row.name]));
     return toPage(
       groups.map((group) => ({
         accrualMonth: utcToBusinessDate(group.accrualMonth),
         projectId: group.projectId,
+        projectName: group.projectId
+          ? (names.get(group.projectId) ?? null)
+          : null,
         kind: group.kind,
         status: group.status,
         count: group._count._all,

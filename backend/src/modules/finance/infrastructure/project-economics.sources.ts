@@ -22,7 +22,7 @@ import type {
 
 const day = utcToBusinessDate;
 const PERIOD_INCLUDE = {
-  project: { select: { directionId: true } },
+  project: { select: { directionId: true, name: true } },
   contractVersion: {
     select: {
       amount: true,
@@ -133,6 +133,14 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
     return row;
   }
 
+  async employeeNames(ids: readonly string[]) {
+    const rows = await this.txHost.tx.employee.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, fullName: true },
+    });
+    return new Map(rows.map((row) => [row.id, row.fullName]));
+  }
+
   /** Все периоды страницы — пятью запросами, без запроса на каждый период. */
   private async rows(periods: PeriodRecord[]): Promise<EconomicsPeriodRow[]> {
     if (periods.length === 0) return [];
@@ -209,6 +217,7 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
       return {
         projectPeriodId: period.id,
         projectId: period.projectId,
+        projectName: period.project.name,
         directionId: period.project.directionId,
         seqNo: period.seqNo,
         source: {

@@ -20,6 +20,7 @@ export interface ProjectEconomicsFilter extends PageRequest {
 export interface EconomicsPeriodRow {
   readonly projectPeriodId: string;
   readonly projectId: string;
+  readonly projectName: string;
   readonly directionId: string;
   readonly seqNo: number;
   readonly source: PeriodEconomicsSource;
@@ -35,6 +36,10 @@ export abstract class ProjectEconomicsSources {
     access: AccessContext,
     projectPeriodId: string,
   ): Promise<EconomicsPeriodRow>;
+  /** ФИО для разбивки ФОТ: экран показывает людей, а не id. */
+  abstract employeeNames(
+    ids: readonly string[],
+  ): Promise<ReadonlyMap<string, string>>;
 }
 
 export interface ProjectEconomicsView extends Omit<
@@ -43,6 +48,7 @@ export interface ProjectEconomicsView extends Omit<
 > {
   readonly projectPeriodId: string;
   readonly projectId: string;
+  readonly projectName: string;
   readonly directionId: string;
   readonly seqNo: number;
   readonly startsOn: BusinessDate;
@@ -53,12 +59,15 @@ export interface ProjectEconomicsView extends Omit<
 export interface ProjectEconomicsDetailView extends ProjectEconomicsView {
   readonly fot?: readonly {
     readonly employeeId: string;
+    readonly employeeName: string;
     readonly kind: string;
     readonly status: string;
     readonly count: number;
     readonly amountKzt: string;
   }[];
-  readonly salaryShares?: readonly SalaryShare[];
+  readonly salaryShares?: readonly (SalaryShare & {
+    readonly employeeName: string;
+  })[];
 }
 
 function view(row: EconomicsPeriodRow) {
@@ -67,6 +76,7 @@ function view(row: EconomicsPeriodRow) {
     economics: {
       projectPeriodId: row.projectPeriodId,
       projectId: row.projectId,
+      projectName: row.projectName,
       directionId: row.directionId,
       seqNo: row.seqNo,
       startsOn: row.source.startsOn,
@@ -75,6 +85,37 @@ function view(row: EconomicsPeriodRow) {
     },
     salaryShares,
   };
+}
+
+/** Строки ФОТ периода по сотруднику, виду и статусу: количество и сумма в тенге. */
+function fotGroups(lines: PeriodEconomicsSource['lines']) {
+  const groups = new Map<
+    string,
+    {
+      employeeId: string;
+      kind: string;
+      status: string;
+      count: number;
+      sum: InstanceType<typeof MoneyDecimal>;
+    }
+  >();
+  for (const line of lines) {
+    const key = `${line.employeeId}:${line.kind}:${line.status}`;
+    const group = groups.get(key) ?? {
+      employeeId: line.employeeId,
+      kind: line.kind,
+      status: line.status,
+      count: 0,
+      sum: new MoneyDecimal(0),
+    };
+    group.count += 1;
+    group.sum = group.sum.plus(line.amountKzt ?? 0);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map(({ sum, ...group }) => ({
+    ...group,
+    amountKzt: sum.toFixed(2),
+  }));
 }
 
 /** Экономика проекта: план против расчётного факта по договорным периодам. */
@@ -100,36 +141,24 @@ export class ProjectEconomicsService {
     const { economics, salaryShares } = view(row);
     if (!access.allows(P.ACCRUAL_BASIS_READ, row.directionId, {}))
       return economics;
-    const groups = new Map<
-      string,
-      {
-        employeeId: string;
-        kind: string;
-        status: string;
-        count: number;
-        sum: InstanceType<typeof MoneyDecimal>;
-      }
-    >();
-    for (const line of row.source.lines) {
-      const key = `${line.employeeId}:${line.kind}:${line.status}`;
-      const group = groups.get(key) ?? {
-        employeeId: line.employeeId,
-        kind: line.kind,
-        status: line.status,
-        count: 0,
-        sum: new MoneyDecimal(0),
-      };
-      group.count += 1;
-      group.sum = group.sum.plus(line.amountKzt ?? 0);
-      groups.set(key, group);
-    }
+    const groups = fotGroups(row.source.lines);
+    const names = await this.sources.employeeNames([
+      ...new Set([
+        ...groups.map((group) => group.employeeId),
+        ...salaryShares.map((share) => share.employeeId),
+      ]),
+    ]);
+    const name = (id: string) => names.get(id) ?? '';
     return {
       ...economics,
-      fot: [...groups.values()].map(({ sum, ...group }) => ({
+      fot: groups.map((group) => ({
         ...group,
-        amountKzt: sum.toFixed(2),
+        employeeName: name(group.employeeId),
       })),
-      salaryShares,
+      salaryShares: salaryShares.map((share) => ({
+        ...share,
+        employeeName: name(share.employeeId),
+      })),
     };
   }
 }

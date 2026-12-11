@@ -4,10 +4,12 @@ import type {
   AccrualDetailResponse,
   AccrualPeriodResponse,
   AccrualResponse,
+  EmployeeAccrualGroupResponse,
   MonthCalculationResponse,
 } from '../../shared/api/schema';
 
 export type Accrual = AccrualResponse;
+export type EmployeeAccrualGroup = EmployeeAccrualGroupResponse;
 export type AccrualDetail = AccrualDetailResponse;
 export type Period = AccrualPeriodResponse;
 export type Calculation = MonthCalculationResponse;
@@ -107,6 +109,19 @@ export const periodsApi = {
       api.POST('/api/v1/finance/accrual-periods/{month}/close', {
         ...month(value),
         body: { version },
+      }),
+    ),
+};
+
+/** Начисления сотрудника по месяцам, проектам, видам и статусам. */
+export const employeeAccrualsApi = {
+  key: (employeeId: string) =>
+    ['finance', 'accruals', 'employee', employeeId] as const,
+  list: (employeeId: string, page: PageRequest, signal?: AbortSignal) =>
+    unwrap(
+      api.GET('/api/v1/employees/{employeeId}/accruals', {
+        params: { path: { employeeId }, query: page },
+        signal,
       }),
     ),
 };

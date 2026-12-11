@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 
 /** Есть ли у права на оплату область, в которую входит сотрудник: все или свой профиль. */
 function usePaymentScope(
-  permission: 'compensation.read' | 'compensation.write',
+  permission: 'compensation.read' | 'compensation.write' | 'accrual.read',
 ) {
   const { user, scopesOf } = useAuth();
   const scopes = scopesOf(permission);
@@ -14,6 +14,9 @@ function usePaymentScope(
 
 /** Можно ли показать раздел «Оплата» этого сотрудника, решает область права. */
 export const useCanSeePayment = () => usePaymentScope('compensation.read');
+
+/** Начисления сотрудника: все или свои (ресурс «Начисления», ADR-29). */
+export const useCanSeeAccruals = () => usePaymentScope('accrual.read');
 
 /** Можно ли менять условия оплаты сотрудника. */
 export const useCanEditPayment = () => usePaymentScope('compensation.write');

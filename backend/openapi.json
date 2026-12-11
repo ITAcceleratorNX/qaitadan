@@ -51950,6 +51950,10 @@
             "type": "string",
             "nullable": true
           },
+          "projectName": {
+            "type": "string",
+            "nullable": true
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -51980,6 +51984,7 @@
         "required": [
           "accrualMonth",
           "projectId",
+          "projectName",
           "kind",
           "status",
           "count",
@@ -52135,6 +52140,9 @@
           "projectId": {
             "type": "string"
           },
+          "projectName": {
+            "type": "string"
+          },
           "directionId": {
             "type": "string"
           },
@@ -52177,6 +52185,7 @@
         "required": [
           "projectPeriodId",
           "projectId",
+          "projectName",
           "directionId",
           "seqNo",
           "startsOn",
@@ -52191,6 +52200,9 @@
         "type": "object",
         "properties": {
           "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
             "type": "string"
           },
           "kind": {
@@ -52222,6 +52234,7 @@
         },
         "required": [
           "employeeId",
+          "employeeName",
           "kind",
           "status",
           "count",
@@ -52232,6 +52245,9 @@
         "type": "object",
         "properties": {
           "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
             "type": "string"
           },
           "month": {
@@ -52247,6 +52263,7 @@
         },
         "required": [
           "employeeId",
+          "employeeName",
           "month",
           "salaryKzt",
           "plannedProjects"
@@ -52259,6 +52276,9 @@
             "type": "string"
           },
           "projectId": {
+            "type": "string"
+          },
+          "projectName": {
             "type": "string"
           },
           "directionId": {
@@ -52315,6 +52335,7 @@
         "required": [
           "projectPeriodId",
           "projectId",
+          "projectName",
           "directionId",
           "seqNo",
           "startsOn",

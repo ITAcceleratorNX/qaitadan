@@ -41,12 +41,13 @@ npm run dev -w frontend
 | Клиенты | `/clients` | `client.minimal.read` | реестр и карточка клиента: `features/clients/ClientsPage` |
 | Проекты | `/projects` | `project.read`, `project.scope.read` | в разработке, выбор направления |
 | Задачи | `/tasks` | `task.read` | задачник: `features/tasks/TasksPage`; пресеты «Мои», «Поставленные мной», «Все», доска по статусам и список; постановка — `task.create`, объём — из свободного остатка позиции исполнителя; карточка `/tasks/:id` — `features/tasks/card/TaskCardPage`: сдача версий с длительностями и файлами, приёмка и возврат, правка, замена исполнителя, лента |
-| Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab`; карточка `/team/employees/:id` — `EmployeeCardPage`, вкладка в адресе: `?tab=norms`, `?tab=workload`, `?tab=payment`, `?tab=history` |
+| Команда | `/team/employees` | `employees.read` | сотрудники: `features/employees/EmployeesTab`; карточка `/team/employees/:id` — `EmployeeCardPage`, вкладка в адресе: `?tab=norms`, `?tab=workload`, `?tab=payment`, `?tab=accruals` (по `accrual.read`: все или свои), `?tab=history` |
 | | `/team/workload` | `workload.read` | загрузка команды: `features/workload/WorkloadTab`; активные проекты против норматива на дату; у сотрудника — вкладка `?tab=workload` (`EmployeeWorkloadTab`): план, принято, в работе, остаток и процент по каждой единице |
 | Календарь | `/calendar` | `event.read` | в разработке |
 | Документы | `/documents` | `contract.read`, `contract.scope.read` | реестр договоров, версии, файлы, согласование, подписание и запуск проекта; шаблоны — `document_templates.read` |
 | Финансы | `/finance/overview` | `accrual.read`, `invoice.read`, `project.finance.read`, `compensation.read` | в разработке |
 | | `/finance/accruals` | `accrual.read` | реестр начислений, расчётный месяц, детализация: `features/accruals/AccrualsPage`; расчёт — `accrual.calculate`, подтверждение и основание — `accrual.approve`, закрытие — `accrual.period.close`, корректировка — `accrual.adjust`; расчёт и история строки — только с `accrual.basis.read` |
+| | `/finance/economics` | `project.finance.read` | план против расчётного факта по договорным периодам: `features/project-economics/ProjectEconomicsPage`; разбивка ФОТ и доли окладов — только с `accrual.basis.read` |
 | | `/finance/calendar` | `finance.calendar.read` | производственный календарь: `features/work-calendar/WorkCalendarPage`; исключения и подтверждение месяцев — `finance.calendar.write` |
 | | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства: `features/finance/FinanceSettingsPage`; черновики — `finance.parameters.write`, активация — `finance.parameters.activate` |
 | Справочники | `/references/services` | `catalog.read` | услуги: `features/catalog/ServicesTab`; требуемые специализации, история цен на дату |
@@ -123,6 +124,9 @@ src/
 │   ├── catalog/    услуги и пакеты
 │   ├── employees/  сотрудники, учётная запись, обезличивание
 │   ├── compensation/  условия оплаты сотрудника (вкладка «Оплата»)
+│   ├── accruals/   начисления: реестр, расчётный месяц, детализация, вкладка сотрудника
+│   ├── project-economics/  план против расчётного факта по договорным периодам
+│   ├── work-calendar/  производственный календарь
 │   ├── users/      учётные записи и выдача ролей
 │   ├── roles/      роли: права по разделам каталога, направления, «Что изменится», архив
 │   └── access-log/ журнал доступов

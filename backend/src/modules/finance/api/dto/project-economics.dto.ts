@@ -85,6 +85,7 @@ class DeviationResponse {
 export class ProjectEconomicsResponse {
   @ApiProperty() projectPeriodId!: string;
   @ApiProperty() projectId!: string;
+  @ApiProperty() projectName!: string;
   @ApiProperty() directionId!: string;
   @ApiProperty() seqNo!: number;
   @ApiProperty() startsOn!: string;
@@ -103,6 +104,7 @@ export class ProjectEconomicsResponse {
 }
 class FotGroupResponse {
   @ApiProperty() employeeId!: string;
+  @ApiProperty() employeeName!: string;
   @ApiProperty({ enum: enumCodes('accrualKind') }) kind!: string;
   @ApiProperty({ enum: enumCodes('accrualStatus') }) status!: string;
   @ApiProperty() count!: number;
@@ -110,6 +112,7 @@ class FotGroupResponse {
 }
 class SalaryShareResponse {
   @ApiProperty() employeeId!: string;
+  @ApiProperty() employeeName!: string;
   @ApiProperty() month!: string;
   @ApiProperty() salaryKzt!: string;
   @ApiProperty({ type: Number, nullable: true }) plannedProjects!:

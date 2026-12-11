@@ -129,6 +129,7 @@ export interface AccrualSummaryRow {
 export interface EmployeeAccrualGroup {
   readonly accrualMonth: string;
   readonly projectId: string | null;
+  readonly projectName: string | null;
   readonly kind: string;
   readonly status: string;
   readonly count: number;

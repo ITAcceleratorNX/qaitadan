@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { EmployeeWorkloadTab } from '../workload/EmployeeWorkloadTab';
 import { EmployeeNorms } from '../capacity/EmployeeNorms';
+import { EmployeeAccrualsTab } from '../accruals/EmployeeAccrualsTab';
 import { PaymentTab } from '../compensation/PaymentTab';
 import { useReferences } from '../references/ReferencesContext';
 import { EMPLOYEES_KEY, assigneesQuery, employeesApi } from './api';
@@ -21,7 +22,7 @@ import { EmployeeAccountModal } from './EmployeeAccountModal';
 import { EmployeeHistory } from './EmployeeHistory';
 import { EmployeeModal } from './EmployeeModal';
 import { EmployeeProfile } from './EmployeeProfile';
-import { useCanSeeNorms, useCanSeePayment } from './access';
+import { useCanSeeAccruals, useCanSeeNorms, useCanSeePayment } from './access';
 import { useEmployeeActive } from './useEmployeeActive';
 
 const BACK = { backTo: '/team/employees', backLabel: 'К списку сотрудников' };
@@ -31,7 +32,8 @@ type Dialog = 'edit' | 'account';
 /**
  * Карточка профиля сотрудника по адресу /team/employees/:id (ТЗ №3 §5.1).
  * «Нормативы» — по workload.read, «Оплата» — отдельная вкладка по праву
- * compensation.read, «История» — по audit.read.
+ * compensation.read, «Начисления» — по accrual.read (все или свои), «История» — по
+ * audit.read.
  */
 export default function EmployeeCardPage() {
   const id = useRecordId();
@@ -39,6 +41,7 @@ export default function EmployeeCardPage() {
   const { label } = useReferences();
   const canSeePayment = useCanSeePayment();
   const canSeeNorms = useCanSeeNorms();
+  const canSeeAccruals = useCanSeeAccruals();
   const { changeActive, error: moveError } = useEmployeeActive();
   // Вкладка в адресе: ссылка «Оплата» из списка и обновление страницы ведут на неё
   const [params, setParams] = useSearchParams();
@@ -108,6 +111,15 @@ export default function EmployeeCardPage() {
             id: 'payment',
             label: 'Оплата',
             content: <PaymentTab employee={employee} />,
+          },
+        ]
+      : []),
+    ...(canSeeAccruals(employee)
+      ? [
+          {
+            id: 'accruals',
+            label: 'Начисления',
+            content: <EmployeeAccrualsTab employeeId={employee.id} />,
           },
         ]
       : []),

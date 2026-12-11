@@ -7709,6 +7709,7 @@ export interface components {
         EmployeeAccrualGroupResponse: {
             accrualMonth: string;
             projectId: string | null;
+            projectName: string | null;
             /** @enum {string} */
             kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
             /** @enum {string} */
@@ -7758,6 +7759,7 @@ export interface components {
         ProjectEconomicsResponse: {
             projectPeriodId: string;
             projectId: string;
+            projectName: string;
             directionId: string;
             seqNo: number;
             startsOn: string;
@@ -7770,6 +7772,7 @@ export interface components {
         };
         FotGroupResponse: {
             employeeId: string;
+            employeeName: string;
             /** @enum {string} */
             kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
             /** @enum {string} */
@@ -7779,6 +7782,7 @@ export interface components {
         };
         SalaryShareResponse: {
             employeeId: string;
+            employeeName: string;
             month: string;
             salaryKzt: string;
             plannedProjects: number | null;
@@ -7786,6 +7790,7 @@ export interface components {
         ProjectEconomicsDetailResponse: {
             projectPeriodId: string;
             projectId: string;
+            projectName: string;
             directionId: string;
             seqNo: number;
             startsOn: string;

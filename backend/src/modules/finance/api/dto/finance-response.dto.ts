@@ -233,6 +233,7 @@ export class AccrualDetailResponse extends AccrualResponse {
 export class EmployeeAccrualGroupResponse {
   @ApiProperty() accrualMonth!: string;
   @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) projectName!: string | null;
   @ApiProperty({ enum: enumCodes('accrualKind') }) kind!: string;
   @ApiProperty({ enum: enumCodes('accrualStatus') }) status!: string;
   @ApiProperty() count!: number;

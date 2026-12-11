@@ -44,6 +44,11 @@ const PAGES = [
     ready: 'Расчётный месяц',
   },
   {
+    name: 'finance-economics',
+    path: '/finance/economics',
+    ready: 'Направление',
+  },
+  {
     name: 'finance-calendar',
     path: '/finance/calendar',
     ready: 'Исключения',

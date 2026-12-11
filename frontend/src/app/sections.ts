@@ -135,16 +135,23 @@ export const SECTIONS: readonly Section[] = [
       {
         slug: 'accruals',
         label: 'Начисления',
-        description:
-          'Начисления сотрудникам за месяц: расчёт окладов и ставок, подтверждение, закрытие и корректировки.',
+        description: 'Начисления за месяц: расчёт, подтверждение, закрытие.',
         anyOf: ['accrual.read'],
         page: lazy(() => import('../features/accruals/AccrualsPage')),
       },
       {
+        slug: 'economics',
+        label: 'Экономика проектов',
+        description: 'План против расчётного факта по периодам договора.',
+        anyOf: ['project.finance.read'],
+        page: lazy(
+          () => import('../features/project-economics/ProjectEconomicsPage'),
+        ),
+      },
+      {
         slug: 'calendar',
         label: 'Производственный календарь',
-        description:
-          'Рабочие дни месяцев для пропорции окладов: праздники, переносы и подтверждение месяцев.',
+        description: 'Рабочие дни месяцев для пропорции окладов.',
         anyOf: ['finance.calendar.read'],
         page: lazy(() => import('../features/work-calendar/WorkCalendarPage')),
       },
