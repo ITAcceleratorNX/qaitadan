@@ -55,6 +55,8 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'expenses.ck_expenses_amount_kzt',
   'invoices.ck_invoices_currency',
   'payments.ck_payments_currency',
+  'period_prolongations.ck_period_prolongations_call',
+  'period_prolongations.ck_period_prolongations_report_url',
   'payment_schedule_items.ck_schedule_currency',
 
   'tasks.ck_tasks_version',
@@ -279,6 +281,7 @@ export const EXPECTED_PARTIAL_UNIQUE_INDEXES: readonly string[] = [
   'clients.uq_clients_legal_bin_iin',
   'financial_parameter_sets.uq_fin_params_active',
   'financial_parameter_sets.uq_fin_params_version',
+  'tasks.uq_tasks_prolongation_report',
   'tasks.uq_tasks_strategy_session',
   'events.uq_events_open_shoot',
 ];

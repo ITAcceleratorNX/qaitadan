@@ -2744,6 +2744,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/prolongations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Реестр пролонгаций: дата, ответственный, подготовка, просрочка, блокер и итог */
+        get: operations["ProlongationsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prolongations/{periodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Карточка пролонгации периода: отчёт, созвон, итог и история */
+        get: operations["ProlongationsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prolongations/{periodId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ответственный: готовность предварительного отчёта, комментарий, ссылка */
+        put: operations["ProlongationsController_report"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prolongations/{periodId}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ответственный: дата созвона (событие в календаре), итоги, обратная связь и план */
+        put: operations["ProlongationsController_call"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contracts": {
         parameters: {
             query?: never;
@@ -3634,6 +3702,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Управленческий обзор: продажи, проекты, команда, финансы и пролонгация в области прав */
+        get: operations["AnalyticsController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks": {
         parameters: {
             query?: never;
@@ -4288,7 +4373,7 @@ export interface components {
             directionIds: string[] | null;
         };
         /** @enum {string} */
-        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "document_templates.read" | "document_templates.write" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "base_rates.read" | "base_rates.write" | "accrual.read" | "accrual.basis.read" | "accrual.calculate" | "accrual.approve" | "accrual.period.close" | "accrual.adjust" | "accrual.export" | "finance.calendar.read" | "finance.calendar.write" | "finance.parameters.read" | "finance.parameters.write" | "finance.parameters.activate" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "roles.read" | "roles.manage" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
+        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "document_templates.read" | "document_templates.write" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "analytics.read" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "base_rates.read" | "base_rates.write" | "accrual.read" | "accrual.basis.read" | "accrual.calculate" | "accrual.approve" | "accrual.period.close" | "accrual.adjust" | "accrual.export" | "finance.calendar.read" | "finance.calendar.write" | "finance.parameters.read" | "finance.parameters.write" | "finance.parameters.activate" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "roles.read" | "roles.manage" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
         /** @enum {string} */
         Scope: "ALL" | "RESPONSIBLE" | "TEAM" | "ASSIGNED" | "PARTICIPANT" | "SELF";
         GrantResponse: {
@@ -4397,7 +4482,7 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
-        AccessSection: "SALES" | "CONTRACTS" | "PROJECTS" | "WORK" | "TEAM" | "MONEY" | "SYSTEM";
+        AccessSection: "SALES" | "CONTRACTS" | "PROJECTS" | "WORK" | "TEAM" | "MONEY" | "ANALYTICS" | "SYSTEM";
         AccessRequirementResponse: {
             resource: string;
             /** @description Уровень не ниже этого */
@@ -6920,6 +7005,164 @@ export interface components {
             version: number;
             comment: string;
         };
+        ProlongationCardResponsibleResponse: {
+            employeeId: string;
+            fullName: string;
+        };
+        ProlongationCardNotesResponse: {
+            reportReady: boolean;
+            reportComment: string | null;
+            reportUrl: string | null;
+            /** Format: date-time */
+            callAt: string | null;
+            /** @description Событие созвона в календаре */
+            callEventId: string | null;
+            callHeld: boolean;
+            callSummary: string | null;
+            callFeedback: string | null;
+            nextPlan: string | null;
+            /** @description version для следующей правки подготовки */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProlongationCardTaskResponse: {
+            id: string;
+            status: string;
+            /** Format: date-time */
+            dueAt: string | null;
+        };
+        ProlongationCardResponse: {
+            periodId: string;
+            /** @description version периода — для записи итога */
+            periodVersion: number;
+            seqNo: number;
+            projectId: string;
+            projectName: string;
+            projectStatus: string;
+            clientId: string;
+            directionId: string;
+            directionName: string;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            /**
+             * Format: date
+             * @description Дата пролонгации
+             */
+            dueOn: string;
+            /**
+             * Format: date
+             * @description С этой даты в задачнике стоит «Подготовить отчёт и созвон»
+             */
+            taskFrom: string;
+            /** @enum {string} */
+            result: "PENDING" | "EXTENDED" | "NOT_EXTENDED" | "NOT_APPLICABLE";
+            /** Format: date-time */
+            decidedAt: string | null;
+            refusalReasonName: string | null;
+            refusalComment: string | null;
+            responsible: components["schemas"]["ProlongationCardResponsibleResponse"] | null;
+            /**
+             * @description Почему автозадачу нельзя поставить
+             * @enum {string|null}
+             */
+            blocker: "NO_RESPONSIBLE" | "SEVERAL_RESPONSIBLE" | "RESPONSIBLE_WITHOUT_ACCOUNT" | null;
+            /** @enum {string} */
+            preparation: "NOT_STARTED" | "REPORT_READY" | "CALL_HELD";
+            /** @description Дата прошла, итога нет */
+            overdue: boolean;
+            notes: components["schemas"]["ProlongationCardNotesResponse"] | null;
+            task: components["schemas"]["ProlongationCardTaskResponse"] | null;
+            /** @description Редакция договора периода */
+            contractVersionId: string | null;
+        };
+        ProlongationCardHistoryResponse: {
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            action: string;
+            /** @enum {string} */
+            subject: "PERIOD" | "PREPARATION";
+            actorName: string | null;
+            /** @description Изменённые поля */
+            fields: string[];
+        };
+        ProlongationCardDetailResponse: {
+            periodId: string;
+            /** @description version периода — для записи итога */
+            periodVersion: number;
+            seqNo: number;
+            projectId: string;
+            projectName: string;
+            projectStatus: string;
+            clientId: string;
+            directionId: string;
+            directionName: string;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            /**
+             * Format: date
+             * @description Дата пролонгации
+             */
+            dueOn: string;
+            /**
+             * Format: date
+             * @description С этой даты в задачнике стоит «Подготовить отчёт и созвон»
+             */
+            taskFrom: string;
+            /** @enum {string} */
+            result: "PENDING" | "EXTENDED" | "NOT_EXTENDED" | "NOT_APPLICABLE";
+            /** Format: date-time */
+            decidedAt: string | null;
+            refusalReasonName: string | null;
+            refusalComment: string | null;
+            responsible: components["schemas"]["ProlongationCardResponsibleResponse"] | null;
+            /**
+             * @description Почему автозадачу нельзя поставить
+             * @enum {string|null}
+             */
+            blocker: "NO_RESPONSIBLE" | "SEVERAL_RESPONSIBLE" | "RESPONSIBLE_WITHOUT_ACCOUNT" | null;
+            /** @enum {string} */
+            preparation: "NOT_STARTED" | "REPORT_READY" | "CALL_HELD";
+            /** @description Дата прошла, итога нет */
+            overdue: boolean;
+            notes: components["schemas"]["ProlongationCardNotesResponse"] | null;
+            task: components["schemas"]["ProlongationCardTaskResponse"] | null;
+            /** @description Редакция договора периода */
+            contractVersionId: string | null;
+            history: components["schemas"]["ProlongationCardHistoryResponse"][];
+        };
+        ProlongationReportDto: {
+            /**
+             * @description notes.version из последнего ответа, 0 — подготовки ещё нет. Если её уже изменили — 409
+             * @example 0
+             */
+            version: number;
+            /** @description Предварительный итоговый отчёт готов */
+            reportReady: boolean;
+            reportComment?: string | null;
+            /** @description Ссылка на отчёт; содержание отчёта CRM не генерирует */
+            reportUrl?: string | null;
+        };
+        ProlongationCallDto: {
+            /**
+             * @description notes.version из последнего ответа, 0 — подготовки ещё нет. Если её уже изменили — 409
+             * @example 0
+             */
+            version: number;
+            /** @description Дата и время созвона. Назначение создаёт событие в календаре, перенос его обновляет */
+            callAt?: string | null;
+            /** @description Созвон проведён: нужны дата и итоги */
+            callHeld: boolean;
+            callSummary?: string | null;
+            callFeedback?: string | null;
+            /** @description План на следующий месяц */
+            nextPlan?: string | null;
+        };
         ContractItemResponse: {
             id: string;
             lineNo: number;
@@ -7504,7 +7747,7 @@ export interface components {
             /** @description Сумма в тенге; строки без суммы не входят */
             amountKzt: string;
         };
-        AccrualTotalsResponse: {
+        AccrualRegistryTotalsResponse: {
             count: number;
             byStatus: components["schemas"]["AccrualTotalByStatusResponse"][];
         };
@@ -7879,6 +8122,169 @@ export interface components {
             /** @description Пока всегда пусто */
             items: Record<string, never>[];
             message: string;
+        };
+        CountedResponse: {
+            key: string;
+            name: string;
+            count: number;
+        };
+        SignedContractsResponse: {
+            count: number;
+            /** @description Сумма в ₸; null — не рассчитано: у части договоров нет курса */
+            amountKzt: string | null;
+            /** @description Договоров без курса к ₸ */
+            withoutRate: number;
+        };
+        SalesDataResponse: {
+            /** @description Новые сделки по дате создания */
+            newDeals: number;
+            /** @description Открытые сделки по стадиям на дату снимка */
+            byStage: components["schemas"]["CountedResponse"][];
+            /** @description Отказы по дате перехода */
+            lostDeals: number;
+            lostReasons: components["schemas"]["CountedResponse"][];
+            /** @description null — нет права на договоры */
+            signedContracts: components["schemas"]["SignedContractsResponse"] | null;
+        };
+        SalesBlockResponse: {
+            /**
+             * @description OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "NO_ACCESS";
+            data: components["schemas"]["SalesDataResponse"] | null;
+        };
+        ProjectRowResponse: {
+            projectId: string;
+            name: string;
+            status: string;
+            directionId: string;
+            directionName: string;
+            responsibleName: string | null;
+            teamSize: number;
+            /** Format: date */
+            prolongationDueOn: string | null;
+            /** @description Сумма договора периода в ₸: только при праве на договор проекта; null — нет курса или версии */
+            amountKzt?: string | null;
+        };
+        ProjectsDataResponse: {
+            /** @description Действующие проекты на дату снимка */
+            active: number;
+            byDirection: components["schemas"]["CountedResponse"][];
+            items: components["schemas"]["ProjectRowResponse"][];
+        };
+        ProjectsBlockResponse: {
+            /**
+             * @description OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "NO_ACCESS";
+            data: components["schemas"]["ProjectsDataResponse"] | null;
+        };
+        EmployeeLoadResponse: {
+            employeeId: string;
+            fullName: string;
+            /** @description Уникальных проектов */
+            projects: number;
+        };
+        PlanFactResponse: {
+            projectId: string;
+            projectName: string;
+            periodId: string;
+            /** Format: date */
+            periodStartsOn: string;
+            /** Format: date */
+            periodEndsOn: string;
+            item: string;
+            /** @description Единица работ: объёмы разных единиц не складываются */
+            workUnitName: string;
+            planned: string | null;
+            personalPlan: string | null;
+            accepted: string;
+            remaining: string | null;
+            /** @description Принято / план × 100; null при нулевом плане («—») */
+            percent: string | null;
+        };
+        TeamDataResponse: {
+            activeAssignments: number;
+            employees: components["schemas"]["EmployeeLoadResponse"][];
+            planFact: components["schemas"]["PlanFactResponse"][];
+        };
+        TeamBlockResponse: {
+            /**
+             * @description OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "NO_ACCESS";
+            data: components["schemas"]["TeamDataResponse"] | null;
+        };
+        AccrualTotalsResponse: {
+            /** @description Подтверждённые: утверждённые и выплаченные, ₸ */
+            confirmedKzt: string;
+            /** @description Предварительные (черновики), ₸ */
+            preliminaryKzt: string;
+            count: number;
+        };
+        EconomicsTotalsResponse: {
+            /** @description Периодов в выборке */
+            periods: number;
+            /** @description Из них с расчётом экономики */
+            calculated: number;
+            plannedRevenue: string;
+            /** @description Плановая себестоимость (ФОТ) */
+            costTotal: string;
+            margin: string;
+            /** @description Сумма маржи / сумма плановой выручки × 100; null — не у всех периодов есть расчёт */
+            weightedMarginPct: string | null;
+        };
+        FinanceDataResponse: {
+            /** @description null — нет права на начисления */
+            accruals: components["schemas"]["AccrualTotalsResponse"] | null;
+            /** @description null — нет права на маржу */
+            economics: components["schemas"]["EconomicsTotalsResponse"] | null;
+        };
+        FinanceBlockResponse: {
+            /**
+             * @description OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "NO_ACCESS";
+            data: components["schemas"]["FinanceDataResponse"] | null;
+        };
+        ProlongationDataResponse: {
+            /** @description Ожидают итога, дата в выбранном интервале */
+            upcoming: number;
+            /** @description Дата прошла, итога нет — на дату снимка */
+            overdue: number;
+            extended: number;
+            notExtended: number;
+            /** @description Продлённые / с итогом × 100; null — итогов нет («—») */
+            ratePct: string | null;
+            reasons: components["schemas"]["CountedResponse"][];
+        };
+        ProlongationBlockResponse: {
+            /**
+             * @description OK — посчитано (нули — настоящие нули); NO_DATA — в области нет записей; NO_ACCESS — нет права на источник
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "NO_ACCESS";
+            data: components["schemas"]["ProlongationDataResponse"] | null;
+        };
+        AnalyticsOverviewResponse: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /**
+             * Format: date
+             * @description Дата снимка текущих состояний
+             */
+            asOf: string;
+            sales: components["schemas"]["SalesBlockResponse"];
+            projects: components["schemas"]["ProjectsBlockResponse"];
+            team: components["schemas"]["TeamBlockResponse"];
+            finance: components["schemas"]["FinanceBlockResponse"];
+            prolongation: components["schemas"]["ProlongationBlockResponse"];
         };
         TaskContextResponse: {
             id: string;
@@ -8456,7 +8862,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "ANALYTICS_RANGE_INVALID" | "PROLONGATION_CALL_INCOMPLETE" | "PROLONGATION_REPORT_URL_INVALID" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -8680,6 +9086,14 @@ export type ReplaceAssignmentDto = components['schemas']['ReplaceAssignmentDto']
 export type EndAssignmentDto = components['schemas']['EndAssignmentDto'];
 export type PreliminaryTeamResponse = components['schemas']['PreliminaryTeamResponse'];
 export type ReturnDealDto = components['schemas']['ReturnDealDto'];
+export type ProlongationCardResponsibleResponse = components['schemas']['ProlongationCardResponsibleResponse'];
+export type ProlongationCardNotesResponse = components['schemas']['ProlongationCardNotesResponse'];
+export type ProlongationCardTaskResponse = components['schemas']['ProlongationCardTaskResponse'];
+export type ProlongationCardResponse = components['schemas']['ProlongationCardResponse'];
+export type ProlongationCardHistoryResponse = components['schemas']['ProlongationCardHistoryResponse'];
+export type ProlongationCardDetailResponse = components['schemas']['ProlongationCardDetailResponse'];
+export type ProlongationReportDto = components['schemas']['ProlongationReportDto'];
+export type ProlongationCallDto = components['schemas']['ProlongationCallDto'];
 export type ContractItemResponse = components['schemas']['ContractItemResponse'];
 export type ContractVersionResponse = components['schemas']['ContractVersionResponse'];
 export type ContractResponse = components['schemas']['ContractResponse'];
@@ -8717,7 +9131,7 @@ export type AccrualComparisonResponse = components['schemas']['AccrualComparison
 export type AccrualBasisResponse = components['schemas']['AccrualBasisResponse'];
 export type AccrualResponse = components['schemas']['AccrualResponse'];
 export type AccrualTotalByStatusResponse = components['schemas']['AccrualTotalByStatusResponse'];
-export type AccrualTotalsResponse = components['schemas']['AccrualTotalsResponse'];
+export type AccrualRegistryTotalsResponse = components['schemas']['AccrualRegistryTotalsResponse'];
 export type AccrualCalculationResponse = components['schemas']['AccrualCalculationResponse'];
 export type AccrualHistoryResponse = components['schemas']['AccrualHistoryResponse'];
 export type AccrualDetailResponse = components['schemas']['AccrualDetailResponse'];
@@ -8752,6 +9166,24 @@ export type SalaryShareResponse = components['schemas']['SalaryShareResponse'];
 export type ProjectEconomicsDetailResponse = components['schemas']['ProjectEconomicsDetailResponse'];
 export type AccrualSummaryResponse = components['schemas']['AccrualSummaryResponse'];
 export type ReportingPeriodsResponse = components['schemas']['ReportingPeriodsResponse'];
+export type CountedResponse = components['schemas']['CountedResponse'];
+export type SignedContractsResponse = components['schemas']['SignedContractsResponse'];
+export type SalesDataResponse = components['schemas']['SalesDataResponse'];
+export type SalesBlockResponse = components['schemas']['SalesBlockResponse'];
+export type ProjectRowResponse = components['schemas']['ProjectRowResponse'];
+export type ProjectsDataResponse = components['schemas']['ProjectsDataResponse'];
+export type ProjectsBlockResponse = components['schemas']['ProjectsBlockResponse'];
+export type EmployeeLoadResponse = components['schemas']['EmployeeLoadResponse'];
+export type PlanFactResponse = components['schemas']['PlanFactResponse'];
+export type TeamDataResponse = components['schemas']['TeamDataResponse'];
+export type TeamBlockResponse = components['schemas']['TeamBlockResponse'];
+export type AccrualTotalsResponse = components['schemas']['AccrualTotalsResponse'];
+export type EconomicsTotalsResponse = components['schemas']['EconomicsTotalsResponse'];
+export type FinanceDataResponse = components['schemas']['FinanceDataResponse'];
+export type FinanceBlockResponse = components['schemas']['FinanceBlockResponse'];
+export type ProlongationDataResponse = components['schemas']['ProlongationDataResponse'];
+export type ProlongationBlockResponse = components['schemas']['ProlongationBlockResponse'];
+export type AnalyticsOverviewResponse = components['schemas']['AnalyticsOverviewResponse'];
 export type TaskContextResponse = components['schemas']['TaskContextResponse'];
 export type TaskAcceptanceResponse = components['schemas']['TaskAcceptanceResponse'];
 export type TaskResponse = components['schemas']['TaskResponse'];
@@ -24532,6 +24964,355 @@ export interface operations {
             };
         };
     };
+    ProlongationsController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                directionId?: string;
+                projectId?: string;
+                /** @description Ответственный (карточка сотрудника) */
+                responsibleEmployeeId?: string;
+                state?: "UPCOMING" | "OVERDUE" | "BLOCKED" | "DECIDED";
+                /** @description Дата пролонгации — с */
+                from?: string;
+                /** @description Дата пролонгации — по */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProlongationCardResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProlongationsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProlongationCardDetailResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProlongationsController_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProlongationReportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProlongationCardResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProlongationsController_call: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProlongationCallDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProlongationCardResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     ContractsController_list: {
         parameters: {
             query?: {
@@ -27714,7 +28495,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["AccrualTotalsResponse"];
+                        data: components["schemas"]["AccrualRegistryTotalsResponse"];
                     };
                 };
             };
@@ -29905,6 +30686,93 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["ReportingPeriodsResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AnalyticsController_overview: {
+        parameters: {
+            query?: {
+                /** @description С даты; по умолчанию — начало месяца */
+                from?: string;
+                /** @description По дату; по умолчанию — сегодня */
+                to?: string;
+                directionId?: string;
+                /** @description Ответственный сделки или проекта (учётная запись) */
+                responsibleUserId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AnalyticsOverviewResponse"];
                     };
                 };
             };

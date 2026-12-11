@@ -176,7 +176,7 @@ export class AccrualTotalByStatusResponse {
   @ApiProperty({ description: 'Сумма в тенге; строки без суммы не входят' })
   amountKzt!: string;
 }
-export class AccrualTotalsResponse {
+export class AccrualRegistryTotalsResponse {
   @ApiProperty() count!: number;
   @ApiProperty({ type: [AccrualTotalByStatusResponse] })
   byStatus!: AccrualTotalByStatusResponse[];

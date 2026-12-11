@@ -45,6 +45,9 @@ import { StrategySessionHook } from './application/strategy-session-hook';
 import { ProjectLifecycle } from './application/project-lifecycle';
 import { ConfirmTeamUseCase } from './application/confirm-team.use-case';
 import { ProjectHistory } from './application/project-history';
+import { ProlongationHook } from './application/prolongation-hook';
+import { ProlongationsService } from './application/prolongations.service';
+import { ProlongationsController } from './api/prolongations.controller';
 @Module({
   imports: [DirectoryModule, DocumentsModule, FinanceModule, SalesModule],
   controllers: [
@@ -55,8 +58,9 @@ import { ProjectHistory } from './application/project-history';
     ProjectAssignmentsController,
     PreliminaryTeamController,
     ReturnDealController,
+    ProlongationsController,
   ],
-  exports: [ProjectWorkFacade, StrategySessionHook],
+  exports: [ProjectWorkFacade, StrategySessionHook, ProlongationHook],
   providers: [
     ScopeFacts,
     { provide: TaskVolumeReader, useClass: TaskVolumes },
@@ -78,6 +82,8 @@ import { ProjectHistory } from './application/project-history';
     ProjectLifecycle,
     StrategySessions,
     StrategySessionHook,
+    ProlongationHook,
+    ProlongationsService,
     ConfirmTeamUseCase,
     ProjectHistory,
     ProjectPeriodsService,

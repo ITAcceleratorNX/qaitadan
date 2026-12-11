@@ -49,6 +49,11 @@ export const P = {
   PRELIMINARY_TEAM_WRITE: 'preliminary_team.write',
   PROLONGATION_READ: 'prolongation.read',
   PROLONGATION_WRITE: 'prolongation.write',
+  /**
+   * Управленческая аналитика на главной. Открывает только обзор: каждый блок считается
+   * по собственным правам роли (сделки, проекты, пролонгация, начисления, маржа) и их областям.
+   */
+  ANALYTICS_READ: 'analytics.read',
   /** Маржа проекта. */
   PROJECT_FINANCE_READ: 'project.finance.read',
   /** Задачи, привязанные к проектам. */

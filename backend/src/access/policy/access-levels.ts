@@ -9,6 +9,7 @@ export const ACCESS_SECTIONS = {
   WORK: 'Задачи и календарь',
   TEAM: 'Команда',
   MONEY: 'Деньги',
+  ANALYTICS: 'Аналитика',
   SYSTEM: 'Справочники и система',
 } as const;
 

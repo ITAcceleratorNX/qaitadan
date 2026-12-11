@@ -17,7 +17,8 @@ const VIEWPORTS = [
 ];
 
 const PAGES = [
-  { name: 'home', path: '/', ready: 'Раздел в разработке' },
+  // Главная — управленческий обзор: у опер. директора блок пролонгации есть всегда
+  { name: 'home', path: '/', ready: 'Пролонгация' },
   { name: 'services', path: '/references/services', ready: 'Услуги' },
   { name: 'packages', path: '/references/packages', ready: 'Пакеты' },
   {

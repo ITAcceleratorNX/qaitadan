@@ -1,7 +1,12 @@
 // Публичный API модуля (§4.2 плана): другие модули импортируют только отсюда.
 export { EmployeesFacade } from './application/employees.facade';
 export { DirectoryModule } from './directory.module';
-export { type EnumCode, enumCodes, enumLabel } from './domain/enum-labels';
+export {
+  type EnumCode,
+  enumCodes,
+  enumLabel,
+  ENUM_LABELS,
+} from './domain/enum-labels';
 
 export { CatalogSelection } from './application/catalog-selection';
 export { ExchangeRateSnapshots } from './application/exchange-rate-snapshots';

@@ -13,6 +13,7 @@ export const SECTIONS: readonly Section[] = [
     label: 'Главная',
     icon: 'home',
     description: 'Обзор и управленческие показатели.',
+    page: lazy(() => import('../features/home/HomePage')),
   },
   {
     path: '/sales',
@@ -60,6 +61,14 @@ export const SECTIONS: readonly Section[] = [
         description: 'Кандидаты в команду до подписания договора.',
         anyOf: ['preliminary_team.read'],
         page: lazy(() => import('../features/projects/PreliminaryTeamsTab')),
+      },
+      {
+        slug: 'prolongation',
+        label: 'Пролонгация',
+        description:
+          'Даты продления, ответственный, подготовка отчёта и созвона, просрочка и итог.',
+        anyOf: ['prolongation.read'],
+        page: lazy(() => import('../features/prolongation/ProlongationTab')),
       },
     ],
   },

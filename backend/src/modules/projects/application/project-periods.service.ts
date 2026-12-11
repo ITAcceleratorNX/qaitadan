@@ -14,6 +14,7 @@ import {
 import { ProjectLocks } from './project-locks';
 import { ProjectRepository } from './project.repository';
 import { ProjectAudit } from './project-audit';
+import { ProlongationHook } from './prolongation-hook';
 import type { ProlongationFields, PeriodRecord } from './project.types';
 @Injectable()
 export class ProjectPeriodsService {
@@ -23,6 +24,7 @@ export class ProjectPeriodsService {
     private readonly sources: ProlongationSource,
     private readonly audit: ProjectAudit,
     private readonly clock: Clock,
+    private readonly hook: ProlongationHook,
   ) {}
   update(
     access: AccessContext,
@@ -50,6 +52,8 @@ export class ProjectPeriodsService {
           project,
           await this.projects.get(access, project.id, P.PROJECT_PERIOD_WRITE),
         );
+        // Дата пролонгации сдвинулась: незавершённая автозадача получает новый срок
+        await this.hook.changed(id);
         return { period: after, project };
       },
     );
@@ -90,6 +94,8 @@ export class ProjectPeriodsService {
         );
         await this.audit.period(before, after);
         if (next) await this.audit.period(null, next);
+        // Итог зафиксирован: автозадача закрывается, новая для периода не ставится
+        await this.hook.changed(id);
         await this.audit.head(
           project,
           await this.projects.get(access, project.id, P.PROLONGATION_WRITE),

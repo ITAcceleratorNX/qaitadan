@@ -27,3 +27,6 @@ export {
   type RateScheme,
   type ResourceRequest,
 } from './domain/project-calculation';
+
+// Область начислений — для сводной аналитики (reporting).
+export { scopedAccruals as accrualsInScope } from './infrastructure/accrual-where';

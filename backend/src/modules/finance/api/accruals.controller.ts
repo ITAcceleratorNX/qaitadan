@@ -36,7 +36,7 @@ import {
 import {
   AccrualDetailResponse,
   AccrualResponse,
-  AccrualTotalsResponse,
+  AccrualRegistryTotalsResponse,
   FinancialParametersResponse,
 } from './dto/finance-response.dto';
 @ApiTags('finance')
@@ -63,7 +63,7 @@ export class AccrualsController {
   @ApiOperation({
     summary: 'Итог реестра по тем же фильтрам и области, что и список',
   })
-  @ApiDataResponse(AccrualTotalsResponse)
+  @ApiDataResponse(AccrualRegistryTotalsResponse)
   totals(
     @CurrentAccess() access: AccessContext,
     @Query() filter: AccrualFilterDto,
