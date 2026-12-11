@@ -2269,7 +2269,7 @@ model Event {
   task                Task?                    @relation("TaskShoot", fields: [taskId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_events_task_project")
   /// Кто согласует выезд; у остальных событий — null
   approverUserId      String?                  @map("approver_user_id") @db.Uuid
-  approver            User?                    @relation("EventApprover", fields: [approverUserId], references: [id], onDelete: Restrict, map: "fk_events_approver")
+  approver            User?                    @relation("EventApprover", fields: [approverUserId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_events_approver")
   id                  String                   @id @default(uuid()) @db.Uuid
   type                EventType
   status              EventStatus              @default(PLANNED)
