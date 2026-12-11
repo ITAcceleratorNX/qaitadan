@@ -14,9 +14,14 @@ import {
 
 type SectionCheck = { label: string; path: string; tabs?: string[] };
 
-const PROJECT_TABS = ['Проекты', 'Ожидают запуска', 'Подбор команды'];
+const PROJECT_TABS = [
+  'Проекты',
+  'Ожидают запуска',
+  'Подбор команды',
+  'Пролонгация',
+];
 /** Разделы без вкладок, у которых уже есть страница */
-const BUILT = ['/sales', '/clients', '/tasks', '/calendar', '/documents'];
+const BUILT = ['/', '/sales', '/clients', '/tasks', '/calendar', '/documents'];
 
 /** Меню CRM (§3 ТЗ): адрес раздела с вкладками — его первая вкладка. */
 const SECTIONS: SectionCheck[] = [
