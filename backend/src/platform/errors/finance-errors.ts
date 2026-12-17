@@ -1,4 +1,26 @@
 export const FINANCE_ERRORS = {
+  ADWAVE_SCHEME_INVALID: {
+    status: 422,
+    message: 'Проверьте указанное поле схемы AdWave',
+  },
+  ADWAVE_PERIOD_CONFLICT: {
+    status: 409,
+    message: 'Для этой роли уже есть версия с пересекающимся сроком',
+  },
+  ADWAVE_TERMS_INVALID: {
+    status: 422,
+    message: 'Проверьте указанное поле условий оплаты AdWave',
+  },
+  ADWAVE_TERMS_PERIOD_CONFLICT: {
+    status: 409,
+    message:
+      'С этой даты у сотрудника уже есть условия для этой роли. Выберите другую дату начала',
+  },
+  ADWAVE_DIRECTION_UNAVAILABLE: {
+    status: 422,
+    message: 'Направление со схемами оплаты AdWave не найдено или выключено',
+  },
+
   ACCRUAL_EXPORT_TOO_LARGE: {
     status: 422,
     message:

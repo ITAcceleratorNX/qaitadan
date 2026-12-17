@@ -133,3 +133,15 @@
 | Расчётный факт, модельная маржа | Факт проекта за договорный период: начисления + доля оклада, модельные налоги и адм. доля. Это не прибыль по оплаченным счетам | `actualEconomics()` | — | `/finance/project-economics` |
 | Счёт, оплата, график платежей | Деньги клиента по договору | `Invoice`, `Payment`, `PaymentScheduleItem` | `invoices`, `payments`, `payment_schedule_items` | `/finance/invoices`, `/finance/payments`, `/finance/schedule` |
 | Деньги | Суммы, курсы и объёмы передаются строками и считаются без потери точности: `numeric` в базе, `platform/money` в backend, `shared/lib/decimal.ts` во фронтенде | `@IsMoney()`, `MoneyValue` | — | — |
+
+## Оплата AdWave (ТЗ 2.1)
+
+| Термин | Что значит | В коде | Таблица | API |
+|---|---|---|---|---|
+| Схема оплаты AdWave, шаблон | Версия значений по роли (таргетолог по грейду, тимлид, копирайтер): компоненты и шкала. Действует с даты включительно до начала следующей версии; опубликованные версии не пересекаются | `AdwavePayScheme` | `adwave_pay_schemes`, `adwave_pay_components`, `adwave_pay_tiers` | `/finance/adwave-schemes` |
+| Состояние значения | «Задан», «Не применяется», «Требует уточнения». «Требует уточнения» — не ноль: явный ноль хранится как «Задан» со значением 0 | `AdwaveValueState` | — | — |
+| Условия сотрудника AdWave | Значения сотрудника на дату: предлагаются из шаблона, сохраняются явно; ручная правка отмечается. Новая версия шаблона применяется отдельным действием | `AdwaveEmployeeTerm` | `adwave_employee_terms`, `adwave_employee_term_values` | `/employees/:employeeId/adwave-terms` |
+| Ставка назначения, «Условия закреплены» | Снимок условий, по которым назначение работает в периоде. Закрепляется при подтверждении назначения; повторная проверка не меняет закреплённую ставку. Это не начисление | `AdwaveRates` | `adwave_assignment_rates` | `/project-assignments/:id/adwave-rate` |
+| Доля участия | Часть роли в проекте, % (больше 0 и до 100). Сумма долей одной роли в каждый день — не больше 100 | `sharePercent` | `project_assignments.share_percent` | `/projects/:id/assignments` |
+| Передача проекта | Смена исполнителя с даты одной операцией, целиком или частью доли. К переданной части применяется ставка исходного исполнителя | `AssignmentsService.transfer` | `adwave_transfers`, `project_assignments.transfer_source_id` | `/project-assignments/:id/transfer` |
+| Данные периода AdWave | Услуга, сумма проекта, фиксированная часть, KPI отдельно, возврат, расторжение с причиной оттока, приостановка. Исходный срок периода не меняется | `PeriodFactsService` | `adwave_period_facts` | `/project-periods/:id/adwave-facts` |

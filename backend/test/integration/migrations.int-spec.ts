@@ -80,7 +80,8 @@ describe('Миграции на пустой базе (§8.3)', () => {
     const roles = await prisma.projectRole.findMany({
       select: { code: true, specialization: { select: { code: true } } },
     });
-    expect(roles).toHaveLength(8);
+    // 8 базовых и копирайтер AdWave (ТЗ 2.1)
+    expect(roles).toHaveLength(9);
     for (const role of roles) {
       if (role.specialization) expect(role.specialization.code).toBe(role.code);
     }
@@ -1001,6 +1002,40 @@ describe('Миграция расчётных периодов начислен�
       });
       expect(accrual).toMatchObject({ status: 'DRAFT', kind: 'MANUAL' });
       expect(accrual.amount?.toString()).toBe('100');
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция условий оплаты AdWave (ТЗ 2.1)', () => {
+  it('прежние назначения получают долю 100 % без источника передачи; флаг оплаты — только у AdWave', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'adwave_pay_schemes' });
+      const f = await createProjectWithoutTerms(prisma);
+      const [before] = await prisma.$queryRaw<
+        [{ id: string; valid_from: Date }]
+      >`SELECT id, valid_from FROM project_assignments
+        WHERE project_id = ${f.project.id}::uuid`;
+      applyMigrations(database.url);
+      const after = await prisma.projectAssignment.findUniqueOrThrow({
+        where: { id: before.id },
+      });
+      expect(after.sharePercent.toString()).toBe('100');
+      expect(after.transferSourceId).toBeNull();
+      expect(after.validFrom).toEqual(before.valid_from);
+      expect(await prisma.adwaveAssignmentRate.count()).toBe(0);
+      const directions = await prisma.direction.findMany({
+        select: { code: true, adwavePay: true },
+        orderBy: { sortOrder: 'asc' },
+      });
+      expect(directions).toEqual([
+        { code: 'QAITADAN', adwavePay: false },
+        { code: 'ADWAVE', adwavePay: true },
+      ]);
     } finally {
       await prisma.$disconnect();
       await database.drop();

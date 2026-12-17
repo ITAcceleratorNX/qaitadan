@@ -23,6 +23,8 @@ export interface ProjectRules {
   readonly ownerRoleCode: string;
   /** Стратсессия обязательна (Qaitadan): этап «Подготовка» и единственный пункт проекта */
   readonly requiresStrategySession: boolean;
+  /** Оплата по схемам AdWave (ТЗ 2.1): доли участия и ставка назначения */
+  readonly adwavePay: boolean;
 }
 @Injectable()
 export class ProjectDirectory {
@@ -112,6 +114,7 @@ export class ProjectDirectory {
       prolongationOwnerRoleId: row.prolongationOwnerRoleId,
       ownerRoleCode: row.prolongationOwnerRole.code,
       requiresStrategySession: row.requiresStrategySession,
+      adwavePay: row.adwavePay,
     };
   }
   async assignment(

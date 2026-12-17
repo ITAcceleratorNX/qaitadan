@@ -161,3 +161,60 @@ Document расширена для типизированного шаблона
 метаданные КП/публичный снимок защищает блокировка родительской редакции.
 Бухгалтер получает resource document_templates WRITE; у руководства только READ,
 права администратора, финансиста и операционных ролей не расширяются.
+
+## ТЗ 2.1: условия оплаты AdWave — 17.12.2026
+
+`20261217100000_adwave_pay_schemes` только добавляет: прежние таблицы, суммы и связи
+не меняются.
+
+- `directions.adwave_pay` — правило направления «оплата по схемам AdWave»; `true` только
+  у `ADWAVE`. Код не ветвится по коду направления.
+- Роль в проекте `COPYWRITER` («Копирайтер») — в конце справочника, без специализации.
+- Шаблоны: `adwave_pay_schemes` (версии роли и грейда, `[valid_from, valid_to)`; исключающее
+  ограничение не даёт двум опубликованным версиям пересечься), `adwave_pay_components`,
+  `adwave_pay_tiers`.
+- Условия сотрудника: `adwave_employee_terms` (версии без пересечений по сотруднику, роли и
+  направлению, цепочка `previous_id`), `adwave_employee_term_values` с признаком ручной
+  правки `overridden`.
+- `project_assignments.share_percent` `DECIMAL(7,4) DEFAULT 100` (0 < доля ≤ 100) и
+  `transfer_source_id` — ссылка на назначение, от которого передан проект. Прежние
+  назначения получают 100 % и пустую ссылку (проверка — `migrations.int-spec.ts`).
+- `adwave_assignment_rates` — закреплённая ставка назначения на период (PK `assignment_id,
+  period_id`: повторная проверка не создаёт дублей), `adwave_transfers` — результаты передач
+  по ключу повтора, `adwave_period_facts` — данные периода.
+
+Неизменяемость (`infra/db/grants.sql`): runtime не удаляет шаблоны и данные периода; условия
+сотрудника меняет только закрытием версии (`valid_to`, `version`); ставки и передачи только
+добавляются. Новых прав нет: используются `base_rates.*`, `compensation.*`,
+`project.team.write`, `project.target.assign`, `project.finance.read`, `project.period.write`.
+
+### Откат
+
+Миграция аддитивная: предыдущий релиз приложения работает на новой схеме (он не читает новые
+таблицы, а новые колонки имеют значения по умолчанию). Поэтому откат — в два шага.
+
+1. Выкатить предыдущий образ приложения штатной процедурой (`infra`), схему не трогать.
+2. Только если схему нужно вернуть (данные AdWave будут потеряны): снять резервную копию,
+   затем выполнить ролью-владельцем схемы в одной транзакции:
+
+```sql
+BEGIN;
+DROP TABLE adwave_period_facts, adwave_transfers, adwave_assignment_rates,
+  adwave_employee_term_values, adwave_employee_terms,
+  adwave_pay_tiers, adwave_pay_components, adwave_pay_schemes;
+ALTER TABLE project_assignments
+  DROP CONSTRAINT fk_assignments_transfer_source,
+  DROP CONSTRAINT ck_assignments_share,
+  DROP COLUMN transfer_source_id,
+  DROP COLUMN share_percent;
+DROP TYPE "AdwaveSchemeStatus", "AdwaveValueState", "AdwaveRateSource", "AdwaveChurnReason";
+-- Роль удаляется, только если на неё никто не ссылается
+DELETE FROM project_roles r WHERE r.code = 'COPYWRITER'
+  AND NOT EXISTS (SELECT 1 FROM project_assignments a WHERE a.project_role_id = r.id);
+ALTER TABLE directions DROP COLUMN adwave_pay;
+DELETE FROM "_prisma_migrations" WHERE migration_name = '20261217100000_adwave_pay_schemes';
+COMMIT;
+```
+
+Если на роль «Копирайтер» уже есть назначения, она остаётся: строка справочника не мешает
+прежнему релизу.

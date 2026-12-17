@@ -20064,6 +20064,257 @@
         ]
       }
     },
+    "/api/v1/project-periods/{id}/adwave-facts": {
+      "get": {
+        "operationId": "PeriodFactsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PeriodFactsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Данные периода AdWave: услуга, суммы договора, завершение",
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "description": "Исходный срок периода не меняется. Дата расторжения — внутри периода, иначе PERIOD_TERMINATION_OUTSIDE.",
+        "operationId": "PeriodFactsController_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeriodFactsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PeriodFactsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Сохранить данные периода AdWave",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/api/v1/project-launches": {
       "get": {
         "operationId": "ProjectsController_launchQueue",
@@ -24291,6 +24542,269 @@
           }
         ],
         "summary": "Тимлид: заменить только своего таргетолога",
+        "tags": [
+          "project-team"
+        ]
+      }
+    },
+    "/api/v1/project-assignments/{id}/transfer": {
+      "post": {
+        "description": "Одна транзакция: прежнее назначение закрывается накануне даты, остаток доли остаётся за прежним исполнителем. Передаваемая часть сохраняет исходную ставку. Повтор с тем же idempotencyKey возвращает прежний результат.",
+        "operationId": "ProjectAssignmentsController_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransferResultResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Передать участие с даты: вся доля или её часть, с причиной",
+        "tags": [
+          "project-team"
+        ]
+      }
+    },
+    "/api/v1/project-assignments/{id}/transfer-target": {
+      "post": {
+        "operationId": "ProjectAssignmentsController_transferTarget",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransferResultResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Тимлид: передать участие своего таргетолога другому из своей команды",
         "tags": [
           "project-team"
         ]
@@ -29324,6 +29838,1816 @@
         ],
         "tags": [
           "private-files"
+        ]
+      }
+    },
+    "/api/v1/finance/adwave-schemes": {
+      "get": {
+        "operationId": "AdwaveSchemesController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "roleCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TARGETOLOGIST",
+                "TEAM_LEAD",
+                "COPYWRITER"
+              ]
+            }
+          },
+          {
+            "name": "grade",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "JUNIOR",
+                "MIDDLE",
+                "SENIOR"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "PUBLISHED",
+                "ARCHIVED"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SchemeResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Схемы оплаты AdWave",
+        "tags": [
+          "finance"
+        ]
+      },
+      "post": {
+        "operationId": "AdwaveSchemesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchemeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchemeResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Создать черновик схемы AdWave",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/adwave-schemes/{id}": {
+      "put": {
+        "operationId": "AdwaveSchemesController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditSchemeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchemeResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Изменить черновик схемы AdWave",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/adwave-schemes/{id}/publish": {
+      "post": {
+        "operationId": "AdwaveSchemesController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchemeActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchemeResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опубликовать версию схемы AdWave",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/adwave-schemes/{id}/archive": {
+      "post": {
+        "operationId": "AdwaveSchemesController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchemeActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchemeResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Архивировать схему AdWave",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/employees/{employeeId}/adwave-terms": {
+      "get": {
+        "operationId": "AdwaveTermsController_list",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TermResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Условия оплаты AdWave сотрудника: все версии по ролям",
+        "tags": [
+          "employees"
+        ]
+      },
+      "post": {
+        "operationId": "AdwaveTermsController_save",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TermResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Сохранить условия: новая версия с даты, прежняя закрывается",
+        "tags": [
+          "employees"
+        ]
+      }
+    },
+    "/api/v1/employees/{employeeId}/adwave-terms/proposal": {
+      "get": {
+        "description": "Копирайтеру процент не подставляется. Без опубликованного шаблона все значения — «Требует уточнения».",
+        "operationId": "AdwaveTermsController_proposal",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "roleCode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TARGETOLOGIST",
+                "TEAM_LEAD",
+                "COPYWRITER"
+              ]
+            }
+          },
+          {
+            "name": "grade",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "JUNIOR",
+                "MIDDLE",
+                "SENIOR"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TermProposalResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Предложенные значения: шаблон роли и грейда на дату",
+        "tags": [
+          "employees"
+        ]
+      }
+    },
+    "/api/v1/project-assignments/{id}/adwave-rate": {
+      "get": {
+        "operationId": "AdwaveRatesController_view",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdwaveRateResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ставка назначения AdWave по периодам: источник, параметры, пропуски",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/project-assignments/{id}/adwave-rate/check": {
+      "post": {
+        "description": "Закреплённая ставка не меняется и не дублируется. Начислений не создаёт.",
+        "operationId": "AdwaveRatesController_check",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdwaveRateResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Проверить повторно: закрепить ставку, если условия уже согласованы",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/adwave-rates": {
+      "get": {
+        "operationId": "AdwaveRatesController_project",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdwaveRateResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ставки AdWave команды проекта",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/adwave-rates/issues": {
+      "get": {
+        "operationId": "AdwaveRatesController_issues",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "employeeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AdwaveRateResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Назначения AdWave, которые требуют уточнения",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/project-periods/{id}/adwave-calculation-input": {
+      "get": {
+        "operationId": "AdwaveRatesController_calculationInput",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CalculationInputResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Данные периода для расчёта AdWave (без итоговых сумм зарплаты)",
+        "tags": [
+          "finance"
         ]
       }
     },
@@ -45197,6 +47521,10 @@
           "requiresStrategySession": {
             "type": "boolean"
           },
+          "adwavePay": {
+            "type": "boolean",
+            "description": "Оплата по схемам AdWave; задаётся миграцией, не формой"
+          },
           "teamAssignmentMode": {
             "type": "string",
             "enum": [
@@ -45220,6 +47548,7 @@
           "color",
           "contractNumberPrefix",
           "requiresStrategySession",
+          "adwavePay",
           "teamAssignmentMode",
           "prolongationLeadDays",
           "prolongationOwnerRole"
@@ -48682,6 +51011,148 @@
           }
         }
       },
+      "PeriodFactsResponse": {
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "description": "0 — данных ещё нет"
+          },
+          "serviceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "isTemporary": {
+            "type": "boolean"
+          },
+          "projectAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "contractFixedAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "kpiAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "isRefund": {
+            "type": "boolean"
+          },
+          "terminatedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "churnReason": {
+            "type": "string",
+            "enum": [
+              "OUR_FAULT",
+              "NOT_OUR_FAULT"
+            ],
+            "nullable": true
+          },
+          "suspendedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "suspensionPrice": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "periodId",
+          "version",
+          "serviceId",
+          "isTemporary",
+          "projectAmount",
+          "contractFixedAmount",
+          "kpiAmount",
+          "isRefund",
+          "terminatedOn",
+          "churnReason",
+          "suspendedOn",
+          "suspensionPrice",
+          "updatedAt"
+        ]
+      },
+      "PeriodFactsDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "version из ответа; 0 — данных ещё нет",
+            "default": 0
+          },
+          "serviceId": {
+            "type": "string",
+            "nullable": true,
+            "description": "«Таргет» или «Таргет + ТикТок»"
+          },
+          "isTemporary": {
+            "type": "boolean"
+          },
+          "projectAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "Сумма проекта, ₸"
+          },
+          "contractFixedAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "Фиксированная часть договора, ₸"
+          },
+          "kpiAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "Сумма KPI, ₸"
+          },
+          "isRefund": {
+            "type": "boolean"
+          },
+          "terminatedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "churnReason": {
+            "type": "string",
+            "enum": [
+              "OUR_FAULT",
+              "NOT_OUR_FAULT"
+            ],
+            "nullable": true
+          },
+          "suspendedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "suspensionPrice": {
+            "type": "string",
+            "nullable": true,
+            "description": "Цена на время приостановки, ₸"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Основание изменения"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "LaunchQueueProblemResponse": {
         "type": "object",
         "properties": {
@@ -48999,11 +51470,16 @@
               "OPERATIONS_DIRECTOR",
               "TEAM_LEADS"
             ]
+          },
+          "adwavePay": {
+            "type": "boolean",
+            "description": "Оплата по схемам AdWave: доли участия, ставка и передача проекта"
           }
         },
         "required": [
           "requiresStrategySession",
-          "teamAssignmentMode"
+          "teamAssignmentMode",
+          "adwavePay"
         ]
       },
       "ProjectTeamMemberResponse": {
@@ -49860,6 +52336,15 @@
             "type": "string",
             "nullable": true
           },
+          "transferSourceId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение, из которого передано участие"
+          },
+          "sharePercent": {
+            "type": "string",
+            "description": "Доля участия в роли, %"
+          },
           "assignedById": {
             "type": "string",
             "nullable": true
@@ -49902,6 +52387,8 @@
           "endComment",
           "replacedByAssignmentId",
           "sourceAssignmentId",
+          "transferSourceId",
+          "sharePercent",
           "assignedById",
           "version"
         ]
@@ -49972,6 +52459,15 @@
             "type": "string",
             "nullable": true
           },
+          "transferSourceId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение, из которого передано участие"
+          },
+          "sharePercent": {
+            "type": "string",
+            "description": "Доля участия в роли, %"
+          },
           "assignedById": {
             "type": "string",
             "nullable": true
@@ -49996,6 +52492,8 @@
           "endComment",
           "replacedByAssignmentId",
           "sourceAssignmentId",
+          "transferSourceId",
+          "sharePercent",
           "assignedById",
           "version"
         ]
@@ -50044,6 +52542,11 @@
           "validTo": {
             "type": "string",
             "nullable": true
+          },
+          "sharePercent": {
+            "type": "string",
+            "description": "Доля участия, %: больше 0 и не выше 100, до 4 знаков",
+            "default": "100"
           }
         },
         "required": [
@@ -50073,6 +52576,11 @@
             "type": "string",
             "nullable": true
           },
+          "sharePercent": {
+            "type": "string",
+            "description": "Доля участия, %: больше 0 и не выше 100, до 4 знаков",
+            "default": "100"
+          },
           "comment": {
             "type": "string",
             "description": "Причина замены, видна в истории команды"
@@ -50083,6 +52591,65 @@
           "employeeId",
           "projectRoleId",
           "comment"
+        ]
+      },
+      "TransferResultResponse": {
+        "type": "object",
+        "properties": {
+          "assignments": {
+            "description": "Затронутые назначения: закрытое, остаток прежнего и новое",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignmentResponse"
+            }
+          },
+          "rateOriginAssignmentId": {
+            "type": "string",
+            "description": "Назначение, чья ставка применяется к переданной части"
+          }
+        },
+        "required": [
+          "assignments",
+          "rateOriginAssignmentId"
+        ]
+      },
+      "TransferAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "employeeId": {
+            "type": "string",
+            "description": "Получатель"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "С какой даты"
+          },
+          "sharePercent": {
+            "type": "string",
+            "description": "Передаваемая доля, %"
+          },
+          "comment": {
+            "type": "string",
+            "description": "Причина передачи"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же запрос вернёт прежний результат"
+          }
+        },
+        "required": [
+          "version",
+          "employeeId",
+          "validFrom",
+          "sharePercent",
+          "comment",
+          "idempotencyKey"
         ]
       },
       "EndAssignmentDto": {
@@ -51590,6 +54157,914 @@
           "fileName",
           "mimeType",
           "base64"
+        ]
+      },
+      "ComponentDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "percent": {
+            "type": "string",
+            "nullable": true
+          },
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SET",
+              "NOT_APPLICABLE",
+              "NEEDS_CLARIFICATION"
+            ]
+          },
+          "serviceId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "state"
+        ]
+      },
+      "TierDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "percent": {
+            "type": "string",
+            "nullable": true
+          },
+          "lower": {
+            "type": "number"
+          },
+          "upper": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "lower"
+        ]
+      },
+      "SchemeResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string",
+            "enum": [
+              "TARGETOLOGIST",
+              "TEAM_LEAD",
+              "COPYWRITER"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "bonusStep": {
+            "type": "number",
+            "description": "Каждый N-й период клиента",
+            "default": 3
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentDto"
+            }
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TierDto"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ]
+          },
+          "validTo": {
+            "type": "string",
+            "nullable": true
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "projectRoleId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "roleCode",
+          "validFrom",
+          "reason",
+          "components",
+          "tiers",
+          "id",
+          "createdAt",
+          "version",
+          "status",
+          "validTo",
+          "directionId",
+          "projectRoleId"
+        ]
+      },
+      "SchemeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string",
+            "enum": [
+              "TARGETOLOGIST",
+              "TEAM_LEAD",
+              "COPYWRITER"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "bonusStep": {
+            "type": "number",
+            "description": "Каждый N-й период клиента",
+            "default": 3
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentDto"
+            }
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TierDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "roleCode",
+          "validFrom",
+          "reason",
+          "components",
+          "tiers"
+        ]
+      },
+      "EditSchemeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string",
+            "enum": [
+              "TARGETOLOGIST",
+              "TEAM_LEAD",
+              "COPYWRITER"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "bonusStep": {
+            "type": "number",
+            "description": "Каждый N-й период клиента",
+            "default": 3
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentDto"
+            }
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TierDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          }
+        },
+        "required": [
+          "name",
+          "roleCode",
+          "validFrom",
+          "reason",
+          "components",
+          "tiers",
+          "version"
+        ]
+      },
+      "SchemeActionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ]
+      },
+      "TermValueResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SET",
+              "NOT_APPLICABLE",
+              "NEEDS_CLARIFICATION"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "percent": {
+            "type": "string",
+            "nullable": true
+          },
+          "serviceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "overridden": {
+            "type": "boolean",
+            "description": "Изменено вручную относительно шаблона"
+          }
+        },
+        "required": [
+          "code",
+          "state",
+          "amount",
+          "percent",
+          "serviceId",
+          "overridden"
+        ]
+      },
+      "TermResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string",
+            "enum": [
+              "TARGETOLOGIST",
+              "TEAM_LEAD",
+              "COPYWRITER"
+            ]
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Первый день, когда версия уже не действует"
+          },
+          "schemeId": {
+            "type": "string",
+            "nullable": true
+          },
+          "schemeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "newerSchemeId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Есть более новая версия шаблона: её можно применить отдельным действием"
+          },
+          "previousId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermValueResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "employeeId",
+          "roleCode",
+          "roleName",
+          "grade",
+          "validFrom",
+          "validTo",
+          "schemeId",
+          "schemeName",
+          "newerSchemeId",
+          "previousId",
+          "reason",
+          "createdByName",
+          "createdAt",
+          "values"
+        ]
+      },
+      "ProposalValueResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SET",
+              "NOT_APPLICABLE",
+              "NEEDS_CLARIFICATION"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "percent": {
+            "type": "string",
+            "nullable": true
+          },
+          "serviceId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "state",
+          "amount",
+          "percent",
+          "serviceId"
+        ]
+      },
+      "TermProposalResponse": {
+        "type": "object",
+        "properties": {
+          "roleCode": {
+            "type": "string",
+            "enum": [
+              "TARGETOLOGIST",
+              "TEAM_LEAD",
+              "COPYWRITER"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "TEMPLATE",
+              "NONE"
+            ]
+          },
+          "scheme": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SchemeResponse"
+              }
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalValueResponse"
+            }
+          }
+        },
+        "required": [
+          "roleCode",
+          "grade",
+          "date",
+          "source",
+          "scheme",
+          "values"
+        ]
+      },
+      "TermDto": {
+        "type": "object",
+        "properties": {
+          "roleCode": {
+            "type": "string",
+            "enum": [
+              "TARGETOLOGIST",
+              "TEAM_LEAD",
+              "COPYWRITER"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "Дата вступления в силу"
+          },
+          "schemeId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Версия шаблона, из которой взяты значения"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Причина: согласование или изменение условий"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentDto"
+            }
+          }
+        },
+        "required": [
+          "roleCode",
+          "validFrom",
+          "reason",
+          "values"
+        ]
+      },
+      "AdwaveRateResponse": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "periodId": {
+            "type": "string",
+            "description": "Пустая строка, если дата участия вне периодов проекта (NO_PERIOD)"
+          },
+          "periodStartsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEndsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "NEEDS_CLARIFICATION"
+            ],
+            "description": "FIXED — «Условия закреплены»; начисление не подтверждает"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "NO_PERIOD",
+              "NO_EMPLOYEE_TERMS",
+              "AMBIGUOUS_TERMS",
+              "TRANSFER_SOURCE_UNRATED",
+              "TERMS_NOT_BOUND"
+            ],
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "EMPLOYEE_TERMS",
+              "TRANSFER"
+            ],
+            "nullable": true
+          },
+          "employeeGrade": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          },
+          "rateGrade": {
+            "type": "string",
+            "enum": [
+              "JUNIOR",
+              "MIDDLE",
+              "SENIOR"
+            ],
+            "nullable": true
+          },
+          "employeeTermId": {
+            "type": "string",
+            "nullable": true
+          },
+          "originAssignmentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "suggestedSchemeId": {
+            "type": "string",
+            "nullable": true
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Применённые параметры: значения, шкалы, шаг бонуса"
+          },
+          "fixedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "assignmentId",
+          "periodId",
+          "periodStartsOn",
+          "periodEndsOn",
+          "status",
+          "reason",
+          "date",
+          "source",
+          "employeeGrade",
+          "rateGrade",
+          "employeeTermId",
+          "originAssignmentId",
+          "suggestedSchemeId",
+          "missing",
+          "parameters",
+          "fixedAt"
+        ]
+      },
+      "CalcPeriodResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "contractVersionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "previousPeriodId": {
+            "type": "string",
+            "nullable": true
+          },
+          "seqNo": {
+            "type": "number"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "prolongationResult": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "clientId",
+          "directionId",
+          "contractVersionId",
+          "previousPeriodId",
+          "seqNo",
+          "startsOn",
+          "endsOn",
+          "status",
+          "prolongationResult"
+        ]
+      },
+      "PeriodFactsView": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "isTemporary": {
+            "type": "boolean"
+          },
+          "projectAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "contractFixedAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "kpiAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "isRefund": {
+            "type": "boolean"
+          },
+          "terminatedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "churnReason": {
+            "type": "string",
+            "enum": [
+              "OUR_FAULT",
+              "NOT_OUR_FAULT"
+            ],
+            "nullable": true
+          },
+          "suspendedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "suspensionPrice": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "serviceId",
+          "isTemporary",
+          "projectAmount",
+          "contractFixedAmount",
+          "kpiAmount",
+          "isRefund",
+          "terminatedOn",
+          "churnReason",
+          "suspendedOn",
+          "suspensionPrice"
+        ]
+      },
+      "CalcAssignmentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "projectRoleId": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Первый день, когда участие уже не действует"
+          },
+          "sharePercent": {
+            "type": "string"
+          },
+          "transferSourceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "rate": {
+            "$ref": "#/components/schemas/AdwaveRateResponse"
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "projectRoleId",
+          "roleCode",
+          "validFrom",
+          "validTo",
+          "sharePercent",
+          "transferSourceId",
+          "rate"
+        ]
+      },
+      "CalcGapResponse": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "assignmentId",
+          "reason",
+          "fields"
+        ]
+      },
+      "CalculationInputResponse": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/CalcPeriodResponse"
+          },
+          "facts": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodFactsView"
+              }
+            ]
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalcAssignmentResponse"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalcGapResponse"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "facts",
+          "assignments",
+          "gaps"
         ]
       },
       "InvoiceResponse": {
@@ -56692,6 +60167,8 @@
                 "enum": [
                   "PACKAGE_SERVICE_DUPLICATE",
                   "CATALOG_PRICE_PERIOD_EXISTS",
+                  "ADWAVE_PERIOD_CONFLICT",
+                  "ADWAVE_TERMS_PERIOD_CONFLICT",
                   "FINANCIAL_RECORD_IMMUTABLE",
                   "ACCRUAL_PERIOD_CLOSED",
                   "ACCRUAL_PERIOD_STATUS_INVALID",
@@ -56706,6 +60183,8 @@
                   "STRATEGY_SESSION_EXISTS",
                   "PROJECT_ALREADY_CLAIMED",
                   "ASSIGNMENT_OVERLAP",
+                  "ASSIGNMENT_SHARE_EXCEEDED",
+                  "TRANSFER_KEY_REUSED",
                   "TASK_ACCEPTANCE_IMMUTABLE",
                   "TASK_SUBMISSION_IMMUTABLE",
                   "TASK_FIELDS_LOCKED",
@@ -56762,6 +60241,9 @@
               "code": {
                 "type": "string",
                 "enum": [
+                  "ADWAVE_SCHEME_INVALID",
+                  "ADWAVE_TERMS_INVALID",
+                  "ADWAVE_DIRECTION_UNAVAILABLE",
                   "ACCRUAL_EXPORT_TOO_LARGE",
                   "FINANCE_INPUT_INVALID",
                   "PAYMENT_SCHEME_NOT_SUPPORTED",
@@ -56793,6 +60275,11 @@
                   "STRATEGY_SESSION_OWNER_REQUIRED",
                   "ASSIGNMENT_EMPLOYEE_INVALID",
                   "ASSIGNMENT_PERIOD_INVALID",
+                  "ASSIGNMENT_SHARE_INVALID",
+                  "ASSIGNMENT_OUTSIDE_PERIOD",
+                  "TRANSFER_INVALID",
+                  "PERIOD_TERMINATION_OUTSIDE",
+                  "PERIOD_FACTS_INVALID",
                   "ASSIGNMENT_CLOSED",
                   "PROJECT_SCOPE_INVALID",
                   "PROJECT_SCOPE_VOLUME_INVALID",

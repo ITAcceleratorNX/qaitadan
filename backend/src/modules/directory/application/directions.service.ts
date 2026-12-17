@@ -38,6 +38,7 @@ const SELECT = {
   color: true,
   contractNumberPrefix: true,
   requiresStrategySession: true,
+  adwavePay: true,
   teamAssignmentMode: true,
   prolongationLeadDays: true,
   prolongationOwnerRole: { select: { id: true, code: true, name: true } },

@@ -24,6 +24,7 @@ export function CandidatePicker<T extends PickerValues>({
   projectId,
   target,
   exclude,
+  fixedRole = false,
 }: {
   control: Control<T>;
   projectId: string;
@@ -31,6 +32,8 @@ export function CandidatePicker<T extends PickerValues>({
   target: boolean;
   /** Кого не предлагать: например, заменяемого */
   exclude?: string;
+  /** Роль задана заранее (передача): выбирается только специалист */
+  fixedRole?: boolean;
 }) {
   const id = useId();
   const roleId = useWatch({
@@ -59,16 +62,18 @@ export function CandidatePicker<T extends PickerValues>({
   );
   return (
     <>
-      <SelectField
-        control={control}
-        name={'projectRoleId' as Path<T>}
-        label="Роль в проекте"
-        required
-        options={roles.map(({ id: value, name }) => ({ value, label: name }))}
-        onSelect={() => {
-          field.onChange('');
-        }}
-      />
+      {!fixedRole && (
+        <SelectField
+          control={control}
+          name={'projectRoleId' as Path<T>}
+          label="Роль в проекте"
+          required
+          options={roles.map(({ id: value, name }) => ({ value, label: name }))}
+          onSelect={() => {
+            field.onChange('');
+          }}
+        />
+      )}
       {roleId && (
         <fieldset className="field" aria-describedby={`${id}-error`}>
           <legend className="field-label">Специалист *</legend>

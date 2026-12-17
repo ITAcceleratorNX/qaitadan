@@ -101,6 +101,7 @@ describe('проекты', () => {
             rules: {
               requiresStrategySession: false,
               teamAssignmentMode: 'TEAM_LEADS',
+              adwavePay: true,
             },
             strategySession: null,
           }),

@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 296.
+Всего маршрутов: 313.
 
 ## analytics
 
@@ -193,6 +193,9 @@
 | `POST /employees/:id/restore` | `employees.write` | Restore employee from archive |
 | `PUT /employees/:id/account` | `compensation.write` | Link employee to a CRM account or remove the link |
 | `POST /employees/:id/anonymize` | `personal_data.erase` | Erase personal data of an archived employee (irreversible) |
+| `GET /employees/:employeeId/adwave-terms` | `compensation.read` | Условия оплаты AdWave сотрудника: все версии по ролям |
+| `POST /employees/:employeeId/adwave-terms` | `compensation.write` | Сохранить условия: новая версия с даты, прежняя закрывается |
+| `GET /employees/:employeeId/adwave-terms/proposal` | `compensation.read` | Предложенные значения: шаблон роли и грейда на дату |
 | `GET /employees/:employeeId/payment-terms` | `compensation.read` | List payment terms of an employee |
 | `POST /employees/:employeeId/payment-terms` | `compensation.write` | Set payment terms from a date |
 | `GET /employees/:employeeId/payment-terms/applicable` | `compensation.read` | Resolve the applicable variable payment term |
@@ -219,6 +222,16 @@
 
 | Маршрут | Доступ | Назначение |
 |---|---|---|
+| `GET /finance/adwave-schemes` | `base_rates.read` | Схемы оплаты AdWave |
+| `POST /finance/adwave-schemes` | `base_rates.write` | Создать черновик схемы AdWave |
+| `PUT /finance/adwave-schemes/:id` | `base_rates.write` | Изменить черновик схемы AdWave |
+| `POST /finance/adwave-schemes/:id/publish` | `base_rates.write` | Опубликовать версию схемы AdWave |
+| `POST /finance/adwave-schemes/:id/archive` | `base_rates.write` | Архивировать схему AdWave |
+| `GET /project-assignments/:id/adwave-rate` | `compensation.read` | Ставка назначения AdWave по периодам: источник, параметры, пропуски |
+| `POST /project-assignments/:id/adwave-rate/check` | `compensation.write` | Проверить повторно: закрепить ставку, если условия уже согласованы |
+| `GET /projects/:id/adwave-rates` | `compensation.read` | Ставки AdWave команды проекта |
+| `GET /finance/adwave-rates/issues` | `compensation.read` | Назначения AdWave, которые требуют уточнения |
+| `GET /project-periods/:id/adwave-calculation-input` | `compensation.read` | Данные периода для расчёта AdWave (без итоговых сумм зарплаты) |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -307,6 +320,8 @@
 | `POST /projects/:id/target-assignments` | `project.target.assign` | Тимлид: взять переданный проект и назначить своего таргетолога |
 | `POST /project-assignments/:id/replace` | `project.team.write` | Опер. директор: заменить участника, сохранив прежнее назначение |
 | `POST /project-assignments/:id/replace-target` | `project.target.assign` | Тимлид: заменить только своего таргетолога |
+| `POST /project-assignments/:id/transfer` | `project.team.write` | Передать участие с даты: вся доля или её часть, с причиной |
+| `POST /project-assignments/:id/transfer-target` | `project.target.assign` | Тимлид: передать участие своего таргетолога другому из своей команды |
 | `POST /project-assignments/:id/end` | `project.team.write` | Опер. директор: закрыть назначение с причиной |
 | `POST /project-assignments/:id/end-target` | `project.target.assign` | Тимлид: снять своего таргетолога, сохранив историю |
 
@@ -314,6 +329,8 @@
 
 | Маршрут | Доступ | Назначение |
 |---|---|---|
+| `GET /project-periods/:id/adwave-facts` | `project.finance.read` | Данные периода AdWave: услуга, суммы договора, завершение |
+| `PUT /project-periods/:id/adwave-facts` | `project.period.write` | Сохранить данные периода AdWave |
 | `GET /project-launches` | `project.create` | Опер. директор: подписанные договоры без проекта («Ожидают запуска») и чего не хватает |
 | `GET /project-responsibles` | `project.link.read` | Ответственные проектов, видимых читателю полностью: варианты фильтра реестра |
 | `GET /projects` | `project.link.read` | Проекты: полная карточка, распределение или ссылка для учёта |
@@ -486,7 +503,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 237.
+Всего кодов: 249.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -502,13 +519,21 @@
 | `ACCRUAL_PERIOD_NOT_ENDED` | 409 | Месяц ещё не закончился: подтвердить его можно со следующего дня |
 | `ACCRUAL_PERIOD_STATUS_INVALID` | 409 | Такой переход статуса расчётного месяца недоступен |
 | `ACCRUAL_STATUS_INVALID` | 409 | Действие недоступно в текущем статусе начисления |
+| `ADWAVE_DIRECTION_UNAVAILABLE` | 422 | Направление со схемами оплаты AdWave не найдено или выключено |
+| `ADWAVE_PERIOD_CONFLICT` | 409 | Для этой роли уже есть версия с пересекающимся сроком |
+| `ADWAVE_SCHEME_INVALID` | 422 | Проверьте указанное поле схемы AdWave |
+| `ADWAVE_TERMS_INVALID` | 422 | Проверьте указанное поле условий оплаты AdWave |
+| `ADWAVE_TERMS_PERIOD_CONFLICT` | 409 | С этой даты у сотрудника уже есть условия для этой роли. Выберите другую дату начала |
 | `ANALYTICS_RANGE_INVALID` | 422 | Период обзора: дата «с» не позже даты «по», не длиннее года |
 | `ASSIGNMENT_CLOSED` | 422 | Назначение уже закрыто. Его история не изменяется |
 | `ASSIGNMENT_EMPLOYEE_INVALID` | 422 | Выберите действующего сотрудника нужного направления и специализации |
+| `ASSIGNMENT_OUTSIDE_PERIOD` | 422 | Даты участия должны лежать внутри периода проекта |
 | `ASSIGNMENT_OVERLAP` | 409 | У сотрудника уже есть назначение на эту роль в указанный срок |
 | `ASSIGNMENT_PAYMENT_TERM_INVALID` | 422 | Выберите условия оплаты этого сотрудника, действующие на дату назначения |
 | `ASSIGNMENT_PERIOD_INVALID` | 422 | Проверьте срок назначения |
 | `ASSIGNMENT_REPLACEMENT_REASON_REQUIRED` | 422 | Укажите причину замены |
+| `ASSIGNMENT_SHARE_EXCEEDED` | 409 | Сумма долей по роли превышает 100 %. Уменьшите долю или измените даты |
+| `ASSIGNMENT_SHARE_INVALID` | 422 | Доля участия — больше 0 и не выше 100 %, до четырёх знаков после запятой |
 | `BAD_REQUEST` | 400 | Некорректный запрос |
 | `BASE_RATE_EXISTS` | 409 | Базовая ставка с этой даты уже существует в этой области |
 | `BASE_RATE_FIELDS_INVALID` | 422 | Суммы и плановое число проектов не соответствуют выбранной схеме |
@@ -615,6 +640,8 @@
 | `PAYMENT_TERMS_ASSIGNMENT_INVALID` | 422 | Индивидуальную ставку можно задать только действующему назначению этого сотрудника, с даты в пределах назначения и без области |
 | `PAYMENT_TERMS_EXIST` | 409 | Оклад или тариф этой области уже действует в указанном периоде. Выберите другую дату или область |
 | `PAYMENT_TERMS_FIELDS_INVALID` | 422 | Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий |
+| `PERIOD_FACTS_INVALID` | 422 | Проверьте указанное поле данных периода |
+| `PERIOD_TERMINATION_OUTSIDE` | 422 | Дата расторжения должна быть внутри периода проекта. Исправьте дату |
 | `PROJECT_ALREADY_CLAIMED` | 409 | Проект уже взял в работу другой тимлид |
 | `PROJECT_ALREADY_EXISTS_FOR_DEAL` | 409 | По этой сделке проект уже создан |
 | `PROJECT_CLOSED` | 422 | Проект завершён: изменения недоступны |
@@ -716,6 +743,8 @@
 | `TEMPORARY_PASSWORD_EXPIRED` | 401 | Срок одноразового пароля истёк. Попросите выдать новый |
 | `TOO_MANY_ATTEMPTS` | 429 | Слишком много попыток. Подождите и попробуйте снова |
 | `TOO_MANY_REQUESTS` | 429 | Слишком много запросов. Повторите позже |
+| `TRANSFER_INVALID` | 422 | Передать можно действующее участие с даты после его начала и не больше его доли |
+| `TRANSFER_KEY_REUSED` | 409 | Этот ключ повтора уже использован для другой передачи. Обновите форму и повторите |
 | `UNAUTHORIZED` | 401 | Требуется вход в систему |
 | `UNIQUE_VIOLATION` | 409 | Такая запись уже существует |
 | `UNTRUSTED_ORIGIN` | 403 | Запрос отправлен с неизвестного сайта |

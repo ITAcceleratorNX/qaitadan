@@ -4,6 +4,8 @@ export {
   PaymentTermPins,
   type PinnedPaymentTerm,
 } from './application/payment-term-pins';
+// Ставки AdWave: проекты закрепляют их при подтверждении, замене и передаче (ТЗ 2.1)
+export { AdwaveRates } from './application/adwave-rates';
 // Сдельная строка за приёмку: Work вызывает в транзакции приёмки (ADR-29 D1)
 export { PieceAccruals } from './application/piece-accruals';
 // Агрегаты начислений для аналитики (Dev 2, план финансов §5)

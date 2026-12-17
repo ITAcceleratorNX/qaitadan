@@ -13,6 +13,10 @@ export class DirectionResponse extends ReferenceRefResponse {
   @ApiProperty({ example: '#2563EB' }) color!: string;
   @ApiProperty() contractNumberPrefix!: string;
   @ApiProperty() requiresStrategySession!: boolean;
+  @ApiProperty({
+    description: 'Оплата по схемам AdWave; задаётся миграцией, не формой',
+  })
+  adwavePay!: boolean;
   @ApiProperty({ enum: enumCodes('teamAssignmentMode') })
   teamAssignmentMode!: string;
   @ApiProperty({ type: 'integer' }) prolongationLeadDays!: number;

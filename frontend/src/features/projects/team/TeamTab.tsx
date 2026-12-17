@@ -1,6 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { formatDate } from '../../../shared/lib/format';
+import { SENSITIVE } from '../../../shared/api/sensitive';
+import { movePoint, sum } from '../../../shared/lib/decimal';
+import { formatDate, today } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
 import {
   DataTable,
@@ -22,10 +24,38 @@ import { ConfirmTeamModal } from './ConfirmTeamModal';
 import { EndModal } from './EndModal';
 import { PaymentTermModal } from './PaymentTermModal';
 import { ReplaceModal } from './ReplaceModal';
+import { TransferModal } from './TransferModal';
+import {
+  adwaveRates,
+  rateReason,
+  rateSource,
+  rateStatus,
+  ratesKey,
+  type Rate,
+} from '../../finance/adwave/rates';
+import { grades } from '../../finance/adwave/model';
+
+/** Ставка на сегодня или ближайший период назначения. */
+function currentRate(rates: Rate[]) {
+  const day = today();
+  return (
+    rates.find((r) => r.periodStartsOn <= day && r.periodEndsOn >= day) ??
+    rates.find((r) => r.status === 'NEEDS_CLARIFICATION') ??
+    rates.at(-1)
+  );
+}
+
+/** Свободная доля роли на сегодня: 100 минус доли действующих участников. */
+function freeShare(members: TeamRow[], roleId: string) {
+  const used = members
+    .filter((r) => r.projectRoleId === roleId)
+    .map((r) => `-${r.sharePercent}`);
+  return movePoint(sum(['100', ...used]), 0);
+}
 
 type Dialog =
   | { kind: 'assign' | 'confirm' }
-  | { kind: 'replace' | 'end' | 'rate'; row: TeamRow };
+  | { kind: 'replace' | 'end' | 'rate' | 'transfer'; row: TeamRow };
 
 const period = (row: TeamRow) =>
   `${formatDate(row.validFrom)} — ${row.validTo ? formatDate(row.validTo) : '…'}`;
@@ -53,11 +83,32 @@ export function TeamTab({ project }: { project: Project }) {
     project.rules?.teamAssignmentMode === 'TEAM_LEADS' &&
     Boolean(project.handedOverAt);
   const canRate = open && can('compensation.write');
+  // AdWave: доли участия, передача и ставка назначения (ТЗ 2.1 §5–6)
+  const adwave = project.rules?.adwavePay === true;
+  const seeRates = adwave && can('compensation.read');
+  const [onlyIssues, setOnlyIssues] = useState(false);
+  const cache = useQueryClient();
+  const rates = useQuery({
+    queryKey: ratesKey(project.id),
+    queryFn: ({ signal }) => adwaveRates.forProject(project.id, signal),
+    enabled: seeRates,
+    ...SENSITIVE,
+  });
+  const recheck = useMutation({
+    mutationFn: (id: string) => adwaveRates.check(id),
+    onSettled: () =>
+      cache.invalidateQueries({ queryKey: ratesKey(project.id) }),
+  });
+  const rateOf = (id: string) =>
+    currentRate((rates.data ?? []).filter((r) => r.assignmentId === id));
 
   if (team.isPending) return <Loading />;
   if (team.error) return <ErrorBanner error={team.error} />;
   const rows = team.data;
-  const members = rows.filter((r) => isOpen(r) && r.stage === 'CONFIRMED');
+  const allMembers = rows.filter((r) => isOpen(r) && r.stage === 'CONFIRMED');
+  const members = onlyIssues
+    ? allMembers.filter((r) => rateOf(r.id)?.status === 'NEEDS_CLARIFICATION')
+    : allMembers;
   const candidates = rows.filter((r) => isOpen(r) && r.stage === 'PRELIMINARY');
   const past = rows.filter((r) => !isOpen(r));
   const showRate = rows.some((r) => r.rateStatus !== undefined);
@@ -65,12 +116,21 @@ export function TeamTab({ project }: { project: Project }) {
   function actionsFor(row: TeamRow): RowAction[] {
     const target = lead && row.roleCode === 'TARGETOLOGIST';
     const change = manage || target;
-    const set = (kind: 'replace' | 'end' | 'rate') => () => {
+    const set = (kind: 'replace' | 'end' | 'rate' | 'transfer') => () => {
       setDialog({ kind, row });
     };
+    const rate = seeRates ? rateOf(row.id) : undefined;
     return [
       change && { label: 'Заменить', onClick: set('replace') },
-      canRate && { label: 'Ставка', onClick: set('rate') },
+      change && adwave && { label: 'Передать', onClick: set('transfer') },
+      canRate && !adwave && { label: 'Ставка', onClick: set('rate') },
+      canRate &&
+        rate?.status === 'NEEDS_CLARIFICATION' && {
+          label: 'Проверить повторно',
+          onClick: () => {
+            recheck.mutate(row.id);
+          },
+        },
       change && { label: 'Снять', onClick: set('end'), danger: true },
     ].filter((action) => action !== false);
   }
@@ -83,7 +143,25 @@ export function TeamTab({ project }: { project: Project }) {
     },
     { key: 'role', header: 'Роль', render: (row) => row.roleName },
     { key: 'period', header: 'Период', render: period },
-    ...(showRate
+    ...(adwave
+      ? [
+          {
+            key: 'share',
+            header: 'Доля',
+            render: (row: TeamRow) => `${movePoint(row.sharePercent, 0)} %`,
+          },
+        ]
+      : []),
+    ...(seeRates
+      ? [
+          {
+            key: 'adwave-rate',
+            header: 'Финансы',
+            render: (row: TeamRow) => <RateCell rate={rateOf(row.id)} />,
+          },
+        ]
+      : []),
+    ...(showRate && !adwave
       ? [
           {
             key: 'rate',
@@ -143,6 +221,14 @@ export function TeamTab({ project }: { project: Project }) {
             Состав утверждён {formatDate(project.teamConfirmedAt.slice(0, 10))}.
           </p>
         )}
+        {adwave && (
+          <AdwaveSummary
+            members={allMembers}
+            onlyIssues={onlyIssues}
+            setOnlyIssues={seeRates ? setOnlyIssues : undefined}
+          />
+        )}
+        <ErrorBanner error={rates.error ?? recheck.error} />
         <DataTable
           label="Участники проекта"
           columns={memberColumns}
@@ -206,11 +292,80 @@ export function TeamTab({ project }: { project: Project }) {
       {dialog?.kind === 'replace' && (
         <ReplaceModal row={dialog.row} target={lead} onClose={close} />
       )}
+      {dialog?.kind === 'transfer' && (
+        <TransferModal row={dialog.row} target={lead} onClose={close} />
+      )}
       {dialog?.kind === 'end' && (
         <EndModal row={dialog.row} target={lead} onClose={close} />
       )}
       {dialog?.kind === 'rate' && (
         <PaymentTermModal row={dialog.row} onClose={close} />
+      )}
+    </>
+  );
+}
+
+/** Свободная доля по ролям и фильтр «Требует уточнения». */
+function AdwaveSummary({
+  members,
+  onlyIssues,
+  setOnlyIssues,
+}: {
+  members: TeamRow[];
+  onlyIssues: boolean;
+  setOnlyIssues?: (value: boolean) => void;
+}) {
+  const roles = [...new Map(members.map((r) => [r.projectRoleId, r])).values()];
+  return (
+    <div className="button-row">
+      {roles.map((r) => (
+        <span key={r.projectRoleId} className="muted-line">
+          {r.roleName}: свободно {freeShare(members, r.projectRoleId)} %
+        </span>
+      ))}
+      {setOnlyIssues && (
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={onlyIssues}
+            onChange={(e) => {
+              setOnlyIssues(e.target.checked);
+            }}
+          />
+          Только «Требует уточнения»
+        </label>
+      )}
+    </div>
+  );
+}
+
+/** Статус ставки назначения: закреплена (источник, грейд ставки) или что уточнить. */
+function RateCell({ rate }: { rate?: Rate }) {
+  if (!rate) return <span className="muted-line">—</span>;
+  if (rate.status === 'FIXED')
+    return (
+      <>
+        <StatusBadge tone="success">{rateStatus.FIXED}</StatusBadge>
+        <div className="muted-line">
+          {rate.source && rateSource[rate.source]}
+          {rate.rateGrade && ` · ставка ${grades[rate.rateGrade]}`}
+          {rate.source === 'TRANSFER' &&
+            rate.employeeGrade &&
+            rate.employeeGrade !== rate.rateGrade &&
+            ` (грейд исполнителя ${grades[rate.employeeGrade]})`}
+        </div>
+        {rate.missing.length > 0 && (
+          <div className="muted-line">
+            Требуют уточнения: {rate.missing.length}
+          </div>
+        )}
+      </>
+    );
+  return (
+    <>
+      <StatusBadge tone="warning">{rateStatus.NEEDS_CLARIFICATION}</StatusBadge>
+      {rate.reason && (
+        <div className="muted-line">{rateReason[rate.reason]}</div>
       )}
     </>
   );

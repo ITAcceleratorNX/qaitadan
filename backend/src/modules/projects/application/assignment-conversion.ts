@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type AccessContext } from '../../../access/policy';
 import { ProjectDirectory } from '../../directory';
-import { PaymentTermPins } from '../../finance';
+import { AdwaveRates, PaymentTermPins } from '../../finance';
 import { ProjectRepository } from './project.repository';
 import { ProjectAudit } from './project-audit';
 import { requestDate } from './project-bootstrap';
@@ -13,6 +13,7 @@ export class AssignmentConversion {
     private readonly directory: ProjectDirectory,
     private readonly audit: ProjectAudit,
     private readonly terms: PaymentTermPins,
+    private readonly rates: AdwaveRates,
   ) {}
   /**
    * Кандидат из подбора становится подтверждённым участником со ссылкой на источник.
@@ -42,6 +43,7 @@ export class AssignmentConversion {
       projectRoleId: before.projectRoleId,
       validFrom: from,
       validTo: before.validTo,
+      sharePercent: before.sharePercent,
       sourceAssignmentId: before.id,
       paymentTermId: await this.terms.pinnable(
         before.employeeId,
@@ -52,6 +54,8 @@ export class AssignmentConversion {
     });
     await this.audit.assignment(null, created);
     await this.close(before, from, 'CONVERTED');
+    // AdWave: условия закрепляются при подтверждении; неполные не мешают назначению
+    await this.rates.bind(created.id, access.userId);
     return created;
   }
   /** Кандидат отклонён: подбор закрывается, история остаётся. */

@@ -49,6 +49,13 @@ GRANT UPDATE (valid_to, is_active, version, updated_at) ON role_rate_cards TO ap
 REVOKE UPDATE, DELETE ON payment_terms, payment_term_tiers FROM app_runtime;
 GRANT UPDATE (valid_to, version, updated_at) ON payment_terms TO app_runtime;
 
+-- AdWave (ТЗ 2.1): версии условий сотрудника не переписываются, меняется только граница.
+-- Закреплённая ставка назначения и ключ повтора передачи пишутся один раз.
+REVOKE DELETE ON adwave_pay_schemes, adwave_period_facts FROM app_runtime;
+REVOKE UPDATE, DELETE ON adwave_employee_terms, adwave_employee_term_values FROM app_runtime;
+GRANT UPDATE (valid_to, version) ON adwave_employee_terms TO app_runtime;
+REVOKE UPDATE, DELETE ON adwave_assignment_rates, adwave_transfers FROM app_runtime;
+
 -- История этапов неизменяема: исправления — новым событием.
 REVOKE UPDATE, DELETE ON "deal_stage_history", "deal_notes", "contract_approvals", "proposal_confirmations" FROM app_runtime;
 
