@@ -14,6 +14,7 @@ import { EmptyState, StatusBadge } from '../../../shared/ui/Feedback';
 import { MemberAvatar } from '../../../shared/ui/MemberBadge';
 import { ErrorBanner, Loading } from '../../../shared/ui/QueryState';
 import { useAuth } from '../../auth/AuthContext';
+import { useToast } from '../../../shared/ui/Toast';
 import { useReferences } from '../../references/ReferencesContext';
 import type { Project } from '../api';
 import { Section } from '../card/Section';
@@ -112,8 +113,19 @@ export function TeamTab({ project }: { project: Project }) {
     enabled: seeRates,
     ...SENSITIVE,
   });
+  const toast = useToast();
   const recheck = useMutation({
     mutationFn: (id: string) => adwaveRates.check(id),
+    // Результат виден сразу: ставка закреплена или почему всё ещё нет
+    onSuccess: (views) => {
+      const open = views.find((v) => v.status === 'NEEDS_CLARIFICATION');
+      if (!open) toast.success('Условия закреплены');
+      else
+        toast.error(
+          `Всё ещё требует уточнения: ${open.reason ? rateReason[open.reason].toLowerCase() : 'условия не найдены'} (${formatDate(open.date)}). ` +
+            'Условия сотрудника должны действовать с даты начала участия.',
+        );
+    },
     onSettled: () =>
       cache.invalidateQueries({ queryKey: ratesKey(project.id) }),
   });
