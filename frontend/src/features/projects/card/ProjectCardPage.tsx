@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useRecordId } from '../../../shared/lib/recordId';
 import { Button } from '../../../shared/ui/Button';
+import { ActionMenu, type MenuAction } from '../../../shared/ui/ActionMenu';
 import { useConfirm } from '../../../shared/ui/ConfirmDialog';
 import { StatusBadge } from '../../../shared/ui/Feedback';
 import { ErrorBanner } from '../../../shared/ui/QueryState';
@@ -154,18 +155,11 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
     : 'main';
 
   const actions: ReactNode[] = [];
-  if (canWrite)
-    actions.push(
-      <Button key="edit" variant="secondary" onClick={open('edit')}>
-        Изменить
-      </Button>,
-    );
+  // Редкие действия — в меню «⋯»: на шапке остаётся только главное
+  const more: MenuAction[] = [];
+  if (canWrite) more.push({ label: 'Изменить', onClick: open('edit') });
   if (canWrite && nextStatuses(project).length > 0)
-    actions.push(
-      <Button key="status" variant="secondary" onClick={open('status')}>
-        Статус
-      </Button>,
-    );
+    more.push({ label: 'Сменить статус', onClick: open('status') });
   if (canHandover)
     actions.push(
       <Button
@@ -201,7 +195,16 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
             )}
           </>
         }
-        actions={actions.length > 0 && <>{actions}</>}
+        actions={
+          (actions.length > 0 || more.length > 0) && (
+            <>
+              {actions}
+              {more.length > 0 && (
+                <ActionMenu label="Действия с проектом" actions={more} />
+              )}
+            </>
+          )
+        }
       />
       <ErrorBanner error={handover.error} />
       <RecordTabs

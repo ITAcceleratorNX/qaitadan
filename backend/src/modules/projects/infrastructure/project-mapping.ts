@@ -126,6 +126,7 @@ export function toProject(
       prolongationOwnerRoleId: row.direction.prolongationOwnerRoleId,
       ownerRoleCode: row.direction.prolongationOwnerRole.code,
       requiresStrategySession: row.direction.requiresStrategySession,
+      adwavePay: row.direction.adwavePay,
     },
   };
 }
@@ -138,6 +139,7 @@ export function toAssignment(
     ...row,
     validFrom: utcToBusinessDate(row.validFrom),
     validTo: row.validTo && utcToBusinessDate(row.validTo),
+    sharePercent: row.sharePercent.toFixed(4),
     employeeName: row.employee.fullName,
     managerUserId: row.employee.managerUserId,
     roleCode: row.projectRole.code,

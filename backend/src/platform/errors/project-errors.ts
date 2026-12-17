@@ -134,6 +134,39 @@ export const PROJECT_ERRORS = {
     status: 409,
     message: 'У сотрудника уже есть назначение на эту роль в указанный срок',
   },
+  ASSIGNMENT_SHARE_EXCEEDED: {
+    status: 409,
+    message:
+      'Сумма долей по роли превышает 100 %. Уменьшите долю или измените даты',
+  },
+  ASSIGNMENT_SHARE_INVALID: {
+    status: 422,
+    message:
+      'Доля участия — больше 0 и не выше 100 %, до четырёх знаков после запятой',
+  },
+  ASSIGNMENT_OUTSIDE_PERIOD: {
+    status: 422,
+    message: 'Даты участия должны лежать внутри периода проекта',
+  },
+  TRANSFER_INVALID: {
+    status: 422,
+    message:
+      'Передать можно действующее участие с даты после его начала и не больше его доли',
+  },
+  TRANSFER_KEY_REUSED: {
+    status: 409,
+    message:
+      'Этот ключ повтора уже использован для другой передачи. Обновите форму и повторите',
+  },
+  PERIOD_TERMINATION_OUTSIDE: {
+    status: 422,
+    message:
+      'Дата расторжения должна быть внутри периода проекта. Исправьте дату',
+  },
+  PERIOD_FACTS_INVALID: {
+    status: 422,
+    message: 'Проверьте указанное поле данных периода',
+  },
   ASSIGNMENT_CLOSED: {
     status: 422,
     message: 'Назначение уже закрыто. Его история не изменяется',

@@ -164,6 +164,10 @@ export interface AssignmentRecord {
   readonly paymentTermId: string | null;
   readonly replacedByAssignmentId: string | null;
   readonly sourceAssignmentId: string | null;
+  /** Из какого назначения передано участие (ТЗ 2.1 §5) */
+  readonly transferSourceId: string | null;
+  /** Доля участия в роли, %, строкой */
+  readonly sharePercent: string;
   readonly assignedById: string | null;
   readonly version: number;
 }
@@ -172,6 +176,16 @@ export interface AssignmentFields {
   readonly projectRoleId: string;
   readonly validFrom?: string;
   readonly validTo?: string | null;
+  /** Доля участия, %; по умолчанию 100 */
+  readonly sharePercent?: string;
+}
+/** Передача участия (ТЗ 2.1 §5): вся доля или её часть с даты. */
+export interface TransferFields {
+  readonly employeeId: string;
+  readonly validFrom: string;
+  readonly sharePercent: string;
+  readonly comment: string;
+  readonly idempotencyKey: string;
 }
 /** Текущая занятость сотрудника: все действующие участия и проекты, видимые читателю. */
 export interface EmployeeLoad {
@@ -193,6 +207,7 @@ export interface NewAssignment extends AssignmentFields {
   readonly dealId?: string;
   readonly validFrom: string;
   readonly sourceAssignmentId?: string;
+  readonly transferSourceId?: string | null;
   readonly paymentTermId?: string | null;
 }
 export interface ProlongationFields {

@@ -6,6 +6,7 @@ import { NotSet, OrNotSet } from '../../../shared/ui/Versions';
 import { useReferences } from '../../references/ReferencesContext';
 import type { Project } from '../api';
 import { ProjectDirection } from '../ProjectDirection';
+import { PeriodFactsSection } from './PeriodFactsSection';
 import { Section } from './Section';
 
 function Check({ done, children }: { done: boolean; children: string }) {
@@ -154,6 +155,7 @@ export function MainTab({
           )}
         </Section>
       )}
+      <PeriodFactsSection project={project} />
     </>
   );
 }

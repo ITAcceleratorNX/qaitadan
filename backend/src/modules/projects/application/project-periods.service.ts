@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { AdwaveRates } from '../../finance';
 import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { Clock } from '../../../platform/time/clock';
@@ -28,6 +29,7 @@ export class ProjectPeriodsService {
     private readonly clock: Clock,
     private readonly hook: ProlongationHook,
     private readonly prolongations: ProlongationsService,
+    private readonly rates: AdwaveRates,
   ) {}
   update(
     access: AccessContext,
@@ -107,7 +109,11 @@ export class ProjectPeriodsService {
           this.clock.now(),
         );
         await this.audit.period(before, after);
-        if (next) await this.audit.period(null, next);
+        if (next) {
+          await this.audit.period(null, next);
+          // AdWave: повторный подбор условий для нового периода (ТЗ 2.1 §4)
+          await this.rates.bindPeriod(next.id, access.userId);
+        }
         // Итог зафиксирован: автозадача закрывается, новая для периода не ставится
         await this.hook.changed(id);
         await this.audit.head(

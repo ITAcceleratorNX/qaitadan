@@ -1,3 +1,4 @@
+import { SchemesPanel } from './adwave/SchemesPanel';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError } from '../../shared/api/errors';
@@ -39,6 +40,16 @@ function summary(profile: Profile) {
  * история. Значения и плановая выручка — только из API.
  */
 export default function FinanceSettingsPage() {
+  const { can } = useAuth();
+  return (
+    <>
+      {can('base_rates.read') && <SchemesPanel />}
+      {can('finance.parameters.read') && <ProfileSettings />}
+    </>
+  );
+}
+
+function ProfileSettings() {
   const { can } = useAuth();
   const canWrite = can('finance.parameters.write');
   const canActivate = can('finance.parameters.activate');

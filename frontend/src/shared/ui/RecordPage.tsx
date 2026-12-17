@@ -87,7 +87,11 @@ export function RecordTabs({
   return (
     <>
       {tabs.length > 1 && (
-        <div className="section-tabs" role="tablist" aria-label={label}>
+        <div
+          className="section-tabs record-tabs"
+          role="tablist"
+          aria-label={label}
+        >
           {tabs.map(({ id, label: tabLabel }) => (
             <button
               key={id}

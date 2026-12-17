@@ -103,3 +103,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Форма без рамки: fieldset нужен только чтобы отключить поля без права на запись */
+.plain-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

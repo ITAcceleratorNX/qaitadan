@@ -50,8 +50,10 @@ describe('меню по правам', () => {
         ({ path }) => path === '/references',
       ),
     ).toBeUndefined();
+    // Схемы оплаты AdWave (ТЗ 2.1) — в финансовых настройках, по тому же праву
     expect(menuOf([{ permission: 'base_rates.read', scope: 'ALL' }])).toEqual([
       'Главная',
+      'Финансы: Финансовые настройки',
       'Справочники: Ставки',
     ]);
   });

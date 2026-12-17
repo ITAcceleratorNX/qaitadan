@@ -97,6 +97,11 @@ export class ProjectRulesResponse {
   @ApiProperty() requiresStrategySession!: boolean;
   @ApiProperty({ enum: enumCodes('teamAssignmentMode') })
   teamAssignmentMode!: string;
+  @ApiProperty({
+    description:
+      'Оплата по схемам AdWave: доли участия, ставка и передача проекта',
+  })
+  adwavePay!: boolean;
 }
 export class ProjectStrategySessionResponse {
   @ApiProperty({

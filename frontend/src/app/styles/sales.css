@@ -10,13 +10,13 @@
 
 .card-section {
   border-top: 1px solid var(--line-soft);
-  padding-top: var(--space-4);
-  margin-top: var(--space-4);
+  padding-top: var(--space-6);
+  margin-top: var(--space-6);
 }
 
 .card-section h3 {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-md);
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-base);
   font-weight: var(--weight-bold);
 }
 
@@ -34,7 +34,7 @@
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--space-3) var(--space-4);
+  gap: var(--space-4) var(--space-6);
   margin: 0;
 }
 
@@ -95,8 +95,9 @@
   flex-basis: min(280px, 85vw);
 }
 
+/* Без отрицательного отступа: иначе сумма уходит под липкий заголовок колонки */
 .column-sum {
-  margin: calc(var(--space-2) * -1) 0 var(--space-2);
+  margin: 0 0 var(--space-2);
   padding: 0 var(--space-3);
   color: var(--ink-2);
   font-weight: var(--weight-semibold);
@@ -333,6 +334,15 @@
 
   .card-section-head {
     flex-wrap: wrap;
+  }
+
+  /* Подпись и поле даты не помещаются в половину ряда фильтров: дата — на весь ряд */
+  .filter-bar-fields > .filter-date {
+    grid-column: 1 / -1;
+  }
+
+  .filter-bar .filter-date .crm-date-input {
+    flex: 1 1 auto;
   }
 }
 

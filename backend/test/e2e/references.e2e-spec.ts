@@ -70,7 +70,7 @@ describe('Справочники (e2e)', () => {
 
   describe.each([
     ['work-units', 'WorkUnit', 'POST', 11],
-    ['project-roles', 'ProjectRole', 'SMM', 8],
+    ['project-roles', 'ProjectRole', 'SMM', 9],
     ['deal-loss-reasons', 'DealLossReason', 'OTHER', 7],
     ['prolongation-refusal-reasons', 'ProlongationRefusalReason', 'OTHER', 7],
   ])('%s', (resource, entity, knownCode, total) => {
@@ -228,7 +228,7 @@ describe('Справочники (e2e)', () => {
   it('страницы не пересекаются, total считает все записи', async () => {
     const page = async (number: number) =>
       dataOf<PageOf<Reference>>(
-        await get(`project-roles?status=all&limit=3&page=${number}`).expect(
+        await get(`project-roles?status=all&limit=4&page=${number}`).expect(
           200,
         ),
       );
