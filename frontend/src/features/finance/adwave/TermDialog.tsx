@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ComponentDto, TermResponse } from '../../../shared/api/schema';
 import { SENSITIVE } from '../../../shared/api/sensitive';
@@ -65,22 +70,35 @@ export function TermDialog({
   );
   const [date, setDate] = useState(start?.date ?? today());
   const [reason, setReason] = useState('');
-  /** Правки пользователя поверх предложения; сбрасываются при смене роли или даты */
-  const [edited, setEdited] = useState<{ key: string; rows: ComponentDto[] }>();
+  /**
+   * Правки пользователя поверх предложения. Сбрасываются при смене роли или грейда
+   * (другой набор значений), но не даты: дату часто уточняют уже после правок.
+   */
+  const [edited, setEdited] = useState<{
+    scope: string;
+    rows: ComponentDto[];
+  }>();
   const query = {
     roleCode: role,
     date,
     ...(role === 'TARGETOLOGIST' && grade ? { grade } : {}),
   };
   const key = JSON.stringify(query);
+  const scope = JSON.stringify({ role, grade });
+  // Пока дату печатают, в поле бывают «0002-12-01» и неполные значения: их не запрашиваем
+  const complete = /^(19|20)\d{2}-\d{2}-\d{2}$/.test(date);
   const proposal = useQuery({
     queryKey: [...termsKey(employeeId), 'proposal', key],
     queryFn: ({ signal }) => adwaveTerms.proposal(employeeId, query, signal),
-    enabled: /^\d{4}-\d{2}-\d{2}$/.test(date),
+    enabled: complete,
+    // Прежние значения остаются на экране, пока грузится предложение на новую дату
+    placeholderData: keepPreviousData,
     ...SENSITIVE,
   });
+  /** Предложение получено именно на выбранную дату: только тогда можно сохранять */
+  const ready = complete && proposal.isSuccess && !proposal.isPlaceholderData;
   const template = proposal.data?.values ?? [];
-  const rows = edited?.key === key ? edited.rows : template;
+  const rows = edited?.scope === scope ? edited.rows : template;
   const save = useMutation({
     mutationFn: () =>
       adwaveTerms.save(employeeId, {
@@ -143,12 +161,12 @@ export function TermDialog({
           <span className="field-label">Действуют с</span>
           <DateInput label="Действуют с" value={date} onValueChange={setDate} />
         </div>
-        {proposal.isPending ? (
+        {!proposal.data ? (
           <Loading />
         ) : (
           <>
             <p className="hint">
-              {proposal.data?.scheme
+              {proposal.data.scheme
                 ? `Значения из шаблона «${proposal.data.scheme.name}», версия ${String(proposal.data.scheme.version)}. Правки отмечаются.`
                 : role === 'COPYWRITER'
                   ? 'Процент согласуется индивидуально: шаблон его не подставляет.'
@@ -157,10 +175,10 @@ export function TermDialog({
             <ComponentRows
               rows={rows}
               change={(next) => {
-                setEdited({ key, rows: next });
+                setEdited({ scope, rows: next });
               }}
               overridden={
-                proposal.data?.scheme
+                proposal.data.scheme
                   ? (code) => {
                       const value = rows.find((r) => r.code === code);
                       return !!value && differs(value, byCode.get(code));
@@ -182,13 +200,14 @@ export function TermDialog({
             }}
           />
         </label>
+        {!complete && (
+          <p className="hint is-warning">
+            Укажите дату полностью: значения шаблона подберутся на неё.
+          </p>
+        )}
         <ProtectedError error={proposal.error ?? save.error} />
         <div className="button-row">
-          <Button
-            type="submit"
-            loading={save.isPending}
-            disabled={!proposal.data}
-          >
+          <Button type="submit" loading={save.isPending} disabled={!ready}>
             Сохранить условия
           </Button>
           <Button
