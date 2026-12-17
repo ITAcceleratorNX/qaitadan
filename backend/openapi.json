@@ -50524,6 +50524,31 @@
           "validFrom"
         ]
       },
+      "RateCardRoleResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "specializationId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Специализация роли: ставку предлагают сотрудникам с этой специализацией"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "specializationId"
+        ]
+      },
       "RateCardTierResponse": {
         "type": "object",
         "properties": {
@@ -50579,7 +50604,7 @@
             "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/ReferenceRefResponse"
+                "$ref": "#/components/schemas/RateCardRoleResponse"
               }
             ]
           },

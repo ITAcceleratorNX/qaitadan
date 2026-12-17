@@ -6644,6 +6644,13 @@ export interface components {
              */
             validFrom: string;
         };
+        RateCardRoleResponse: {
+            id: string;
+            code: string;
+            name: string;
+            /** @description Специализация роли: ставку предлагают сотрудникам с этой специализацией */
+            specializationId: string | null;
+        };
         RateCardTierResponse: {
             id: string;
             /** @example 0.000 */
@@ -6658,7 +6665,7 @@ export interface components {
         RoleRateCardResponse: {
             id: string;
             specialization: components["schemas"]["ReferenceRefResponse"] | null;
-            projectRole: components["schemas"]["ReferenceRefResponse"] | null;
+            projectRole: components["schemas"]["RateCardRoleResponse"] | null;
             direction: components["schemas"]["ReferenceRefResponse"] | null;
             /** @enum {string} */
             scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
@@ -9638,6 +9645,7 @@ export type EmployeeRefResponse = components['schemas']['EmployeeRefResponse'];
 export type CapacityNormResponse = components['schemas']['CapacityNormResponse'];
 export type CreateCapacityNormVersionDto = components['schemas']['CreateCapacityNormVersionDto'];
 export type CreateCapacityNormDto = components['schemas']['CreateCapacityNormDto'];
+export type RateCardRoleResponse = components['schemas']['RateCardRoleResponse'];
 export type RateCardTierResponse = components['schemas']['RateCardTierResponse'];
 export type RoleRateCardResponse = components['schemas']['RoleRateCardResponse'];
 export type RateTierDto = components['schemas']['RateTierDto'];

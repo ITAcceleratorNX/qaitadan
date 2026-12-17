@@ -87,11 +87,21 @@ export function TermModal({
   });
   const reference = (id: string) =>
     specializations?.find((item) => item.id === id);
+  const hasSpecialization = (id: string) =>
+    employee.specializations.some((item) => item.id === id);
+  /**
+   * Ставка роли в проекте — только если роль подходит сотруднику: у роли со
+   * специализацией она должна быть у сотрудника. Роли без специализации (тимлид,
+   * опер. маркетолог, копирайтер) предлагаются сотрудникам без специализации.
+   */
+  const ownRole = (role: RoleRateCardResponse['projectRole']) =>
+    !role ||
+    (role.specializationId
+      ? hasSpecialization(role.specializationId)
+      : employee.specializations.length === 0);
   const own = (card: RoleRateCardResponse) =>
-    (!card.specialization ||
-      employee.specializations.some(
-        ({ id }) => id === card.specialization?.id,
-      )) &&
+    (!card.specialization || hasSpecialization(card.specialization.id)) &&
+    ownRole(card.projectRole) &&
     (!card.direction ||
       employee.directions.some(({ id }) => id === card.direction?.id));
   const suitable = (templates.data ?? []).filter(own);
