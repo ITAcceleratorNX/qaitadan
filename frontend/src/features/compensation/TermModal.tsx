@@ -29,6 +29,31 @@ import {
 import { templateValues } from './template';
 import { TermFields } from './TermFields';
 import { SENSITIVE } from '../../shared/api/sensitive';
+import { compare } from '../../shared/lib/decimal';
+import { formatMoney } from '../../shared/lib/format';
+
+/**
+ * Подпись базовой ставки: роль в проекте, область, схема и суммы. Без роли и сумм ставки
+ * разных ролей с одной схемой выглядели одинаково.
+ */
+function templateLabel(card: RoleRateCardResponse, scheme: string) {
+  const amounts = [
+    card.baseSalary && `оклад ${formatMoney(card.baseSalary)}`,
+    card.ratePerProject &&
+      compare(card.ratePerProject, '0') > 0 &&
+      `${formatMoney(card.ratePerProject)} за проект`,
+  ].filter(Boolean);
+  return [
+    card.projectRole?.name,
+    card.specialization?.name ??
+      (card.projectRole ? null : 'Без специализации'),
+    card.direction?.name ?? 'все направления',
+    scheme,
+    amounts.join(' + '),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 /**
  * Новые условия оплаты сотрудника. Если в той же области уже есть условия,
@@ -120,11 +145,10 @@ export function TermModal({
                 { value: '', label: 'Без шаблона' },
                 ...suitable.map((card) => ({
                   value: card.id,
-                  label: [
-                    card.specialization?.name ?? 'Без специализации',
-                    card.direction?.name ?? 'все направления',
+                  label: templateLabel(
+                    card,
                     label('paymentScheme', card.scheme),
-                  ].join(' · '),
+                  ),
                 })),
               ]}
               onSelect={(id) => {
