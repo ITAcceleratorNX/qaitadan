@@ -208,11 +208,14 @@ describe('вкладка «Оплата»', () => {
       await within(dialog).findByRole('button', { name: /Шаблон/ }),
     );
     const names = (await screen.findAllByRole('option')).map(
-      (o) => o.textContent,
+      (option) => option.textContent,
     );
-    expect(names.some((n) => n?.startsWith('Моушн-дизайнер'))).toBe(true);
-    expect(names.some((n) => n?.startsWith('Дизайнер'))).toBe(false);
-    expect(names.some((n) => n?.startsWith('Тимлид'))).toBe(false);
+    // Своя роль есть; дизайнер (чужая специализация) и тимлид (без специализации) скрыты
+    expect(names).toEqual([
+      'Без шаблона',
+      'Моушн · все направления · Оклад + за проект · оклад 300\u00a0000\u00a0₸ + 25\u00a0000\u00a0₸ за проект',
+      expect.stringMatching(/^Моушн-дизайнер · все направления/),
+    ]);
   });
 
   it('новая версия не раньше текущей и показывает конфликт периода', async () => {
