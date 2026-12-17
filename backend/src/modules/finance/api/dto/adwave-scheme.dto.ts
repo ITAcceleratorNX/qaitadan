@@ -25,6 +25,7 @@ import {
   ADWAVE_GRADES,
   ADWAVE_ROLES,
   ADWAVE_STATES,
+  PROJECT_COMPONENTS,
   type AdwaveGrade,
   type AdwaveRole,
 } from '../../domain/adwave-scheme';
@@ -83,7 +84,7 @@ export class SchemeDto {
   bonusStep?: number;
   @ApiProperty({ type: [ComponentDto] })
   @IsArray()
-  @ArrayMaxSize(7)
+  @ArrayMaxSize(PROJECT_COMPONENTS.length)
   @ValidateNested({ each: true })
   @Type(() => ComponentDto)
   components!: ComponentDto[];

@@ -93,8 +93,11 @@ describe('AdWave 2.1: условия оплаты, привязка ставки
     set('FIXED', fixed),
     set('TIKTOK', '5000'),
     set('RENEWAL', '18000'),
+    // Клиент ушёл не по нашей вине: половина пролонгации и бонуса за качество
+    set('RENEWAL_LEFT', '9000'),
     set('TEMP_RENEWAL', '10000'),
     set('QUALITY_MAX', quality),
+    set('QUALITY_LEFT', String(Number(quality) / 2)),
     set('THIRD_PERIOD', '10000'),
     set('KPI_PERCENT', '5', 'percent'),
   ];
@@ -284,6 +287,8 @@ describe('AdWave 2.1: условия оплаты, привязка ставки
     expect(values).toMatchObject({
       FIXED: '30000.00',
       TIKTOK: '5000.00',
+      RENEWAL_LEFT: '9000.00',
+      QUALITY_LEFT: '11000.00',
       KPI_PERCENT: '5.0000',
     });
     expect(list.items[0]?.tiers.map((r) => r.percent)).toEqual([
@@ -609,8 +614,10 @@ describe('AdWave 2.1: условия оплаты, привязка ставки
         set('FIXED', '0'),
         set('TIKTOK', '8000'),
         set('RENEWAL', '15000'),
+        set('RENEWAL_LEFT', '7500'),
         set('TEMP_RENEWAL', '10000'),
         set('QUALITY_MAX', '20000'),
+        set('QUALITY_LEFT', '10000'),
         set('THIRD_PERIOD', '20000'),
         set('KPI_PERCENT', '10', 'percent'),
       ],

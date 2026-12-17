@@ -11,12 +11,19 @@ export const ADWAVE_STATES = [
   'NOT_APPLICABLE',
   'NEEDS_CLARIFICATION',
 ] as const;
+/**
+ * Компоненты проектной части. RENEWAL_LEFT и QUALITY_LEFT — суммы, если клиент ушёл не по
+ * нашей вине (в учёте AdWave — отдельные значения, обычно половина основных); коэффициент
+ * качества к QUALITY_LEFT не применяется. Как их считать, решает расчёт 2.2.
+ */
 export const PROJECT_COMPONENTS = [
   'FIXED',
   'TIKTOK',
   'RENEWAL',
+  'RENEWAL_LEFT',
   'TEMP_RENEWAL',
   'QUALITY_MAX',
+  'QUALITY_LEFT',
   'THIRD_PERIOD',
   'KPI_PERCENT',
 ] as const;

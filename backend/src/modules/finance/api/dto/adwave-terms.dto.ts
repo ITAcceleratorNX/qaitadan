@@ -15,6 +15,7 @@ import {
   ADWAVE_GRADES,
   ADWAVE_ROLES,
   ADWAVE_STATES,
+  PROJECT_COMPONENTS,
   type AdwaveGrade,
   type AdwaveRole,
 } from '../../domain/adwave-scheme';
@@ -63,7 +64,8 @@ export class TermDto {
   reason!: string;
   @ApiProperty({ type: [ComponentDto] })
   @IsArray()
-  @ArrayMaxSize(8)
+  // Проектные компоненты или процент копирайтера
+  @ArrayMaxSize(PROJECT_COMPONENTS.length)
   @ValidateNested({ each: true })
   @Type(() => ComponentDto)
   values!: ComponentDto[];

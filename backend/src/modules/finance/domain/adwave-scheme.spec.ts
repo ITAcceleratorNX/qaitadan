@@ -22,6 +22,19 @@ describe('Схемы оплаты AdWave', () => {
       validateScheme(base(), true);
     }).not.toThrow();
   });
+  it.each(['RENEWAL_LEFT', 'QUALITY_LEFT'])(
+    'без суммы «если клиент ушёл» (%s) публикация отклоняется',
+    (code) => {
+      const data = base();
+      data.components = data.components.filter((c) => c.code !== code);
+      expect(() => {
+        validateScheme(data);
+      }).not.toThrow();
+      expect(() => {
+        validateScheme(data, true);
+      }).toThrow();
+    },
+  );
   it('сохраняет пропуск и разрыв шкалы только в черновике', () => {
     const data = base();
     data.components[0] = { code: 'FIXED', state: 'NEEDS_CLARIFICATION' };

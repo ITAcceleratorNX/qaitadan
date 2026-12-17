@@ -16,11 +16,25 @@ export const labels: Record<string, string> = {
   FIXED: 'Фиксированная часть',
   TIKTOK: 'Доплата за TikTok',
   RENEWAL: 'Пролонгация',
+  RENEWAL_LEFT: 'Пролонгация, если клиент ушёл не по нашей вине',
   TEMP_RENEWAL: 'Пролонгация временного проекта',
   QUALITY_MAX: 'Максимум за качество',
+  QUALITY_LEFT: 'Бонус за качество, если клиент ушёл не по нашей вине',
   THIRD_PERIOD: 'Каждый третий период клиента',
   KPI_PERCENT: 'Доля от выделенной суммы KPI',
 };
+/** Компоненты проектной части в порядке формы (как PROJECT_COMPONENTS backend) */
+export const PROJECT_CODES = [
+  'FIXED',
+  'TIKTOK',
+  'RENEWAL',
+  'RENEWAL_LEFT',
+  'TEMP_RENEWAL',
+  'QUALITY_MAX',
+  'QUALITY_LEFT',
+  'THIRD_PERIOD',
+  'KPI_PERCENT',
+] as const;
 /** Код компонента копирайтера: индивидуальный процент от суммы проекта */
 export const COPYWRITER_PERCENT = 'PROJECT_PERCENT';
 labels[COPYWRITER_PERCENT] = 'Процент от суммы проекта';
@@ -46,7 +60,7 @@ export function blank(roleCode: SchemeDto['roleCode']): SchemeDto {
     components:
       roleCode === 'COPYWRITER'
         ? []
-        : Object.keys(labels).map((code) => ({
+        : PROJECT_CODES.map((code) => ({
             code,
             state: 'NEEDS_CLARIFICATION',
           })),
