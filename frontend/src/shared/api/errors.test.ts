@@ -27,6 +27,32 @@ describe('errors', () => {
     });
   });
 
+  it('превышение доли роли называет дату и свободную долю', () => {
+    const exceeded = (details: unknown) =>
+      errorMessage(
+        new ApiError(
+          'ASSIGNMENT_SHARE_EXCEEDED',
+          'Сумма долей по роли превышает 100 %',
+          409,
+          details,
+        ),
+      );
+    expect(
+      exceeded({
+        field: 'sharePercent',
+        from: '2026-12-01',
+        to: null,
+        available: '0',
+      }),
+    ).toBe(
+      'Сумма долей по роли превысит 100 %: с 01.12.2026 свободно 0 %. Уменьшите долю или измените даты',
+    );
+    expect(
+      exceeded({ from: '2026-11-25', to: '2026-12-01', available: '40' }),
+    ).toMatch(/с 25\.11\.2026 по 01\.12\.2026 свободно 40 %/);
+    expect(exceeded(null)).toBe('Сумма долей по роли превышает 100 %');
+  });
+
   it('ответ не от backend (прокси, HTML) — сервис недоступен', async () => {
     const error = await errorFromResponse(
       new Response('<html>Bad gateway</html>', {
