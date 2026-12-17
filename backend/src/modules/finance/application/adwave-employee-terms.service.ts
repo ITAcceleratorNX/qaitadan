@@ -12,6 +12,7 @@ import {
 } from '../../../platform/time/business-date';
 import { EmployeesFacade } from '../../directory';
 import {
+  inComponentOrder,
   ADWAVE_ROLES,
   type AdwaveGrade,
   type AdwaveRole,
@@ -75,7 +76,7 @@ export function presentTerm(row: TermRow, newerSchemeId: string | null = null) {
     reason: row.reason,
     createdByName: row.creator.fullName,
     createdAt: row.createdAt.toISOString(),
-    values: row.values.map((v) => ({
+    values: inComponentOrder(row.values).map((v) => ({
       code: v.code,
       state: v.state,
       serviceId: v.serviceId,
@@ -332,7 +333,7 @@ export class AdwaveEmployeeTermsService {
       validTo: r.validTo && utcToBusinessDate(r.validTo),
       schemeId: r.schemeId,
       version: r.version,
-      values: r.values.map((v) => ({
+      values: inComponentOrder(r.values).map((v) => ({
         code: v.code,
         state: v.state,
         overridden: v.overridden,

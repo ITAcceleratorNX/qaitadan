@@ -11,7 +11,7 @@ import { Loading, ProtectedError } from '../../../shared/ui/QueryState';
 import { Select } from '../../../shared/ui/Select';
 import { useToast } from '../../../shared/ui/Toast';
 import { ComponentRows } from './ComponentRows';
-import { grades, roles } from './model';
+import { amountText, grades, roles } from './model';
 import { adwaveTerms, termsKey, type Grade, type RoleCode } from './rates';
 
 const options = (map: Record<string, string>) =>
@@ -208,5 +208,5 @@ export function TermDialog({
 export function valueText(v: TermResponse['values'][number]) {
   if (v.state === 'NOT_APPLICABLE') return 'Не применяется';
   if (v.state === 'NEEDS_CLARIFICATION') return 'Требует уточнения';
-  return v.percent != null ? `${v.percent} %` : `${v.amount ?? ''} ₸`;
+  return amountText(v);
 }

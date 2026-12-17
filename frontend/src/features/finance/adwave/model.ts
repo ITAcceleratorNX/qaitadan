@@ -1,6 +1,7 @@
 import type { SchemeDto, SchemeResponse } from '../../../shared/api/schema';
 import { api, unwrap } from '../../../shared/api/client';
-import { today } from '../../../shared/lib/format';
+import { movePoint } from '../../../shared/lib/decimal';
+import { formatDate, formatMoney, today } from '../../../shared/lib/format';
 
 export const roles = {
   TARGETOLOGIST: 'Таргетолог',
@@ -45,6 +46,29 @@ export const unitOf = (code: string) =>
 export const MONEY = '[0-9]{1,12}([.][0-9]{1,2})?';
 export const PERCENT = '(?:[0-9]{1,2}([.][0-9]{1,4})?|100([.]0{1,4})?)';
 export const grades = { JUNIOR: 'Junior', MIDDLE: 'Middle', SENIOR: 'Senior' };
+
+/** Сумма «30 000 ₸», процент «5 %»: без лишних нулей, без перевода в float. */
+export function amountText(v: {
+  amount?: string | null;
+  percent?: string | null;
+}) {
+  if (v.percent != null) return `${movePoint(v.percent, 0)} %`;
+  return v.amount != null ? formatMoney(v.amount) : '';
+}
+/** «Таргетолог · Middle · с 01.12.2026» */
+export function schemeTitle(row: {
+  roleCode: keyof typeof roles;
+  grade?: keyof typeof grades | null;
+  validFrom: string;
+}) {
+  return [
+    roles[row.roleCode],
+    row.grade ? grades[row.grade] : null,
+    `с ${formatDate(row.validFrom)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 export const states = {
   SET: 'Задан',
   NOT_APPLICABLE: 'Не применяется',

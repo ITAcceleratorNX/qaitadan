@@ -10,6 +10,7 @@ import {
   grades,
   roles,
   schemeKey,
+  schemeTitle,
   schemes,
   statuses,
   type Filters,
@@ -90,8 +91,7 @@ export function SchemesPanel() {
         <div key={row.id} className="item-row">
           <strong>{row.name}</strong>
           <p>
-            {roles[row.roleCode]} {row.grade} · {row.validFrom} ·{' '}
-            {statuses[row.status]}
+            {schemeTitle(row)} · {statuses[row.status]}
           </p>
           <div className="button-row">
             <Button

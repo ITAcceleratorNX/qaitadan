@@ -27,6 +27,16 @@ export const PROJECT_COMPONENTS = [
   'THIRD_PERIOD',
   'KPI_PERCENT',
 ] as const;
+/** Компоненты в порядке формы, а не по алфавиту кода; неизвестные — в конце. */
+export function inComponentOrder<T extends { code: string }>(
+  rows: readonly T[],
+) {
+  const rank = (code: string) => {
+    const index = (PROJECT_COMPONENTS as readonly string[]).indexOf(code);
+    return index < 0 ? PROJECT_COMPONENTS.length : index;
+  };
+  return [...rows].sort((a, b) => rank(a.code) - rank(b.code));
+}
 export type AdwaveRole = (typeof ADWAVE_ROLES)[number];
 export type AdwaveGrade = (typeof ADWAVE_GRADES)[number];
 

@@ -15,6 +15,7 @@ import {
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
 import {
+  inComponentOrder,
   ADWAVE_ROLES,
   type AdwaveRole,
   type AdwaveGrade,
@@ -83,7 +84,7 @@ export function presentScheme(row: Row) {
     roleCode,
     validFrom: utcToBusinessDate(validFrom),
     validTo: validTo && utcToBusinessDate(validTo),
-    components: components.map((r) => ({
+    components: inComponentOrder(components).map((r) => ({
       code: r.code,
       state: r.state,
       serviceId: r.serviceId,
