@@ -54,10 +54,7 @@ describe('проекты', () => {
     const checks = screen.getByRole('region', { name: 'Подготовка к работе' });
     expect(within(checks).getByText('Проведена стратсессия')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Изменить' }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Статус' }),
+      screen.queryByRole('button', { name: 'Действия с проектом' }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'История' })).toBeVisible();
   });
@@ -76,7 +73,10 @@ describe('проекты', () => {
     );
     const user = userEvent.setup();
     open(`/projects/list/${project.id}`, ['project.read', 'project.write']);
-    await user.click(await screen.findByRole('button', { name: 'Статус' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Действия с проектом' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Сменить статус' }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Статус проекта',
     });
@@ -110,7 +110,10 @@ describe('проекты', () => {
     );
     const user = userEvent.setup();
     open(`/projects/list/${project.id}`, ['project.read', 'project.write']);
-    await user.click(await screen.findByRole('button', { name: 'Статус' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Действия с проектом' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Сменить статус' }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Статус проекта',
     });

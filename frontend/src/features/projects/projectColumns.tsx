@@ -9,9 +9,17 @@ import type { Project } from './api';
 import { ProjectDirection } from './ProjectDirection';
 import { STATUS_TONE } from './statuses';
 
+/** Срок одной строкой: в списке важнее, до какого числа идёт проект */
+function periodText({ startDate, endDate }: Project): string | null {
+  if (endDate) return `до ${formatDate(endDate)}`;
+  if (startDate) return `с ${formatDate(startDate)}`;
+  return null;
+}
+
 /**
- * Колонки реестра. Ответ содержит только доступные поля, поэтому колонка показывает
- * значение, лишь если оно есть: без права на карточку остаётся название и статус.
+ * Колонки реестра: проект, статус, ответственный и срок. Направление и размер команды —
+ * второй строкой под названием, сложность — в карточке. Ответ содержит только доступные
+ * поля, поэтому строка показывает значение, лишь если оно есть.
  */
 export function useProjectColumns(): Column<Project>[] {
   const { label } = useReferences();
@@ -22,17 +30,12 @@ export function useProjectColumns(): Column<Project>[] {
       render: (project) => (
         <>
           <Link to={`/projects/list/${project.id}`}>{project.name}</Link>
-          {project.client && (
-            <div className="muted-line">{project.client.name}</div>
-          )}
+          <div className="muted-line row-meta">
+            {project.client && <span>{project.client.name}</span>}
+            <ProjectDirection directionId={project.directionId} />
+            {project.team && <span>Команда: {project.team.count}</span>}
+          </div>
         </>
-      ),
-    },
-    {
-      key: 'direction',
-      header: 'Направление',
-      render: ({ directionId }) => (
-        <ProjectDirection directionId={directionId} />
       ),
     },
     {
@@ -46,16 +49,6 @@ export function useProjectColumns(): Column<Project>[] {
         ),
     },
     {
-      key: 'period',
-      header: 'Срок',
-      render: ({ startDate, endDate }) =>
-        startDate ? (
-          `${formatDate(startDate)} — ${endDate ? formatDate(endDate) : '…'}`
-        ) : (
-          <NotSet />
-        ),
-    },
-    {
       key: 'responsible',
       header: 'Ответственный',
       render: ({ responsibleName }) =>
@@ -66,16 +59,9 @@ export function useProjectColumns(): Column<Project>[] {
         ),
     },
     {
-      key: 'complexity',
-      header: 'Сложность',
-      render: ({ complexity }) =>
-        complexity?.name ?? <span className="muted-line">Не определена</span>,
-    },
-    {
-      key: 'team',
-      header: 'Команда',
-      align: 'end',
-      render: ({ team }) => (team ? team.count : '—'),
+      key: 'period',
+      header: 'Срок',
+      render: (project) => periodText(project) ?? <NotSet />,
     },
   ];
 }

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SENSITIVE } from '../../../shared/api/sensitive';
-import { movePoint, sum } from '../../../shared/lib/decimal';
+import { compare, movePoint, sum } from '../../../shared/lib/decimal';
 import { formatDate, today } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
 import {
@@ -11,7 +11,7 @@ import {
   type RowAction,
 } from '../../../shared/ui/DataTable';
 import { EmptyState, StatusBadge } from '../../../shared/ui/Feedback';
-import { MemberBadge } from '../../../shared/ui/MemberBadge';
+import { MemberAvatar } from '../../../shared/ui/MemberBadge';
 import { ErrorBanner, Loading } from '../../../shared/ui/QueryState';
 import { useAuth } from '../../auth/AuthContext';
 import { useReferences } from '../../references/ReferencesContext';
@@ -58,7 +58,25 @@ type Dialog =
   | { kind: 'replace' | 'end' | 'rate' | 'transfer'; row: TeamRow };
 
 const period = (row: TeamRow) =>
-  `${formatDate(row.validFrom)} — ${row.validTo ? formatDate(row.validTo) : '…'}`;
+  row.validTo
+    ? `${formatDate(row.validFrom)} — ${formatDate(row.validTo)}`
+    : `с ${formatDate(row.validFrom)}`;
+
+/** Участник: имя, а роль и период — второй строкой вместо отдельных колонок. */
+function Member({ row }: { row: TeamRow }) {
+  return (
+    <div className="member-badge">
+      <MemberAvatar fullName={row.employeeName} />
+      <span className="member-meta">
+        <strong>{row.employeeName}</strong>
+        <small className="row-meta">
+          <span>{row.roleName}</span>
+          <span>{period(row)}</span>
+        </small>
+      </span>
+    </div>
+  );
+}
 
 /**
  * Команда проекта (ТЗ проектов §4): участники, кандидаты подбора и прошлые назначения.
@@ -109,7 +127,11 @@ export function TeamTab({ project }: { project: Project }) {
   const members = onlyIssues
     ? allMembers.filter((r) => rateOf(r.id)?.status === 'NEEDS_CLARIFICATION')
     : allMembers;
+  const issues = allMembers.filter(
+    (r) => rateOf(r.id)?.status === 'NEEDS_CLARIFICATION',
+  ).length;
   const candidates = rows.filter((r) => isOpen(r) && r.stage === 'PRELIMINARY');
+  const confirmable = manage && !project.teamConfirmedAt;
   const past = rows.filter((r) => !isOpen(r));
   const showRate = rows.some((r) => r.rateStatus !== undefined);
 
@@ -135,14 +157,13 @@ export function TeamTab({ project }: { project: Project }) {
     ].filter((action) => action !== false);
   }
 
+  const employeeColumn: Column<TeamRow> = {
+    key: 'employee',
+    header: 'Участник',
+    render: (row) => <Member row={row} />,
+  };
   const memberColumns: Column<TeamRow>[] = [
-    {
-      key: 'employee',
-      header: 'Участник',
-      render: (row) => <MemberBadge fullName={row.employeeName} />,
-    },
-    { key: 'role', header: 'Роль', render: (row) => row.roleName },
-    { key: 'period', header: 'Период', render: period },
+    employeeColumn,
     ...(adwave
       ? [
           {
@@ -181,7 +202,7 @@ export function TeamTab({ project }: { project: Project }) {
       : []),
   ];
   const pastColumns: Column<TeamRow>[] = [
-    ...memberColumns.slice(0, 3),
+    employeeColumn,
     {
       key: 'end',
       header: 'Окончание',
@@ -203,17 +224,30 @@ export function TeamTab({ project }: { project: Project }) {
         id="project-members"
         title="Участники"
         action={
-          (manage || lead) && (
-            <Button
-              size="sm"
-              icon="plus"
-              onClick={() => {
-                setDialog({ kind: 'assign' });
-              }}
-            >
-              Назначить
-            </Button>
-          )
+          <div className="button-row">
+            {confirmable && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setDialog({ kind: 'confirm' });
+                }}
+              >
+                Утвердить состав
+              </Button>
+            )}
+            {(manage || lead) && (
+              <Button
+                size="sm"
+                icon="plus"
+                onClick={() => {
+                  setDialog({ kind: 'assign' });
+                }}
+              >
+                Назначить
+              </Button>
+            )}
+          </div>
         }
       >
         {project.teamConfirmedAt && (
@@ -224,6 +258,7 @@ export function TeamTab({ project }: { project: Project }) {
         {adwave && (
           <AdwaveSummary
             members={allMembers}
+            issues={issues}
             onlyIssues={onlyIssues}
             setOnlyIssues={seeRates ? setOnlyIssues : undefined}
           />
@@ -239,24 +274,8 @@ export function TeamTab({ project }: { project: Project }) {
         />
       </Section>
 
-      {(candidates.length > 0 || (manage && !project.teamConfirmedAt)) && (
-        <Section
-          id="project-candidates"
-          title="Кандидаты подбора"
-          action={
-            manage &&
-            !project.teamConfirmedAt && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  setDialog({ kind: 'confirm' });
-                }}
-              >
-                Утвердить состав
-              </Button>
-            )
-          }
-        >
+      {candidates.length > 0 && (
+        <Section id="project-candidates" title="Кандидаты подбора">
           <DataTable
             label="Список кандидатов"
             columns={memberColumns}
@@ -269,13 +288,17 @@ export function TeamTab({ project }: { project: Project }) {
 
       {past.length > 0 && (
         <Section id="project-past" title="Прошлые назначения">
-          <DataTable
-            label="Список прошлых назначений"
-            columns={pastColumns}
-            rows={past}
-            rowKey={({ id }) => id}
-            empty={null}
-          />
+          {/* Нужны редко: свёрнуты, пока их не откроют */}
+          <details className="disclosure">
+            <summary>Показать ({past.length})</summary>
+            <DataTable
+              label="Список прошлых назначений"
+              columns={pastColumns}
+              rows={past}
+              rowKey={({ id }) => id}
+              empty={null}
+            />
+          </details>
         </Section>
       )}
 
@@ -305,62 +328,79 @@ export function TeamTab({ project }: { project: Project }) {
   );
 }
 
-/** Свободная доля по ролям и фильтр «Требует уточнения». */
+/**
+ * Только то, что требует внимания: роли со свободной долей и участники, у которых
+ * нужно уточнить условия. Когда всё распределено и закреплено, блока нет.
+ */
 function AdwaveSummary({
   members,
+  issues,
   onlyIssues,
   setOnlyIssues,
 }: {
   members: TeamRow[];
+  issues: number;
   onlyIssues: boolean;
   setOnlyIssues?: (value: boolean) => void;
 }) {
-  const roles = [...new Map(members.map((r) => [r.projectRoleId, r])).values()];
+  const roles = [...new Map(members.map((r) => [r.projectRoleId, r])).values()]
+    .map((r) => ({ ...r, free: freeShare(members, r.projectRoleId) }))
+    .filter(({ free }) => compare(free, '0') > 0);
+  const flagged = setOnlyIssues && (issues > 0 || onlyIssues);
   return (
-    <div className="button-row">
-      {roles.map((r) => (
-        <span key={r.projectRoleId} className="muted-line">
-          {r.roleName}: свободно {freeShare(members, r.projectRoleId)} %
-        </span>
-      ))}
-      {setOnlyIssues && (
-        <label className="check-line">
-          <input
-            type="checkbox"
-            checked={onlyIssues}
-            onChange={(e) => {
-              setOnlyIssues(e.target.checked);
-            }}
-          />
-          Только «Требует уточнения»
-        </label>
+    <>
+      {flagged && (
+        <div className="hint is-warning notice-line">
+          <span>Нужно уточнить условия оплаты: {issues} чел.</span>
+          <label className="check-line">
+            <input
+              type="checkbox"
+              checked={onlyIssues}
+              onChange={(e) => {
+                setOnlyIssues(e.target.checked);
+              }}
+            />
+            Только «Требует уточнения»
+          </label>
+        </div>
       )}
-    </div>
+      {roles.length > 0 && (
+        <p className="muted-line">
+          {roles.map((r) => (
+            <span key={r.projectRoleId} className="free-share">
+              {r.roleName}: свободно {r.free} %
+            </span>
+          ))}
+        </p>
+      )}
+    </>
   );
 }
 
 /** Статус ставки назначения: закреплена (источник, грейд ставки) или что уточнить. */
 function RateCell({ rate }: { rate?: Rate }) {
   if (!rate) return <span className="muted-line">—</span>;
-  if (rate.status === 'FIXED')
+  if (rate.status === 'FIXED') {
+    // Источник и грейд ставки — по наведению: в строке достаточно, что условия есть
+    const details = [
+      rate.source && rateSource[rate.source],
+      rate.rateGrade && `ставка ${grades[rate.rateGrade]}`,
+      rate.source === 'TRANSFER' &&
+        rate.employeeGrade &&
+        rate.employeeGrade !== rate.rateGrade &&
+        `грейд исполнителя ${grades[rate.employeeGrade]}`,
+    ].filter(Boolean);
     return (
-      <>
+      <span title={details.join(' · ') || undefined}>
         <StatusBadge tone="success">{rateStatus.FIXED}</StatusBadge>
-        <div className="muted-line">
-          {rate.source && rateSource[rate.source]}
-          {rate.rateGrade && ` · ставка ${grades[rate.rateGrade]}`}
-          {rate.source === 'TRANSFER' &&
-            rate.employeeGrade &&
-            rate.employeeGrade !== rate.rateGrade &&
-            ` (грейд исполнителя ${grades[rate.employeeGrade]})`}
-        </div>
         {rate.missing.length > 0 && (
           <div className="muted-line">
             Требуют уточнения: {rate.missing.length}
           </div>
         )}
-      </>
+      </span>
     );
+  }
   return (
     <>
       <StatusBadge tone="warning">{rateStatus.NEEDS_CLARIFICATION}</StatusBadge>

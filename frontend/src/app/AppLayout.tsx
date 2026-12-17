@@ -35,6 +35,8 @@ function SectionTabs({ section }: { section: Section }) {
         <NavLink
           key={tab.slug}
           to={tabPath(section, tab)}
+          // Назначение вкладки — по наведению: на экране его не повторяем
+          title={tab.description}
           className={({ isActive }) =>
             `section-tab${isActive ? ' active' : ''}`
           }
@@ -73,7 +75,6 @@ function Workspace({
         title={tab?.label}
         // Вкладка уже подчёркнута: второй раз её название видит только диктор
         titleHidden={(section.tabs?.length ?? 0) >= 2}
-        description={(tab ?? section).description}
       />
       {Page ? <Page /> : <PlaceholderPage />}
     </>

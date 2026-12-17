@@ -210,8 +210,9 @@ describe('Специализации', () => {
       'employees.read',
     ]);
     await user.click(
-      within(await row('Моушн')).getByRole('button', { name: 'В архив' }),
+      within(await row('Моушн')).getByRole('button', { name: 'Ещё действия' }),
     );
+    await user.click(screen.getByRole('menuitem', { name: 'В архив' }));
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'В архив',
@@ -241,7 +242,10 @@ describe('Направления', () => {
       screen.queryByRole('button', { name: /Добавить/ }),
     ).not.toBeInTheDocument();
 
-    await user.click(within(qRow).getByRole('button', { name: 'Изменить' }));
+    await user.click(
+      within(qRow).getByRole('button', { name: 'Ещё действия' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Изменить' }));
     const name = screen.getByLabelText(/Название/);
     await user.clear(name);
     await user.type(name, 'Qaitadan Agency');
