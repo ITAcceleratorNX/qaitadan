@@ -12,6 +12,7 @@ import {
   type BusinessDate,
 } from '../../../platform/time/business-date';
 import {
+  calculateMonthRun,
   PAYROLL_RULES_VERSION,
   RECONCILIATION_RULES,
   toTenge,
@@ -19,7 +20,7 @@ import {
   type PayRules,
   type RunIssue,
 } from '../domain/adwave-payroll';
-import { AdwavePayrollSnapshot } from './adwave-payroll-snapshot';
+import { AdwavePayrollInputs, inputHash } from './adwave-payroll-snapshot';
 import { totalsOf } from './adwave-payroll-view';
 
 export interface RunRequest {
@@ -65,7 +66,7 @@ export const presentIssue = (issue: RunIssue) => ({
 export class AdwavePayrollService {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
-    private readonly snapshot: AdwavePayrollSnapshot,
+    private readonly inputs: AdwavePayrollInputs,
     private readonly calendar: BusinessCalendar,
     private readonly audit: AuditWriter,
   ) {}
@@ -104,13 +105,13 @@ export class AdwavePayrollService {
     const month = firstDayOfMonth(request.month);
     const calculatedOn = request.calculatedOn ?? this.calendar.today();
     const rules = { ...RECONCILIATION_RULES, ...request.rules };
-    const input = await this.snapshot.input(
+    const input = await this.inputs.input(
       directionId,
       month,
       calculatedOn,
       rules,
     );
-    const run = this.snapshot.calculate(input);
+    const run = calculateMonthRun(input);
     return {
       directionId,
       month,
@@ -165,13 +166,13 @@ export class AdwavePayrollService {
         FOR UPDATE`;
       if ((active?.version ?? null) !== (request.expectedVersion ?? null))
         throw new DomainError('ADWAVE_PAYROLL_CONFLICT');
-      const input = await this.snapshot.input(
+      const input = await this.inputs.input(
         directionId,
         month,
         calculatedOn,
         rules,
       );
-      const result = this.snapshot.calculate(input);
+      const result = calculateMonthRun(input);
       const id = randomUUID();
       if (active)
         await db.adwavePayrollRun.update({
@@ -187,7 +188,7 @@ export class AdwavePayrollService {
         month,
         calculatedOn,
         rules,
-        inputHash: this.snapshot.hash(input),
+        inputHash: inputHash(input),
         idempotencyKey: request.idempotencyKey,
         requestHash,
         actorId: access.userId,

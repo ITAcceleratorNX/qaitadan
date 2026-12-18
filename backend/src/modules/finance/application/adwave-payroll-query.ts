@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { Prisma } from '@prisma/client';
 import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import {
@@ -27,7 +26,8 @@ export interface PayrollFilter {
 }
 
 const day = utcToBusinessDate;
-const exact = (v: Prisma.Decimal | null) => (v == null ? null : v.toString());
+const exact = (v: { toString(): string } | null) =>
+  v == null ? null : v.toString();
 
 /**
  * Свод и детализация запуска (ТЗ 2.2 §7–8). Фильтры меняют отображение, а не состав
@@ -47,7 +47,7 @@ export class AdwavePayrollQuery {
   private scoped(
     access: AccessContext,
     directionId: string,
-  ): Prisma.AdwavePayrollEmployeeWhereInput {
+  ): { employeeId?: string } {
     if (access.allows(P.ACCRUAL_BASIS_READ, directionId, {})) return {};
     if (
       access.employeeId &&
@@ -93,7 +93,7 @@ export class AdwavePayrollQuery {
     page: PageRequest,
   ) {
     const run = await this.run(access, runId);
-    const where: Prisma.AdwavePayrollEmployeeWhereInput = {
+    const where = {
       AND: [
         this.scoped(access, run.directionId),
         { runId },

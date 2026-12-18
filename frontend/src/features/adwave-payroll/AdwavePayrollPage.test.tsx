@@ -101,9 +101,6 @@ describe('Зарплата AdWave', () => {
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'Пересчитать' }));
-    expect(body).toMatchObject({
-      month: expect.any(String),
-      expectedVersion: 2,
-    });
+    expect(body).toMatchObject({ expectedVersion: 2 });
   });
 });

@@ -5,7 +5,8 @@ import { AdwaveRates } from './application/adwave-rates';
 import { AdwavePayrollStaleness } from './application/adwave-payroll-staleness';
 import { AdwavePayrollService } from './application/adwave-payroll.service';
 import { AdwavePayrollQuery } from './application/adwave-payroll-query';
-import { AdwavePayrollSnapshot } from './application/adwave-payroll-snapshot';
+import { AdwavePayrollInputs } from './application/adwave-payroll-snapshot';
+import { PrismaAdwavePayrollInputs } from './infrastructure/adwave-payroll-inputs';
 import { AdwavePayAdjustmentsService } from './application/adwave-pay-adjustments.service';
 import { AdwavePayrollSources } from './infrastructure/adwave-payroll-sources';
 import { AdwavePayrollController } from './api/adwave-payroll.controller';
@@ -94,7 +95,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwavePayrollStaleness,
     AdwavePayrollService,
     AdwavePayrollQuery,
-    AdwavePayrollSnapshot,
+    { provide: AdwavePayrollInputs, useClass: PrismaAdwavePayrollInputs },
     AdwavePayAdjustmentsService,
     AdwavePayrollSources,
     PaymentTermsService,
