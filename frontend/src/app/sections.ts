@@ -149,6 +149,16 @@ export const SECTIONS: readonly Section[] = [
         page: lazy(() => import('../features/accruals/AccrualsPage')),
       },
       {
+        slug: 'adwave-payroll',
+        label: 'Зарплата AdWave',
+        description:
+          'Предварительный расчёт зарплаты AdWave за месяц: итоги, расшифровка до источников и поправки.',
+        anyOf: ['accrual.basis.read'],
+        page: lazy(
+          () => import('../features/adwave-payroll/AdwavePayrollPage'),
+        ),
+      },
+      {
         slug: 'economics',
         label: 'Экономика проектов',
         description: 'План против расчётного факта по периодам договора.',

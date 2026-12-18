@@ -26,6 +26,7 @@ import { EndModal } from './EndModal';
 import { PaymentTermModal } from './PaymentTermModal';
 import { ReplaceModal } from './ReplaceModal';
 import { TransferModal } from './TransferModal';
+import { QualitySection } from './QualitySection';
 import {
   adwaveRates,
   rateReason,
@@ -285,6 +286,8 @@ export function TeamTab({ project }: { project: Project }) {
           empty={<EmptyState title="Участников пока нет" />}
         />
       </Section>
+
+      <QualitySection project={project} />
 
       {candidates.length > 0 && (
         <Section id="project-candidates" title="Кандидаты подбора">

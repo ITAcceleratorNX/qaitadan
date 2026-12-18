@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 313.
+Всего маршрутов: 323.
 
 ## analytics
 
@@ -232,6 +232,14 @@
 | `GET /projects/:id/adwave-rates` | `compensation.read` | Ставки AdWave команды проекта |
 | `GET /finance/adwave-rates/issues` | `compensation.read` | Назначения AdWave, которые требуют уточнения |
 | `GET /project-periods/:id/adwave-calculation-input` | `compensation.read` | Данные периода для расчёта AdWave (без итоговых сумм зарплаты) |
+| `GET /adwave-payroll/check` | `accrual.calculate` | Проверить данные месяца |
+| `POST /adwave-payroll/runs` | `accrual.calculate` | Рассчитать или пересчитать месяц |
+| `GET /adwave-payroll/months/:month` | `accrual.basis.read` | Действующий черновик месяца и история запусков |
+| `GET /adwave-payroll/runs/:id/employees` | `accrual.basis.read` | Свод запуска: строка на сотрудника |
+| `GET /adwave-payroll/runs/:id/employees/:employeeId` | `accrual.basis.read` | Расшифровка сотрудника: компоненты, формулы, части и поправки |
+| `GET /adwave-payroll/adjustments` | `accrual.basis.read` | Поправки и штрафы месяца |
+| `POST /adwave-payroll/adjustments` | `accrual.adjust` | Поправка, штраф или перенос между сотрудниками |
+| `PUT /adwave-payroll/opening-balances` | `accrual.adjust` | Входящий остаток прежнего реестра на месяц |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -331,6 +339,8 @@
 |---|---|---|
 | `GET /project-periods/:id/adwave-facts` | `project.finance.read` | Данные периода AdWave: услуга, суммы договора, завершение |
 | `PUT /project-periods/:id/adwave-facts` | `project.period.write` | Сохранить данные периода AdWave |
+| `GET /project-periods/:id/adwave-quality` | `project.quality.read` | Оценки качества участников периода AdWave |
+| `PUT /project-periods/:id/adwave-quality` | `project.quality.write` | Сохранить оценку качества участника за период |
 | `GET /project-launches` | `project.create` | Опер. директор: подписанные договоры без проекта («Ожидают запуска») и чего не хватает |
 | `GET /project-responsibles` | `project.link.read` | Ответственные проектов, видимых читателю полностью: варианты фильтра реестра |
 | `GET /projects` | `project.link.read` | Проекты: полная карточка, распределение или ссылка для учёта |
@@ -503,7 +513,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 249.
+Всего кодов: 255.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -519,8 +529,14 @@
 | `ACCRUAL_PERIOD_NOT_ENDED` | 409 | Месяц ещё не закончился: подтвердить его можно со следующего дня |
 | `ACCRUAL_PERIOD_STATUS_INVALID` | 409 | Такой переход статуса расчётного месяца недоступен |
 | `ACCRUAL_STATUS_INVALID` | 409 | Действие недоступно в текущем статусе начисления |
+| `ADWAVE_ADJUSTMENT_INVALID` | 422 | Проверьте поправку: месяц, сумму (штраф — положительное число) и основание |
 | `ADWAVE_DIRECTION_UNAVAILABLE` | 422 | Направление со схемами оплаты AdWave не найдено или выключено |
+| `ADWAVE_PAYROLL_CONFLICT` | 409 | Расчёт этого месяца уже обновил другой пользователь. Обновите страницу и проверьте результат |
+| `ADWAVE_PAYROLL_KEY_REUSED` | 422 | Ключ повтора уже использован для другого запроса |
+| `ADWAVE_PAYROLL_MONTH_LOCKED` | 409 | Месяц подтверждён или закрыт: расчёт доступен только для чтения. Изменение оформляется отдельной корректировкой |
 | `ADWAVE_PERIOD_CONFLICT` | 409 | Для этой роли уже есть версия с пересекающимся сроком |
+| `ADWAVE_QUALITY_INVALID` | 422 | Каждый критерий оценки — целое число от 0 до 3 |
+| `ADWAVE_QUALITY_NOT_ASSIGNED` | 422 | Сотрудник не участвует в этом периоде проекта в указанной роли |
 | `ADWAVE_SCHEME_INVALID` | 422 | Проверьте указанное поле схемы AdWave |
 | `ADWAVE_TERMS_INVALID` | 422 | Проверьте указанное поле условий оплаты AdWave |
 | `ADWAVE_TERMS_PERIOD_CONFLICT` | 409 | С этой даты у сотрудника уже есть условия для этой роли. Выберите другую дату начала |

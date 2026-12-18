@@ -98,7 +98,7 @@ export class PayrollEmployeesQueryDto extends PageQueryDto {
   incomplete?: boolean;
 }
 
-export class AdjustmentDto implements AdjustmentFields {
+export class AdwaveAdjustmentDto implements AdjustmentFields {
   @ApiPropertyOptional() @IsOptional() @IsUUID() directionId?: string;
   @ApiProperty() @IsUUID() employeeId!: string;
   @ApiPropertyOptional({ type: String, nullable: true })
@@ -137,7 +137,7 @@ export class AdjustmentDto implements AdjustmentFields {
   transferToEmployeeId?: string | null;
 }
 
-export class OpeningBalanceDto implements OpeningBalanceFields {
+export class AdwaveOpeningBalanceDto implements OpeningBalanceFields {
   @ApiPropertyOptional() @IsOptional() @IsUUID() directionId?: string;
   @ApiProperty() @IsUUID() employeeId!: string;
   @ApiProperty({ format: 'date' }) @IsBusinessDate() month!: string;

@@ -20315,6 +20315,261 @@
         ]
       }
     },
+    "/api/v1/project-periods/{id}/adwave-quality": {
+      "get": {
+        "description": "Одна строка на сотрудника и роль: интервалы участия, баллы и решение о бонусе. Сумм нет.",
+        "operationId": "QualityEvaluationsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QualityMemberResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Оценки качества участников периода AdWave",
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "description": "Ключ — период, сотрудник и роль. Повторное сохранение той же версии — CONCURRENT_MODIFICATION. Затронутые черновики расчёта помечаются «Нужен пересчёт».",
+        "operationId": "QualityEvaluationsController_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualityEvaluationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QualitySavedResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Сохранить оценку качества участника за период",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/api/v1/project-launches": {
       "get": {
         "operationId": "ProjectsController_launchQueue",
@@ -31646,6 +31901,1128 @@
           }
         ],
         "summary": "Данные периода для расчёта AdWave (без итоговых сумм зарплаты)",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/adwave-payroll/check": {
+      "get": {
+        "description": "Пропуски со ссылкой на запись и действием. Начисления не меняются.",
+        "operationId": "AdwavePayrollController_check",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "description": "Любой день месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "calculatedOn",
+            "required": false,
+            "in": "query",
+            "description": "Дата расчёта; по умолчанию — сегодня",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление AdWave; по умолчанию — единственное",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayrollCheckResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Проверить данные месяца",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/adwave-payroll/runs": {
+      "post": {
+        "description": "Создаёт черновик; пересчёт заменяет действующий черновик целиком (expectedVersion). Тот же idempotencyKey возвращает прежний запуск. Подтверждённый или закрытый месяц — ADWAVE_PAYROLL_MONTH_LOCKED.",
+        "operationId": "AdwavePayrollController_run",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollRunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayrollRunResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Рассчитать или пересчитать месяц",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/adwave-payroll/months/{month}": {
+      "get": {
+        "operationId": "AdwavePayrollController_month",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "description": "Любой день месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayrollMonthResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Действующий черновик месяца и история запусков",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/adwave-payroll/runs/{id}/employees": {
+      "get": {
+        "description": "Фильтры меняют отображение, а не состав расчёта.",
+        "operationId": "AdwavePayrollController_employees",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "employeeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectRoleId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "incomplete",
+            "required": false,
+            "in": "query",
+            "description": "Только строки с пропусками",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PayrollEmployeeRowResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Свод запуска: строка на сотрудника",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/adwave-payroll/runs/{id}/employees/{employeeId}": {
+      "get": {
+        "operationId": "AdwavePayrollController_employee",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayrollEmployeeDetailResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Расшифровка сотрудника: компоненты, формулы, части и поправки",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/adwave-payroll/adjustments": {
+      "get": {
+        "operationId": "AdwavePayrollController_adjustmentsOfMonth",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "description": "Любой день месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "calculatedOn",
+            "required": false,
+            "in": "query",
+            "description": "Дата расчёта; по умолчанию — сегодня",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление AdWave; по умолчанию — единственное",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdwaveAdjustmentRowResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Поправки и штрафы месяца",
+        "tags": [
+          "finance"
+        ]
+      },
+      "post": {
+        "description": "Запись не меняется: отмена — встречной поправкой. Черновики месяца помечаются «Нужен пересчёт».",
+        "operationId": "AdwavePayrollController_createAdjustment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdwaveAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdwaveAdjustmentCreatedResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Поправка, штраф или перенос между сотрудниками",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/adwave-payroll/opening-balances": {
+      "put": {
+        "description": "0 — подтверждённый ноль. Источник обязателен.",
+        "operationId": "AdwavePayrollController_saveOpeningBalance",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdwaveOpeningBalanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdwaveOpeningBalanceResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Входящий остаток прежнего реестра на месяц",
         "tags": [
           "finance"
         ]
@@ -43758,6 +45135,8 @@
           "project.create",
           "project.write",
           "project.period.write",
+          "project.quality.read",
+          "project.quality.write",
           "project.team.write",
           "project.handover",
           "project.target.assign",
@@ -51090,6 +52469,10 @@
             "type": "string",
             "nullable": true
           },
+          "clientPeriodNo": {
+            "type": "number",
+            "nullable": true
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time",
@@ -51109,6 +52492,7 @@
           "churnReason",
           "suspendedOn",
           "suspensionPrice",
+          "clientPeriodNo",
           "updatedAt"
         ]
       },
@@ -51169,6 +52553,11 @@
             "nullable": true,
             "description": "Цена на время приостановки, ₸"
           },
+          "clientPeriodNo": {
+            "type": "number",
+            "nullable": true,
+            "description": "Номер периода клиента, подтверждённый вручную (история до CRM, параллельные проекты); null — по цепочке клиента"
+          },
           "reason": {
             "type": "string",
             "description": "Основание изменения"
@@ -51176,6 +52565,226 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "QualityIntervalResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Последний день участия включительно; null — до конца"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "QualityScoresDto": {
+        "type": "object",
+        "properties": {
+          "initiative": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Целое 0–3; null — не заполнено (0 — заполненный балл)"
+          },
+          "launches": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Целое 0–3; null — не заполнено (0 — заполненный балл)"
+          },
+          "creatives": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Целое 0–3; null — не заполнено (0 — заполненный балл)"
+          },
+          "communication": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Целое 0–3; null — не заполнено (0 — заполненный балл)"
+          },
+          "metrics": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Целое 0–3; null — не заполнено (0 — заполненный балл)"
+          }
+        },
+        "required": [
+          "initiative",
+          "launches",
+          "creatives",
+          "communication",
+          "metrics"
+        ]
+      },
+      "QualityEvaluationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/QualityScoresDto"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "description": "Сумма баллов 0–15; null — оценка неполная"
+          },
+          "bonusDecision": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "scores",
+          "total",
+          "bonusDecision",
+          "comment",
+          "updatedAt"
+        ]
+      },
+      "QualityMemberResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "projectRoleId": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "assignmentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "intervals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualityIntervalResponse"
+            }
+          },
+          "evaluation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QualityEvaluationResponse"
+              }
+            ]
+          },
+          "sharePercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "Доля максимума бонуса по шкале ставки, %; null — оценка неполная или шкалы нет"
+          }
+        },
+        "required": [
+          "employeeId",
+          "employeeName",
+          "projectRoleId",
+          "roleCode",
+          "roleName",
+          "assignmentIds",
+          "intervals",
+          "evaluation",
+          "sharePercent"
+        ]
+      },
+      "QualitySavedResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "affectedMonths": {
+            "description": "Месяцы (первые числа), черновики которых помечены «Нужен пересчёт»",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "affectedMonths"
+        ]
+      },
+      "QualityEvaluationDto": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "projectRoleId": {
+            "type": "string"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/QualityScoresDto"
+          },
+          "bonusDecision": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "«Начислять бонус»: null — решения нет, false — явный запрет"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "description": "version из ответа; 0 — оценки ещё нет"
+          }
+        },
+        "required": [
+          "employeeId",
+          "projectRoleId",
+          "scores",
+          "bonusDecision",
+          "version"
         ]
       },
       "LaunchQueueProblemResponse": {
@@ -55090,6 +56699,910 @@
           "facts",
           "assignments",
           "gaps"
+        ]
+      },
+      "PayrollIssueResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Код пропуска: RATE_MISSING, QUALITY_DECISION_MISSING…"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEEDS_CLARIFICATION"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "nullable": true,
+            "description": "Что сделать: EDIT_PERIOD_FACTS, EDIT_QUALITY, EDIT_EMPLOYEE_TERMS…"
+          },
+          "field": {
+            "type": "string",
+            "description": "Недостающее поле или компонент"
+          },
+          "periodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "employeeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "action"
+        ]
+      },
+      "PayrollCheckResponse": {
+        "type": "object",
+        "properties": {
+          "directionId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "calculatedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NEEDS_CLARIFICATION"
+            ]
+          },
+          "employees": {
+            "type": "number"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollIssueResponse"
+            }
+          }
+        },
+        "required": [
+          "directionId",
+          "month",
+          "calculatedOn",
+          "status",
+          "employees",
+          "issues"
+        ]
+      },
+      "PayrollRefundResponse": {
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Возврат клиенту, ₸"
+          },
+          "paidDays": {
+            "type": "number"
+          },
+          "periodDays": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "periodId",
+          "projectId",
+          "amount",
+          "paidDays",
+          "periodDays"
+        ]
+      },
+      "PayrollTotalsResponse": {
+        "type": "object",
+        "properties": {
+          "newParts": {
+            "type": "string"
+          },
+          "salaries": {
+            "type": "string"
+          },
+          "penalties": {
+            "type": "string"
+          },
+          "adjustments": {
+            "type": "string"
+          },
+          "incoming": {
+            "type": "string"
+          },
+          "monthTotal": {
+            "type": "string"
+          },
+          "preliminary": {
+            "type": "string"
+          },
+          "future": {
+            "type": "string",
+            "description": "Остаток на будущие месяцы"
+          },
+          "incompleteEmployees": {
+            "type": "number"
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollRefundResponse"
+            }
+          }
+        },
+        "required": [
+          "newParts",
+          "salaries",
+          "penalties",
+          "adjustments",
+          "incoming",
+          "monthTotal",
+          "preliminary",
+          "future",
+          "incompleteEmployees",
+          "refunds"
+        ]
+      },
+      "PayrollRunResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "calculatedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "NEEDS_CLARIFICATION",
+              "SUPERSEDED"
+            ]
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "«Нужен пересчёт»: данные изменились после запуска"
+          },
+          "version": {
+            "type": "number"
+          },
+          "rulesVersion": {
+            "type": "string"
+          },
+          "employeeCount": {
+            "type": "number"
+          },
+          "issueCount": {
+            "type": "number"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PayrollTotalsResponse"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "directionId",
+          "month",
+          "calculatedOn",
+          "status",
+          "stale",
+          "version",
+          "rulesVersion",
+          "employeeCount",
+          "issueCount",
+          "totals",
+          "createdAt"
+        ]
+      },
+      "PayRulesDto": {
+        "type": "object",
+        "properties": {
+          "calendar": {
+            "type": "string",
+            "enum": [
+              "WEEKDAYS",
+              "PRODUCTION"
+            ]
+          },
+          "teamLeadAutoQuality": {
+            "type": "boolean",
+            "description": "Качество тимлида 100 % без явного решения"
+          },
+          "ourFaultKeepsFixed": {
+            "type": "boolean",
+            "description": "При уходе по вине команды фикса и бонус периода сохраняются"
+          }
+        }
+      },
+      "PayrollRunDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "calculatedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/PayRulesDto"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ не создаёт второй запуск"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "description": "version действующего черновика при пересчёте; без черновика не указывается"
+          }
+        },
+        "required": [
+          "month",
+          "idempotencyKey"
+        ]
+      },
+      "PayrollMonthResponse": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayrollRunResponse"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollRunResponse"
+            }
+          }
+        },
+        "required": [
+          "current",
+          "history"
+        ]
+      },
+      "PayrollEmployeeRowResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "newParts": {
+            "type": "string"
+          },
+          "incoming": {
+            "type": "string"
+          },
+          "salary": {
+            "type": "string"
+          },
+          "penalties": {
+            "type": "string"
+          },
+          "adjustments": {
+            "type": "string"
+          },
+          "monthTotal": {
+            "type": "string"
+          },
+          "preliminary": {
+            "type": "string"
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "false — «Предварительно, есть неполные данные»"
+          },
+          "issueCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "employeeId",
+          "employeeName",
+          "newParts",
+          "incoming",
+          "salary",
+          "penalties",
+          "adjustments",
+          "monthTotal",
+          "preliminary",
+          "complete",
+          "issueCount"
+        ]
+      },
+      "PayrollEmployeeTotals": {
+        "type": "object",
+        "properties": {
+          "newParts": {
+            "type": "string",
+            "nullable": true
+          },
+          "incoming": {
+            "type": "string",
+            "nullable": true
+          },
+          "openingBalance": {
+            "type": "string",
+            "nullable": true
+          },
+          "salary": {
+            "type": "string",
+            "nullable": true
+          },
+          "penalties": {
+            "type": "string",
+            "nullable": true
+          },
+          "adjustments": {
+            "type": "string",
+            "nullable": true
+          },
+          "monthTotal": {
+            "type": "string",
+            "nullable": true
+          },
+          "preliminary": {
+            "type": "string",
+            "nullable": true
+          },
+          "monthTotalRounded": {
+            "type": "string"
+          },
+          "preliminaryRounded": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "newParts",
+          "incoming",
+          "openingBalance",
+          "salary",
+          "penalties",
+          "adjustments",
+          "monthTotal",
+          "preliminary",
+          "monthTotalRounded",
+          "preliminaryRounded"
+        ]
+      },
+      "PayrollFutureResponse": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Точная сумма"
+          }
+        },
+        "required": [
+          "month",
+          "amount"
+        ]
+      },
+      "PayrollComponentResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string",
+            "description": "Ветка правил: ACTIVE, CHURN_NOT_OUR_FAULT, SCORE…"
+          },
+          "base": {
+            "type": "string",
+            "nullable": true
+          },
+          "coefficient": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — значение неизвестно (пропуск)"
+          },
+          "zeroReason": {
+            "type": "string",
+            "description": "Почему ноль"
+          },
+          "issue": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "condition",
+          "base",
+          "coefficient",
+          "amount"
+        ]
+      },
+      "PayrollPartResponse": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "number"
+          },
+          "periodDays": {
+            "type": "number"
+          },
+          "sharePercent": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Точная сумма без округления"
+          },
+          "rounded": {
+            "type": "string",
+            "description": "До тенге — только для показа"
+          }
+        },
+        "required": [
+          "month",
+          "from",
+          "to",
+          "days",
+          "periodDays",
+          "sharePercent",
+          "amount",
+          "rounded"
+        ]
+      },
+      "PayrollItemResponse": {
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "periodStartsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEndsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "fullAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "zeroReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollComponentResponse"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollIssueResponse"
+            }
+          },
+          "inputs": {
+            "type": "object",
+            "description": "Снимок: данные периода, грейд ставки, оценка, доля и даты участия"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollPartResponse"
+            }
+          }
+        },
+        "required": [
+          "periodId",
+          "assignmentId",
+          "projectId",
+          "projectName",
+          "periodStartsOn",
+          "periodEndsOn",
+          "roleCode",
+          "roleName",
+          "fullAmount",
+          "complete",
+          "zeroReason",
+          "components",
+          "issues",
+          "inputs",
+          "parts"
+        ]
+      },
+      "PayrollAdjustmentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ADJUSTMENT",
+              "PENALTY"
+            ]
+          },
+          "amount": {
+            "type": "string"
+          },
+          "targetMonth": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "transferId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "targetMonth",
+          "reason",
+          "projectId",
+          "transferId",
+          "createdAt"
+        ]
+      },
+      "PayrollEmployeeDetailResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PayrollEmployeeTotals"
+          },
+          "salary": {
+            "type": "object",
+            "nullable": true,
+            "description": "Оклад тимлида: сумма, учтённые проекты, ступень шкалы"
+          },
+          "future": {
+            "description": "Остаток по будущим месяцам",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollFutureResponse"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollIssueResponse"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollItemResponse"
+            }
+          },
+          "adjustments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollAdjustmentResponse"
+            }
+          }
+        },
+        "required": [
+          "employeeId",
+          "employeeName",
+          "complete",
+          "totals",
+          "salary",
+          "future",
+          "issues",
+          "items",
+          "adjustments"
+        ]
+      },
+      "AdwaveAdjustmentRowResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ADJUSTMENT",
+              "PENALTY"
+            ]
+          },
+          "amount": {
+            "type": "string"
+          },
+          "targetMonth": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "transferId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "projectRoleId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdById": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "targetMonth",
+          "reason",
+          "projectId",
+          "transferId",
+          "createdAt",
+          "employeeId",
+          "employeeName",
+          "projectRoleId",
+          "createdById"
+        ]
+      },
+      "AdwaveAdjustmentCreatedResponse": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "transferId": {
+            "type": "string",
+            "nullable": true
+          },
+          "affectedMonths": {
+            "description": "Месяцы, черновики которых помечены «Нужен пересчёт»",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ids",
+          "transferId",
+          "affectedMonths"
+        ]
+      },
+      "AdwaveAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "directionId": {
+            "type": "string"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectRoleId": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetMonth": {
+            "type": "string",
+            "format": "date",
+            "description": "Месяц, в котором учитывается сумма"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ADJUSTMENT",
+              "PENALTY"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "description": "Поправка — со знаком; штраф — положительное число, вычитается один раз"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "transferToEmployeeId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Перенос: сумма списывается у employeeId и начисляется получателю"
+          }
+        },
+        "required": [
+          "employeeId",
+          "targetMonth",
+          "kind",
+          "amount",
+          "reason"
+        ]
+      },
+      "AdwaveOpeningBalanceResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "affectedMonths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "employeeId",
+          "month",
+          "amount",
+          "version",
+          "affectedMonths"
+        ]
+      },
+      "AdwaveOpeningBalanceDto": {
+        "type": "object",
+        "properties": {
+          "directionId": {
+            "type": "string"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "string",
+            "description": "0 — подтверждённый ноль"
+          },
+          "source": {
+            "type": "string",
+            "description": "Источник: файл и строка прежней ведомости"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "description": "version из ответа; 0 — остатка ещё нет"
+          }
+        },
+        "required": [
+          "employeeId",
+          "month",
+          "amount",
+          "source",
+          "version"
         ]
       },
       "InvoiceResponse": {
@@ -60194,6 +62707,8 @@
                   "CATALOG_PRICE_PERIOD_EXISTS",
                   "ADWAVE_PERIOD_CONFLICT",
                   "ADWAVE_TERMS_PERIOD_CONFLICT",
+                  "ADWAVE_PAYROLL_CONFLICT",
+                  "ADWAVE_PAYROLL_MONTH_LOCKED",
                   "FINANCIAL_RECORD_IMMUTABLE",
                   "ACCRUAL_PERIOD_CLOSED",
                   "ACCRUAL_PERIOD_STATUS_INVALID",
@@ -60269,6 +62784,10 @@
                   "ADWAVE_SCHEME_INVALID",
                   "ADWAVE_TERMS_INVALID",
                   "ADWAVE_DIRECTION_UNAVAILABLE",
+                  "ADWAVE_QUALITY_INVALID",
+                  "ADWAVE_QUALITY_NOT_ASSIGNED",
+                  "ADWAVE_ADJUSTMENT_INVALID",
+                  "ADWAVE_PAYROLL_KEY_REUSED",
                   "ACCRUAL_EXPORT_TOO_LARGE",
                   "FINANCE_INPUT_INVALID",
                   "PAYMENT_SCHEME_NOT_SUPPORTED",

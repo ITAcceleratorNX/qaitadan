@@ -2176,6 +2176,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/project-periods/{id}/adwave-quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Оценки качества участников периода AdWave
+         * @description Одна строка на сотрудника и роль: интервалы участия, баллы и решение о бонусе. Сумм нет.
+         */
+        get: operations["QualityEvaluationsController_list"];
+        /**
+         * Сохранить оценку качества участника за период
+         * @description Ключ — период, сотрудник и роль. Повторное сохранение той же версии — CONCURRENT_MODIFICATION. Затронутые черновики расчёта помечаются «Нужен пересчёт».
+         */
+        put: operations["QualityEvaluationsController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/project-launches": {
         parameters: {
             query?: never;
@@ -3316,6 +3340,141 @@ export interface paths {
         /** Данные периода для расчёта AdWave (без итоговых сумм зарплаты) */
         get: operations["AdwaveRatesController_calculationInput"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adwave-payroll/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Проверить данные месяца
+         * @description Пропуски со ссылкой на запись и действием. Начисления не меняются.
+         */
+        get: operations["AdwavePayrollController_check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adwave-payroll/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Рассчитать или пересчитать месяц
+         * @description Создаёт черновик; пересчёт заменяет действующий черновик целиком (expectedVersion). Тот же idempotencyKey возвращает прежний запуск. Подтверждённый или закрытый месяц — ADWAVE_PAYROLL_MONTH_LOCKED.
+         */
+        post: operations["AdwavePayrollController_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adwave-payroll/months/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Действующий черновик месяца и история запусков */
+        get: operations["AdwavePayrollController_month"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adwave-payroll/runs/{id}/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Свод запуска: строка на сотрудника
+         * @description Фильтры меняют отображение, а не состав расчёта.
+         */
+        get: operations["AdwavePayrollController_employees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adwave-payroll/runs/{id}/employees/{employeeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Расшифровка сотрудника: компоненты, формулы, части и поправки */
+        get: operations["AdwavePayrollController_employee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adwave-payroll/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Поправки и штрафы месяца */
+        get: operations["AdwavePayrollController_adjustmentsOfMonth"];
+        put?: never;
+        /**
+         * Поправка, штраф или перенос между сотрудниками
+         * @description Запись не меняется: отмена — встречной поправкой. Черновики месяца помечаются «Нужен пересчёт».
+         */
+        post: operations["AdwavePayrollController_createAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adwave-payroll/opening-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Входящий остаток прежнего реестра на месяц
+         * @description 0 — подтверждённый ноль. Источник обязателен.
+         */
+        put: operations["AdwavePayrollController_saveOpeningBalance"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4626,7 +4785,7 @@ export interface components {
             directionIds: string[] | null;
         };
         /** @enum {string} */
-        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "document_templates.read" | "document_templates.write" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "analytics.read" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "base_rates.read" | "base_rates.write" | "accrual.read" | "accrual.basis.read" | "accrual.calculate" | "accrual.approve" | "accrual.period.close" | "accrual.adjust" | "accrual.export" | "finance.calendar.read" | "finance.calendar.write" | "finance.parameters.read" | "finance.parameters.write" | "finance.parameters.activate" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "roles.read" | "roles.manage" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
+        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "document_templates.read" | "document_templates.write" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.quality.read" | "project.quality.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "analytics.read" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "base_rates.read" | "base_rates.write" | "accrual.read" | "accrual.basis.read" | "accrual.calculate" | "accrual.approve" | "accrual.period.close" | "accrual.adjust" | "accrual.export" | "finance.calendar.read" | "finance.calendar.write" | "finance.parameters.read" | "finance.parameters.write" | "finance.parameters.activate" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "roles.read" | "roles.manage" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
         /** @enum {string} */
         Scope: "ALL" | "RESPONSIBLE" | "TEAM" | "ASSIGNED" | "PARTICIPANT" | "SELF";
         GrantResponse: {
@@ -6838,6 +6997,7 @@ export interface components {
             /** Format: date */
             suspendedOn: string | null;
             suspensionPrice: string | null;
+            clientPeriodNo: number | null;
             /** Format: date-time */
             updatedAt: string | null;
         };
@@ -6865,8 +7025,70 @@ export interface components {
             suspendedOn?: string | null;
             /** @description Цена на время приостановки, ₸ */
             suspensionPrice?: string | null;
+            /** @description Номер периода клиента, подтверждённый вручную (история до CRM, параллельные проекты); null — по цепочке клиента */
+            clientPeriodNo?: number | null;
             /** @description Основание изменения */
             reason: string;
+        };
+        QualityIntervalResponse: {
+            /** Format: date */
+            from: string;
+            /**
+             * Format: date
+             * @description Последний день участия включительно; null — до конца
+             */
+            to: string | null;
+        };
+        QualityScoresDto: {
+            /** @description Целое 0–3; null — не заполнено (0 — заполненный балл) */
+            initiative: number | null;
+            /** @description Целое 0–3; null — не заполнено (0 — заполненный балл) */
+            launches: number | null;
+            /** @description Целое 0–3; null — не заполнено (0 — заполненный балл) */
+            creatives: number | null;
+            /** @description Целое 0–3; null — не заполнено (0 — заполненный балл) */
+            communication: number | null;
+            /** @description Целое 0–3; null — не заполнено (0 — заполненный балл) */
+            metrics: number | null;
+        };
+        QualityEvaluationResponse: {
+            id: string;
+            version: number;
+            scores: components["schemas"]["QualityScoresDto"];
+            /** @description Сумма баллов 0–15; null — оценка неполная */
+            total: number | null;
+            bonusDecision: boolean | null;
+            comment: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        QualityMemberResponse: {
+            employeeId: string;
+            employeeName: string;
+            projectRoleId: string;
+            roleCode: string;
+            roleName: string;
+            assignmentIds: string[];
+            intervals: components["schemas"]["QualityIntervalResponse"][];
+            evaluation: components["schemas"]["QualityEvaluationResponse"] | null;
+            /** @description Доля максимума бонуса по шкале ставки, %; null — оценка неполная или шкалы нет */
+            sharePercent: string | null;
+        };
+        QualitySavedResponse: {
+            id: string;
+            version: number;
+            /** @description Месяцы (первые числа), черновики которых помечены «Нужен пересчёт» */
+            affectedMonths: string[];
+        };
+        QualityEvaluationDto: {
+            employeeId: string;
+            projectRoleId: string;
+            scores: components["schemas"]["QualityScoresDto"];
+            /** @description «Начислять бонус»: null — решения нет, false — явный запрет */
+            bonusDecision: boolean | null;
+            comment?: string | null;
+            /** @description version из ответа; 0 — оценки ещё нет */
+            version: number;
         };
         LaunchQueueProblemResponse: {
             /** @description PROJECT_LAUNCH_START_MISSING, PROJECT_PERIOD_REQUIRED, PROJECT_LAUNCH_SCOPE_EMPTY, PROJECT_LAUNCH_UNIT_MISSING */
@@ -8034,6 +8256,263 @@ export interface components {
             facts: components["schemas"]["PeriodFactsView"] | null;
             assignments: components["schemas"]["CalcAssignmentResponse"][];
             gaps: components["schemas"]["CalcGapResponse"][];
+        };
+        PayrollIssueResponse: {
+            /** @description Код пропуска: RATE_MISSING, QUALITY_DECISION_MISSING… */
+            code: string;
+            /** @enum {string} */
+            status: "NEEDS_CLARIFICATION";
+            /** @description Что сделать: EDIT_PERIOD_FACTS, EDIT_QUALITY, EDIT_EMPLOYEE_TERMS… */
+            action: string | null;
+            /** @description Недостающее поле или компонент */
+            field?: string;
+            periodId?: string;
+            projectId?: string;
+            assignmentId?: string;
+            employeeId?: string;
+        };
+        PayrollCheckResponse: {
+            directionId: string;
+            /** Format: date */
+            month: string;
+            /** Format: date */
+            calculatedOn: string;
+            /** @enum {string} */
+            status: "READY" | "NEEDS_CLARIFICATION";
+            employees: number;
+            issues: components["schemas"]["PayrollIssueResponse"][];
+        };
+        PayrollRefundResponse: {
+            periodId: string;
+            projectId: string;
+            /** @description Возврат клиенту, ₸ */
+            amount: string;
+            paidDays: number;
+            periodDays: number;
+        };
+        PayrollTotalsResponse: {
+            newParts: string;
+            salaries: string;
+            penalties: string;
+            adjustments: string;
+            incoming: string;
+            monthTotal: string;
+            preliminary: string;
+            /** @description Остаток на будущие месяцы */
+            future: string;
+            incompleteEmployees: number;
+            refunds: components["schemas"]["PayrollRefundResponse"][];
+        };
+        PayrollRunResponse: {
+            id: string;
+            directionId: string;
+            /** Format: date */
+            month: string;
+            /** Format: date */
+            calculatedOn: string;
+            /** @enum {string} */
+            status: "DRAFT" | "NEEDS_CLARIFICATION" | "SUPERSEDED";
+            /** @description «Нужен пересчёт»: данные изменились после запуска */
+            stale: boolean;
+            version: number;
+            rulesVersion: string;
+            employeeCount: number;
+            issueCount: number;
+            totals: components["schemas"]["PayrollTotalsResponse"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PayRulesDto: {
+            /** @enum {string} */
+            calendar?: "WEEKDAYS" | "PRODUCTION";
+            /** @description Качество тимлида 100 % без явного решения */
+            teamLeadAutoQuality?: boolean;
+            /** @description При уходе по вине команды фикса и бонус периода сохраняются */
+            ourFaultKeepsFixed?: boolean;
+        };
+        PayrollRunDto: {
+            /** Format: date */
+            month: string;
+            /** Format: date */
+            calculatedOn?: string;
+            directionId?: string;
+            rules?: components["schemas"]["PayRulesDto"];
+            /** @description Ключ повтора: тот же ключ не создаёт второй запуск */
+            idempotencyKey: string;
+            /** @description version действующего черновика при пересчёте; без черновика не указывается */
+            expectedVersion?: number;
+        };
+        PayrollMonthResponse: {
+            current: components["schemas"]["PayrollRunResponse"] | null;
+            history: components["schemas"]["PayrollRunResponse"][];
+        };
+        PayrollEmployeeRowResponse: {
+            employeeId: string;
+            employeeName: string;
+            newParts: string;
+            incoming: string;
+            salary: string;
+            penalties: string;
+            adjustments: string;
+            monthTotal: string;
+            preliminary: string;
+            /** @description false — «Предварительно, есть неполные данные» */
+            complete: boolean;
+            issueCount: number;
+        };
+        PayrollEmployeeTotals: {
+            newParts: string | null;
+            incoming: string | null;
+            openingBalance: string | null;
+            salary: string | null;
+            penalties: string | null;
+            adjustments: string | null;
+            monthTotal: string | null;
+            preliminary: string | null;
+            monthTotalRounded: string;
+            preliminaryRounded: string;
+        };
+        PayrollFutureResponse: {
+            /** Format: date */
+            month: string;
+            /** @description Точная сумма */
+            amount: string;
+        };
+        PayrollComponentResponse: {
+            code: string;
+            /** @description Ветка правил: ACTIVE, CHURN_NOT_OUR_FAULT, SCORE… */
+            condition: string;
+            base: string | null;
+            coefficient: string;
+            /** @description null — значение неизвестно (пропуск) */
+            amount: string | null;
+            /** @description Почему ноль */
+            zeroReason?: string;
+            issue?: string;
+            details?: Record<string, never>;
+        };
+        PayrollPartResponse: {
+            /** Format: date */
+            month: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            days: number;
+            periodDays: number;
+            sharePercent: string;
+            /** @description Точная сумма без округления */
+            amount: string;
+            /** @description До тенге — только для показа */
+            rounded: string;
+        };
+        PayrollItemResponse: {
+            periodId: string;
+            assignmentId: string;
+            projectId: string;
+            projectName: string;
+            /** Format: date */
+            periodStartsOn: string;
+            /** Format: date */
+            periodEndsOn: string;
+            roleCode: string;
+            roleName: string;
+            fullAmount: string | null;
+            complete: boolean;
+            zeroReason: string | null;
+            components: components["schemas"]["PayrollComponentResponse"][];
+            issues: components["schemas"]["PayrollIssueResponse"][];
+            /** @description Снимок: данные периода, грейд ставки, оценка, доля и даты участия */
+            inputs: Record<string, never>;
+            parts: components["schemas"]["PayrollPartResponse"][];
+        };
+        PayrollAdjustmentResponse: {
+            id: string;
+            /** @enum {string} */
+            kind: "ADJUSTMENT" | "PENALTY";
+            amount: string;
+            /** Format: date */
+            targetMonth: string;
+            reason: string;
+            projectId: string | null;
+            transferId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PayrollEmployeeDetailResponse: {
+            employeeId: string;
+            employeeName: string;
+            complete: boolean;
+            totals: components["schemas"]["PayrollEmployeeTotals"];
+            /** @description Оклад тимлида: сумма, учтённые проекты, ступень шкалы */
+            salary: Record<string, never> | null;
+            /** @description Остаток по будущим месяцам */
+            future: components["schemas"]["PayrollFutureResponse"][];
+            issues: components["schemas"]["PayrollIssueResponse"][];
+            items: components["schemas"]["PayrollItemResponse"][];
+            adjustments: components["schemas"]["PayrollAdjustmentResponse"][];
+        };
+        AdwaveAdjustmentRowResponse: {
+            id: string;
+            /** @enum {string} */
+            kind: "ADJUSTMENT" | "PENALTY";
+            amount: string;
+            /** Format: date */
+            targetMonth: string;
+            reason: string;
+            projectId: string | null;
+            transferId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            employeeId: string;
+            employeeName: string;
+            projectRoleId: string | null;
+            createdById: string;
+        };
+        AdwaveAdjustmentCreatedResponse: {
+            ids: string[];
+            transferId: string | null;
+            /** @description Месяцы, черновики которых помечены «Нужен пересчёт» */
+            affectedMonths: string[];
+        };
+        AdwaveAdjustmentDto: {
+            directionId?: string;
+            employeeId: string;
+            projectId?: string | null;
+            projectRoleId?: string | null;
+            /**
+             * Format: date
+             * @description Месяц, в котором учитывается сумма
+             */
+            targetMonth: string;
+            /** @enum {string} */
+            kind: "ADJUSTMENT" | "PENALTY";
+            /** @description Поправка — со знаком; штраф — положительное число, вычитается один раз */
+            amount: string;
+            reason: string;
+            /** @description Перенос: сумма списывается у employeeId и начисляется получателю */
+            transferToEmployeeId?: string | null;
+        };
+        AdwaveOpeningBalanceResponse: {
+            employeeId: string;
+            /** Format: date */
+            month: string;
+            amount: string;
+            version: number;
+            affectedMonths: string[];
+        };
+        AdwaveOpeningBalanceDto: {
+            directionId?: string;
+            employeeId: string;
+            /** Format: date */
+            month: string;
+            /** @description 0 — подтверждённый ноль */
+            amount: string;
+            /** @description Источник: файл и строка прежней ведомости */
+            source: string;
+            comment?: string | null;
+            /** @description version из ответа; 0 — остатка ещё нет */
+            version: number;
         };
         InvoiceResponse: {
             id: string;
@@ -9460,7 +9939,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -9471,7 +9950,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "ADWAVE_SCHEME_INVALID" | "ADWAVE_TERMS_INVALID" | "ADWAVE_DIRECTION_UNAVAILABLE" | "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_PERIOD_NOT_STARTED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_SHARE_INVALID" | "ASSIGNMENT_OUTSIDE_PERIOD" | "TRANSFER_INVALID" | "PERIOD_TERMINATION_OUTSIDE" | "PERIOD_FACTS_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "ANALYTICS_RANGE_INVALID" | "PROLONGATION_CALL_REQUIRED" | "PROLONGATION_CALL_INCOMPLETE" | "PROLONGATION_REPORT_URL_INVALID" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "ADWAVE_SCHEME_INVALID" | "ADWAVE_TERMS_INVALID" | "ADWAVE_DIRECTION_UNAVAILABLE" | "ADWAVE_QUALITY_INVALID" | "ADWAVE_QUALITY_NOT_ASSIGNED" | "ADWAVE_ADJUSTMENT_INVALID" | "ADWAVE_PAYROLL_KEY_REUSED" | "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_PERIOD_NOT_STARTED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_SHARE_INVALID" | "ASSIGNMENT_OUTSIDE_PERIOD" | "TRANSFER_INVALID" | "PERIOD_TERMINATION_OUTSIDE" | "PERIOD_FACTS_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "ANALYTICS_RANGE_INVALID" | "PROLONGATION_CALL_REQUIRED" | "PROLONGATION_CALL_INCOMPLETE" | "PROLONGATION_REPORT_URL_INVALID" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -9660,6 +10139,12 @@ export type CreateReferenceDto = components['schemas']['CreateReferenceDto'];
 export type UpdateReferenceDto = components['schemas']['UpdateReferenceDto'];
 export type PeriodFactsResponse = components['schemas']['PeriodFactsResponse'];
 export type PeriodFactsDto = components['schemas']['PeriodFactsDto'];
+export type QualityIntervalResponse = components['schemas']['QualityIntervalResponse'];
+export type QualityScoresDto = components['schemas']['QualityScoresDto'];
+export type QualityEvaluationResponse = components['schemas']['QualityEvaluationResponse'];
+export type QualityMemberResponse = components['schemas']['QualityMemberResponse'];
+export type QualitySavedResponse = components['schemas']['QualitySavedResponse'];
+export type QualityEvaluationDto = components['schemas']['QualityEvaluationDto'];
 export type LaunchQueueProblemResponse = components['schemas']['LaunchQueueProblemResponse'];
 export type LaunchQueueItemResponse = components['schemas']['LaunchQueueItemResponse'];
 export type ResponsibleCandidateResponse = components['schemas']['ResponsibleCandidateResponse'];
@@ -9745,6 +10230,27 @@ export type PeriodFactsView = components['schemas']['PeriodFactsView'];
 export type CalcAssignmentResponse = components['schemas']['CalcAssignmentResponse'];
 export type CalcGapResponse = components['schemas']['CalcGapResponse'];
 export type CalculationInputResponse = components['schemas']['CalculationInputResponse'];
+export type PayrollIssueResponse = components['schemas']['PayrollIssueResponse'];
+export type PayrollCheckResponse = components['schemas']['PayrollCheckResponse'];
+export type PayrollRefundResponse = components['schemas']['PayrollRefundResponse'];
+export type PayrollTotalsResponse = components['schemas']['PayrollTotalsResponse'];
+export type PayrollRunResponse = components['schemas']['PayrollRunResponse'];
+export type PayRulesDto = components['schemas']['PayRulesDto'];
+export type PayrollRunDto = components['schemas']['PayrollRunDto'];
+export type PayrollMonthResponse = components['schemas']['PayrollMonthResponse'];
+export type PayrollEmployeeRowResponse = components['schemas']['PayrollEmployeeRowResponse'];
+export type PayrollEmployeeTotals = components['schemas']['PayrollEmployeeTotals'];
+export type PayrollFutureResponse = components['schemas']['PayrollFutureResponse'];
+export type PayrollComponentResponse = components['schemas']['PayrollComponentResponse'];
+export type PayrollPartResponse = components['schemas']['PayrollPartResponse'];
+export type PayrollItemResponse = components['schemas']['PayrollItemResponse'];
+export type PayrollAdjustmentResponse = components['schemas']['PayrollAdjustmentResponse'];
+export type PayrollEmployeeDetailResponse = components['schemas']['PayrollEmployeeDetailResponse'];
+export type AdwaveAdjustmentRowResponse = components['schemas']['AdwaveAdjustmentRowResponse'];
+export type AdwaveAdjustmentCreatedResponse = components['schemas']['AdwaveAdjustmentCreatedResponse'];
+export type AdwaveAdjustmentDto = components['schemas']['AdwaveAdjustmentDto'];
+export type AdwaveOpeningBalanceResponse = components['schemas']['AdwaveOpeningBalanceResponse'];
+export type AdwaveOpeningBalanceDto = components['schemas']['AdwaveOpeningBalanceDto'];
 export type InvoiceResponse = components['schemas']['InvoiceResponse'];
 export type PaymentResponse = components['schemas']['PaymentResponse'];
 export type ScheduleResponse = components['schemas']['ScheduleResponse'];
@@ -22496,6 +23002,172 @@ export interface operations {
             };
         };
     };
+    QualityEvaluationsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["QualityMemberResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    QualityEvaluationsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualityEvaluationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["QualitySavedResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     ProjectsController_launchQueue: {
         parameters: {
             query?: {
@@ -29300,6 +29972,689 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["CalculationInputResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwavePayrollController_check: {
+        parameters: {
+            query: {
+                /** @description Любой день месяца */
+                month: string;
+                /** @description Дата расчёта; по умолчанию — сегодня */
+                calculatedOn?: string;
+                /** @description Направление AdWave; по умолчанию — единственное */
+                directionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PayrollCheckResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwavePayrollController_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PayrollRunResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwavePayrollController_month: {
+        parameters: {
+            query?: {
+                directionId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Любой день месяца */
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PayrollMonthResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwavePayrollController_employees: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                employeeId?: string;
+                projectId?: string;
+                projectRoleId?: string;
+                /** @description Только строки с пропусками */
+                incomplete?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["PayrollEmployeeRowResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwavePayrollController_employee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PayrollEmployeeDetailResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwavePayrollController_adjustmentsOfMonth: {
+        parameters: {
+            query: {
+                /** @description Любой день месяца */
+                month: string;
+                /** @description Дата расчёта; по умолчанию — сегодня */
+                calculatedOn?: string;
+                /** @description Направление AdWave; по умолчанию — единственное */
+                directionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AdwaveAdjustmentRowResponse"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwavePayrollController_createAdjustment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdwaveAdjustmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AdwaveAdjustmentCreatedResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwavePayrollController_saveOpeningBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdwaveOpeningBalanceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AdwaveOpeningBalanceResponse"];
                     };
                 };
             };

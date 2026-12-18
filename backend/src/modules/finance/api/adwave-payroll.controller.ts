@@ -8,7 +8,14 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiProperty,
+  ApiTags,
+} from '@nestjs/swagger';
 import {
   type AccessContext,
   CurrentAccess,
@@ -24,16 +31,16 @@ import { AdwavePayAdjustmentsService } from '../application/adwave-pay-adjustmen
 import { AdwavePayrollQuery } from '../application/adwave-payroll-query';
 import { AdwavePayrollService } from '../application/adwave-payroll.service';
 import {
-  AdjustmentDto,
-  OpeningBalanceDto,
+  AdwaveAdjustmentDto,
+  AdwaveOpeningBalanceDto,
   PayrollEmployeesQueryDto,
   PayrollMonthQueryDto,
   PayrollRunDto,
 } from './dto/adwave-payroll.dto';
 import {
-  AdjustmentCreatedResponse,
-  AdjustmentRowResponse,
-  OpeningBalanceResponse,
+  AdwaveAdjustmentCreatedResponse,
+  AdwaveAdjustmentRowResponse,
+  AdwaveOpeningBalanceResponse,
   PayrollCheckResponse,
   PayrollEmployeeDetailResponse,
   PayrollEmployeeRowResponse,
@@ -42,7 +49,9 @@ import {
 } from './dto/adwave-payroll-response.dto';
 
 class MonthParam {
-  @IsBusinessDate() month!: string;
+  @ApiProperty({ format: 'date', description: 'Любой день месяца' })
+  @IsBusinessDate()
+  month!: string;
 }
 
 /**
@@ -88,6 +97,8 @@ export class AdwavePayrollController {
   }
 
   @Get('months/:month')
+  @ApiParam({ name: 'month', type: String, format: 'date' })
+  @ApiQuery({ name: 'directionId', required: false, type: String })
   @RequirePermission(P.ACCRUAL_BASIS_READ)
   @ApiOperation({ summary: 'Действующий черновик месяца и история запусков' })
   @ApiDataResponse(PayrollMonthResponse)
@@ -131,7 +142,7 @@ export class AdwavePayrollController {
   @Get('adjustments')
   @RequirePermission(P.ACCRUAL_BASIS_READ)
   @ApiOperation({ summary: 'Поправки и штрафы месяца' })
-  @ApiDataResponse(AdjustmentRowResponse, 'list')
+  @ApiDataResponse(AdwaveAdjustmentRowResponse, 'list')
   adjustmentsOfMonth(
     @CurrentAccess() access: AccessContext,
     @Query() query: PayrollMonthQueryDto,
@@ -146,10 +157,10 @@ export class AdwavePayrollController {
     description:
       'Запись не меняется: отмена — встречной поправкой. Черновики месяца помечаются «Нужен пересчёт».',
   })
-  @ApiDataResponse(AdjustmentCreatedResponse, 'one', 201)
+  @ApiDataResponse(AdwaveAdjustmentCreatedResponse, 'one', 201)
   createAdjustment(
     @CurrentAccess() access: AccessContext,
-    @Body() body: AdjustmentDto,
+    @Body() body: AdwaveAdjustmentDto,
   ) {
     return this.adjustments.create(access, body);
   }
@@ -160,10 +171,10 @@ export class AdwavePayrollController {
     summary: 'Входящий остаток прежнего реестра на месяц',
     description: '0 — подтверждённый ноль. Источник обязателен.',
   })
-  @ApiDataResponse(OpeningBalanceResponse)
+  @ApiDataResponse(AdwaveOpeningBalanceResponse)
   saveOpeningBalance(
     @CurrentAccess() access: AccessContext,
-    @Body() body: OpeningBalanceDto,
+    @Body() body: AdwaveOpeningBalanceDto,
   ) {
     return this.adjustments.saveOpeningBalance(access, body);
   }

@@ -23,6 +23,7 @@ import {
   MoneyField,
   SelectField,
   TextAreaField,
+  TextField,
 } from '../../../shared/ui/form';
 import { ErrorBanner, Loading } from '../../../shared/ui/QueryState';
 import { useToast } from '../../../shared/ui/Toast';
@@ -43,6 +44,7 @@ const factsSchema = z
     churnReason: z.string(),
     suspendedOn: z.string(),
     suspensionPrice: optional(money()),
+    clientPeriodNo: z.string().regex(/^(\d{1,4})?$/, 'Целое число, например 3'),
     reason: requiredText(500),
   })
   .refine((v) => !v.churnReason || v.terminatedOn, {
@@ -62,6 +64,7 @@ const formValues = (f?: PeriodFactsResponse): FactsForm => ({
   churnReason: f?.churnReason ?? '',
   suspendedOn: f?.suspendedOn ?? '',
   suspensionPrice: f?.suspensionPrice ?? '',
+  clientPeriodNo: f?.clientPeriodNo == null ? '' : String(f.clientPeriodNo),
   reason: '',
 });
 
@@ -169,6 +172,9 @@ function FactsForm({
               : null,
             suspendedOn: orNull(v.suspendedOn),
             suspensionPrice: decimalOrNull(v.suspensionPrice),
+            clientPeriodNo: v.clientPeriodNo
+              ? Number.parseInt(v.clientPeriodNo, 10)
+              : null,
             reason: v.reason.trim(),
           },
         }),
@@ -252,6 +258,13 @@ function FactsForm({
             label="Цена на время приостановки"
           />
         </FieldRow>
+        <TextField
+          control={form.control}
+          name="clientPeriodNo"
+          label="Номер периода клиента"
+          inputMode="numeric"
+          placeholder="По цепочке периодов клиента"
+        />
         {editable && (
           <>
             <TextAreaField

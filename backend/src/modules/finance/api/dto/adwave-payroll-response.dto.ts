@@ -206,14 +206,14 @@ export class PayrollEmployeeDetailResponse {
   adjustments!: PayrollAdjustmentResponse[];
 }
 
-export class AdjustmentRowResponse extends PayrollAdjustmentResponse {
+export class AdwaveAdjustmentRowResponse extends PayrollAdjustmentResponse {
   @ApiProperty() employeeId!: string;
   @ApiProperty() employeeName!: string;
   @ApiProperty(NULLABLE_STRING) projectRoleId!: string | null;
   @ApiProperty() createdById!: string;
 }
 
-export class AdjustmentCreatedResponse {
+export class AdwaveAdjustmentCreatedResponse {
   @ApiProperty({ type: [String] }) ids!: string[];
   @ApiProperty(NULLABLE_STRING) transferId!: string | null;
   @ApiProperty({
@@ -223,7 +223,7 @@ export class AdjustmentCreatedResponse {
   affectedMonths!: string[];
 }
 
-export class OpeningBalanceResponse {
+export class AdwaveOpeningBalanceResponse {
   @ApiProperty() employeeId!: string;
   @ApiProperty({ format: 'date' }) month!: string;
   @ApiProperty() amount!: string;

@@ -1801,3 +1801,25 @@ button.section-tab {
   margin: 0 var(--space-2);
   color: var(--faint);
 }
+
+/* Итоги расчёта зарплаты: статус, ключевые суммы одной сеткой */
+.payroll-summary {
+  margin-bottom: var(--space-5);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+}
+
+.payroll-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.payroll-summary .detail-grid dd {
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+}
