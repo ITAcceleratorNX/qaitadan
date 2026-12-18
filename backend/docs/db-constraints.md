@@ -196,7 +196,7 @@
 | `uq_adwave_runs_idempotency` | UNIQUE (индекс) | `(actor_id, idempotency_key)` |
 | `fk_adwave_runs_actor` | FK | `FOREIGN KEY (actor_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_adwave_runs_direction` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
-| `fk_adwave_runs_superseded_by` | FK | `FOREIGN KEY (superseded_by_id) REFERENCES adwave_payroll_runs(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_runs_superseded_by` | FK | `FOREIGN KEY (superseded_by_id) REFERENCES adwave_payroll_runs(id) ON UPDATE CASCADE ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED` |
 
 ## adwave_period_facts
 
