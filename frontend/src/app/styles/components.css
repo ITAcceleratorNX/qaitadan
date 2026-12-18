@@ -1135,6 +1135,19 @@ form > .check-line {
   max-width: 80ch;
 }
 
+/*
+ * Короткое пояснение внутри строки или ячейки (span.hint): серый текст без плашки.
+ * Плашка с отступами у строчного элемента рвётся на каждой строке и налезает на соседей.
+ */
+span.hint {
+  display: block;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
 .hint.is-warning {
   border-color: transparent;
   background: var(--warn-soft);

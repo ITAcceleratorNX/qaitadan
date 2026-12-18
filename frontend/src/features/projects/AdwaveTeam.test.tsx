@@ -143,6 +143,34 @@ describe('команда проекта AdWave', () => {
     await vi.waitFor(() => {
       expect(checked).toBe('a-2');
     });
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Условия закреплены',
+    );
+  });
+
+  it('повторная проверка без условий на дату участия объясняет, почему ставки нет', async () => {
+    server.use(
+      http.post(`${API}/project-assignments/:id/adwave-rate/check`, () =>
+        ok([
+          rate({
+            assignmentId: 'a-2',
+            status: 'NEEDS_CLARIFICATION',
+            reason: 'NO_EMPLOYEE_TERMS',
+            date: '2026-12-01',
+          }),
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    open(['team.read', 'compensation.read', 'compensation.write']);
+    const row = (await screen.findByText('Таргетолог Бота')).closest('tr');
+    if (!row) throw new Error('row');
+    await user.click(
+      within(row).getByRole('button', { name: 'Проверить повторно' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /Всё ещё требует уточнения: нет условий сотрудника на дату \(01\.12\.2026\)/,
+    );
   });
 
   it('передача отправляет долю, дату и ключ повтора', async () => {

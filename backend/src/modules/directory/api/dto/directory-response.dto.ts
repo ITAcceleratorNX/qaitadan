@@ -251,12 +251,21 @@ export class RateCardTierResponse {
   @ApiProperty({ example: '15000.00' }) rate!: string;
 }
 
+export class RateCardRoleResponse extends ReferenceRefResponse {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Специализация роли: ставку предлагают сотрудникам с этой специализацией',
+  })
+  specializationId!: string | null;
+}
 export class RoleRateCardResponse {
   @ApiProperty() id!: string;
   @ApiProperty({ type: ReferenceRefResponse, nullable: true })
   specialization!: ReferenceRefResponse | null;
-  @ApiProperty({ type: ReferenceRefResponse, nullable: true })
-  projectRole!: ReferenceRefResponse | null;
+  @ApiProperty({ type: RateCardRoleResponse, nullable: true })
+  projectRole!: RateCardRoleResponse | null;
   @ApiProperty(NULLABLE_REF) direction!: ReferenceRefResponse | null;
   @ApiProperty({ enum: enumCodes('paymentScheme') }) scheme!: string;
   @ApiProperty({ type: String, nullable: true }) baseSalary!: string | null;

@@ -42,6 +42,26 @@ const CARD = {
   createdAt: '2026-01-01T10:00:00Z',
 };
 
+/** Ставки ролей: у сотрудника специализация «Моушн» (s-1) */
+const roleCard = (
+  id: string,
+  name: string,
+  specializationId: string | null,
+) => ({
+  ...CARD,
+  id,
+  specialization: null,
+  projectRole: {
+    id: `r-${id}`,
+    code: id.toUpperCase(),
+    name,
+    specializationId,
+  },
+});
+const OTHER_ROLE = roleCard('designer', 'Дизайнер', 's-2');
+const OWN_ROLE = roleCard('motion', 'Моушн-дизайнер', 's-1');
+const LEAD_ROLE = roleCard('lead', 'Тимлид', null);
+
 function setup(permissions: Permission[]) {
   const lists: URLSearchParams[] = [];
   const created: unknown[] = [];
@@ -65,7 +85,9 @@ function setup(permissions: Permission[]) {
     http.get(`${API}/employees/${employee.id}`, () => ok(employee)),
     http.get(`${API}/users/assignees`, () => ok({ items: [] })),
     http.get(`${API}/specializations`, () => ok(page([]))),
-    http.get(`${API}/role-rate-cards`, () => ok(page([CARD]))),
+    http.get(`${API}/role-rate-cards`, () =>
+      ok(page([CARD, OTHER_ROLE, OWN_ROLE, LEAD_ROLE])),
+    ),
     http.get(`${API}/employees/${employee.id}/payment-terms`, ({ request }) => {
       lists.push(new URL(request.url).searchParams);
       return ok(page([SALARY, PER_PROJECT]));
@@ -148,7 +170,8 @@ describe('вкладка «Оплата»', () => {
     );
     await user.click(
       await screen.findByRole('option', {
-        name: 'Моушн · все направления · Оклад + за проект',
+        // Суммы в подписи отличают ставки разных ролей с одной схемой
+        name: /^Моушн · все направления · Оклад \+ за проект · оклад 300\s000\s₸ \+ 25\s000\s₸ за проект$/,
       }),
     );
     expect(
@@ -170,6 +193,29 @@ describe('вкладка «Оплата»', () => {
       currency: 'KZT',
       reason: 'Приём',
     });
+  });
+
+  it('шаблоны — только ролей сотрудника: чужие и роли без специализации скрыты', async () => {
+    const { user } = setup([
+      'compensation.read',
+      'compensation.write',
+      'base_rates.read',
+    ]);
+    await table();
+    await user.click(screen.getByRole('button', { name: 'Новые условия' }));
+    const dialog = screen.getByRole('dialog', { name: 'Новые условия оплаты' });
+    await user.click(
+      await within(dialog).findByRole('button', { name: /Шаблон/ }),
+    );
+    const names = (await screen.findAllByRole('option')).map(
+      (option) => option.textContent,
+    );
+    // Своя роль есть; дизайнер (чужая специализация) и тимлид (без специализации) скрыты
+    expect(names).toEqual([
+      'Без шаблона',
+      'Моушн · все направления · Оклад + за проект · оклад 300\u00a0000\u00a0₸ + 25\u00a0000\u00a0₸ за проект',
+      expect.stringMatching(/^Моушн-дизайнер · все направления/),
+    ]);
   });
 
   it('новая версия не раньше текущей и показывает конфликт периода', async () => {
