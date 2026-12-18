@@ -6,6 +6,17 @@ export {
 } from './application/payment-term-pins';
 // Ставки AdWave: проекты закрепляют их при подтверждении, замене и передаче (ТЗ 2.1)
 export { AdwaveRates } from './application/adwave-rates';
+// Оценка качества (ТЗ 2.2): проекты помечают черновики расчёта устаревшими и показывают
+// долю бонуса по шкале закреплённой ставки
+export {
+  AdwavePayrollStaleness,
+  monthsBetween,
+} from './application/adwave-payroll-staleness';
+export {
+  QUALITY_CRITERIA_FIELDS,
+  qualityPercent,
+  qualityScore,
+} from './domain/adwave-payroll';
 // Сдельная строка за приёмку: Work вызывает в транзакции приёмки (ADR-29 D1)
 export { PieceAccruals } from './application/piece-accruals';
 // Агрегаты начислений для аналитики (Dev 2, план финансов §5)

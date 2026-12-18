@@ -101,52 +101,57 @@ model User {
   adwaveTransfers             AdwaveTransfer[]
   adwavePeriodFacts           AdwavePeriodFacts[]
   adwaveSchemes               AdwavePayScheme[]
-  prolongationsCreated        PeriodProlongation[]     @relation("PeriodProlongationCreatedBy")
-  prolongationsUpdated        PeriodProlongation[]     @relation("PeriodProlongationUpdatedBy")
-  ownedStrategySessions       ProjectStrategySession[] @relation("StrategySessionOwner")
-  heldStrategySessions        ProjectStrategySession[] @relation("StrategySessionHeldBy")
-  createdFinancialParameters  FinancialParameterSet[]  @relation("FinancialParametersCreated")
-  approvedFinancialParameters FinancialParameterSet[]  @relation("FinancialParametersApproved")
+  adwaveQualityCreated        AdwaveQualityEvaluation[] @relation("AdwaveQualityCreated")
+  adwaveQualityUpdated        AdwaveQualityEvaluation[] @relation("AdwaveQualityUpdated")
+  adwaveAdjustments           AdwavePayAdjustment[]
+  adwaveOpeningBalances       AdwaveOpeningBalance[]
+  adwavePayrollRuns           AdwavePayrollRun[]
+  prolongationsCreated        PeriodProlongation[]      @relation("PeriodProlongationCreatedBy")
+  prolongationsUpdated        PeriodProlongation[]      @relation("PeriodProlongationUpdatedBy")
+  ownedStrategySessions       ProjectStrategySession[]  @relation("StrategySessionOwner")
+  heldStrategySessions        ProjectStrategySession[]  @relation("StrategySessionHeldBy")
+  createdFinancialParameters  FinancialParameterSet[]   @relation("FinancialParametersCreated")
+  approvedFinancialParameters FinancialParameterSet[]   @relation("FinancialParametersApproved")
   calculatedEconomics         EconomicsCalculation[]
-  createdAccruals             Accrual[]                @relation("AccrualCreated")
-  approvedAccruals            Accrual[]                @relation("AccrualApproved")
-  confirmedAccrualBases       Accrual[]                @relation("AccrualBasisConfirmed")
-  confirmedAccrualPeriods     AccrualPeriod[]          @relation("AccrualPeriodConfirmed")
-  closedAccrualPeriods        AccrualPeriod[]          @relation("AccrualPeriodClosed")
+  createdAccruals             Accrual[]                 @relation("AccrualCreated")
+  approvedAccruals            Accrual[]                 @relation("AccrualApproved")
+  confirmedAccrualBases       Accrual[]                 @relation("AccrualBasisConfirmed")
+  confirmedAccrualPeriods     AccrualPeriod[]           @relation("AccrualPeriodConfirmed")
+  closedAccrualPeriods        AccrualPeriod[]           @relation("AccrualPeriodClosed")
   createdCalendarDays         WorkCalendarDay[]
   confirmedCalendarMonths     WorkCalendarMonth[]
   createdExpenses             Expense[]
-  approvedWorkEvents          Event[]                  @relation("EventApprovedBy")
-  approvingEvents             Event[]                  @relation("EventApprover")
-  assignedWorkTasks           Task[]                   @relation("TaskAssigner")
-  createdWorkTasks            Task[]                   @relation("TaskCreatedBy")
-  updatedWorkTasks            Task[]                   @relation("TaskUpdatedBy")
-  deletedWorkTasks            Task[]                   @relation("TaskDeletedBy")
+  approvedWorkEvents          Event[]                   @relation("EventApprovedBy")
+  approvingEvents             Event[]                   @relation("EventApprover")
+  assignedWorkTasks           Task[]                    @relation("TaskAssigner")
+  createdWorkTasks            Task[]                    @relation("TaskCreatedBy")
+  updatedWorkTasks            Task[]                    @relation("TaskUpdatedBy")
+  deletedWorkTasks            Task[]                    @relation("TaskDeletedBy")
   workTaskHistory             TaskStatusHistory[]
   workAcceptances             TaskAcceptance[]
   workSubmissions             TaskSubmission[]
   workTaskComments            TaskComment[]
-  createdWorkEvents           Event[]                  @relation("EventCreatedBy")
-  updatedWorkEvents           Event[]                  @relation("EventUpdatedBy")
+  createdWorkEvents           Event[]                   @relation("EventCreatedBy")
+  updatedWorkEvents           Event[]                   @relation("EventUpdatedBy")
   workEventParticipants       EventParticipant[]
-  createdChannels             CommunicationChannel[]   @relation("ChannelCreatedBy")
-  updatedChannels             CommunicationChannel[]   @relation("ChannelUpdatedBy")
-  responsibleProjects         Project[]                @relation("ProjectResponsible")
-  updatedProjects             Project[]                @relation("ProjectUpdatedBy")
-  teamConfirmedProjects       Project[]                @relation("ProjectTeamConfirmedBy")
-  complexityAssessedProjects  Project[]                @relation("ProjectComplexityAssessedBy")
-  projectAssignments          ProjectAssignment[]      @relation("AssignmentAssignedBy")
-  decidedProjectPeriods       ProjectPeriod[]          @relation("PeriodDecidedBy")
-  createdProjectPeriods       ProjectPeriod[]          @relation("PeriodCreatedBy")
-  updatedProjectPeriods       ProjectPeriod[]          @relation("PeriodUpdatedBy")
-  id                          String                   @id @default(uuid()) @db.Uuid
+  createdChannels             CommunicationChannel[]    @relation("ChannelCreatedBy")
+  updatedChannels             CommunicationChannel[]    @relation("ChannelUpdatedBy")
+  responsibleProjects         Project[]                 @relation("ProjectResponsible")
+  updatedProjects             Project[]                 @relation("ProjectUpdatedBy")
+  teamConfirmedProjects       Project[]                 @relation("ProjectTeamConfirmedBy")
+  complexityAssessedProjects  Project[]                 @relation("ProjectComplexityAssessedBy")
+  projectAssignments          ProjectAssignment[]       @relation("AssignmentAssignedBy")
+  decidedProjectPeriods       ProjectPeriod[]           @relation("PeriodDecidedBy")
+  createdProjectPeriods       ProjectPeriod[]           @relation("PeriodCreatedBy")
+  updatedProjectPeriods       ProjectPeriod[]           @relation("PeriodUpdatedBy")
+  id                          String                    @id @default(uuid()) @db.Uuid
   /// Хранится в нижнем регистре: CHECK ck_users_email_normalized + UNIQUE = уникальность без учёта регистра
-  email                       String                   @unique
-  passwordHash                String                   @map("password_hash")
-  fullName                    String                   @map("full_name")
-  isActive                    Boolean                  @default(true) @map("is_active")
-  createdAt                   DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                   DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  email                       String                    @unique
+  passwordHash                String                    @map("password_hash")
+  fullName                    String                    @map("full_name")
+  isActive                    Boolean                   @default(true) @map("is_active")
+  createdAt                   DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                   DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   /// Не NULL — действует одноразовый пароль, до этого момента его нужно сменить
   temporaryPasswordExpiresAt DateTime? @map("temporary_password_expires_at") @db.Timestamptz(3)
@@ -643,6 +648,7 @@ model ProposalItem {
 /// Проект создаётся ровно один раз из подписанной сделки; направление закреплено составным FK.
 model Project {
   adwaveRates            AdwaveAssignmentRate[]
+  adwaveAdjustments      AdwavePayAdjustment[]
   strategySession        ProjectStrategySession?
   expenses               Expense[]
   workTasks              Task[]
@@ -1143,6 +1149,9 @@ enum TeamAssignmentMode {
 model Direction {
   adwaveTerms             AdwaveEmployeeTerm[]
   adwaveSchemes           AdwavePayScheme[]
+  adwaveAdjustments       AdwavePayAdjustment[]
+  adwaveOpeningBalances   AdwaveOpeningBalance[]
+  adwavePayrollRuns       AdwavePayrollRun[]
   financialParameters     FinancialParameterSet[]
   expenses                Expense[]
   projects                Project[]
@@ -1190,18 +1199,21 @@ model ProjectRole {
   adwaveTerms          AdwaveEmployeeTerm[]
   adwaveRates          AdwaveAssignmentRate[]
   adwaveSchemes        AdwavePayScheme[]
+  adwaveQuality        AdwaveQualityEvaluation[]
+  adwaveAdjustments    AdwavePayAdjustment[]
+  adwavePayrollItems   AdwavePayrollItem[]
   economicsLines       EconomicsFotLine[]
   calculationResources CalculationResource[]
   assignments          ProjectAssignment[]
-  id                   String                 @id @default(uuid()) @db.Uuid
-  code                 String                 @unique(map: "uq_project_roles_code") @db.VarChar(50)
-  name                 String                 @unique(map: "uq_project_roles_name") @db.VarChar(100)
+  id                   String                    @id @default(uuid()) @db.Uuid
+  code                 String                    @unique(map: "uq_project_roles_code") @db.VarChar(50)
+  name                 String                    @unique(map: "uq_project_roles_name") @db.VarChar(100)
   /// Специализация, которая нужна для этой роли. Задаёт миграция, через API не меняется
-  specializationId     String?                @map("specialization_id") @db.Uuid
-  isActive             Boolean                @default(true) @map("is_active")
-  sortOrder            Int                    @default(1000) @map("sort_order")
-  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  specializationId     String?                   @map("specialization_id") @db.Uuid
+  isActive             Boolean                   @default(true) @map("is_active")
+  sortOrder            Int                       @default(1000) @map("sort_order")
+  createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   specialization         Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_project_roles_specialization_id")
   prolongationDirections Direction[]
@@ -1358,29 +1370,35 @@ enum EmployeeConsentBasis {
 model Employee {
   adwaveTerms            AdwaveEmployeeTerm[]
   adwaveRates            AdwaveAssignmentRate[]
+  adwaveQuality          AdwaveQualityEvaluation[]
+  adwaveAdjustments      AdwavePayAdjustment[]
+  adwaveOpeningBalances  AdwaveOpeningBalance[]
+  adwavePayrollLines     AdwavePayrollEmployee[]
+  adwavePayrollItems     AdwavePayrollItem[]
+  adwavePayrollParts     AdwavePayrollPart[]
   administrativeExpenses AdminExpenseItem[]
   economicsLines         EconomicsFotLine[]
   workTasks              Task[]
   workAcceptances        TaskAcceptance[]
   workSubmissions        TaskSubmission[]
   workEventParticipants  EventParticipant[]
-  id                     String                 @id @default(uuid()) @db.Uuid
+  id                     String                    @id @default(uuid()) @db.Uuid
   /// Учётная запись этого сотрудника в CRM, если она есть: по ней определяются «свои» данные.
   /// Внешнему исполнителю учётную запись дать нельзя (ck_employees_external_no_account)
-  userId                 String?                @unique(map: "uq_employees_user_id") @map("user_id") @db.Uuid
-  fullName               String                 @map("full_name") @db.VarChar(200)
+  userId                 String?                   @unique(map: "uq_employees_user_id") @map("user_id") @db.Uuid
+  fullName               String                    @map("full_name") @db.VarChar(200)
   /// FREELANCER — внешний исполнитель
-  category               EmployeeCategory       @default(STAFF)
-  isProjectPerformer     Boolean                @default(true) @map("is_project_performer")
+  category               EmployeeCategory          @default(STAFF)
+  isProjectPerformer     Boolean                   @default(true) @map("is_project_performer")
   /// Подрядчик-организация, всегда внешний
-  isOrganization         Boolean                @default(false) @map("is_organization")
-  position               String?                @db.VarChar(100)
-  email                  String?                @db.VarChar(254)
-  phone                  String?                @db.VarChar(50)
+  isOrganization         Boolean                   @default(false) @map("is_organization")
+  position               String?                   @db.VarChar(100)
+  email                  String?                   @db.VarChar(254)
+  phone                  String?                   @db.VarChar(50)
   /// Ответственный менеджер: по нему строится команда тимлида (область TEAM)
-  managerUserId          String?                @map("manager_user_id") @db.Uuid
-  isActive               Boolean                @default(true) @map("is_active")
-  notes                  String?                @db.VarChar(2000)
+  managerUserId          String?                   @map("manager_user_id") @db.Uuid
+  isActive               Boolean                   @default(true) @map("is_active")
+  notes                  String?                   @db.VarChar(2000)
 
   /// Само согласие — в договоре, здесь только отметка о нём
   consentGivenOn     DateTime?             @map("consent_given_on") @db.Date
@@ -1654,6 +1672,7 @@ model RoleRateCardTier {
 /// История назначений: срок [valid_from, valid_to), закрытие не удаляет запись. EXCLUDE пересечений.
 model ProjectAssignment {
   adwaveRates            AdwaveAssignmentRate[]       @relation("AdwaveRate")
+  adwavePayrollItems     AdwavePayrollItem[]
   /// Из какого назначения передано участие (ТЗ 2.1 §5)
   transferSourceId       String?                      @map("transfer_source_id") @db.Uuid
   transferSource         ProjectAssignment?           @relation("AssignmentTransfer", fields: [transferSourceId], references: [id], onDelete: Restrict, map: "fk_assignments_transfer_source")
@@ -2074,6 +2093,8 @@ model AuditLog {
 model ProjectPeriod {
   adwaveRates           AdwaveAssignmentRate[]
   adwaveFacts           AdwavePeriodFacts?
+  adwaveQuality         AdwaveQualityEvaluation[]
+  adwavePayrollItems    AdwavePayrollItem[]
   economicsCalculations EconomicsCalculation[]
   accruals              Accrual[]
   workTasks             Task[]
@@ -3011,6 +3032,8 @@ model AdwavePeriodFacts {
   churnReason         AdwaveChurnReason? @map("churn_reason")
   suspendedOn         DateTime?          @map("suspended_on") @db.Date
   suspensionPrice     Decimal?           @map("suspension_price") @db.Decimal(14, 2)
+  /// Номер периода клиента, подтверждённый вручную; NULL — вычисляется по цепочке клиента
+  clientPeriodNo      Int?               @map("client_period_no") @db.SmallInt
   version             Int                @default(1)
   updatedById         String             @map("updated_by_id") @db.Uuid
   updatedAt           DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -3021,4 +3044,217 @@ model AdwavePeriodFacts {
   @@index([serviceId], map: "ix_adwave_period_facts_service")
   @@index([updatedById], map: "ix_adwave_period_facts_updated_by")
   @@map("adwave_period_facts")
+}
+
+enum AdwavePayrollRunStatus {
+  DRAFT
+  NEEDS_CLARIFICATION
+  SUPERSEDED
+}
+
+enum AdwavePayAdjustmentKind {
+  ADJUSTMENT
+  PENALTY
+}
+
+/// Оценка качества участника за период. Ключ — период, сотрудник и роль (uq_adwave_quality_key)
+model AdwaveQualityEvaluation {
+  id            String        @id @default(uuid()) @db.Uuid
+  periodId      String        @map("period_id") @db.Uuid
+  projectId     String        @map("project_id") @db.Uuid
+  employeeId    String        @map("employee_id") @db.Uuid
+  projectRoleId String        @map("project_role_id") @db.Uuid
+  initiative    Int?          @db.SmallInt
+  launches      Int?          @db.SmallInt
+  creatives     Int?          @db.SmallInt
+  communication Int?          @db.SmallInt
+  metrics       Int?          @db.SmallInt
+  /// NULL — решения нет, false — явный запрет бонуса
+  bonusDecision Boolean?      @map("bonus_decision")
+  comment       String?       @db.VarChar(1000)
+  version       Int           @default(1)
+  createdById   String        @map("created_by_id") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedById   String        @map("updated_by_id") @db.Uuid
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  period        ProjectPeriod @relation(fields: [periodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_adwave_quality_period_project")
+  employee      Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_quality_employee")
+  role          ProjectRole   @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_adwave_quality_role")
+  createdBy     User          @relation("AdwaveQualityCreated", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_adwave_quality_created_by")
+  updatedBy     User          @relation("AdwaveQualityUpdated", fields: [updatedById], references: [id], onDelete: Restrict, map: "fk_adwave_quality_updated_by")
+
+  @@unique([periodId, employeeId, projectRoleId], map: "uq_adwave_quality_key")
+  @@index([periodId, projectId], map: "ix_adwave_quality_project")
+  @@index([employeeId], map: "ix_adwave_quality_employee")
+  @@index([projectRoleId], map: "ix_adwave_quality_role")
+  @@index([createdById], map: "ix_adwave_quality_created_by")
+  @@index([updatedById], map: "ix_adwave_quality_updated_by")
+  @@map("adwave_quality_evaluations")
+}
+
+/// Поправка или штраф AdWave. Не меняется и не удаляется: отмена — встречной записью
+model AdwavePayAdjustment {
+  id            String                  @id @default(uuid()) @db.Uuid
+  directionId   String                  @map("direction_id") @db.Uuid
+  employeeId    String                  @map("employee_id") @db.Uuid
+  projectId     String?                 @map("project_id") @db.Uuid
+  projectRoleId String?                 @map("project_role_id") @db.Uuid
+  /// Первое число месяца, в котором учитывается сумма
+  targetMonth   DateTime                @map("target_month") @db.Date
+  kind          AdwavePayAdjustmentKind
+  /// Поправка — со знаком; штраф — положительный, вычитается один раз
+  amount        Decimal                 @db.Decimal(14, 2)
+  reason        String                  @db.VarChar(1000)
+  /// Общий ID двух встречных записей переноса между сотрудниками
+  transferId    String?                 @map("transfer_id") @db.Uuid
+  createdById   String                  @map("created_by_id") @db.Uuid
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  direction     Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_direction")
+  employee      Employee                @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_employee")
+  project       Project?                @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_project")
+  role          ProjectRole?            @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_role")
+  createdBy     User                    @relation(fields: [createdById], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_created_by")
+
+  @@index([directionId, targetMonth], map: "ix_adwave_adjustments_month")
+  @@index([employeeId, targetMonth], map: "ix_adwave_adjustments_employee")
+  @@index([projectId], map: "ix_adwave_adjustments_project")
+  @@index([projectRoleId], map: "ix_adwave_adjustments_role")
+  @@index([transferId], map: "ix_adwave_adjustments_transfer")
+  @@index([createdById], map: "ix_adwave_adjustments_created_by")
+  @@map("adwave_pay_adjustments")
+}
+
+/// Входящий остаток прежнего реестра на месяц. 0 — подтверждённый ноль
+model AdwaveOpeningBalance {
+  directionId String    @map("direction_id") @db.Uuid
+  employeeId  String    @map("employee_id") @db.Uuid
+  month       DateTime  @db.Date
+  amount      Decimal   @db.Decimal(14, 2)
+  /// Ссылка на источник: файл и строка ведомости
+  source      String    @db.VarChar(500)
+  comment     String?   @db.VarChar(1000)
+  version     Int       @default(1)
+  updatedById String    @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  direction   Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_opening_direction")
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_opening_employee")
+  updatedBy   User      @relation(fields: [updatedById], references: [id], onDelete: Restrict, map: "fk_adwave_opening_updated_by")
+
+  @@id([directionId, employeeId, month])
+  @@index([employeeId], map: "ix_adwave_opening_employee")
+  @@index([updatedById], map: "ix_adwave_opening_updated_by")
+  @@map("adwave_opening_balances")
+}
+
+/// Запуск предварительного расчёта. Действующий черновик месяца — один (uq_adwave_runs_active_month)
+model AdwavePayrollRun {
+  id             String                  @id @default(uuid()) @db.Uuid
+  directionId    String                  @map("direction_id") @db.Uuid
+  month          DateTime                @db.Date
+  calculatedOn   DateTime                @map("calculated_on") @db.Date
+  rules          Json
+  rulesVersion   String                  @map("rules_version") @db.VarChar(50)
+  /// Хэш входных данных: тот же набор, дата и правила дают тот же результат
+  inputHash      String                  @map("input_hash") @db.VarChar(64)
+  status         AdwavePayrollRunStatus
+  /// «Нужен пересчёт»: после запуска изменились данные
+  staleAt        DateTime?               @map("stale_at") @db.Timestamptz(3)
+  supersededById String?                 @map("superseded_by_id") @db.Uuid
+  totals         Json
+  employeeCount  Int                     @map("employee_count")
+  issueCount     Int                     @map("issue_count")
+  idempotencyKey String                  @map("idempotency_key") @db.VarChar(100)
+  requestHash    String                  @map("request_hash") @db.VarChar(64)
+  actorId        String                  @map("actor_id") @db.Uuid
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  version        Int                     @default(1)
+  direction      Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_runs_direction")
+  supersededBy   AdwavePayrollRun?       @relation("RunSuperseded", fields: [supersededById], references: [id], onDelete: Restrict, map: "fk_adwave_runs_superseded_by")
+  supersedes     AdwavePayrollRun[]      @relation("RunSuperseded")
+  actor          User                    @relation(fields: [actorId], references: [id], onDelete: Restrict, map: "fk_adwave_runs_actor")
+  employees      AdwavePayrollEmployee[]
+  items          AdwavePayrollItem[]
+
+  @@unique([actorId, idempotencyKey], map: "uq_adwave_runs_idempotency")
+  @@index([directionId, month, createdAt], map: "ix_adwave_runs_month")
+  @@index([supersededById], map: "ix_adwave_runs_superseded_by")
+  @@map("adwave_payroll_runs")
+}
+
+/// Свод сотрудника в запуске: точные суммы, оклад и общие поправки — один раз
+model AdwavePayrollEmployee {
+  runId          String           @map("run_id") @db.Uuid
+  employeeId     String           @map("employee_id") @db.Uuid
+  newParts       Decimal          @map("new_parts") @db.Decimal(24, 10)
+  incoming       Decimal          @db.Decimal(24, 10)
+  openingBalance Decimal?         @map("opening_balance") @db.Decimal(14, 2)
+  salary         Decimal          @db.Decimal(14, 2)
+  penalties      Decimal          @db.Decimal(14, 2)
+  adjustments    Decimal          @db.Decimal(14, 2)
+  monthTotal     Decimal          @map("month_total") @db.Decimal(24, 10)
+  preliminary    Decimal          @db.Decimal(24, 10)
+  complete       Boolean
+  salaryDetail   Json?            @map("salary_detail")
+  future         Json
+  issues         Json
+  adjustmentIds  String[]         @map("adjustment_ids") @db.Uuid
+  run            AdwavePayrollRun @relation(fields: [runId], references: [id], onDelete: Restrict, map: "fk_adwave_payroll_employees_run")
+  employee       Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_payroll_employees_employee")
+
+  @@id([runId, employeeId])
+  @@index([employeeId], map: "ix_adwave_payroll_employees_employee")
+  @@map("adwave_payroll_employees")
+}
+
+/// Начисление назначения за полный период: компоненты и снимок входных данных
+model AdwavePayrollItem {
+  runId         String              @map("run_id") @db.Uuid
+  periodId      String              @map("period_id") @db.Uuid
+  assignmentId  String              @map("assignment_id") @db.Uuid
+  employeeId    String              @map("employee_id") @db.Uuid
+  projectId     String              @map("project_id") @db.Uuid
+  projectRoleId String              @map("project_role_id") @db.Uuid
+  fullAmount    Decimal             @map("full_amount") @db.Decimal(24, 10)
+  complete      Boolean
+  zeroReason    String?             @map("zero_reason") @db.VarChar(40)
+  components    Json
+  issues        Json
+  inputs        Json
+  run           AdwavePayrollRun    @relation(fields: [runId], references: [id], onDelete: Restrict, map: "fk_adwave_payroll_items_run")
+  period        ProjectPeriod       @relation(fields: [periodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_adwave_payroll_items_period")
+  assignment    ProjectAssignment   @relation(fields: [assignmentId], references: [id], onDelete: Restrict, map: "fk_adwave_payroll_items_assignment")
+  employee      Employee            @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_payroll_items_employee")
+  role          ProjectRole         @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_adwave_payroll_items_role")
+  parts         AdwavePayrollPart[]
+
+  @@id([runId, periodId, assignmentId])
+  @@index([runId, employeeId], map: "ix_adwave_payroll_items_employee")
+  @@index([periodId, projectId], map: "ix_adwave_payroll_items_period")
+  @@index([assignmentId], map: "ix_adwave_payroll_items_assignment")
+  @@index([projectId], map: "ix_adwave_payroll_items_project")
+  @@index([projectRoleId], map: "ix_adwave_payroll_items_role")
+  @@index([employeeId], map: "ix_adwave_payroll_items_employee_id")
+  @@map("adwave_payroll_items")
+}
+
+/// Часть начисления за календарный месяц: точная сумма без округления
+model AdwavePayrollPart {
+  runId        String            @map("run_id") @db.Uuid
+  periodId     String            @map("period_id") @db.Uuid
+  assignmentId String            @map("assignment_id") @db.Uuid
+  month        DateTime          @db.Date
+  employeeId   String            @map("employee_id") @db.Uuid
+  fromDay      DateTime          @map("from_day") @db.Date
+  toDay        DateTime          @map("to_day") @db.Date
+  days         Int
+  periodDays   Int               @map("period_days")
+  sharePercent Decimal           @map("share_percent") @db.Decimal(7, 4)
+  amount       Decimal           @db.Decimal(24, 10)
+  item         AdwavePayrollItem @relation(fields: [runId, periodId, assignmentId], references: [runId, periodId, assignmentId], onDelete: Restrict, map: "fk_adwave_payroll_parts_item")
+  employee     Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_payroll_parts_employee")
+
+  @@id([runId, periodId, assignmentId, month])
+  @@index([runId, employeeId], map: "ix_adwave_payroll_parts_employee")
+  @@index([employeeId], map: "ix_adwave_payroll_parts_employee_id")
+  @@map("adwave_payroll_parts")
 }

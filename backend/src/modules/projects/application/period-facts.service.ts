@@ -25,6 +25,8 @@ export interface PeriodFactsFields {
   readonly churnReason?: 'OUR_FAULT' | 'NOT_OUR_FAULT' | null;
   readonly suspendedOn?: string | null;
   readonly suspensionPrice?: string | null;
+  /** Номер периода клиента, подтверждённый вручную; null — вычисляется по цепочке */
+  readonly clientPeriodNo?: number | null;
   readonly reason: string;
 }
 
@@ -57,6 +59,7 @@ function present(periodId: string, row: Row | null) {
     churnReason: row?.churnReason ?? null,
     suspendedOn: date(row?.suspendedOn ?? null),
     suspensionPrice: money(row?.suspensionPrice ?? null),
+    clientPeriodNo: row?.clientPeriodNo ?? null,
     updatedAt: row?.updatedAt.toISOString() ?? null,
   };
 }
@@ -163,6 +166,7 @@ export class PeriodFactsService {
           churnReason: fields.churnReason ?? null,
           suspendedOn: date(fields.suspendedOn),
           suspensionPrice: fields.suspensionPrice ?? null,
+          clientPeriodNo: fields.clientPeriodNo ?? null,
           updatedById: access.userId,
         };
         const after = before

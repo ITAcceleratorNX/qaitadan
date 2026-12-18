@@ -2,6 +2,7 @@ import { AdwaveSchemesController } from './api/adwave-schemes.controller';
 import { AdwaveSchemesService } from './application/adwave-schemes.service';
 import { AdwaveEmployeeTermsService } from './application/adwave-employee-terms.service';
 import { AdwaveRates } from './application/adwave-rates';
+import { AdwavePayrollStaleness } from './application/adwave-payroll-staleness';
 import {
   AdwaveRatesController,
   AdwaveTermsController,
@@ -72,11 +73,18 @@ import { FinancialParametersService } from './application/financial-parameters.s
     EmployeeAccrualsController,
     ProjectEconomicsController,
   ],
-  exports: [PaymentTermPins, PieceAccruals, FinanceFacade, AdwaveRates],
+  exports: [
+    PaymentTermPins,
+    PieceAccruals,
+    FinanceFacade,
+    AdwaveRates,
+    AdwavePayrollStaleness,
+  ],
   providers: [
     AdwaveSchemesService,
     AdwaveEmployeeTermsService,
     AdwaveRates,
+    AdwavePayrollStaleness,
     PaymentTermsService,
     PaymentTermPins,
     FinancialParametersService,

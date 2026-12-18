@@ -16,7 +16,15 @@ import type {
 } from './types';
 import { MoneyDecimal } from '../../../../platform/money/money';
 
-export const QUALITY_CRITERIA = 5;
+/** Критерии оценки в порядке формы: инициативность, запуски, креативы, коммуникация, метрики. */
+export const QUALITY_CRITERIA_FIELDS = [
+  'initiative',
+  'launches',
+  'creatives',
+  'communication',
+  'metrics',
+] as const;
+export const QUALITY_CRITERIA = QUALITY_CRITERIA_FIELDS.length;
 export const QUALITY_SCORE_MAX = 3;
 
 /**

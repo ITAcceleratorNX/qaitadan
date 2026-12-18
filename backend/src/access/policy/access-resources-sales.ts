@@ -216,6 +216,16 @@ export const SALES_RESOURCES: readonly AccessResource[] = [
     },
     { code: 'WRITE', name: WRITE, adds: [P.PRELIMINARY_TEAM_WRITE] },
   ]),
+  // Оценку ведёт ответственный за проект; денежный результат — отдельное право на начисления
+  resource('project_quality', 'PROJECTS', 'Оценка качества команды', [
+    {
+      code: 'READ',
+      name: READ,
+      adds: [P.PROJECT_QUALITY_READ],
+      scopes: ['ALL', 'RESPONSIBLE'],
+    },
+    { code: 'WRITE', name: WRITE, adds: [P.PROJECT_QUALITY_WRITE] },
+  ]),
   single('project_periods', 'PROJECTS', 'Периоды проекта', {
     name: 'Изменение',
     adds: [P.PROJECT_PERIOD_WRITE],

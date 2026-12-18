@@ -36,6 +36,8 @@ import { AssignmentsService } from './application/assignments.service';
 import { AssignmentShares } from './application/assignment-shares';
 import { PeriodFactsService } from './application/period-facts.service';
 import { PeriodFactsController } from './api/period-facts.controller';
+import { QualityEvaluationsService } from './application/quality-evaluations.service';
+import { QualityEvaluationsController } from './api/quality-evaluations.controller';
 import { ProjectScopeService } from './application/project-scope.service';
 import { PrismaProjectRepository } from './infrastructure/project.repository';
 import { ProjectReader } from './infrastructure/project-reader';
@@ -55,6 +57,7 @@ import { ProlongationsController } from './api/prolongations.controller';
   imports: [DirectoryModule, DocumentsModule, FinanceModule, SalesModule],
   controllers: [
     PeriodFactsController,
+    QualityEvaluationsController,
     ProjectsController,
     ContractLaunchController,
     ProjectPeriodsController,
@@ -95,6 +98,7 @@ import { ProlongationsController } from './api/prolongations.controller';
     AssignmentsService,
     AssignmentShares,
     PeriodFactsService,
+    QualityEvaluationsService,
     ProjectScopeService,
     ProjectReader,
     ProjectWriter,

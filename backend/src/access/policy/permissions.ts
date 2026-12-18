@@ -41,6 +41,9 @@ export const P = {
   PROJECT_CREATE: 'project.create',
   PROJECT_WRITE: 'project.write',
   PROJECT_PERIOD_WRITE: 'project.period.write',
+  /** Оценка качества участников AdWave за период: пять критериев и решение о бонусе. */
+  PROJECT_QUALITY_READ: 'project.quality.read',
+  PROJECT_QUALITY_WRITE: 'project.quality.write',
   PROJECT_TEAM_WRITE: 'project.team.write',
   PROJECT_HANDOVER: 'project.handover',
   PROJECT_TARGET_ASSIGN: 'project.target.assign',

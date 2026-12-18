@@ -20,6 +20,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   Min,
 } from 'class-validator';
 import {
@@ -105,6 +106,17 @@ export class PeriodFactsDto implements PeriodFactsFields {
   @IsOptional()
   @IsString()
   suspensionPrice?: string | null;
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'Номер периода клиента, подтверждённый вручную (история до CRM, параллельные проекты); null — по цепочке клиента',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(32767)
+  clientPeriodNo?: number | null;
   @ApiProperty({ description: 'Основание изменения' })
   @Text(1000)
   reason!: string;
@@ -128,6 +140,7 @@ export class PeriodFactsResponse {
     string | null;
   @ApiProperty({ type: String, nullable: true }) suspensionPrice!:
     string | null;
+  @ApiProperty({ type: Number, nullable: true }) clientPeriodNo!: number | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   updatedAt!: string | null;
 }
