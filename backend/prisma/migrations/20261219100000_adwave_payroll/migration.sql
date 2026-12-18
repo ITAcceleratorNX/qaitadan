@@ -148,7 +148,9 @@ CREATE INDEX "ix_adwave_runs_month" ON "adwave_payroll_runs"("direction_id", "mo
 CREATE INDEX "ix_adwave_runs_superseded_by" ON "adwave_payroll_runs"("superseded_by_id");
 ALTER TABLE "adwave_payroll_runs"
     ADD CONSTRAINT "fk_adwave_runs_direction" FOREIGN KEY ("direction_id") REFERENCES "directions"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-    ADD CONSTRAINT "fk_adwave_runs_superseded_by" FOREIGN KEY ("superseded_by_id") REFERENCES "adwave_payroll_runs"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    -- Отложенная проверка: пересчёт сначала закрывает прежний черновик ссылкой на новый,
+    -- затем вставляет новый — в одной транзакции, без окна с двумя действующими черновиками
+    ADD CONSTRAINT "fk_adwave_runs_superseded_by" FOREIGN KEY ("superseded_by_id") REFERENCES "adwave_payroll_runs"("id") ON DELETE RESTRICT ON UPDATE CASCADE DEFERRABLE INITIALLY DEFERRED,
     ADD CONSTRAINT "fk_adwave_runs_actor" FOREIGN KEY ("actor_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- Свод сотрудника: оклад и общие поправки учитываются один раз (ключ — запуск и сотрудник).
