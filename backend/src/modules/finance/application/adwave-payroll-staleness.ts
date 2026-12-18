@@ -7,6 +7,7 @@ import {
   firstDayOfMonth,
   type BusinessDate,
 } from '../../../platform/time/business-date';
+import { Clock } from '../../../platform/time/clock';
 import type { Tier } from '../domain/adwave-scheme';
 
 /** Месяцы с первого по последний день отрезка: первые числа месяцев. */
@@ -29,6 +30,7 @@ export function monthsBetween(from: BusinessDate, to: BusinessDate) {
 export class AdwavePayrollStaleness {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly clock: Clock,
   ) {}
 
   async markStale(directionId: string, months: readonly BusinessDate[]) {
@@ -40,7 +42,7 @@ export class AdwavePayrollStaleness {
         status: { not: 'SUPERSEDED' },
         staleAt: null,
       },
-      data: { staleAt: new Date(), version: { increment: 1 } },
+      data: { staleAt: this.clock.now(), version: { increment: 1 } },
     });
     return [...months];
   }

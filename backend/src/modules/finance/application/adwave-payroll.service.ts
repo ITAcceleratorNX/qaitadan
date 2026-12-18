@@ -1,0 +1,328 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { createHash, randomUUID } from 'node:crypto';
+import { type AccessContext, P } from '../../../access/policy';
+import { AuditWriter } from '../../../platform/audit/audit-writer';
+import { DomainError } from '../../../platform/errors/domain-error';
+import { BusinessCalendar } from '../../../platform/time/business-calendar';
+import {
+  businessDateToUtc,
+  firstDayOfMonth,
+  type BusinessDate,
+} from '../../../platform/time/business-date';
+import {
+  PAYROLL_RULES_VERSION,
+  RECONCILIATION_RULES,
+  toTenge,
+  type MonthRun,
+  type PayRules,
+  type RunIssue,
+} from '../domain/adwave-payroll';
+import { AdwavePayrollSnapshot } from './adwave-payroll-snapshot';
+import { totalsOf } from './adwave-payroll-view';
+
+export interface RunRequest {
+  readonly directionId?: string;
+  readonly month: BusinessDate;
+  readonly calculatedOn?: BusinessDate;
+  readonly rules?: Partial<PayRules>;
+  readonly idempotencyKey: string;
+  /** Версия действующего черновика, который заменяется; нет черновика — не указывается */
+  readonly expectedVersion?: number;
+}
+
+/** Что делать с пропуском: экран ведёт к карточке, где его исправляют. */
+const ACTIONS: Record<string, string> = {
+  PROJECT_AMOUNT_MISSING: 'EDIT_PERIOD_FACTS',
+  SERVICE_MISSING: 'EDIT_PERIOD_FACTS',
+  PERIOD_DATES_INVALID: 'EDIT_PERIOD_FACTS',
+  TERMINATION_RULE_MISSING: 'EDIT_PERIOD_FACTS',
+  CLIENT_PERIOD_AMBIGUOUS: 'CONFIRM_CLIENT_PERIOD',
+  RATE_MISSING: 'EDIT_EMPLOYEE_TERMS',
+  RATE_NOT_FIXED: 'RECHECK_RATE',
+  SALARY_SCALE_MISSING: 'EDIT_EMPLOYEE_TERMS',
+  QUALITY_DECISION_MISSING: 'EDIT_QUALITY',
+  QUALITY_INCOMPLETE: 'EDIT_QUALITY',
+  QUALITY_SCALE_MISSING: 'EDIT_EMPLOYEE_TERMS',
+  SHARE_EXCEEDED: 'EDIT_TEAM',
+  CALENDAR_ZERO_DAYS: 'EDIT_CALENDAR',
+  OPENING_BALANCE_UNKNOWN: 'ENTER_OPENING_BALANCE',
+};
+
+export const presentIssue = (issue: RunIssue) => ({
+  ...issue,
+  status: 'NEEDS_CLARIFICATION' as const,
+  action: ACTIONS[issue.code] ?? null,
+});
+
+/**
+ * Предварительный расчёт зарплаты AdWave (ТЗ 2.2 §8). Результат — черновик: реестр
+ * начислений и закрытые месяцы не меняются. Пересчёт заменяет действующий черновик
+ * целиком в одной транзакции; повтор с тем же ключом возвращает прежний запуск.
+ */
+@Injectable()
+export class AdwavePayrollService {
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly snapshot: AdwavePayrollSnapshot,
+    private readonly calendar: BusinessCalendar,
+    private readonly audit: AuditWriter,
+  ) {}
+
+  /** AdWave-направление запроса: указанное или единственное со схемами AdWave. */
+  async direction(
+    access: AccessContext,
+    permission: (typeof P)[keyof typeof P],
+    id?: string,
+  ) {
+    const rows = await this.txHost.tx.direction.findMany({
+      where: { adwavePay: true, isActive: true, ...(id ? { id } : {}) },
+      select: { id: true },
+    });
+    if (rows.length !== 1)
+      throw new DomainError('ADWAVE_DIRECTION_UNAVAILABLE');
+    const [{ id: directionId }] = rows as [{ id: string }];
+    if (!access.allows(permission, directionId, {}))
+      throw new DomainError('FORBIDDEN');
+    return directionId;
+  }
+
+  /** «Проверить данные»: пропуски со ссылками, начисления не меняются. */
+  async check(
+    access: AccessContext,
+    request: Pick<
+      RunRequest,
+      'directionId' | 'month' | 'calculatedOn' | 'rules'
+    >,
+  ) {
+    const directionId = await this.direction(
+      access,
+      P.ACCRUAL_CALCULATE,
+      request.directionId,
+    );
+    const month = firstDayOfMonth(request.month);
+    const calculatedOn = request.calculatedOn ?? this.calendar.today();
+    const rules = { ...RECONCILIATION_RULES, ...request.rules };
+    const input = await this.snapshot.input(
+      directionId,
+      month,
+      calculatedOn,
+      rules,
+    );
+    const run = this.snapshot.calculate(input);
+    return {
+      directionId,
+      month,
+      calculatedOn,
+      status: run.issues.length ? 'NEEDS_CLARIFICATION' : 'READY',
+      employees: run.employees.length,
+      issues: run.issues.map(presentIssue),
+    };
+  }
+
+  /** «Рассчитать» и «Пересчитать». */
+  async run(access: AccessContext, request: RunRequest) {
+    const directionId = await this.direction(
+      access,
+      P.ACCRUAL_CALCULATE,
+      request.directionId,
+    );
+    const month = firstDayOfMonth(request.month);
+    const calculatedOn = request.calculatedOn ?? this.calendar.today();
+    const rules = { ...RECONCILIATION_RULES, ...request.rules };
+    const requestHash = createHash('sha256')
+      .update(
+        JSON.stringify({
+          directionId,
+          month,
+          calculatedOn,
+          rules,
+          v: request.expectedVersion ?? null,
+        }),
+      )
+      .digest('hex');
+    return this.txHost.withTransaction(async () => {
+      const db = this.txHost.tx;
+      const repeat = await db.adwavePayrollRun.findUnique({
+        where: {
+          actorId_idempotencyKey: {
+            actorId: access.userId,
+            idempotencyKey: request.idempotencyKey,
+          },
+        },
+      });
+      if (repeat) {
+        if (repeat.requestHash !== requestHash)
+          throw new DomainError('ADWAVE_PAYROLL_KEY_REUSED');
+        return this.present(repeat.id);
+      }
+      await this.assertMonthOpen(month);
+      const [active] = await db.$queryRaw<{ id: string; version: number }[]>`
+        SELECT id, version FROM adwave_payroll_runs
+        WHERE direction_id = ${directionId}::uuid AND month = ${businessDateToUtc(month)}
+          AND status <> 'SUPERSEDED'
+        FOR UPDATE`;
+      if ((active?.version ?? null) !== (request.expectedVersion ?? null))
+        throw new DomainError('ADWAVE_PAYROLL_CONFLICT');
+      const input = await this.snapshot.input(
+        directionId,
+        month,
+        calculatedOn,
+        rules,
+      );
+      const result = this.snapshot.calculate(input);
+      const id = randomUUID();
+      if (active)
+        await db.adwavePayrollRun.update({
+          where: { id: active.id },
+          data: {
+            status: 'SUPERSEDED',
+            supersededById: id,
+            version: { increment: 1 },
+          },
+        });
+      await this.persist(id, result, {
+        directionId,
+        month,
+        calculatedOn,
+        rules,
+        inputHash: this.snapshot.hash(input),
+        idempotencyKey: request.idempotencyKey,
+        requestHash,
+        actorId: access.userId,
+      });
+      await this.audit.record({
+        action: 'CREATE',
+        entityType: 'AdwavePayrollRun',
+        entityId: id,
+        changes: {
+          month: { from: null, to: month },
+          replaces: { from: null, to: active?.id ?? null },
+        },
+      });
+      return this.present(id);
+    });
+  }
+
+  /** Подтверждённый или закрытый месяц — только для чтения (ТЗ 2.2 §7). */
+  private async assertMonthOpen(month: BusinessDate) {
+    const period = await this.txHost.tx.accrualPeriod.findUnique({
+      where: { month: businessDateToUtc(month) },
+      select: { status: true },
+    });
+    if (period && period.status !== 'OPEN')
+      throw new DomainError('ADWAVE_PAYROLL_MONTH_LOCKED');
+  }
+
+  private async persist(
+    id: string,
+    run: MonthRun,
+    meta: {
+      directionId: string;
+      month: BusinessDate;
+      calculatedOn: BusinessDate;
+      rules: PayRules;
+      inputHash: string;
+      idempotencyKey: string;
+      requestHash: string;
+      actorId: string;
+    },
+  ) {
+    const db = this.txHost.tx;
+    const json = (value: unknown) =>
+      JSON.parse(JSON.stringify(value)) as object;
+    await db.adwavePayrollRun.create({
+      data: {
+        id,
+        directionId: meta.directionId,
+        month: businessDateToUtc(meta.month),
+        calculatedOn: businessDateToUtc(meta.calculatedOn),
+        rules: json(meta.rules),
+        rulesVersion: PAYROLL_RULES_VERSION,
+        inputHash: meta.inputHash,
+        status: run.issues.length ? 'NEEDS_CLARIFICATION' : 'DRAFT',
+        totals: json(totalsOf(run)),
+        employeeCount: run.employees.length,
+        issueCount: run.issues.length,
+        idempotencyKey: meta.idempotencyKey,
+        requestHash: meta.requestHash,
+        actorId: meta.actorId,
+      },
+    });
+    await db.adwavePayrollEmployee.createMany({
+      data: run.employees.map((e) => ({
+        runId: id,
+        employeeId: e.employeeId,
+        newParts: e.newParts,
+        incoming: e.incoming,
+        openingBalance: e.openingBalance,
+        salary: e.salary?.amount ?? '0',
+        penalties: e.penalties,
+        adjustments: e.adjustments,
+        monthTotal: e.monthTotal,
+        preliminary: e.preliminary,
+        complete: e.complete,
+        salaryDetail: e.salary ? json(e.salary) : undefined,
+        future: json(e.future),
+        issues: json(e.issues),
+        adjustmentIds: [...e.adjustmentIds],
+      })),
+    });
+    await db.adwavePayrollItem.createMany({
+      data: run.items.map((i) => ({
+        runId: id,
+        periodId: i.periodId,
+        assignmentId: i.assignmentId,
+        employeeId: i.employeeId,
+        projectId: i.projectId,
+        projectRoleId: i.projectRoleId,
+        fullAmount: i.result?.amount ?? '0',
+        complete: i.issues.length === 0,
+        zeroReason: i.result?.zeroReason ?? null,
+        components: json(i.result?.lines ?? []),
+        issues: json(i.issues),
+        inputs: json(i.inputs),
+      })),
+    });
+    await db.adwavePayrollPart.createMany({
+      data: run.parts.map((p) => ({
+        runId: id,
+        periodId: p.periodId,
+        assignmentId: p.assignmentId,
+        month: businessDateToUtc(p.month),
+        employeeId: p.employeeId,
+        fromDay: businessDateToUtc(p.from),
+        toDay: businessDateToUtc(p.to),
+        days: p.days,
+        periodDays: p.periodDays,
+        sharePercent: p.sharePercent,
+        amount: p.amount,
+      })),
+    });
+  }
+
+  /** Ответ запуска: ID, состояние, число строк и итоги. */
+  async present(id: string) {
+    const run = await this.txHost.tx.adwavePayrollRun.findUniqueOrThrow({
+      where: { id },
+    });
+    return {
+      id: run.id,
+      directionId: run.directionId,
+      month: firstDayOfMonth(run.month.toISOString().slice(0, 10)),
+      calculatedOn: run.calculatedOn.toISOString().slice(0, 10),
+      status: run.status,
+      stale: run.staleAt !== null,
+      version: run.version,
+      rulesVersion: run.rulesVersion,
+      employeeCount: run.employeeCount,
+      issueCount: run.issueCount,
+      totals: run.totals,
+      createdAt: run.createdAt.toISOString(),
+    };
+  }
+
+  /** Сумма до тенге для подписи строки; суммирование — по точным значениям. */
+  static tenge = toTenge;
+}

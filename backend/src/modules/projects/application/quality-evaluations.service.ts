@@ -4,6 +4,7 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { type AccessContext, P } from '../../../access/policy';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { DomainError } from '../../../platform/errors/domain-error';
+import { MoneyDecimal } from '../../../platform/money/money';
 import {
   addDays,
   businessDateToUtc,
@@ -87,8 +88,7 @@ export class QualityEvaluationsService {
           comment: evaluation.comment,
           updatedAt: evaluation.updatedAt.toISOString(),
         },
-        sharePercent:
-          total != null && scale ? qualityPercent(scale, total) : null,
+        sharePercent: percentOf(total, scale),
       };
     });
   }
@@ -208,6 +208,15 @@ export class QualityEvaluationsService {
     if (!project || !(await this.rates.applies(project.directionId)))
       throw new DomainError('NOT_FOUND');
   }
+}
+
+/** Доля бонуса по шкале без лишних нулей: «100», «50». */
+function percentOf(
+  total: number | null,
+  scale: Parameters<typeof qualityPercent>[0] | undefined,
+) {
+  const percent = total != null && scale ? qualityPercent(scale, total) : null;
+  return percent == null ? null : new MoneyDecimal(percent).toString();
 }
 
 type Member = Awaited<ReturnType<QualityEvaluationsService['members']>>[number];

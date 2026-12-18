@@ -3,6 +3,12 @@ import { AdwaveSchemesService } from './application/adwave-schemes.service';
 import { AdwaveEmployeeTermsService } from './application/adwave-employee-terms.service';
 import { AdwaveRates } from './application/adwave-rates';
 import { AdwavePayrollStaleness } from './application/adwave-payroll-staleness';
+import { AdwavePayrollService } from './application/adwave-payroll.service';
+import { AdwavePayrollQuery } from './application/adwave-payroll-query';
+import { AdwavePayrollSnapshot } from './application/adwave-payroll-snapshot';
+import { AdwavePayAdjustmentsService } from './application/adwave-pay-adjustments.service';
+import { AdwavePayrollSources } from './infrastructure/adwave-payroll-sources';
+import { AdwavePayrollController } from './api/adwave-payroll.controller';
 import {
   AdwaveRatesController,
   AdwaveTermsController,
@@ -63,6 +69,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveSchemesController,
     AdwaveTermsController,
     AdwaveRatesController,
+    AdwavePayrollController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -85,6 +92,11 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveEmployeeTermsService,
     AdwaveRates,
     AdwavePayrollStaleness,
+    AdwavePayrollService,
+    AdwavePayrollQuery,
+    AdwavePayrollSnapshot,
+    AdwavePayAdjustmentsService,
+    AdwavePayrollSources,
     PaymentTermsService,
     PaymentTermPins,
     FinancialParametersService,
