@@ -108,7 +108,8 @@ export const SYSTEM_ROLE_GRANTS: Readonly<
       P.PROJECT_SCOPE_ASSIGN,
       P.PRELIMINARY_TEAM_WRITE,
     ),
-    ...grant('RESPONSIBLE', P.PROJECT_PERIOD_WRITE),
+    // Опер. директор ведёт периоды всех проектов, в том числе данные периода AdWave
+    ...grant('ALL', P.PROJECT_PERIOD_WRITE),
     ...grant(
       'ALL',
       P.CATALOG_WRITE,
