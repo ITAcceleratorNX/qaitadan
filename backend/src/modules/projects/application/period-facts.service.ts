@@ -40,7 +40,7 @@ export const loadFacts = (db: DatabaseClient, periodId: string) =>
   db.adwavePeriodFacts.findUniqueOrThrow({ where: { periodId } });
 type Row = Awaited<ReturnType<typeof loadFacts>>;
 
-function present(periodId: string, row: Row | null) {
+function present(periodId: string, row: Row | null, editable: boolean) {
   const money = (v: { toFixed(digits: number): string } | null) =>
     v?.toFixed(2) ?? null;
   const date = (v: Date | null) => v && utcToBusinessDate(v);
@@ -58,6 +58,7 @@ function present(periodId: string, row: Row | null) {
     suspendedOn: date(row?.suspendedOn ?? null),
     suspensionPrice: money(row?.suspensionPrice ?? null),
     updatedAt: row?.updatedAt.toISOString() ?? null,
+    editable,
   };
 }
 
@@ -86,7 +87,23 @@ export class PeriodFactsService {
     const row = await this.txHost.tx.adwavePeriodFacts.findUnique({
       where: { periodId },
     });
-    return present(periodId, row);
+    return present(periodId, row, await this.canWrite(access, periodId));
+  }
+
+  /**
+   * Может ли читатель менять данные периода: право с областью (обычно «ответственный
+   * в команде проекта»). Форма без права показывается только для чтения, а не падает
+   * при сохранении с «Запись не найдена».
+   */
+  private async canWrite(access: AccessContext, periodId: string) {
+    try {
+      await this.projects.period(access, periodId, P.PROJECT_PERIOD_WRITE);
+      return true;
+    } catch (error) {
+      if (error instanceof DomainError && error.code === 'NOT_FOUND')
+        return false;
+      throw error;
+    }
   }
 
   async save(
@@ -174,7 +191,11 @@ export class PeriodFactsService {
         const view = (row: Row | null) => {
           if (!row) return null;
           // Время изменения в журнале есть и так
-          return { ...present(periodId, row), updatedAt: undefined };
+          return {
+            ...present(periodId, row, true),
+            updatedAt: undefined,
+            editable: undefined,
+          };
         };
         await this.audit.recordChange({
           entityType: 'AdwavePeriodFacts',
@@ -183,7 +204,7 @@ export class PeriodFactsService {
           after: view(after) ?? {},
           reason: fields.reason,
         });
-        return present(periodId, after);
+        return present(periodId, after, true);
       },
     );
   }

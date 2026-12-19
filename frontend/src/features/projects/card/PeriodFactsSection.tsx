@@ -111,7 +111,7 @@ export function PeriodFactsSection({ project }: { project: Project }) {
           facts={facts.data}
           project={project}
           period={period}
-          editable={can('project.period.write')}
+          editable={facts.data.editable}
           queryKey={key}
         />
       )}
@@ -270,6 +270,11 @@ function FactsForm({
           </>
         )}
       </fieldset>
+      {!editable && (
+        <p className="hint">
+          Менять данные периода может ответственный за проект из его команды.
+        </p>
+      )}
     </Form>
   );
 }

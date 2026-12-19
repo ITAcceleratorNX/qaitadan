@@ -51042,6 +51042,10 @@
           "periodId": {
             "type": "string"
           },
+          "editable": {
+            "type": "boolean",
+            "description": "Текущий пользователь может менять данные периода (право project.period.write в его области)"
+          },
           "version": {
             "type": "number",
             "description": "0 — данных ещё нет"
@@ -51098,6 +51102,7 @@
         },
         "required": [
           "periodId",
+          "editable",
           "version",
           "serviceId",
           "isTemporary",

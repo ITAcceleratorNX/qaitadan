@@ -112,6 +112,11 @@ export class PeriodFactsDto implements PeriodFactsFields {
 
 export class PeriodFactsResponse {
   @ApiProperty() periodId!: string;
+  @ApiProperty({
+    description:
+      'Текущий пользователь может менять данные периода (право project.period.write в его области)',
+  })
+  editable!: boolean;
   @ApiProperty({ description: '0 — данных ещё нет' }) version!: number;
   @ApiProperty({ type: String, nullable: true }) serviceId!: string | null;
   @ApiProperty() isTemporary!: boolean;

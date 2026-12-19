@@ -588,6 +588,12 @@ describe('AdWave 2.1: условия оплаты, привязка ставки
         .expect(200),
     );
     expect(facts).toMatchObject({ version: 1, terminatedOn: '2026-12-03' });
+    // Опер. директор вне команды проекта данные видит, но менять не может: форма только для чтения
+    expect(
+      dataOf<{ editable: boolean }>(
+        await ops.get(`/project-periods/${period}/adwave-facts`).expect(200),
+      ).editable,
+    ).toBe(false);
     const stored = await t.prisma.projectPeriod.findUniqueOrThrow({
       where: { id: period },
     });

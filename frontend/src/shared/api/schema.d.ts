@@ -6823,6 +6823,8 @@ export interface components {
         };
         PeriodFactsResponse: {
             periodId: string;
+            /** @description Текущий пользователь может менять данные периода (право project.period.write в его области) */
+            editable: boolean;
             /** @description 0 — данных ещё нет */
             version: number;
             serviceId: string | null;
