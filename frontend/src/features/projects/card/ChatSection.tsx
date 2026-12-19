@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api, unwrap } from '../../../shared/api/client';
+import { isAccessDenied } from '../../../shared/api/errors';
 import type { ChannelResponse } from '../../../shared/api/schema';
 import { Button } from '../../../shared/ui/Button';
 import { Modal } from '../../../shared/ui/Modal';
@@ -58,6 +59,9 @@ export function ChatSection({
       ),
   });
   const links = (chats.data?.items ?? []).filter((chat) => chat.url);
+  // Чат — часть полной карточки: кто видит проект только для взятия или по ссылке,
+  // получает 403/404. Блок тогда не показываем, а не пишем «Запись не найдена».
+  if (isAccessDenied(chats.error)) return null;
   return (
     <Section
       id="project-chat"

@@ -4,7 +4,7 @@ import { App } from '../../app/App';
 import type { ChannelResponse, Permission } from '../../shared/api/schema';
 import { projectFixture } from '../../test/project';
 import { page, renderWithProviders, sessionWith } from '../../test/render';
-import { API, http, ok, server } from '../../test/server';
+import { API, fail, http, ok, server } from '../../test/server';
 
 const project = projectFixture();
 const chat = (overrides: Partial<ChannelResponse> = {}): ChannelResponse => ({
@@ -37,6 +37,24 @@ const open = (permissions: Permission[]) =>
   });
 
 describe('чат проекта', () => {
+  it('без доступа к полной карточке блока чата нет, ошибки «Запись не найдена» тоже', async () => {
+    server.use(
+      http.get(`${API}/projects/${project.id}/communication-channels`, () =>
+        fail(404, 'NOT_FOUND', 'Запись не найдена'),
+      ),
+    );
+    open([]);
+    expect(
+      await screen.findByRole('heading', { name: 'Общие данные' }),
+    ).toBeVisible();
+    await vi.waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: 'Чат проекта' }),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText('Запись не найдена')).not.toBeInTheDocument();
+  });
+
   it('без ссылки — «Чат не подключён», без права кнопки нет', async () => {
     server.use(
       http.get(`${API}/projects/${project.id}/communication-channels`, () =>
