@@ -93,6 +93,37 @@ describe('проекты', () => {
     expect(body).toEqual({ version: 3, status: 'ACTIVE' });
   });
 
+  it('проект «для взятия» (распределение): без вкладок полной карточки', async () => {
+    // Сервер отдаёт тимлиду версию и правила, но не поля полной карточки
+    const handed = {
+      id: project.id,
+      name: project.name,
+      client: project.client,
+      directionId: project.directionId,
+      status: project.status,
+      startDate: project.startDate,
+      endDate: project.endDate,
+      version: project.version,
+      rules: project.rules,
+      latestPeriod: null,
+    };
+    server.use(http.get(`${API}/projects/${project.id}`, () => ok(handed)));
+    open(`/projects/list/${project.id}`, [
+      'project.read',
+      'team.read',
+      'project.distribution.read',
+    ]);
+    expect(
+      await screen.findByRole('heading', { name: 'Общие данные' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('tab', { name: 'Команда' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: 'История' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('у Adwave нет «Подготовки» среди статусов', async () => {
     server.use(
       http.get(`${API}/projects/${project.id}`, () =>
