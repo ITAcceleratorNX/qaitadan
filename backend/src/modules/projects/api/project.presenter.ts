@@ -36,6 +36,8 @@ export function presentProject(access: AccessContext, p: ProjectRecord) {
             teamAssignmentMode: p.rules.teamAssignmentMode,
             adwavePay: p.rules.adwavePay,
           },
+          // Тимлиду нужно и в проекте «для взятия»: по нему он берёт проект
+          handedOverAt: p.handedOverAt,
           latestPeriod: p.latestPeriod
             ? presentPeriod(access, p.latestPeriod, p)
             : null,
@@ -64,7 +66,6 @@ export function presentProject(access: AccessContext, p: ProjectRecord) {
           })
             ? { team: p.team }
             : {}),
-          handedOverAt: p.handedOverAt,
           launchedAt: p.launchedAt,
           closedAt: p.closedAt,
           createdAt: p.createdAt,

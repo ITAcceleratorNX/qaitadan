@@ -44,7 +44,7 @@ export type ExtraTabs = (project: Project) => RecordTab[];
  */
 export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
   const id = useRecordId();
-  const { can } = useAuth();
+  const { can, scopesOf } = useAuth();
   const { label } = useReferences();
   const confirm = useConfirm();
   const toast = useToast();
@@ -105,9 +105,12 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
         </>
       ),
     },
-    // Команду сервер отдаёт в карточке тем же правилом, что и маршрут команды: область
-    // «своя команда» (TEAM) проекта не открывает, и вкладка ответила бы «Запись не найдена»
-    ...(project.team !== undefined
+    // Состав в карточке сервер отдаёт по тому же правилу, что и маршрут команды. Область
+    // «своя команда» (TEAM) открывает своих сотрудников в любом проекте, который виден не
+    // только ссылкой, в том числе «для взятия»: так тимлид берёт проект.
+    ...(project.team !== undefined ||
+    (scopesOf('team.read').includes('TEAM') &&
+      project.handedOverAt !== undefined)
       ? [
           {
             id: 'team',

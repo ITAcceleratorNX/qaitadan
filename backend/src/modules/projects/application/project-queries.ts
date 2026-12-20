@@ -8,6 +8,7 @@ import type { ProjectFilter } from './project.types';
 import { TaskVolumeReader } from './task-volume.reader';
 import { volumeBalance } from '../domain/volume-balance';
 import { Clock } from '../../../platform/time/clock';
+import { DomainError } from '../../../platform/errors/domain-error';
 import {
   businessDateToUtc,
   toBusinessDate,
@@ -34,7 +35,7 @@ export class ProjectQueries {
    * направлении проекта (ADR-27 D5): без права ставки нет ни в ответе, ни в кэше клиента.
    */
   async team(access: AccessContext, projectId: string, page: PageRequest) {
-    const project = await this.projects.get(access, projectId, P.TEAM_READ);
+    const project = await this.teamProject(access, projectId);
     const rows = await this.projects.assignments(access, projectId, null, page);
     const terms: ReadonlyMap<string, PinnedPaymentTerm> | null = access.allows(
       P.COMPENSATION_READ,
@@ -48,6 +49,28 @@ export class ProjectQueries {
         )
       : null;
     return { ...rows, terms };
+  }
+  /**
+   * Проект, команду которого читатель видит: по team.read (все или свой проект) или, в
+   * области «своя команда» (TEAM), — проект, который он видит сам, в том числе переданный
+   * тимлидам «для взятия». Строки при этом ограничивает та же область: тимлид видит только
+   * назначения своих сотрудников.
+   */
+  private async teamProject(access: AccessContext, projectId: string) {
+    try {
+      return await this.projects.get(access, projectId, P.TEAM_READ);
+    } catch (error) {
+      if (!(error instanceof DomainError && error.code === 'NOT_FOUND'))
+        throw error;
+      const project = await this.projects.get(
+        access,
+        projectId,
+        P.PROJECT_LINK_READ,
+      );
+      if (!access.allows(P.TEAM_READ, project.directionId, { TEAM: true }))
+        throw error;
+      return project;
+    }
   }
   /** Варианты фильтра «Ответственный» реестра: только из видимых проектов. */
   responsibles(access: AccessContext) {

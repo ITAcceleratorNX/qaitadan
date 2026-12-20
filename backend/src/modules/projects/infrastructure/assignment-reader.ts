@@ -99,7 +99,10 @@ export class AssignmentReader {
     dealId: string | null,
     page: PageRequest,
   ) {
-    if (projectId) await this.projects.get(access, projectId, P.PROJECT_READ);
+    // Проект должен быть виден читателю (свой, «для взятия» или целиком); какие строки
+    // команды видны, решает область team.read ниже
+    if (projectId)
+      await this.projects.get(access, projectId, P.PROJECT_LINK_READ);
     else if (dealId)
       await this.docs.readDeal(access, dealId, P.PRELIMINARY_TEAM_READ);
     const scope = projectId

@@ -206,11 +206,57 @@ describe('проекты', () => {
     expect(body).toEqual({ endsOn: '2027-01-31' });
   });
 
-  it('«Команда» — только когда сервер отдал состав: область «своя команда» её не открывает', async () => {
-    // Тимлид: team.read только в области TEAM, сервер не отдаёт team в карточке
-    const withoutTeam = { ...project, team: undefined };
+  it('тимлид берёт проект «для взятия»: «Команда» со своими сотрудниками и «Назначить»', async () => {
+    // Сервер отдаёт тимлиду карточку распределения с датой передачи, без полей полной карточки
+    const handed = {
+      id: project.id,
+      name: project.name,
+      client: project.client,
+      directionId: project.directionId,
+      status: project.status,
+      startDate: project.startDate,
+      endDate: project.endDate,
+      version: project.version,
+      rules: { ...project.rules, teamAssignmentMode: 'TEAM_LEADS' },
+      handedOverAt: '2026-12-02T09:00:00Z',
+      latestPeriod: null,
+    };
     server.use(
-      http.get(`${API}/projects/${project.id}`, () => ok(withoutTeam)),
+      http.get(`${API}/projects/${project.id}`, () => ok(handed)),
+      http.get(`${API}/projects/${project.id}/assignments`, () => ok(page([]))),
+    );
+    renderWithProviders(<App />, {
+      route: `/projects/list/${project.id}?tab=team`,
+      session: sessionWithGrants([
+        { permission: 'references.read', scope: 'ALL', directionIds: null },
+        { permission: 'project.read', scope: 'ASSIGNED', directionIds: null },
+        { permission: 'team.read', scope: 'TEAM', directionIds: null },
+        {
+          permission: 'project.distribution.read',
+          scope: 'ALL',
+          directionIds: null,
+        },
+        {
+          permission: 'project.target.assign',
+          scope: 'ALL',
+          directionIds: null,
+        },
+      ]),
+    });
+    expect(
+      await screen.findByRole('button', { name: 'Назначить' }),
+    ).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Команда' })).toBeVisible();
+    expect(
+      screen.queryByRole('tab', { name: 'История' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('«Команда» не открывается проектом, видным только ссылкой', async () => {
+    server.use(
+      http.get(`${API}/projects/${project.id}`, () =>
+        ok({ id: project.id, contractId: 'c-1' }),
+      ),
     );
     renderWithProviders(<App />, {
       route: `/projects/list/${project.id}`,
