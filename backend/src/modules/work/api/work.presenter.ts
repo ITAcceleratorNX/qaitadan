@@ -42,15 +42,16 @@ export function presentSubmission(row: SubmissionRecord) {
   };
 }
 /**
- * Можно ли открыть проект записи: ссылку на него интерфейс показывает только тогда.
- * Задачу и событие видно участнику и без доступа к самому проекту.
+ * Можно ли открыть карточку проекта записи: ссылку на него интерфейс показывает только
+ * тогда. Задачу и событие видно участнику и без доступа к самому проекту, а «только
+ * ссылка для учёта» (project.link.read) карточку не открывает.
  */
 function projectLinked(access: AccessContext, parent: WorkParent) {
+  const matches = { ASSIGNED: parent.actorMember };
   return (
     !!parent.projectId &&
-    access.allows(P.PROJECT_LINK_READ, parent.directionId, {
-      ASSIGNED: parent.actorMember,
-    })
+    (access.allows(P.PROJECT_READ, parent.directionId, matches) ||
+      access.allows(P.PROJECT_SCOPE_READ, parent.directionId, matches))
   );
 }
 export function presentTask(access: AccessContext, row: TaskRecord) {

@@ -149,16 +149,22 @@ export class ProjectWorkFacade {
   read(access: AccessContext, id: string, permission: Permission) {
     return this.context(access, id, permission);
   }
-  /** Какие из проектов читатель может открыть: остальные интерфейс показывает без ссылки. */
+  /**
+   * Карточки каких проектов читатель может открыть (просмотр или объёмы): остальные
+   * интерфейс показывает без ссылки. «Только ссылка для учёта» карточку не открывает.
+   */
   async linkable(access: AccessContext, ids: readonly string[]) {
     if (ids.length === 0) return new Set<string>();
+    const scopes = [
+      projectsInScope(access, P.PROJECT_READ),
+      projectsInScope(access, P.PROJECT_SCOPE_READ),
+    ];
+    // Внутри OR Prisma отбрасывает {}: неограниченная область — сразу без условия
+    const visible = scopes.some((where) => Object.keys(where).length === 0)
+      ? {}
+      : { OR: scopes };
     const rows = await this.txHost.tx.project.findMany({
-      where: {
-        AND: [
-          { id: { in: [...ids] } },
-          projectsInScope(access, P.PROJECT_LINK_READ),
-        ],
-      },
+      where: { AND: [{ id: { in: [...ids] } }, visible] },
       select: { id: true },
     });
     return new Set(rows.map((row) => row.id));

@@ -44,7 +44,13 @@ export const SECTIONS: readonly Section[] = [
         label: 'Проекты',
         description:
           'Реестр проектов: статус, сроки, ответственный, сложность и команда.',
-        anyOf: ['project.read', 'project.scope.read', 'project.link.read'],
+        // «Только ссылка для учёта» (project.link.read) карточку не открывает: в реестре
+        // были бы строки без названий
+        anyOf: [
+          'project.read',
+          'project.scope.read',
+          'project.distribution.read',
+        ],
         page: lazy(() => import('../features/projects/ProjectsTab')),
         detail: lazy(() => import('../features/projects/card/ProjectCardPage')),
       },
