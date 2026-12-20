@@ -141,7 +141,9 @@ function GrantRow({
         <span>
           {name}
           {isSensitive(catalog, grant) && (
-            <StatusBadge tone="warning">Руководство</StatusBadge>
+            <span title={MANAGEMENT_HINT}>
+              <StatusBadge tone="warning">Руководство</StatusBadge>
+            </span>
           )}
         </span>
         {needs.length > 0 && (
@@ -151,10 +153,10 @@ function GrantRow({
       <div className="grant-row-controls">
         <div className="grant-control">
           <span aria-hidden="true">Доступ:</span>
-          <Select
-            aria-label={`Доступ: ${name}`}
+          <Choice
+            label={`Доступ: ${name}`}
             value={grant.level}
-            disabled={readOnly || resource.levels.length < 2}
+            readOnly={readOnly}
             options={resource.levels.map(({ code, name: label }) => ({
               value: code,
               label,
@@ -166,10 +168,10 @@ function GrantRow({
         </div>
         <div className="grant-control">
           <span aria-hidden="true">Записи:</span>
-          <Select
-            aria-label={`Записи: ${name}`}
+          <Choice
+            label={`Записи: ${name}`}
             value={grant.scope}
-            disabled={readOnly || scopes.length < 2}
+            readOnly={readOnly}
             options={scopes.map((code) => ({
               value: code,
               label: scopeName(code),
@@ -192,5 +194,41 @@ function GrantRow({
         )}
       </div>
     </div>
+  );
+}
+
+const MANAGEMENT_HINT =
+  'Право на чужие деньги, ставки, маржу или личные данные. Учёткой с такой ролью управляет только руководство: CEO или операционный директор.';
+
+/**
+ * Выбор уровня или области. Если выбирать не из чего (один вариант) или роль только для
+ * просмотра — обычный текст, а не серое поле, похожее на сломанное.
+ */
+function Choice({
+  label,
+  value,
+  options,
+  readOnly,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  readOnly: boolean;
+  onChange: (value: string) => void;
+}) {
+  if (readOnly || options.length < 2)
+    return (
+      <span className="grant-value" aria-label={label}>
+        {options.find((o) => o.value === value)?.label ?? value}
+      </span>
+    );
+  return (
+    <Select
+      aria-label={label}
+      value={value}
+      options={options}
+      onChange={onChange}
+    />
   );
 }

@@ -108,6 +108,31 @@ describe('RolesPage', () => {
     expect(await screen.findByText('Изменений нет')).toBeInTheDocument();
   });
 
+  it('один вариант — текстом, а не серым полем; у «Руководства» есть пояснение', async () => {
+    serveRoles([
+      ADMIN,
+      {
+        ...MANAGER,
+        grants: [...MANAGER.grants, REQUISITES],
+      },
+    ]);
+    renderRolesPage(CEO);
+    const editor = await screen.findByRole('region', { name: 'Редактор роли' });
+    // У клиентов два уровня — выбор есть
+    expect(
+      await within(editor).findByRole('button', {
+        name: /Доступ: Клиенты/,
+      }),
+    ).toBeEnabled();
+    // У реквизитов уровень один — просто текст
+    const level = within(editor).getByLabelText('Доступ: Реквизиты клиентов');
+    expect(level.tagName).toBe('SPAN');
+    expect(level).toHaveTextContent('Только чтение');
+    expect(
+      within(editor).getByTitle(/управляет только руководство/),
+    ).toHaveTextContent('Руководство');
+  });
+
   it('системная роль — только просмотр: права из её разрешений', async () => {
     serveRoles([ADMIN, MANAGER]);
     renderRolesPage(CEO, `/settings/roles?role=${ADMIN.id}`);
