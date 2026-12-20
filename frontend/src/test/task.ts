@@ -34,7 +34,12 @@ export function taskFixture(
     version: 1,
     createdAt: '2026-12-02T08:00:00.000Z',
     updatedAt: '2026-12-02T08:00:00.000Z',
-    context: { id: 'p-1', type: 'PROJECT', title: 'SMM для «Тест-Маркета»' },
+    context: {
+      id: 'p-1',
+      type: 'PROJECT',
+      title: 'SMM для «Тест-Маркета»',
+      linked: true,
+    },
     acceptance: null,
     ...overrides,
   };

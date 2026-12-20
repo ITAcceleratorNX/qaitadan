@@ -588,6 +588,30 @@ describe('AdWave 2.1: условия оплаты, привязка ставки
         .expect(200),
     );
     expect(facts).toMatchObject({ version: 1, terminatedOn: '2026-12-03' });
+    // Опер. директор ведёт данные периода во всех проектах, даже вне команды
+    expect(
+      dataOf<{ editable: boolean }>(
+        await ops.get(`/project-periods/${period}/adwave-facts`).expect(200),
+      ).editable,
+    ).toBe(true);
+    await ops
+      .put(`/project-periods/${period}/adwave-facts`, {
+        version: facts.version,
+        serviceId: tiktok,
+        projectAmount: '300000',
+        contractFixedAmount: '200000',
+        kpiAmount: '100000',
+        terminatedOn: '2026-12-04',
+        churnReason: 'OUR_FAULT',
+        reason: 'Уточнение даты',
+      })
+      .expect(200);
+    // CEO данные видит, но права менять периоды у него нет: форма только для чтения
+    expect(
+      dataOf<{ editable: boolean }>(
+        await ceo.get(`/project-periods/${period}/adwave-facts`).expect(200),
+      ).editable,
+    ).toBe(false);
     const stored = await t.prisma.projectPeriod.findUniqueOrThrow({
       where: { id: period },
     });

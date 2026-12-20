@@ -52421,6 +52421,10 @@
           "periodId": {
             "type": "string"
           },
+          "editable": {
+            "type": "boolean",
+            "description": "Текущий пользователь может менять данные периода (право project.period.write в его области)"
+          },
           "version": {
             "type": "number",
             "description": "0 — данных ещё нет"
@@ -52481,6 +52485,7 @@
         },
         "required": [
           "periodId",
+          "editable",
           "version",
           "serviceId",
           "isTemporary",
@@ -60774,12 +60779,17 @@
           },
           "title": {
             "type": "string"
+          },
+          "linked": {
+            "type": "boolean",
+            "description": "Проект задачи можно открыть: иначе он показывается без ссылки"
           }
         },
         "required": [
           "id",
           "type",
-          "title"
+          "title",
+          "linked"
         ]
       },
       "TaskAcceptanceResponse": {
@@ -61751,6 +61761,10 @@
             "type": "string",
             "nullable": true
           },
+          "projectLinked": {
+            "type": "boolean",
+            "description": "Проект события можно открыть: иначе он показывается без ссылки"
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -61856,6 +61870,7 @@
           "id",
           "title",
           "projectName",
+          "projectLinked",
           "type",
           "status",
           "projectId",
@@ -62151,6 +62166,10 @@
             "items": {
               "$ref": "#/components/schemas/WorkloadItemResponse"
             }
+          },
+          "linked": {
+            "type": "boolean",
+            "description": "Проект можно открыть: иначе он показывается без ссылки"
           }
         },
         "required": [
@@ -62159,7 +62178,8 @@
           "directionId",
           "roles",
           "period",
-          "items"
+          "items",
+          "linked"
         ]
       },
       "EmployeeWorkloadResponse": {

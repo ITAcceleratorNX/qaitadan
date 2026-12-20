@@ -44,7 +44,7 @@ export type ExtraTabs = (project: Project) => RecordTab[];
  */
 export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
   const id = useRecordId();
-  const { can } = useAuth();
+  const { can, scopesOf } = useAuth();
   const { label } = useReferences();
   const confirm = useConfirm();
   const toast = useToast();
@@ -71,8 +71,10 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
   if (!project)
     return <RecordState isPending={isPending} error={error} {...BACK} />;
 
-  // Полной карточки нет — только ссылка или распределение: действий нет
-  const full = project.version !== undefined && project.rules !== undefined;
+  // Полной карточки нет — только ссылка или распределение (тимлид видит переданный проект
+  // для взятия): действий и вкладок полной карточки нет. Версия и правила есть и при
+  // распределении, поэтому признак — поле, которое сервер отдаёт только полной карточке.
+  const full = project.responsibleUserId !== undefined;
   const canWrite = full && can('project.write') && !isClosed(project);
   const canHandover =
     full &&
@@ -103,7 +105,12 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
         </>
       ),
     },
-    ...(full && can('team.read')
+    // Состав в карточке сервер отдаёт по тому же правилу, что и маршрут команды. Область
+    // «своя команда» (TEAM) открывает своих сотрудников в любом проекте, который виден не
+    // только ссылкой, в том числе «для взятия»: так тимлид берёт проект.
+    ...(project.team !== undefined ||
+    (scopesOf('team.read').includes('TEAM') &&
+      project.handedOverAt !== undefined)
       ? [
           {
             id: 'team',

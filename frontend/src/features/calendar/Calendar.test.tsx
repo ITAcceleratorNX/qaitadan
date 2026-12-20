@@ -19,6 +19,7 @@ const event = (overrides: Partial<EventResponse> = {}): EventResponse => ({
   status: 'PLANNED',
   projectId: 'project-1',
   projectName: 'SMM для «Альфы»',
+  projectLinked: true,
   dealId: null,
   startsAt: '2026-12-10T09:00:00.000Z',
   endsAt: '2026-12-10T11:00:00.000Z',

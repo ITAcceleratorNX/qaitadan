@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { formatDateTime } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
 import { StatusBadge, type Tone } from '../../../shared/ui/Feedback';
+import { isAccessDenied } from '../../../shared/api/errors';
 import { ErrorBanner, Loading } from '../../../shared/ui/QueryState';
 import { useAuth } from '../../auth/AuthContext';
 import { EVENTS_KEY, eventKey, eventsApi } from '../../calendar/api';
@@ -82,7 +83,9 @@ export function StrategyTab({ project }: { project: Project }) {
             Без проведённой стратсессии проект не перейдёт в работу.
           </p>
         )}
+        {/* Событие видно по своей области (участник, проект): вне её — только статус */}
         {eventId &&
+          !isAccessDenied(current.error) &&
           (current.isPending ? (
             <Loading />
           ) : current.data ? (

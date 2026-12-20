@@ -107,6 +107,10 @@ export class WorkloadProjectResponse {
   @ApiProperty({ type: WorkloadPeriodResponse, nullable: true })
   period!: WorkloadPeriodResponse | null;
   @ApiProperty({ type: [WorkloadItemResponse] }) items!: WorkloadItemResponse[];
+  @ApiProperty({
+    description: 'Проект можно открыть: иначе он показывается без ссылки',
+  })
+  linked!: boolean;
 }
 export class EmployeeWorkloadResponse {
   @ApiProperty() employeeId!: string;

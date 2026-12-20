@@ -6982,6 +6982,8 @@ export interface components {
         };
         PeriodFactsResponse: {
             periodId: string;
+            /** @description Текущий пользователь может менять данные периода (право project.period.write в его области) */
+            editable: boolean;
             /** @description 0 — данных ещё нет */
             version: number;
             serviceId: string | null;
@@ -9378,6 +9380,8 @@ export interface components {
             id: string;
             type: string;
             title: string;
+            /** @description Проект задачи можно открыть: иначе он показывается без ссылки */
+            linked: boolean;
         };
         TaskAcceptanceResponse: {
             id: string;
@@ -9660,6 +9664,8 @@ export interface components {
             id: string;
             title: string;
             projectName: string | null;
+            /** @description Проект события можно открыть: иначе он показывается без ссылки */
+            projectLinked: boolean;
             /** @enum {string} */
             type: "MEETING" | "CALL" | "STRATEGY_SESSION" | "REPORT_CALL" | "SHOOT" | "OTHER";
             /** @enum {string} */
@@ -9775,6 +9781,8 @@ export interface components {
             roles: string[];
             period: components["schemas"]["WorkloadPeriodResponse"] | null;
             items: components["schemas"]["WorkloadItemResponse"][];
+            /** @description Проект можно открыть: иначе он показывается без ссылки */
+            linked: boolean;
         };
         EmployeeWorkloadResponse: {
             employeeId: string;

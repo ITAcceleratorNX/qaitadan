@@ -73,9 +73,13 @@ export function EventDetails({
       {showProject && event.projectId && (
         <p>
           Проект:{' '}
-          <Link to={`/projects/list/${event.projectId}?tab=strategy`}>
-            {event.projectName ?? 'Открыть'}
-          </Link>
+          {event.projectLinked ? (
+            <Link to={`/projects/list/${event.projectId}?tab=strategy`}>
+              {event.projectName ?? 'Открыть'}
+            </Link>
+          ) : (
+            event.projectName
+          )}
         </p>
       )}
       {event.taskId && (

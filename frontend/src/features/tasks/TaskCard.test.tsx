@@ -10,9 +10,15 @@ import { page, renderWithProviders, sessionWith } from '../../test/render';
 import { API, fail, http, ok, server } from '../../test/server';
 import { REEL_UNIT, TASK_ENUMS, taskFixture } from '../../test/task';
 
-const sessionOf = (employeeId: string, permissions: Permission[]) => {
+const sessionOf = (
+  employeeId: string,
+  permissions: Permission[],
+  userId?: string,
+) => {
   const session = sessionWith(['references.read', 'task.read', ...permissions]);
   session.user.employeeId = employeeId;
+  // Постановщик задачи из taskFixture — u-lead: только ему доступны его действия
+  if (userId) session.user.id = userId;
   return session;
 };
 
@@ -83,6 +89,7 @@ const shoot = (overrides: Partial<EventResponse> = {}): EventResponse => ({
   status: 'PLANNED',
   projectId: 'p-1',
   projectName: 'Проект',
+  projectLinked: true,
   dealId: null,
   startsAt: '2026-12-08T05:00:00.000Z',
   endsAt: '2026-12-08T08:00:00.000Z',
@@ -178,7 +185,7 @@ describe('карточка задачи', () => {
     );
     const { user } = renderWithProviders(<App />, {
       route: '/tasks/t-1',
-      session: sessionOf('e-lead', ['task.review']),
+      session: sessionOf('e-lead', ['task.review'], 'u-lead'),
     });
     await user.click(
       await screen.findByRole('button', { name: 'Сдать за исполнителя' }),
@@ -220,7 +227,7 @@ describe('карточка задачи', () => {
     );
     const { user } = renderWithProviders(<App />, {
       route: '/tasks/t-1',
-      session: sessionOf('e-lead', ['task.review']),
+      session: sessionOf('e-lead', ['task.review'], 'u-lead'),
     });
     // Версии и длительности в карточке
     expect(
@@ -255,7 +262,7 @@ describe('карточка задачи', () => {
     );
     const { user } = renderWithProviders(<App />, {
       route: '/tasks/t-1',
-      session: sessionOf('e-lead', ['task.review']),
+      session: sessionOf('e-lead', ['task.review'], 'u-lead'),
     });
     await user.click(
       await screen.findByRole('button', { name: 'Вернуть на доработку' }),
@@ -317,7 +324,12 @@ describe('карточка задачи', () => {
         assignmentId: null,
         plannedVolume: null,
         workUnitId: null,
-        context: { id: 'deal-1', type: 'DEAL', title: 'Сделка «Альфа»' },
+        context: {
+          id: 'deal-1',
+          type: 'DEAL',
+          title: 'Сделка «Альфа»',
+          linked: false,
+        },
       }),
     );
     renderWithProviders(<App />, {

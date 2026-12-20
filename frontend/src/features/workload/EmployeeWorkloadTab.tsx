@@ -197,11 +197,17 @@ export function EmployeeWorkloadTab({ employeeId }: { employeeId: string }) {
                 id={`workload-${project.projectId}`}
                 title={project.projectName}
                 action={
-                  <Link to={`/projects/list/${project.projectId}?tab=scope`}>
-                    {project.period
-                      ? `Период ${formatDate(project.period.startsOn)} — ${formatDate(project.period.endsOn)}`
-                      : 'Открыть проект'}
-                  </Link>
+                  // Проект сотрудника виден по праву на загрузку, открыть можно не каждый
+                  project.linked ? (
+                    <Link to={`/projects/list/${project.projectId}?tab=scope`}>
+                      {project.period
+                        ? `Период ${formatDate(project.period.startsOn)} — ${formatDate(project.period.endsOn)}`
+                        : 'Открыть проект'}
+                    </Link>
+                  ) : (
+                    project.period &&
+                    `Период ${formatDate(project.period.startsOn)} — ${formatDate(project.period.endsOn)}`
+                  )
                 }
               >
                 <ProjectItems project={project} />

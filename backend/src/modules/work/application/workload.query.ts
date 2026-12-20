@@ -70,12 +70,21 @@ export class WorkloadQuery {
     );
     const projectNorms = await this.projectNorms(access, employeeId, own, date);
     const unitNorms = await this.unitNorms(access, employeeId, own, date);
+    const projects = this.projectsOf(own);
+    // Проекты сотрудника видны по праву на загрузку, но открыть можно не каждый
+    const linkable = await this.projects.linkable(
+      access,
+      projects.map((p) => p.projectId),
+    );
     return {
       employeeId,
       fullName: employee.fullName,
       date,
       activeProjects: new Set(own.assignments.map((a) => a.projectId)).size,
-      projects: this.projectsOf(own),
+      projects: projects.map((p) => ({
+        ...p,
+        linked: linkable.has(p.projectId),
+      })),
       units: unitNorms,
       norms: projectNorms,
       status: worstStatus([
