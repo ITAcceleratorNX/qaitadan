@@ -35,7 +35,7 @@ export const ISSUE: Record<string, string> = {
   CLIENT_PERIOD_AMBIGUOUS: 'Неясен номер периода клиента',
   SHARE_EXCEEDED: 'Сумма долей выше 100 %',
   CALENDAR_ZERO_DAYS: 'В периоде нет рабочих дней',
-  TERMINATION_RULE_MISSING: 'Нет правила для расторжения без возврата',
+  SUSPENSION_RULE_MISSING: 'Нет правила для приостановки проекта',
   SALARY_SCALE_MISSING: 'Нет шкалы оклада тимлида',
   OPENING_BALANCE_UNKNOWN: 'Не внесён входящий остаток прежнего реестра',
 };

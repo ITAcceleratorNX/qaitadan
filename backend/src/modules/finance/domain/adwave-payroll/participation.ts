@@ -54,7 +54,11 @@ export interface PeriodSplit {
   readonly issues: readonly (Issue & { readonly roleCode?: AdwaveRole })[];
 }
 
-/** Последний оплачиваемый день. Расторжение без возврата и приостановку не считаем по аналогии. */
+/**
+ * Последний оплачиваемый день. Расторжение обрезает период, только если клиенту
+ * возвращают деньги; без возврата период оплачивается целиком, как в таблице учёта
+ * AdWave (решение 20.12.2026). Приостановку по аналогии не считаем.
+ */
 export function workEnd(period: PeriodFacts): BusinessDate {
   return period.isRefund && period.terminatedOn
     ? minDate(period.terminatedOn, period.endsOn)
@@ -75,8 +79,7 @@ export function splitPeriod(
   const end = workEnd(period);
   const issues: PeriodSplit['issues'][number][] = [];
   if (periodDays === 0) issues.push({ code: 'CALENDAR_ZERO_DAYS' });
-  if ((period.terminatedOn && !period.isRefund) || period.suspendedOn)
-    issues.push({ code: 'TERMINATION_RULE_MISSING' });
+  if (period.suspendedOn) issues.push({ code: 'SUSPENSION_RULE_MISSING' });
   const blocked = overbookedRoles(period, participations);
   for (const role of blocked)
     issues.push({ code: 'SHARE_EXCEEDED', roleCode: role });

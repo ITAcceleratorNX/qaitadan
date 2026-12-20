@@ -84,7 +84,7 @@ export type IssueCode =
   | 'CLIENT_PERIOD_AMBIGUOUS'
   | 'SHARE_EXCEEDED'
   | 'CALENDAR_ZERO_DAYS'
-  | 'TERMINATION_RULE_MISSING'
+  | 'SUSPENSION_RULE_MISSING'
   | 'SALARY_SCALE_MISSING';
 
 export interface Issue {

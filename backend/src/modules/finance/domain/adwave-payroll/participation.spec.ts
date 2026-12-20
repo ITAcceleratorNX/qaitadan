@@ -137,13 +137,34 @@ describe('AdWave: рабочие дни, доли и передача (ТЗ 2.2 
     expect(parts.reduce((s, p) => s + p.days, 0)).toBe(periodDays);
   });
 
-  it('расторжение без возврата и приостановка — вопрос по периоду, даты не меняются', () => {
-    const { parts, issues } = splitPeriod(
+  it('расторжение без возврата — период оплачивается целиком, как в таблице учёта', () => {
+    const { parts, issues, workEndsOn } = splitPeriod(
       period({ terminatedOn: '2026-11-16' }),
       [member({})],
       weekdays,
     );
-    expect(issues).toContainEqual({ code: 'TERMINATION_RULE_MISSING' });
+    expect(issues).toEqual([]);
+    expect(workEndsOn).toBe(period({}).endsOn);
+    expect(parts.map((p) => p.days)).toEqual([21]);
+  });
+
+  it('расторжение с возвратом — оплата до даты расторжения', () => {
+    const { workEndsOn, issues } = splitPeriod(
+      period({ terminatedOn: '2026-11-16', isRefund: true }),
+      [member({})],
+      weekdays,
+    );
+    expect(issues).toEqual([]);
+    expect(workEndsOn).toBe('2026-11-16');
+  });
+
+  it('приостановка — вопрос по периоду, даты не меняются', () => {
+    const { parts, issues } = splitPeriod(
+      period({ suspendedOn: '2026-11-16' }),
+      [member({})],
+      weekdays,
+    );
+    expect(issues).toContainEqual({ code: 'SUSPENSION_RULE_MISSING' });
     expect(parts.map((p) => p.days)).toEqual([21]);
   });
 
