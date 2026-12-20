@@ -71,7 +71,10 @@ export default function TaskCardPage() {
     );
 
   const unit = workUnits.find((u) => u.id === task.workUnitId)?.name ?? '';
-  const actions = taskActions(task, can, user?.employeeId);
+  const actions = taskActions(task, can, {
+    userId: user?.id,
+    employeeId: user?.employeeId,
+  });
   const close = () => {
     setDialog(undefined);
   };
