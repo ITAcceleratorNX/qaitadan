@@ -105,7 +105,9 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
         </>
       ),
     },
-    ...(full && can('team.read')
+    // Команду сервер отдаёт в карточке тем же правилом, что и маршрут команды: область
+    // «своя команда» (TEAM) проекта не открывает, и вкладка ответила бы «Запись не найдена»
+    ...(project.team !== undefined
       ? [
           {
             id: 'team',

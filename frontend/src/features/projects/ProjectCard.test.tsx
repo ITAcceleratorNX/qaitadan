@@ -1,9 +1,14 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../app/App';
 import type { Permission } from '../../shared/api/schema';
 import { projectFixture } from '../../test/project';
-import { page, renderWithProviders, sessionWith } from '../../test/render';
+import {
+  page,
+  renderWithProviders,
+  sessionWith,
+  sessionWithGrants,
+} from '../../test/render';
 import { API, fail, http, ok, server } from '../../test/server';
 
 const project = projectFixture();
@@ -199,5 +204,102 @@ describe('проекты', () => {
       await screen.findByRole('heading', { name: project.name }),
     ).toBeVisible();
     expect(body).toEqual({ endsOn: '2027-01-31' });
+  });
+
+  it('«Команда» — только когда сервер отдал состав: область «своя команда» её не открывает', async () => {
+    // Тимлид: team.read только в области TEAM, сервер не отдаёт team в карточке
+    const withoutTeam = { ...project, team: undefined };
+    server.use(
+      http.get(`${API}/projects/${project.id}`, () => ok(withoutTeam)),
+    );
+    renderWithProviders(<App />, {
+      route: `/projects/list/${project.id}`,
+      session: sessionWithGrants([
+        { permission: 'references.read', scope: 'ALL', directionIds: null },
+        { permission: 'project.read', scope: 'ASSIGNED', directionIds: null },
+        { permission: 'team.read', scope: 'TEAM', directionIds: null },
+      ]),
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Общие данные' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('tab', { name: 'Команда' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('«Поставить задачу» участнику — только в своём проекте, не в проекте «для взятия»', async () => {
+    server.use(http.get(`${API}/tasks`, () => ok(page([]))));
+    const grants = sessionWithGrants([
+      { permission: 'references.read', scope: 'ALL', directionIds: null },
+      { permission: 'project.read', scope: 'ASSIGNED', directionIds: null },
+      { permission: 'task.read', scope: 'PARTICIPANT', directionIds: null },
+      { permission: 'task.create', scope: 'ASSIGNED', directionIds: null },
+    ]);
+    const handed = {
+      id: project.id,
+      name: project.name,
+      client: project.client,
+      directionId: project.directionId,
+      status: project.status,
+      startDate: project.startDate,
+      endDate: project.endDate,
+      version: project.version,
+      rules: project.rules,
+      latestPeriod: null,
+    };
+    server.use(http.get(`${API}/projects/${project.id}`, () => ok(handed)));
+    const view = renderWithProviders(<App />, {
+      route: `/projects/list/${project.id}?tab=tasks`,
+      session: grants,
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Задачи' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Поставить задачу' }),
+    ).not.toBeInTheDocument();
+    view.unmount();
+
+    server.use(http.get(`${API}/projects/${project.id}`, () => ok(project)));
+    renderWithProviders(<App />, {
+      route: `/projects/list/${project.id}?tab=tasks`,
+      session: grants,
+    });
+    expect(
+      await screen.findByRole('button', { name: 'Поставить задачу' }),
+    ).toBeVisible();
+  });
+
+  it('стратсессия вне своей области: статус виден, «Запись не найдена» — нет', async () => {
+    let served = false;
+    server.use(
+      http.get(`${API}/projects/${project.id}`, () =>
+        ok({
+          ...project,
+          strategySession: {
+            ...project.strategySession,
+            status: 'SCHEDULED',
+            eventId: 'ev-1',
+          },
+        }),
+      ),
+      http.get(`${API}/events/ev-1`, () => {
+        served = true;
+        return fail(404, 'NOT_FOUND', 'Запись не найдена');
+      }),
+      http.get(`${API}/events`, () => ok(page([]))),
+    );
+    open(`/projects/list/${project.id}?tab=strategy`, [
+      'project.read',
+      'event.read',
+    ]);
+    expect(await screen.findByText('Назначена')).toBeVisible();
+    await waitFor(() => {
+      expect(served).toBe(true);
+    });
+    // Ответ 404 успевает дойти до экрана
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('Запись не найдена')).not.toBeInTheDocument();
   });
 });
