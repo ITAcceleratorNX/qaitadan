@@ -59653,6 +59653,10 @@
             "items": {
               "$ref": "#/components/schemas/WorkloadItemResponse"
             }
+          },
+          "linked": {
+            "type": "boolean",
+            "description": "Проект можно открыть: иначе он показывается без ссылки"
           }
         },
         "required": [
@@ -59661,7 +59665,8 @@
           "directionId",
           "roles",
           "period",
-          "items"
+          "items",
+          "linked"
         ]
       },
       "EmployeeWorkloadResponse": {

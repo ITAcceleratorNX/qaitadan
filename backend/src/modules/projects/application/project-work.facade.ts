@@ -3,6 +3,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import {
   type AccessContext,
+  P,
   type Permission,
   type WorkAnchor,
   projectsInScope,
@@ -147,6 +148,20 @@ export class ProjectWorkFacade {
   }
   read(access: AccessContext, id: string, permission: Permission) {
     return this.context(access, id, permission);
+  }
+  /** Какие из проектов читатель может открыть: остальные интерфейс показывает без ссылки. */
+  async linkable(access: AccessContext, ids: readonly string[]) {
+    if (ids.length === 0) return new Set<string>();
+    const rows = await this.txHost.tx.project.findMany({
+      where: {
+        AND: [
+          { id: { in: [...ids] } },
+          projectsInScope(access, P.PROJECT_LINK_READ),
+        ],
+      },
+      select: { id: true },
+    });
+    return new Set(rows.map((row) => row.id));
   }
   async claim(
     access: AccessContext,

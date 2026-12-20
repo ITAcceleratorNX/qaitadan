@@ -40,6 +40,7 @@ const employee: EmployeeWorkloadResponse = {
       directionId: 'd-1',
       roles: ['EDITOR'],
       period: { id: 'period-1', startsOn: '2026-12-01', endsOn: '2026-12-31' },
+      linked: true,
       items: [
         {
           assignmentId: 'a-editor',
@@ -147,6 +148,45 @@ describe('загрузка', () => {
     });
     expect(within(units).getByText('Норматив не задан')).toBeVisible();
     expect(document.body.textContent).not.toMatch(/₸|ставк|марж/i);
+    expect(
+      within(
+        screen.getByRole('region', { name: 'SMM для «Тест-Маркета»' }),
+      ).getByRole('link', { name: /Период/ }),
+    ).toHaveAttribute('href', '/projects/list/p-1?tab=scope');
+  });
+
+  it('сотрудник: проект, который читатель не может открыть, — без ссылки', async () => {
+    server.use(
+      http.get(`${API}/employees/e-editor`, () =>
+        ok({
+          id: 'e-editor',
+          fullName: 'Монтажёр Ерлан',
+          category: 'FREELANCER',
+          isOrganization: false,
+          isActive: true,
+          anonymizedAt: null,
+          managerUser: null,
+          specializations: [],
+          directions: [],
+          version: 1,
+        }),
+      ),
+      http.get(`${API}/workload/employees/e-editor`, () =>
+        ok({
+          ...employee,
+          projects: employee.projects.map((p) => ({ ...p, linked: false })),
+        }),
+      ),
+    );
+    renderWithProviders(<App />, {
+      route: '/team/employees/e-editor?tab=workload',
+      session: sessionOf(['workload.read', 'employees.read']),
+    });
+    const project = await screen.findByRole('region', {
+      name: 'SMM для «Тест-Маркета»',
+    });
+    expect(within(project).getByText(/Период/)).toBeVisible();
+    expect(within(project).queryByRole('link')).not.toBeInTheDocument();
   });
 });
 

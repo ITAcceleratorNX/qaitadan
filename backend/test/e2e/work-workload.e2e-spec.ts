@@ -3,6 +3,7 @@ import { FixedClock } from '../../src/platform/time/clock';
 import { type TestApp, createTestApp } from '../support/app';
 import { type ApiClient, dataOf } from '../support/http';
 import { salesActor } from '../support/sales';
+import { projectActor } from '../support/projects';
 import {
   workFixture,
   workTask,
@@ -24,6 +25,7 @@ interface EmployeeWorkloadView {
   status: string;
   projects: {
     projectId: string;
+    linked: boolean;
     period: { id: string } | null;
     items: {
       scopeItemId: string;
@@ -150,6 +152,29 @@ describe('Загрузка сотрудников и основания начи
     expect(
       summary.items.find((i) => i.employeeId === f.worker.employee.id),
     ).toMatchObject({ activeProjects: 1, status: 'UNDER_NORM' });
+  });
+
+  it('тимлид видит загрузку своего сотрудника, а чужой проект — без ссылки', async () => {
+    const lead = await projectActor(t, Role.TEAM_LEAD, {
+      directionId: f.project.directionId,
+    });
+    await t.prisma.employee.update({
+      where: { id: f.worker.employee.id },
+      data: { managerUserId: lead.user.id },
+    });
+    const own = dataOf<EmployeeWorkloadView>(
+      await lead.api
+        .get(`/workload/employees/${f.worker.employee.id}`)
+        .expect(200),
+    );
+    expect(own.projects.map((p) => [p.projectId, p.linked])).toEqual([
+      [f.project.id, false],
+    ]);
+    await lead.api.get(`/projects/${f.project.id}`).expect(404);
+    const all = dataOf<EmployeeWorkloadView>(
+      await ops.get(`/workload/employees/${f.worker.employee.id}`).expect(200),
+    );
+    expect(all.projects.map((p) => p.linked)).toEqual([true]);
   });
 
   it('исполнитель видит только свою загрузку', async () => {

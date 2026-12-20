@@ -9302,6 +9302,8 @@ export interface components {
             roles: string[];
             period: components["schemas"]["WorkloadPeriodResponse"] | null;
             items: components["schemas"]["WorkloadItemResponse"][];
+            /** @description Проект можно открыть: иначе он показывается без ссылки */
+            linked: boolean;
         };
         EmployeeWorkloadResponse: {
             employeeId: string;
