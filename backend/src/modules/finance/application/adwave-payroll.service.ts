@@ -118,8 +118,38 @@ export class AdwavePayrollService {
       calculatedOn,
       status: run.issues.length ? 'NEEDS_CLARIFICATION' : 'READY',
       employees: run.employees.length,
-      issues: run.issues.map(presentIssue),
+      issues: await this.named(run.issues.map(presentIssue)),
     };
+  }
+
+  /**
+   * Имена сотрудника и проекта к пропускам: в списке видно, кого и какой проект
+   * исправлять. Только для читателя с правом расчёта, имена — не суммы.
+   */
+  private async named<T extends { employeeId?: string; projectId?: string }>(
+    issues: readonly T[],
+  ) {
+    const db = this.txHost.tx;
+    const ids = (key: 'employeeId' | 'projectId') => [
+      ...new Set(issues.flatMap((i) => (i[key] ? [i[key]] : []))),
+    ];
+    const [people, projects] = await Promise.all([
+      db.employee.findMany({
+        where: { id: { in: ids('employeeId') } },
+        select: { id: true, fullName: true },
+      }),
+      db.project.findMany({
+        where: { id: { in: ids('projectId') } },
+        select: { id: true, name: true },
+      }),
+    ]);
+    const person = new Map(people.map((p) => [p.id, p.fullName]));
+    const project = new Map(projects.map((p) => [p.id, p.name]));
+    return issues.map((i) => ({
+      ...i,
+      ...(i.employeeId ? { employeeName: person.get(i.employeeId) } : {}),
+      ...(i.projectId ? { projectName: project.get(i.projectId) } : {}),
+    }));
   }
 
   /** «Рассчитать» и «Пересчитать». */

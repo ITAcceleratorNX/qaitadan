@@ -23,6 +23,10 @@ export class PayrollIssueResponse {
   @ApiProperty({ required: false }) projectId?: string;
   @ApiProperty({ required: false }) assignmentId?: string;
   @ApiProperty({ required: false }) employeeId?: string;
+  @ApiProperty({ required: false, description: 'Сотрудник: кого исправлять' })
+  employeeName?: string;
+  @ApiProperty({ required: false, description: 'Проект: где исправлять' })
+  projectName?: string;
 }
 
 export class PayrollCheckResponse {

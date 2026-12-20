@@ -56739,6 +56739,14 @@
           },
           "employeeId": {
             "type": "string"
+          },
+          "employeeName": {
+            "type": "string",
+            "description": "Сотрудник: кого исправлять"
+          },
+          "projectName": {
+            "type": "string",
+            "description": "Проект: где исправлять"
           }
         },
         "required": [

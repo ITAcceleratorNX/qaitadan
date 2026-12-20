@@ -8272,6 +8272,10 @@ export interface components {
             projectId?: string;
             assignmentId?: string;
             employeeId?: string;
+            /** @description Сотрудник: кого исправлять */
+            employeeName?: string;
+            /** @description Проект: где исправлять */
+            projectName?: string;
         };
         PayrollCheckResponse: {
             directionId: string;
