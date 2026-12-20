@@ -8901,6 +8901,8 @@ export interface components {
             id: string;
             type: string;
             title: string;
+            /** @description Проект задачи можно открыть: иначе он показывается без ссылки */
+            linked: boolean;
         };
         TaskAcceptanceResponse: {
             id: string;
@@ -9183,6 +9185,8 @@ export interface components {
             id: string;
             title: string;
             projectName: string | null;
+            /** @description Проект события можно открыть: иначе он показывается без ссылки */
+            projectLinked: boolean;
             /** @enum {string} */
             type: "MEETING" | "CALL" | "STRATEGY_SESSION" | "REPORT_CALL" | "SHOOT" | "OTHER";
             /** @enum {string} */

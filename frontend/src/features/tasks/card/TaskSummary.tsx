@@ -33,7 +33,8 @@ export function TaskSummary({
     <Section id="task-summary" title="Задача">
       <div className="entity-card-body">
         <Row label={task.projectId ? 'Проект' : 'Сделка'}>
-          {task.projectId ? (
+          {/* Задачу видно и без доступа к проекту: тогда проект — без ссылки */}
+          {task.projectId && task.context.linked ? (
             <Link to={`/projects/list/${task.projectId}`}>
               {task.context.title}
             </Link>

@@ -89,6 +89,7 @@ const shoot = (overrides: Partial<EventResponse> = {}): EventResponse => ({
   status: 'PLANNED',
   projectId: 'p-1',
   projectName: 'Проект',
+  projectLinked: true,
   dealId: null,
   startsAt: '2026-12-08T05:00:00.000Z',
   endsAt: '2026-12-08T08:00:00.000Z',
@@ -323,7 +324,12 @@ describe('карточка задачи', () => {
         assignmentId: null,
         plannedVolume: null,
         workUnitId: null,
-        context: { id: 'deal-1', type: 'DEAL', title: 'Сделка «Альфа»' },
+        context: {
+          id: 'deal-1',
+          type: 'DEAL',
+          title: 'Сделка «Альфа»',
+          linked: false,
+        },
       }),
     );
     renderWithProviders(<App />, {

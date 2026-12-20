@@ -58266,12 +58266,17 @@
           },
           "title": {
             "type": "string"
+          },
+          "linked": {
+            "type": "boolean",
+            "description": "Проект задачи можно открыть: иначе он показывается без ссылки"
           }
         },
         "required": [
           "id",
           "type",
-          "title"
+          "title",
+          "linked"
         ]
       },
       "TaskAcceptanceResponse": {
@@ -59243,6 +59248,10 @@
             "type": "string",
             "nullable": true
           },
+          "projectLinked": {
+            "type": "boolean",
+            "description": "Проект события можно открыть: иначе он показывается без ссылки"
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -59348,6 +59357,7 @@
           "id",
           "title",
           "projectName",
+          "projectLinked",
           "type",
           "status",
           "projectId",

@@ -50,7 +50,10 @@ export class TaskQueriesController {
     @Query() query: TaskQueryDto,
   ) {
     const page = await this.tasks.list(access, query);
-    return { ...page, items: page.items.map(presentTask) };
+    return {
+      ...page,
+      items: page.items.map((row) => presentTask(access, row)),
+    };
   }
   @Get('options')
   @RequirePermission(P.TASK_CREATE)
@@ -73,7 +76,7 @@ export class TaskQueriesController {
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return presentTask(await this.tasks.get(access, id));
+    return presentTask(access, await this.tasks.get(access, id));
   }
   @Get(':id/history')
   @RequirePermission(P.TASK_READ)

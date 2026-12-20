@@ -48,7 +48,7 @@ export class TaskShootsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: TaskShootDto,
   ) {
-    return presentEvent(await this.shoots.schedule(access, id, body));
+    return presentEvent(access, await this.shoots.schedule(access, id, body));
   }
   @Post('tasks/:id/shoot/cancel')
   @HttpCode(200)
@@ -65,6 +65,7 @@ export class TaskShootsController {
     @Body() body: TaskReasonDto,
   ) {
     return presentEvent(
+      access,
       await this.shoots.cancel(access, id, body.version, body.reason),
     );
   }
@@ -78,6 +79,9 @@ export class TaskShootsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: VersionDto,
   ) {
-    return presentEvent(await this.shoots.approve(access, id, body.version));
+    return presentEvent(
+      access,
+      await this.shoots.approve(access, id, body.version),
+    );
   }
 }

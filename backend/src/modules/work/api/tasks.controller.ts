@@ -62,7 +62,7 @@ export class TasksController {
     @CurrentAccess() access: AccessContext,
     @Body() body: NewTaskDto,
   ) {
-    return presentTask(await this.creation.execute(access, body));
+    return presentTask(access, await this.creation.execute(access, body));
   }
   @Patch(':id')
   @RequirePermission(P.TASK_REVIEW)
@@ -76,7 +76,7 @@ export class TasksController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: EditTaskDto,
   ) {
-    return presentTask(await this.editing.edit(access, id, body));
+    return presentTask(access, await this.editing.edit(access, id, body));
   }
   @Post(':id/reassign-assignee')
   @HttpCode(200)
@@ -91,7 +91,10 @@ export class TasksController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: ReassignTaskDto,
   ) {
-    return presentTask(await this.reassignment.execute(access, id, body));
+    return presentTask(
+      access,
+      await this.reassignment.execute(access, id, body),
+    );
   }
   @Post(':id/start')
   @HttpCode(200)
@@ -105,7 +108,10 @@ export class TasksController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: VersionDto,
   ) {
-    return presentTask(await this.actions.start(access, id, body.version));
+    return presentTask(
+      access,
+      await this.actions.start(access, id, body.version),
+    );
   }
   @Post(':id/submit')
   @HttpCode(200)
@@ -120,7 +126,7 @@ export class TasksController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: SubmitTaskDto,
   ) {
-    return presentTask(await this.actions.submit(access, id, body));
+    return presentTask(access, await this.actions.submit(access, id, body));
   }
   @Post(':id/submit-on-behalf')
   @HttpCode(200)
@@ -136,7 +142,10 @@ export class TasksController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: SubmitOnBehalfDto,
   ) {
-    return presentTask(await this.actions.submitOnBehalf(access, id, body));
+    return presentTask(
+      access,
+      await this.actions.submitOnBehalf(access, id, body),
+    );
   }
   @Post(':id/rework')
   @HttpCode(200)
@@ -149,6 +158,7 @@ export class TasksController {
     @Body() body: TaskReworkDto,
   ) {
     return presentTask(
+      access,
       await this.actions.review(access, id, body.version, body.comment),
     );
   }
@@ -178,6 +188,7 @@ export class TasksController {
     @Body() body: TaskReasonDto,
   ) {
     return presentTask(
+      access,
       await this.actions.cancel(access, id, body.version, body.reason),
     );
   }
@@ -208,6 +219,7 @@ export class TasksController {
     @Body() body: TaskTransferDto,
   ) {
     return presentTask(
+      access,
       await this.transfer.execute(
         access,
         id,

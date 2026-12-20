@@ -192,9 +192,11 @@ export default function TaskCardPage() {
         <p className="hint">
           Системная задача: её статус меняют назначение, перенос и проведение
           стратсессии.{' '}
-          <Link to={`/projects/list/${task.projectId}?tab=strategy`}>
-            Открыть стратсессию проекта
-          </Link>
+          {task.context.linked && (
+            <Link to={`/projects/list/${task.projectId}?tab=strategy`}>
+              Открыть стратсессию проекта
+            </Link>
+          )}
         </p>
       )}
       <TaskSummary task={task} unit={unit} now={now} />

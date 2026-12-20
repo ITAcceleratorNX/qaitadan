@@ -6,6 +6,8 @@ import type {
 } from '../application/task.types';
 import type { EventRecord } from '../application/event.types';
 import type { ChannelRecord } from '../application/channel.repository';
+import type { WorkParent } from '../application/work-parent';
+import { type AccessContext, P } from '../../../access/policy';
 export function presentAcceptance(row: AcceptanceRecord) {
   return {
     id: row.id,
@@ -39,7 +41,19 @@ export function presentSubmission(row: SubmissionRecord) {
     files: row.files,
   };
 }
-export function presentTask(row: TaskRecord) {
+/**
+ * Можно ли открыть проект записи: ссылку на него интерфейс показывает только тогда.
+ * Задачу и событие видно участнику и без доступа к самому проекту.
+ */
+function projectLinked(access: AccessContext, parent: WorkParent) {
+  return (
+    !!parent.projectId &&
+    access.allows(P.PROJECT_LINK_READ, parent.directionId, {
+      ASSIGNED: parent.actorMember,
+    })
+  );
+}
+export function presentTask(access: AccessContext, row: TaskRecord) {
   return {
     id: row.id,
     title: row.title,
@@ -70,6 +84,7 @@ export function presentTask(row: TaskRecord) {
       type: row.projectId ? 'project' : 'deal',
       id: row.parent.id,
       title: row.parent.name,
+      linked: projectLinked(access, row.parent),
     },
     acceptance: row.acceptance && presentAcceptance(row.acceptance),
   };
@@ -82,7 +97,7 @@ function eventDays(row: EventRecord) {
     endsOn: addDays(toBusinessDate(row.endsAt), -1),
   };
 }
-export function presentEvent(row: EventRecord) {
+export function presentEvent(access: AccessContext, row: EventRecord) {
   return {
     id: row.id,
     title: row.title,
@@ -90,6 +105,7 @@ export function presentEvent(row: EventRecord) {
     status: row.status,
     projectId: row.projectId,
     projectName: row.projectId ? row.parent.name : null,
+    projectLinked: projectLinked(access, row.parent),
     dealId: row.dealId,
     startsAt: row.startsAt,
     endsAt: row.endsAt,

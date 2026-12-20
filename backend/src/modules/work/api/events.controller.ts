@@ -52,7 +52,10 @@ export class EventsController {
     @Query() query: EventQueryDto,
   ) {
     const page = await this.events.list(access, query);
-    return { ...page, items: page.items.map(presentEvent) };
+    return {
+      ...page,
+      items: page.items.map((row) => presentEvent(access, row)),
+    };
   }
   @Get(':id')
   @RequirePermission(P.EVENT_READ)
@@ -64,7 +67,7 @@ export class EventsController {
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return presentEvent(await this.events.get(access, id));
+    return presentEvent(access, await this.events.get(access, id));
   }
   @Post()
   @RequirePermission(P.STRATEGY_SESSION_WRITE)
@@ -74,7 +77,7 @@ export class EventsController {
     @CurrentAccess() access: AccessContext,
     @Body() body: NewEventDto,
   ) {
-    return presentEvent(await this.actions.create(access, body));
+    return presentEvent(access, await this.actions.create(access, body));
   }
   @Patch(':id')
   @RequirePermission(P.STRATEGY_SESSION_WRITE)
@@ -88,6 +91,7 @@ export class EventsController {
     @Body() body: ScheduleEventDto,
   ) {
     return presentEvent(
+      access,
       await this.actions.schedule(access, id, body.version, body),
     );
   }
@@ -101,7 +105,10 @@ export class EventsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: VersionDto,
   ) {
-    return presentEvent(await this.actions.approve(access, id, body.version));
+    return presentEvent(
+      access,
+      await this.actions.approve(access, id, body.version),
+    );
   }
   @Post(':id/complete')
   @HttpCode(200)
@@ -114,6 +121,7 @@ export class EventsController {
     @Body() body: VersionDto,
   ) {
     return presentEvent(
+      access,
       await this.actions.close(access, id, body.version, 'COMPLETED'),
     );
   }
@@ -128,6 +136,7 @@ export class EventsController {
     @Body() body: TaskReasonDto,
   ) {
     return presentEvent(
+      access,
       await this.actions.close(
         access,
         id,
@@ -148,6 +157,7 @@ export class EventsController {
     @Body() body: AddEventParticipantDto,
   ) {
     return presentEvent(
+      access,
       await this.actions.participant(access, id, body.version, body),
     );
   }
@@ -163,6 +173,7 @@ export class EventsController {
     @Body() body: VersionDto,
   ) {
     return presentEvent(
+      access,
       await this.actions.participant(access, id, body.version, participantId),
     );
   }
