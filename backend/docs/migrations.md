@@ -269,3 +269,49 @@ DELETE FROM "_prisma_migrations" WHERE migration_name = '20261219100000_adwave_p
 COMMIT;
 ```
 
+
+## ТЗ 2.3–2.4: ведомости AdWave и закрытие месяца — 22.12.2026
+
+`20261222100000_adwave_payroll_statements` только добавляет; расчёт 2.2, реестр начислений
+и закрытые периоды начислений не меняются.
+
+- `adwave_payroll_statements` — ведомость направления за месяц (`uq_adwave_statements_month`):
+  статус `DRAFT → ON_REVIEW → APPROVED → CLOSED`, действующая версия и запуск 2.2, кто и
+  когда утвердил и закрыл (`ck_adwave_statements_approved`, `ck_adwave_statements_closed`).
+- `adwave_payroll_statement_versions` — снимок версии: строки, имена, источники и итоги
+  запуска (PK ведомость и номер версии).
+- `adwave_payroll_statement_events` — журнал переходов: автор, время, версия, прежний и новый
+  статус, основание; ключ повтора `uq_adwave_statement_events_key` (частичный: ключ не пуст).
+- `adwave_payroll_carryovers` — переносы закрытого месяца: часть нового периода за будущий
+  месяц; ключ «период + назначение + целевой месяц» (`uq_adwave_carryovers_part`), сумма
+  точная, `DECIMAL(24,10)`.
+- `adwave_pay_adjustments.source_statement_id` — позднее исправление ссылается на ведомость
+  закрытого месяца.
+
+Неизменяемость (`infra/db/grants.sql`): версии, журнал и переносы только добавляются; у
+ведомости меняются только `status`, `revision`, `run_id`, отметки утверждения и закрытия и
+`version`.
+
+Изменение поведения без миграции: расчёт 2.2 не пересчитывает части, закреплённые переносом
+закрытого месяца, и берёт их суммы как есть; запуск и поправки утверждённого или закрытого
+месяца отклоняются (`ADWAVE_PAYROLL_MONTH_LOCKED`).
+
+### Откат
+
+1. Выкатить предыдущий образ приложения, схему не трогать: прежний релиз не читает новые
+   таблицы и колонку. Переносы при этом перестанут учитываться — до повторного выката не
+   пересчитывать месяцы, следующие за закрытыми.
+2. Только если схему нужно вернуть (ведомости, решения и переносы будут потеряны): снять
+   резервную копию и выполнить ролью-владельцем в одной транзакции:
+
+```sql
+BEGIN;
+ALTER TABLE adwave_pay_adjustments
+  DROP CONSTRAINT fk_adwave_adjustments_source_statement,
+  DROP COLUMN source_statement_id;
+DROP TABLE adwave_payroll_carryovers, adwave_payroll_statement_events,
+  adwave_payroll_statement_versions, adwave_payroll_statements;
+DROP TYPE "AdwaveStatementStatus";
+DELETE FROM "_prisma_migrations" WHERE migration_name = '20261222100000_adwave_payroll_statements';
+COMMIT;
+```

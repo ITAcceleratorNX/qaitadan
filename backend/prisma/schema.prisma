@@ -188,11 +188,15 @@ model User {
   updatedContractVersions ContractVersion[]  @relation("ContractVersionUpdatedBy")
   contractApprovals       ContractApproval[]
 
-  anonymizedEmployees  Employee[]            @relation("EmployeeAnonymizedBy")
-  createdPaymentTerms  PaymentTerm[]
-  createdNorms         CapacityNorm[]
-  catalogPrices        CatalogPriceVersion[]
-  createdRoleRateCards RoleRateCard[]
+  anonymizedEmployees      Employee[]                      @relation("EmployeeAnonymizedBy")
+  createdPaymentTerms      PaymentTerm[]
+  createdNorms             CapacityNorm[]
+  catalogPrices            CatalogPriceVersion[]
+  createdRoleRateCards     RoleRateCard[]
+  adwaveStatementsApproved AdwavePayrollStatement[]        @relation("AdwaveStatementApprovedBy")
+  adwaveStatementsClosed   AdwavePayrollStatement[]        @relation("AdwaveStatementClosedBy")
+  adwaveStatementVersions  AdwavePayrollStatementVersion[] @relation("AdwaveStatementVersionCreatedBy")
+  adwaveStatementEvents    AdwavePayrollStatementEvent[]   @relation("AdwaveStatementEventActor")
 
   @@map("users")
 }
@@ -652,45 +656,45 @@ model Project {
   strategySession        ProjectStrategySession?
   expenses               Expense[]
   workTasks              Task[]
-  workEvents             Event[]                 @relation("ProjectEvents")
+  workEvents             Event[]                  @relation("ProjectEvents")
   communicationChannels  CommunicationChannel[]
-  id                     String                  @id @default(uuid()) @db.Uuid
-  clientId               String                  @map("client_id") @db.Uuid
-  dealId                 String                  @unique(map: "uq_projects_deal_id") @map("deal_id") @db.Uuid
-  directionId            String                  @map("direction_id") @db.Uuid
-  contractId             String?                 @map("contract_id") @db.Uuid
-  responsibleUserId      String?                 @map("responsible_user_id") @db.Uuid
-  complexityLevelId      String?                 @map("complexity_level_id") @db.Uuid
-  name                   String                  @db.VarChar(200)
-  code                   String?                 @unique @db.VarChar(50)
-  description            String?                 @db.VarChar(2000)
-  status                 ProjectStatus           @default(TEAM_FORMING)
-  startDate              DateTime?               @map("start_date") @db.Date
-  endDate                DateTime?               @map("end_date") @db.Date
-  handedOverAt           DateTime?               @map("handed_over_at") @db.Timestamptz(3)
-  launchedAt             DateTime?               @map("launched_at") @db.Timestamptz(3)
-  closedAt               DateTime?               @map("closed_at") @db.Timestamptz(3)
+  id                     String                   @id @default(uuid()) @db.Uuid
+  clientId               String                   @map("client_id") @db.Uuid
+  dealId                 String                   @unique(map: "uq_projects_deal_id") @map("deal_id") @db.Uuid
+  directionId            String                   @map("direction_id") @db.Uuid
+  contractId             String?                  @map("contract_id") @db.Uuid
+  responsibleUserId      String?                  @map("responsible_user_id") @db.Uuid
+  complexityLevelId      String?                  @map("complexity_level_id") @db.Uuid
+  name                   String                   @db.VarChar(200)
+  code                   String?                  @unique @db.VarChar(50)
+  description            String?                  @db.VarChar(2000)
+  status                 ProjectStatus            @default(TEAM_FORMING)
+  startDate              DateTime?                @map("start_date") @db.Date
+  endDate                DateTime?                @map("end_date") @db.Date
+  handedOverAt           DateTime?                @map("handed_over_at") @db.Timestamptz(3)
+  launchedAt             DateTime?                @map("launched_at") @db.Timestamptz(3)
+  closedAt               DateTime?                @map("closed_at") @db.Timestamptz(3)
   /// Опер. директор утвердил состав команды (ADR-27)
-  teamConfirmedAt        DateTime?               @map("team_confirmed_at") @db.Timestamptz(3)
-  teamConfirmedById      String?                 @map("team_confirmed_by_id") @db.Uuid
-  complexityComment      String?                 @map("complexity_comment") @db.VarChar(2000)
-  complexityAssessedAt   DateTime?               @map("complexity_assessed_at") @db.Timestamptz(3)
-  complexityAssessedById String?                 @map("complexity_assessed_by_id") @db.Uuid
-  version                Int                     @default(1)
-  createdById            String?                 @map("created_by_id") @db.Uuid
-  updatedById            String?                 @map("updated_by_id") @db.Uuid
-  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
-  client                 Client                  @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  deal                   Deal                    @relation(fields: [dealId, directionId, clientId], references: [id, directionId, clientId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_deal_direction")
-  contract               Contract?               @relation(fields: [contractId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_contract_deal")
-  direction              Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_projects_direction_id")
-  responsible            User?                   @relation("ProjectResponsible", fields: [responsibleUserId], references: [id], onDelete: Restrict, map: "fk_projects_responsible_id")
-  complexity             ProjectComplexityLevel? @relation(fields: [complexityLevelId, directionId], references: [id, directionId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_complexity_direction")
-  createdBy              User?                   @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy              User?                   @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_projects_updated_by_id")
-  teamConfirmedBy        User?                   @relation("ProjectTeamConfirmedBy", fields: [teamConfirmedById], references: [id], onDelete: Restrict, map: "fk_projects_team_confirmed_by_id")
-  complexityAssessedBy   User?                   @relation("ProjectComplexityAssessedBy", fields: [complexityAssessedById], references: [id], onDelete: Restrict, map: "fk_projects_complexity_assessed_by_id")
+  teamConfirmedAt        DateTime?                @map("team_confirmed_at") @db.Timestamptz(3)
+  teamConfirmedById      String?                  @map("team_confirmed_by_id") @db.Uuid
+  complexityComment      String?                  @map("complexity_comment") @db.VarChar(2000)
+  complexityAssessedAt   DateTime?                @map("complexity_assessed_at") @db.Timestamptz(3)
+  complexityAssessedById String?                  @map("complexity_assessed_by_id") @db.Uuid
+  version                Int                      @default(1)
+  createdById            String?                  @map("created_by_id") @db.Uuid
+  updatedById            String?                  @map("updated_by_id") @db.Uuid
+  createdAt              DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  client                 Client                   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  deal                   Deal                     @relation(fields: [dealId, directionId, clientId], references: [id, directionId, clientId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_deal_direction")
+  contract               Contract?                @relation(fields: [contractId, dealId], references: [id, dealId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_contract_deal")
+  direction              Direction                @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_projects_direction_id")
+  responsible            User?                    @relation("ProjectResponsible", fields: [responsibleUserId], references: [id], onDelete: Restrict, map: "fk_projects_responsible_id")
+  complexity             ProjectComplexityLevel?  @relation(fields: [complexityLevelId, directionId], references: [id, directionId], onDelete: Restrict, onUpdate: NoAction, map: "fk_projects_complexity_direction")
+  createdBy              User?                    @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy              User?                    @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, map: "fk_projects_updated_by_id")
+  teamConfirmedBy        User?                    @relation("ProjectTeamConfirmedBy", fields: [teamConfirmedById], references: [id], onDelete: Restrict, map: "fk_projects_team_confirmed_by_id")
+  complexityAssessedBy   User?                    @relation("ProjectComplexityAssessedBy", fields: [complexityAssessedById], references: [id], onDelete: Restrict, map: "fk_projects_complexity_assessed_by_id")
   periods                ProjectPeriod[]
   scopeItems             ProjectScopeItem[]
   assignments            ProjectAssignment[]
@@ -700,6 +704,7 @@ model Project {
   paymentSchedule        PaymentScheduleItem[]
   invoices               Invoice[]
   payments               Payment[]
+  adwaveCarryovers       AdwavePayrollCarryover[]
 
   @@unique([id, clientId], map: "uq_projects_id_client")
   @@unique([id, dealId], map: "uq_projects_id_deal_id")
@@ -1189,6 +1194,8 @@ model Direction {
   paymentTerms             PaymentTerm[]
   deals                    Deal[]
   documentCounters         DocumentCounter[]
+  adwavePayrollStatements  AdwavePayrollStatement[]
+  adwavePayrollCarryovers  AdwavePayrollCarryover[]
 
   @@index([prolongationOwnerRoleId], map: "ix_directions_prolongation_owner_project_role_id")
   @@map("directions")
@@ -1215,10 +1222,11 @@ model ProjectRole {
   createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  specialization         Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_project_roles_specialization_id")
+  specialization         Specialization?          @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_project_roles_specialization_id")
   prolongationDirections Direction[]
   capacityNorms          CapacityNorm[]
   rateCards              RoleRateCard[]
+  adwaveCarryovers       AdwavePayrollCarryover[]
 
   @@index([specializationId], map: "ix_project_roles_specialization_id")
   @@map("project_roles")
@@ -1424,6 +1432,7 @@ model Employee {
   capacityNorms       CapacityNorm[]
   responsibleServices Service[]                @relation("ServiceResponsible")
   responsiblePackages Package[]                @relation("PackageResponsible")
+  adwaveCarryovers    AdwavePayrollCarryover[]
 
   @@index([isActive])
   @@index([category])
@@ -1717,6 +1726,7 @@ model ProjectAssignment {
   projectAccruals        Accrual[]                    @relation("AccrualAssignmentProject")
   paymentTerms           PaymentTerm[]                @relation("PaymentTermAssignment")
   paymentTerm            PaymentTerm?                 @relation("AssignmentPaymentTerm", fields: [paymentTermId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_assignments_payment_term_employee")
+  adwaveCarryovers       AdwavePayrollCarryover[]
 
   @@unique([id, employeeId], map: "uq_project_assignments_id_employee_id")
   @@unique([id, projectId], map: "uq_assignments_id_project_id")
@@ -2131,6 +2141,7 @@ model ProjectPeriod {
   sourceScopeItems      ProjectScopeItem[]         @relation("PeriodSourceScope")
   reportingPeriods      ReportingPeriod[]
   prolongation          PeriodProlongation?
+  adwaveCarryovers      AdwavePayrollCarryover[]
 
   @@unique([projectId, seqNo], map: "uq_periods_project_seq")
   @@unique([id, projectId], map: "uq_periods_id_project_id")
@@ -3094,26 +3105,29 @@ model AdwaveQualityEvaluation {
 
 /// Поправка или штраф AdWave. Не меняется и не удаляется: отмена — встречной записью
 model AdwavePayAdjustment {
-  id            String                  @id @default(uuid()) @db.Uuid
-  directionId   String                  @map("direction_id") @db.Uuid
-  employeeId    String                  @map("employee_id") @db.Uuid
-  projectId     String?                 @map("project_id") @db.Uuid
-  projectRoleId String?                 @map("project_role_id") @db.Uuid
+  id                String                  @id @default(uuid()) @db.Uuid
+  directionId       String                  @map("direction_id") @db.Uuid
+  employeeId        String                  @map("employee_id") @db.Uuid
+  projectId         String?                 @map("project_id") @db.Uuid
+  projectRoleId     String?                 @map("project_role_id") @db.Uuid
   /// Первое число месяца, в котором учитывается сумма
-  targetMonth   DateTime                @map("target_month") @db.Date
-  kind          AdwavePayAdjustmentKind
+  targetMonth       DateTime                @map("target_month") @db.Date
+  kind              AdwavePayAdjustmentKind
   /// Поправка — со знаком; штраф — положительный, вычитается один раз
-  amount        Decimal                 @db.Decimal(14, 2)
-  reason        String                  @db.VarChar(1000)
+  amount            Decimal                 @db.Decimal(14, 2)
+  reason            String                  @db.VarChar(1000)
   /// Общий ID двух встречных записей переноса между сотрудниками
-  transferId    String?                 @map("transfer_id") @db.Uuid
-  createdById   String                  @map("created_by_id") @db.Uuid
-  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
-  direction     Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_direction")
-  employee      Employee                @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_employee")
-  project       Project?                @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_project")
-  role          ProjectRole?            @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_role")
-  createdBy     User                    @relation(fields: [createdById], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_created_by")
+  transferId        String?                 @map("transfer_id") @db.Uuid
+  createdById       String                  @map("created_by_id") @db.Uuid
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  direction         Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_direction")
+  employee          Employee                @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_employee")
+  project           Project?                @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_project")
+  role              ProjectRole?            @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_role")
+  createdBy         User                    @relation(fields: [createdById], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_created_by")
+  /// Позднее исправление: ведомость закрытого месяца, к строке которой относится поправка
+  sourceStatementId String?                 @map("source_statement_id") @db.Uuid
+  sourceStatement   AdwavePayrollStatement? @relation(fields: [sourceStatementId], references: [id], onDelete: Restrict, map: "fk_adwave_adjustments_source_statement")
 
   @@index([directionId, targetMonth], map: "ix_adwave_adjustments_month")
   @@index([employeeId, targetMonth], map: "ix_adwave_adjustments_employee")
@@ -3121,6 +3135,7 @@ model AdwavePayAdjustment {
   @@index([projectRoleId], map: "ix_adwave_adjustments_role")
   @@index([transferId], map: "ix_adwave_adjustments_transfer")
   @@index([createdById], map: "ix_adwave_adjustments_created_by")
+  @@index([sourceStatementId], map: "ix_adwave_adjustments_source_statement")
   @@map("adwave_pay_adjustments")
 }
 
@@ -3148,32 +3163,34 @@ model AdwaveOpeningBalance {
 
 /// Запуск предварительного расчёта. Действующий черновик месяца — один (uq_adwave_runs_active_month)
 model AdwavePayrollRun {
-  id             String                  @id @default(uuid()) @db.Uuid
-  directionId    String                  @map("direction_id") @db.Uuid
-  month          DateTime                @db.Date
-  calculatedOn   DateTime                @map("calculated_on") @db.Date
-  rules          Json
-  rulesVersion   String                  @map("rules_version") @db.VarChar(50)
+  id                String                          @id @default(uuid()) @db.Uuid
+  directionId       String                          @map("direction_id") @db.Uuid
+  month             DateTime                        @db.Date
+  calculatedOn      DateTime                        @map("calculated_on") @db.Date
+  rules             Json
+  rulesVersion      String                          @map("rules_version") @db.VarChar(50)
   /// Хэш входных данных: тот же набор, дата и правила дают тот же результат
-  inputHash      String                  @map("input_hash") @db.VarChar(64)
-  status         AdwavePayrollRunStatus
+  inputHash         String                          @map("input_hash") @db.VarChar(64)
+  status            AdwavePayrollRunStatus
   /// «Нужен пересчёт»: после запуска изменились данные
-  staleAt        DateTime?               @map("stale_at") @db.Timestamptz(3)
-  supersededById String?                 @map("superseded_by_id") @db.Uuid
-  totals         Json
-  employeeCount  Int                     @map("employee_count")
-  issueCount     Int                     @map("issue_count")
-  idempotencyKey String                  @map("idempotency_key") @db.VarChar(100)
-  requestHash    String                  @map("request_hash") @db.VarChar(64)
-  actorId        String                  @map("actor_id") @db.Uuid
-  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
-  version        Int                     @default(1)
-  direction      Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_runs_direction")
-  supersededBy   AdwavePayrollRun?       @relation("RunSuperseded", fields: [supersededById], references: [id], onDelete: Restrict, map: "fk_adwave_runs_superseded_by")
-  supersedes     AdwavePayrollRun[]      @relation("RunSuperseded")
-  actor          User                    @relation(fields: [actorId], references: [id], onDelete: Restrict, map: "fk_adwave_runs_actor")
-  employees      AdwavePayrollEmployee[]
-  items          AdwavePayrollItem[]
+  staleAt           DateTime?                       @map("stale_at") @db.Timestamptz(3)
+  supersededById    String?                         @map("superseded_by_id") @db.Uuid
+  totals            Json
+  employeeCount     Int                             @map("employee_count")
+  issueCount        Int                             @map("issue_count")
+  idempotencyKey    String                          @map("idempotency_key") @db.VarChar(100)
+  requestHash       String                          @map("request_hash") @db.VarChar(64)
+  actorId           String                          @map("actor_id") @db.Uuid
+  createdAt         DateTime                        @default(now()) @map("created_at") @db.Timestamptz(3)
+  version           Int                             @default(1)
+  direction         Direction                       @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_runs_direction")
+  supersededBy      AdwavePayrollRun?               @relation("RunSuperseded", fields: [supersededById], references: [id], onDelete: Restrict, map: "fk_adwave_runs_superseded_by")
+  supersedes        AdwavePayrollRun[]              @relation("RunSuperseded")
+  actor             User                            @relation(fields: [actorId], references: [id], onDelete: Restrict, map: "fk_adwave_runs_actor")
+  employees         AdwavePayrollEmployee[]
+  items             AdwavePayrollItem[]
+  statements        AdwavePayrollStatement[]
+  statementVersions AdwavePayrollStatementVersion[]
 
   @@unique([actorId, idempotencyKey], map: "uq_adwave_runs_idempotency")
   @@index([directionId, month, createdAt], map: "ix_adwave_runs_month")
@@ -3257,4 +3274,126 @@ model AdwavePayrollPart {
   @@index([runId, employeeId], map: "ix_adwave_payroll_parts_employee")
   @@index([employeeId], map: "ix_adwave_payroll_parts_employee_id")
   @@map("adwave_payroll_parts")
+}
+
+/// Статус ведомости AdWave: черновик → на проверке → утверждена → закрыта (ТЗ 2.3–2.4)
+enum AdwaveStatementStatus {
+  DRAFT
+  ON_REVIEW
+  APPROVED
+  CLOSED
+}
+
+/// Ведомость AdWave за месяц: одна на направление и месяц, содержимое — версии по запускам 2.2
+model AdwavePayrollStatement {
+  id              String                          @id @default(uuid()) @db.Uuid
+  directionId     String                          @map("direction_id") @db.Uuid
+  month           DateTime                        @db.Date
+  status          AdwaveStatementStatus           @default(DRAFT)
+  /// Номер действующей версии содержимого
+  revision        Int
+  runId           String                          @map("run_id") @db.Uuid
+  approvedById    String?                         @map("approved_by_id") @db.Uuid
+  approvedAt      DateTime?                       @map("approved_at") @db.Timestamptz(3)
+  closedById      String?                         @map("closed_by_id") @db.Uuid
+  closedAt        DateTime?                       @map("closed_at") @db.Timestamptz(3)
+  createdAt       DateTime                        @default(now()) @map("created_at") @db.Timestamptz(3)
+  version         Int                             @default(1)
+  direction       Direction                       @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_statements_direction")
+  run             AdwavePayrollRun                @relation(fields: [runId], references: [id], onDelete: Restrict, map: "fk_adwave_statements_run")
+  approvedBy      User?                           @relation("AdwaveStatementApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict, map: "fk_adwave_statements_approved_by")
+  closedBy        User?                           @relation("AdwaveStatementClosedBy", fields: [closedById], references: [id], onDelete: Restrict, map: "fk_adwave_statements_closed_by")
+  versions        AdwavePayrollStatementVersion[]
+  events          AdwavePayrollStatementEvent[]
+  carryovers      AdwavePayrollCarryover[]
+  lateAdjustments AdwavePayAdjustment[]
+
+  @@unique([directionId, month], map: "uq_adwave_statements_month")
+  @@index([runId], map: "ix_adwave_statements_run")
+  @@index([approvedById], map: "ix_adwave_statements_approved_by")
+  @@index([closedById], map: "ix_adwave_statements_closed_by")
+  @@map("adwave_payroll_statements")
+}
+
+/// Версия ведомости: неизменяемый снимок строк, имён и итогов запуска
+model AdwavePayrollStatementVersion {
+  statementId   String                 @map("statement_id") @db.Uuid
+  revision      Int
+  runId         String                 @map("run_id") @db.Uuid
+  content       Json
+  totals        Json
+  employeeCount Int                    @map("employee_count")
+  issueCount    Int                    @map("issue_count")
+  createdById   String                 @map("created_by_id") @db.Uuid
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  statement     AdwavePayrollStatement @relation(fields: [statementId], references: [id], onDelete: Restrict, map: "fk_adwave_statement_versions_statement")
+  run           AdwavePayrollRun       @relation(fields: [runId], references: [id], onDelete: Restrict, map: "fk_adwave_statement_versions_run")
+  createdBy     User                   @relation("AdwaveStatementVersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_adwave_statement_versions_created_by")
+
+  @@id([statementId, revision])
+  @@index([runId], map: "ix_adwave_statement_versions_run")
+  @@index([createdById], map: "ix_adwave_statement_versions_created_by")
+  @@map("adwave_payroll_statement_versions")
+}
+
+/// Переход статуса ведомости: автор, время, версия, прежний и новый статус, основание
+model AdwavePayrollStatementEvent {
+  id             String                 @id @default(uuid()) @db.Uuid
+  statementId    String                 @map("statement_id") @db.Uuid
+  revision       Int
+  fromStatus     AdwaveStatementStatus? @map("from_status")
+  toStatus       AdwaveStatementStatus  @map("to_status")
+  actorId        String                 @map("actor_id") @db.Uuid
+  reason         String?                @db.VarChar(1000)
+  idempotencyKey String?                @map("idempotency_key") @db.VarChar(100)
+  requestHash    String?                @map("request_hash") @db.VarChar(64)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  statement      AdwavePayrollStatement @relation(fields: [statementId], references: [id], onDelete: Restrict, map: "fk_adwave_statement_events_statement")
+  actor          User                   @relation("AdwaveStatementEventActor", fields: [actorId], references: [id], onDelete: Restrict, map: "fk_adwave_statement_events_actor")
+
+  @@index([statementId, createdAt], map: "ix_adwave_statement_events_statement")
+  @@index([actorId], map: "ix_adwave_statement_events_actor")
+  @@map("adwave_payroll_statement_events")
+}
+
+/// Перенос остатка закрытого месяца: часть нового периода за будущий месяц, один раз
+model AdwavePayrollCarryover {
+  id             String                 @id @default(uuid()) @db.Uuid
+  directionId    String                 @map("direction_id") @db.Uuid
+  statementId    String                 @map("statement_id") @db.Uuid
+  sourceRevision Int                    @map("source_revision")
+  sourceMonth    DateTime               @map("source_month") @db.Date
+  targetMonth    DateTime               @map("target_month") @db.Date
+  periodId       String                 @map("period_id") @db.Uuid
+  projectId      String                 @map("project_id") @db.Uuid
+  assignmentId   String                 @map("assignment_id") @db.Uuid
+  employeeId     String                 @map("employee_id") @db.Uuid
+  projectRoleId  String                 @map("project_role_id") @db.Uuid
+  roleCode       String                 @map("role_code") @db.VarChar(40)
+  periodStartsOn DateTime               @map("period_starts_on") @db.Date
+  fromDay        DateTime               @map("from_day") @db.Date
+  toDay          DateTime               @map("to_day") @db.Date
+  days           Int
+  periodDays     Int                    @map("period_days")
+  sharePercent   Decimal                @map("share_percent") @db.Decimal(7, 4)
+  fullAmount     Decimal                @map("full_amount") @db.Decimal(24, 10)
+  amount         Decimal                @db.Decimal(24, 10)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  direction      Direction              @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_carryovers_direction")
+  statement      AdwavePayrollStatement @relation(fields: [statementId], references: [id], onDelete: Restrict, map: "fk_adwave_carryovers_statement")
+  period         ProjectPeriod          @relation(fields: [periodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_adwave_carryovers_period")
+  project        Project                @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_adwave_carryovers_project")
+  assignment     ProjectAssignment      @relation(fields: [assignmentId], references: [id], onDelete: Restrict, map: "fk_adwave_carryovers_assignment")
+  employee       Employee               @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_carryovers_employee")
+  role           ProjectRole            @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_adwave_carryovers_role")
+
+  @@unique([periodId, assignmentId, targetMonth], map: "uq_adwave_carryovers_part")
+  @@index([directionId, targetMonth], map: "ix_adwave_carryovers_target")
+  @@index([statementId], map: "ix_adwave_carryovers_statement")
+  @@index([periodId, projectId], map: "ix_adwave_carryovers_period")
+  @@index([projectId], map: "ix_adwave_carryovers_project")
+  @@index([assignmentId], map: "ix_adwave_carryovers_assignment")
+  @@index([employeeId], map: "ix_adwave_carryovers_employee")
+  @@index([projectRoleId], map: "ix_adwave_carryovers_role")
+  @@map("adwave_payroll_carryovers")
 }

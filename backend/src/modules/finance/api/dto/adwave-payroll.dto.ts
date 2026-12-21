@@ -135,6 +135,15 @@ export class AdwaveAdjustmentDto implements AdjustmentFields {
   @IsOptional()
   @IsUUID()
   transferToEmployeeId?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Позднее исправление: утверждённая или закрытая ведомость, к строке которой относится поправка',
+  })
+  @IsOptional()
+  @IsUUID()
+  sourceStatementId?: string | null;
 }
 
 export class AdwaveOpeningBalanceDto implements OpeningBalanceFields {

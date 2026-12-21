@@ -21,6 +21,7 @@ import {
   type RunIssue,
 } from '../domain/adwave-payroll';
 import { AdwavePayrollInputs, inputHash } from './adwave-payroll-snapshot';
+import { AdwavePayrollStaleness } from './adwave-payroll-staleness';
 import { totalsOf } from './adwave-payroll-view';
 
 export interface RunRequest {
@@ -69,6 +70,7 @@ export class AdwavePayrollService {
     private readonly inputs: AdwavePayrollInputs,
     private readonly calendar: BusinessCalendar,
     private readonly audit: AuditWriter,
+    private readonly staleness: AdwavePayrollStaleness,
   ) {}
 
   /** AdWave-направление запроса: указанное или единственное со схемами AdWave. */
@@ -188,7 +190,7 @@ export class AdwavePayrollService {
           throw new DomainError('ADWAVE_PAYROLL_KEY_REUSED');
         return this.present(repeat.id);
       }
-      await this.assertMonthOpen(month);
+      await this.staleness.assertMonthOpen(directionId, month);
       const [active] = await db.$queryRaw<{ id: string; version: number }[]>`
         SELECT id, version FROM adwave_payroll_runs
         WHERE direction_id = ${directionId}::uuid AND month = ${businessDateToUtc(month)}
@@ -204,7 +206,12 @@ export class AdwavePayrollService {
       );
       const result = calculateMonthRun(input);
       const id = randomUUID();
-      if (active)
+      if (active) {
+        await this.staleness.withdrawFromReview(
+          directionId,
+          [month],
+          'Месяц пересчитан: сформируйте новую версию ведомости',
+        );
         await db.adwavePayrollRun.update({
           where: { id: active.id },
           data: {
@@ -213,6 +220,7 @@ export class AdwavePayrollService {
             version: { increment: 1 },
           },
         });
+      }
       await this.persist(id, result, {
         directionId,
         month,
@@ -234,16 +242,6 @@ export class AdwavePayrollService {
       });
       return this.present(id);
     });
-  }
-
-  /** Подтверждённый или закрытый месяц — только для чтения (ТЗ 2.2 §7). */
-  private async assertMonthOpen(month: BusinessDate) {
-    const period = await this.txHost.tx.accrualPeriod.findUnique({
-      where: { month: businessDateToUtc(month) },
-      select: { status: true },
-    });
-    if (period && period.status !== 'OPEN')
-      throw new DomainError('ADWAVE_PAYROLL_MONTH_LOCKED');
   }
 
   private async persist(
@@ -316,20 +314,26 @@ export class AdwavePayrollService {
         inputs: json(i.inputs),
       })),
     });
+    // Перенос без пересчитанной строки входит в свод сотрудника, но строки части у него нет
+    const priced = new Set(
+      run.items.map((i) => `${i.periodId}/${i.assignmentId}`),
+    );
     await db.adwavePayrollPart.createMany({
-      data: run.parts.map((p) => ({
-        runId: id,
-        periodId: p.periodId,
-        assignmentId: p.assignmentId,
-        month: businessDateToUtc(p.month),
-        employeeId: p.employeeId,
-        fromDay: businessDateToUtc(p.from),
-        toDay: businessDateToUtc(p.to),
-        days: p.days,
-        periodDays: p.periodDays,
-        sharePercent: p.sharePercent,
-        amount: p.amount,
-      })),
+      data: run.parts
+        .filter((p) => priced.has(`${p.periodId}/${p.assignmentId}`))
+        .map((p) => ({
+          runId: id,
+          periodId: p.periodId,
+          assignmentId: p.assignmentId,
+          month: businessDateToUtc(p.month),
+          employeeId: p.employeeId,
+          fromDay: businessDateToUtc(p.from),
+          toDay: businessDateToUtc(p.to),
+          days: p.days,
+          periodDays: p.periodDays,
+          sharePercent: p.sharePercent,
+          amount: p.amount,
+        })),
     });
   }
 
