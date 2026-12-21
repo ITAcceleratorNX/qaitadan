@@ -139,10 +139,12 @@ test('настраиваемая роль: создание, изменение,
     await expect(assign).toBeHidden();
 
     await admin.goto('/settings/users');
+    // У администратора три действия со строкой — они в меню «⋯»
     await admin
       .getByRole('row', { name: new RegExp(fullName) })
-      .getByRole('button', { name: 'Изменить роли' })
+      .getByRole('button', { name: 'Ещё действия' })
       .click();
+    await admin.getByRole('menuitem', { name: 'Изменить роли' }).click();
     const edit = admin.getByRole('dialog', { name: `Роли: ${fullName}` });
     await expect(
       edit.getByRole('checkbox', { name: new RegExp(roleName) }),

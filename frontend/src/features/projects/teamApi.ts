@@ -5,6 +5,7 @@ import type {
   AssignmentDto,
   EndAssignmentDto,
   ReplaceAssignmentDto,
+  TransferAssignmentDto,
   TeamAssignmentResponse,
   TeamCandidateResponse,
 } from '../../shared/api/schema';
@@ -71,6 +72,16 @@ export const teamApi = {
         target
           ? '/api/v1/project-assignments/{id}/replace-target'
           : '/api/v1/project-assignments/{id}/replace',
+        { ...byId(id), body },
+      ),
+    ),
+  /** Передача AdWave одной операцией; повтор с тем же ключом не создаёт записей */
+  transfer: (id: string, target: boolean, body: TransferAssignmentDto) =>
+    unwrap(
+      api.POST(
+        target
+          ? '/api/v1/project-assignments/{id}/transfer-target'
+          : '/api/v1/project-assignments/{id}/transfer',
         { ...byId(id), body },
       ),
     ),

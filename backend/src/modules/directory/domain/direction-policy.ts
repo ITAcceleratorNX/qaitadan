@@ -22,6 +22,6 @@ export const SYSTEM_PROJECT_ROLES = [
   'VIDEOGRAPHER',
   'VIDEO_EDITOR',
   'WEB_DEVELOPER',
-  // Схемы оплаты AdWave (finance/domain/adwave-scheme.ts)
+  // Условия оплаты AdWave (ТЗ 2.1): индивидуальный процент копирайтера
   'COPYWRITER',
 ] as const;

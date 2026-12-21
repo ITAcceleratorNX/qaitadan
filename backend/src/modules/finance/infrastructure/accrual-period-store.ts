@@ -50,8 +50,8 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
   async sources(month: string): Promise<MonthSources> {
     const first = businessDateToUtc(month);
     const next = businessDateToUtc(addMonths(month, 1));
-    const [salaryTerms, assignments, exceptions, confirmed] = await Promise.all(
-      [
+    const [salaryTerms, assignments, exceptions, confirmed, adwaveLeads] =
+      await Promise.all([
         this.txHost.tx.paymentTerm.findMany({
           where: {
             assignmentId: null,
@@ -64,6 +64,8 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
         this.txHost.tx.projectAssignment.findMany({
           where: {
             projectId: { not: null },
+            // Проекты AdWave считает только расчёт 2.2: без двойного начисления
+            project: { direction: { adwavePay: false } },
             stage: 'CONFIRMED',
             validFrom: { lt: next },
             OR: [{ validTo: null }, { validTo: { gt: first } }],
@@ -88,13 +90,15 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
         this.txHost.tx.workCalendarMonth.findUnique({
           where: { month: first },
         }),
-      ],
-    );
+        this.adwaveLeads(first, next),
+      ]);
     const salaries = new Map<
       string,
       MonthSources['salaries'][number]['terms'][number][]
     >();
-    for (const term of salaryTerms)
+    for (const term of salaryTerms) {
+      // Оклад тимлида AdWave — только в расчёте 2.2 (шкала по числу проектов)
+      if (adwaveLeads.has(term.employeeId)) continue;
       salaries.set(term.employeeId, [
         ...(salaries.get(term.employeeId) ?? []),
         {
@@ -105,6 +109,7 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
           validTo: term.validTo && day(term.validTo),
         },
       ]);
+    }
     return {
       month,
       calendar: {
@@ -146,6 +151,29 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
             ],
       ),
     };
+  }
+
+  /**
+   * Тимлиды AdWave месяца: их оклад по шкале проектов начисляет расчёт 2.2, поэтому общая
+   * окладная строка для них не создаётся (решение 19.12.2026, ТЗ 2.2 §1).
+   */
+  private async adwaveLeads(first: Date, next: Date) {
+    const db = this.txHost.tx;
+    const lead = await db.projectRole.findUnique({
+      where: { code: 'TEAM_LEAD' },
+      select: { id: true },
+    });
+    if (!lead) return new Set<string>();
+    const terms = await db.adwaveEmployeeTerm.findMany({
+      where: {
+        projectRoleId: lead.id,
+        direction: { adwavePay: true },
+        validFrom: { lt: next },
+        OR: [{ validTo: null }, { validTo: { gt: first } }],
+      },
+      select: { employeeId: true },
+    });
+    return new Set(terms.map((t) => t.employeeId));
   }
 
   async lock(month: string): Promise<PeriodRow> {

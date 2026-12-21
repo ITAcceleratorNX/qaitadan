@@ -161,3 +161,111 @@ Document расширена для типизированного шаблона
 метаданные КП/публичный снимок защищает блокировка родительской редакции.
 Бухгалтер получает resource document_templates WRITE; у руководства только READ,
 права администратора, финансиста и операционных ролей не расширяются.
+
+## ТЗ 2.1: условия оплаты AdWave — 17.12.2026
+
+`20261217100000_adwave_pay_schemes` только добавляет: прежние таблицы, суммы и связи
+не меняются.
+
+- `directions.adwave_pay` — правило направления «оплата по схемам AdWave»; `true` только
+  у `ADWAVE`. Код не ветвится по коду направления.
+- Роль в проекте `COPYWRITER` («Копирайтер») — в конце справочника, без специализации.
+- Шаблоны: `adwave_pay_schemes` (версии роли и грейда, `[valid_from, valid_to)`; исключающее
+  ограничение не даёт двум опубликованным версиям пересечься), `adwave_pay_components`,
+  `adwave_pay_tiers`.
+- Условия сотрудника: `adwave_employee_terms` (версии без пересечений по сотруднику, роли и
+  направлению, цепочка `previous_id`), `adwave_employee_term_values` с признаком ручной
+  правки `overridden`.
+- `project_assignments.share_percent` `DECIMAL(7,4) DEFAULT 100` (0 < доля ≤ 100) и
+  `transfer_source_id` — ссылка на назначение, от которого передан проект. Прежние
+  назначения получают 100 % и пустую ссылку (проверка — `migrations.int-spec.ts`).
+- `adwave_assignment_rates` — закреплённая ставка назначения на период (PK `assignment_id,
+  period_id`: повторная проверка не создаёт дублей), `adwave_transfers` — результаты передач
+  по ключу повтора, `adwave_period_facts` — данные периода.
+
+Неизменяемость (`infra/db/grants.sql`): runtime не удаляет шаблоны и данные периода; условия
+сотрудника меняет только закрытием версии (`valid_to`, `version`); ставки и передачи только
+добавляются. Новых прав нет: используются `base_rates.*`, `compensation.*`,
+`project.team.write`, `project.target.assign`, `project.finance.read`, `project.period.write`.
+
+### Откат
+
+Миграция аддитивная: предыдущий релиз приложения работает на новой схеме (он не читает новые
+таблицы, а новые колонки имеют значения по умолчанию). Поэтому откат — в два шага.
+
+1. Выкатить предыдущий образ приложения штатной процедурой (`infra`), схему не трогать.
+2. Только если схему нужно вернуть (данные AdWave будут потеряны): снять резервную копию,
+   затем выполнить ролью-владельцем схемы в одной транзакции:
+
+```sql
+BEGIN;
+DROP TABLE adwave_period_facts, adwave_transfers, adwave_assignment_rates,
+  adwave_employee_term_values, adwave_employee_terms,
+  adwave_pay_tiers, adwave_pay_components, adwave_pay_schemes;
+ALTER TABLE project_assignments
+  DROP CONSTRAINT fk_assignments_transfer_source,
+  DROP CONSTRAINT ck_assignments_share,
+  DROP COLUMN transfer_source_id,
+  DROP COLUMN share_percent;
+DROP TYPE "AdwaveSchemeStatus", "AdwaveValueState", "AdwaveRateSource", "AdwaveChurnReason";
+-- Роль удаляется, только если на неё никто не ссылается
+DELETE FROM project_roles r WHERE r.code = 'COPYWRITER'
+  AND NOT EXISTS (SELECT 1 FROM project_assignments a WHERE a.project_role_id = r.id);
+ALTER TABLE directions DROP COLUMN adwave_pay;
+DELETE FROM "_prisma_migrations" WHERE migration_name = '20261217100000_adwave_pay_schemes';
+COMMIT;
+```
+
+Если на роль «Копирайтер» уже есть назначения, она остаётся: строка справочника не мешает
+прежнему релизу.
+
+## ТЗ 2.2: расчёт зарплаты AdWave — 19.12.2026
+
+`20261219100000_adwave_payroll` только добавляет: начисления реестра, подтверждённые и
+закрытые месяцы не меняются.
+
+- `adwave_period_facts.client_period_no` — номер периода клиента, подтверждённый вручную
+  (история до CRM, параллельные проекты). Пусто — номер вычисляется по цепочке клиента.
+- `adwave_quality_evaluations` — оценка качества: ключ `period_id, employee_id,
+  project_role_id` (`uq_adwave_quality_key`), баллы 0–3 или NULL, решение о бонусе NULL/true/false.
+- `adwave_pay_adjustments` — поправки и штрафы с целевым месяцем; штраф — положительная
+  сумма. Перенос между сотрудниками — две записи с общим `transfer_id`.
+- `adwave_opening_balances` — входящий остаток прежнего реестра (PK направление, сотрудник,
+  месяц), источник обязателен.
+- Запуски: `adwave_payroll_runs` (один действующий черновик месяца —
+  `uq_adwave_runs_active_month`; ключ повтора `uq_adwave_runs_idempotency`; ссылка
+  `superseded_by_id` проверяется в конце транзакции — DEFERRABLE), `adwave_payroll_employees`
+  (свод сотрудника, оклад — один раз), `adwave_payroll_items` (компоненты и снимок входа),
+  `adwave_payroll_parts` (части по месяцам, точные суммы `DECIMAL(24,10)`).
+- Права ролей по умолчанию: `project_quality WRITE RESPONSIBLE` тимлиду и опер. маркетологу.
+
+Неизменяемость (`infra/db/grants.sql`): поправки только добавляются; результат запуска
+пишется один раз, у запуска меняются только `status`, `stale_at`, `superseded_by_id`,
+`version`. Оценки и остатки меняются с проверкой версии, но не удаляются.
+
+Изменение поведения без миграции: общий расчёт месяца (`accrual-period-store.ts`) больше не
+берёт назначения проектов направления с `adwave_pay` и оклады тимлидов с действующими
+условиями AdWave — их считает только расчёт 2.2.
+
+### Откат
+
+1. Выкатить предыдущий образ приложения, схему не трогать: прежний релиз не читает новые
+   таблицы и колонку. Защита от двойного начисления уйдёт вместе с кодом — до повторного
+   выката не запускать общий расчёт месяца для AdWave.
+2. Только если схему нужно вернуть (оценки, поправки и черновики будут потеряны): снять
+   резервную копию и выполнить ролью-владельцем в одной транзакции:
+
+```sql
+BEGIN;
+DROP TABLE adwave_payroll_parts, adwave_payroll_items, adwave_payroll_employees,
+  adwave_payroll_runs, adwave_opening_balances, adwave_pay_adjustments,
+  adwave_quality_evaluations;
+DROP TYPE "AdwavePayrollRunStatus", "AdwavePayAdjustmentKind";
+ALTER TABLE adwave_period_facts
+  DROP CONSTRAINT ck_adwave_period_client_no,
+  DROP COLUMN client_period_no;
+DELETE FROM role_grants WHERE resource = 'project_quality';
+DELETE FROM "_prisma_migrations" WHERE migration_name = '20261219100000_adwave_payroll';
+COMMIT;
+```
+

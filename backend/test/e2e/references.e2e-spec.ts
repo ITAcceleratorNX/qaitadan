@@ -228,7 +228,7 @@ describe('Справочники (e2e)', () => {
   it('страницы не пересекаются, total считает все записи', async () => {
     const page = async (number: number) =>
       dataOf<PageOf<Reference>>(
-        await get(`project-roles?status=all&limit=3&page=${number}`).expect(
+        await get(`project-roles?status=all&limit=4&page=${number}`).expect(
           200,
         ),
       );

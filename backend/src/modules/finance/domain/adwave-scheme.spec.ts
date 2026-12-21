@@ -22,10 +22,23 @@ describe('Схемы оплаты AdWave', () => {
       validateScheme(base(), true);
     }).not.toThrow();
   });
+  it.each(['RENEWAL_LEFT', 'QUALITY_LEFT'])(
+    'без суммы «если клиент ушёл» (%s) публикация отклоняется',
+    (code) => {
+      const data = base();
+      data.components = data.components.filter((c) => c.code !== code);
+      expect(() => {
+        validateScheme(data);
+      }).not.toThrow();
+      expect(() => {
+        validateScheme(data, true);
+      }).toThrow();
+    },
+  );
   it('сохраняет пропуск и разрыв шкалы только в черновике', () => {
     const data = base();
     data.components[0] = { code: 'FIXED', state: 'NEEDS_CLARIFICATION' };
-    data.tiers = data.tiers.map((t, i) => (i === 1 ? { ...t, lower: 9 } : t));
+    data.tiers[1] = { lower: 9, upper: null, amount: '330000.00' };
     expect(() => {
       validateScheme(data);
     }).not.toThrow();
@@ -37,9 +50,7 @@ describe('Схемы оплаты AdWave', () => {
     'отклоняет сумму %s без округления',
     (amount) => {
       const s = base();
-      s.components = s.components.map((c, i) =>
-        i === 0 ? { ...c, amount } : c,
-      );
+      s.components[0] = { code: 'FIXED', state: 'SET', amount };
       expect(() => {
         validateScheme(s);
       }).toThrow();

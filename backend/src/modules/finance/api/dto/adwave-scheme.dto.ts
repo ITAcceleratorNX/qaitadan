@@ -17,6 +17,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Text } from '../../../../platform/http/text.decorator';
+import { Omittable } from '../../../../platform/http/omittable.decorator';
 import { VersionDto } from '../../../../platform/http/version.dto';
 import { PageQueryDto } from '../../../../platform/http/page';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
@@ -24,6 +25,7 @@ import {
   ADWAVE_GRADES,
   ADWAVE_ROLES,
   ADWAVE_STATES,
+  PROJECT_COMPONENTS,
   type AdwaveGrade,
   type AdwaveRole,
 } from '../../domain/adwave-scheme';
@@ -74,9 +76,15 @@ export class SchemeDto {
   @IsOptional()
   @IsUUID()
   sourceId?: string | null;
+  @ApiPropertyOptional({ description: 'Каждый N-й период клиента', default: 3 })
+  @Omittable()
+  @IsInt()
+  @Min(1)
+  @Max(24)
+  bonusStep?: number;
   @ApiProperty({ type: [ComponentDto] })
   @IsArray()
-  @ArrayMaxSize(7)
+  @ArrayMaxSize(PROJECT_COMPONENTS.length)
   @ValidateNested({ each: true })
   @Type(() => ComponentDto)
   components!: ComponentDto[];
@@ -109,6 +117,8 @@ export class SchemeFilterDto extends PageQueryDto {
 }
 export class SchemeResponse extends SchemeDto {
   @ApiProperty() id!: string;
+  @ApiProperty() declare bonusStep: number;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
   @ApiProperty() version!: number;
   @ApiProperty({ enum: [...STATUSES] }) status!: (typeof STATUSES)[number];
   @ApiProperty({ type: String, nullable: true }) validTo!: string | null;

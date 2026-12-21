@@ -37,6 +37,7 @@ export interface ProjectView {
   status: string;
   latestPeriod: PeriodView;
   responsibleUserId?: string | null;
+  handedOverAt?: string | null;
 }
 export interface AssignmentView {
   id: string;

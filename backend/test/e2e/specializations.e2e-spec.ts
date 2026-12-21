@@ -94,10 +94,10 @@ describe('Специализации (e2e, ТЗ №2, Т8)', () => {
   });
 
   it('новая специализация без кода; её создание есть в журнале', async () => {
-    const [created] = await assignNames(['Сценарист']);
+    const [created] = await assignNames(['Копирайтер']);
     if (!created) throw new Error('specialization expected');
 
-    expect((await list('q=сценарист')).items).toEqual([
+    expect((await list('q=копирайтер')).items).toEqual([
       {
         ...created,
         code: null,

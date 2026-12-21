@@ -24,8 +24,26 @@ export class AssignmentResponse {
     string | null;
   @ApiProperty({ type: String, nullable: true }) sourceAssignmentId!:
     string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Назначение, из которого передано участие',
+  })
+  transferSourceId!: string | null;
+  @ApiProperty({ description: 'Доля участия в роли, %' }) sharePercent!: string;
   @ApiProperty({ type: String, nullable: true }) assignedById!: string | null;
   @ApiProperty() version!: number;
+}
+export class TransferResultResponse {
+  @ApiProperty({
+    type: [AssignmentResponse],
+    description: 'Затронутые назначения: закрытое, остаток прежнего и новое',
+  })
+  assignments!: AssignmentResponse[];
+  @ApiProperty({
+    description: 'Назначение, чья ставка применяется к переданной части',
+  })
+  rateOriginAssignmentId!: string;
 }
 export class PinnedPaymentTermResponse {
   @ApiProperty() id!: string;

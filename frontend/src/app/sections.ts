@@ -44,7 +44,13 @@ export const SECTIONS: readonly Section[] = [
         label: 'Проекты',
         description:
           'Реестр проектов: статус, сроки, ответственный, сложность и команда.',
-        anyOf: ['project.read', 'project.scope.read', 'project.link.read'],
+        // «Только ссылка для учёта» (project.link.read) карточку не открывает: в реестре
+        // были бы строки без названий
+        anyOf: [
+          'project.read',
+          'project.scope.read',
+          'project.distribution.read',
+        ],
         page: lazy(() => import('../features/projects/ProjectsTab')),
         detail: lazy(() => import('../features/projects/card/ProjectCardPage')),
       },
@@ -149,6 +155,16 @@ export const SECTIONS: readonly Section[] = [
         page: lazy(() => import('../features/accruals/AccrualsPage')),
       },
       {
+        slug: 'adwave-payroll',
+        label: 'Зарплата AdWave',
+        description:
+          'Предварительный расчёт зарплаты AdWave за месяц: итоги, расшифровка до источников и поправки.',
+        anyOf: ['accrual.basis.read'],
+        page: lazy(
+          () => import('../features/adwave-payroll/AdwavePayrollPage'),
+        ),
+      },
+      {
         slug: 'economics',
         label: 'Экономика проектов',
         description: 'План против расчётного факта по периодам договора.',
@@ -168,7 +184,7 @@ export const SECTIONS: readonly Section[] = [
         slug: 'settings',
         label: 'Финансовые настройки',
         description:
-          'Общий финансовый профиль агентства: действующая версия, выбор на дату и история.',
+          'Финансовый профиль агентства и схемы оплаты AdWave: действующие версии, выбор на дату и история.',
         anyOf: ['finance.parameters.read', 'base_rates.read'],
         page: lazy(() => import('../features/finance/FinanceSettingsPage')),
       },

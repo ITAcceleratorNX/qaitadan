@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { compare } from '../../shared/lib/decimal';
 import {
   decimalOrNull,
   money,
@@ -43,11 +44,21 @@ export const launchSchema = z
   );
 export type LaunchForm = z.infer<typeof launchSchema>;
 
+/** Доля участия AdWave: больше 0 и не выше 100, до четырёх знаков, без округления. */
+const SHARE = /^(?:\d{1,2}(?:\.\d{1,4})?|100(?:\.0{1,4})?)$/;
+export const isShare = (value: string) =>
+  SHARE.test(toDecimal(value)) && compare(toDecimal(value), '0') > 0;
+const SHARE_ERROR = 'Доля: больше 0 и не выше 100, до 4 знаков';
+
 /** Назначение участника: роль и человек из подбора; начало — по умолчанию сегодня. */
 export const assignSchema = z.object({
   projectRoleId: z.string().min(1, 'Выберите роль'),
   employeeId: z.string().min(1, 'Выберите специалиста'),
   validFrom: z.string(),
+  /** Пусто — 100 % */
+  sharePercent: z
+    .string()
+    .refine((v) => v.trim() === '' || isShare(v), SHARE_ERROR),
 });
 export type AssignForm = z.infer<typeof assignSchema>;
 
@@ -58,6 +69,16 @@ export const replaceSchema = z.object({
   comment: requiredText(1000),
 });
 export type ReplaceForm = z.infer<typeof replaceSchema>;
+
+/** Передача проекта AdWave: с даты, вся доля или часть; причина видна в истории. */
+export const transferSchema = z.object({
+  projectRoleId: z.string(),
+  employeeId: z.string().min(1, 'Выберите специалиста'),
+  validFrom: z.string().min(1, 'Укажите дату'),
+  sharePercent: z.string().refine(isShare, SHARE_ERROR),
+  comment: requiredText(1000),
+});
+export type TransferForm = z.infer<typeof transferSchema>;
 
 export const endSchema = z.object({
   reason: z.enum(['REMOVED', 'COMPLETED']),

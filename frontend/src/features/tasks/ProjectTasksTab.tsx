@@ -6,7 +6,7 @@ import { EmptyState } from '../../shared/ui/Feedback';
 import { FilterSelect } from '../../shared/ui/FilterBar';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { ErrorBanner } from '../../shared/ui/QueryState';
-import { useAuth } from '../auth/AuthContext';
+import { useRecordPermission } from '../auth/useRecordPermission';
 import type { Project } from '../projects/api';
 import { Section } from '../projects/card/Section';
 import { useReferences } from '../references/ReferencesContext';
@@ -16,7 +16,7 @@ import { useTaskColumns } from './taskColumns';
 
 /** Задачи проекта: все статусы, сначала ближайшие сроки; постановка — с выбором позиции. */
 export function ProjectTasksTab({ project }: { project: Project }) {
-  const { can } = useAuth();
+  const can = useRecordPermission();
   const { options } = useReferences();
   const [status, setStatus] = useState('');
   const [creating, setCreating] = useState(false);
@@ -37,7 +37,12 @@ export function ProjectTasksTab({ project }: { project: Project }) {
       id="project-tasks"
       title="Задачи"
       action={
-        can('task.create') &&
+        // Ставить задачи можно в проекте своей области: участнику (ASSIGNED) — только
+        // в своём проекте. Полную карточку участнику сервер отдаёт только своего проекта,
+        // проект «для взятия» её не даёт.
+        can('task.create', project, {
+          ASSIGNED: project.responsibleUserId !== undefined,
+        }) &&
         !closed && (
           <Button
             icon="plus"

@@ -4,6 +4,11 @@ export class TaskContextResponse {
   @ApiProperty() id!: string;
   @ApiProperty() type!: string;
   @ApiProperty() title!: string;
+  @ApiProperty({
+    description:
+      'Проект задачи можно открыть: иначе он показывается без ссылки',
+  })
+  linked!: boolean;
 }
 export class TaskAcceptanceResponse {
   @ApiProperty() id!: string;
@@ -127,6 +132,11 @@ export class EventResponse {
   @ApiProperty() id!: string;
   @ApiProperty() title!: string;
   @ApiProperty({ type: String, nullable: true }) projectName!: string | null;
+  @ApiProperty({
+    description:
+      'Проект события можно открыть: иначе он показывается без ссылки',
+  })
+  projectLinked!: boolean;
   @ApiProperty({ enum: enumCodes('eventType') }) type!: string;
   @ApiProperty({ enum: enumCodes('eventStatus') }) status!: string;
   @ApiProperty({ type: String, nullable: true }) projectId!: string | null;

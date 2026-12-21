@@ -16,6 +16,7 @@ const event = (overrides: Partial<CalendarEvent>): CalendarEvent => ({
   status: 'PLANNED',
   projectId: 'p',
   projectName: 'Проект',
+  projectLinked: true,
   dealId: null,
   startsAt: '2026-12-10T09:00:00.000Z',
   endsAt: '2026-12-10T11:00:00.000Z',

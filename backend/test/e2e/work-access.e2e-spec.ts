@@ -60,6 +60,12 @@ describe('Задачи: роли, участие и границы контек�
   it('после снятия прежний токен читает личную историю без изменения задачи и доступа к проекту', async () => {
     const f = await workFixture(t, ops, accountant);
     const task = await workTask(f);
+    // Пока участник в команде, проект задачи можно открыть
+    expect(
+      dataOf<WorkTaskView>(
+        await f.worker.api.get(`/tasks/${task.id}`).expect(200),
+      ).context.linked,
+    ).toBe(true);
     await ops
       .post(`/project-assignments/${f.assignment.id}/end`, {
         version: f.assignment.version,
@@ -67,7 +73,12 @@ describe('Задачи: роли, участие и границы контек�
       })
       .expect(200);
     await f.worker.api.get(`/projects/${f.project.id}`).expect(404);
-    await f.worker.api.get(`/tasks/${task.id}`).expect(200);
+    // Задача видна, но проект — без ссылки: интерфейс не ведёт в «Запись не найдена»
+    expect(
+      dataOf<WorkTaskView>(
+        await f.worker.api.get(`/tasks/${task.id}`).expect(200),
+      ).context.linked,
+    ).toBe(false);
     await f.worker.api.get(`/tasks/${task.id}/history`).expect(200);
     await f.worker.api
       .post(`/tasks/${task.id}/start`, { version: task.version })

@@ -164,9 +164,8 @@ describe('нормативы в карточке сотрудника', () => {
     const row = (await within(table).findByText('Общий базовый')).closest(
       'tr',
     ) as HTMLElement;
-    await user.click(
-      within(row).getByRole('button', { name: 'Переопределить' }),
-    );
+    await user.click(within(row).getByRole('button', { name: 'Ещё действия' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Переопределить' }));
     const dialog = screen.getByRole('dialog', { name: 'Личный норматив' });
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
     expect(

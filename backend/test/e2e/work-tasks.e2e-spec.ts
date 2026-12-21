@@ -219,6 +219,8 @@ describe('Задачи: работа, история и принятые еди�
       type: 'deal',
       id: deal.id,
       title: deal.title,
+      // Сделку исполнитель не открывает — ссылки на неё нет
+      linked: false,
     });
     for (const key of ['amount', 'parent', 'client', 'contractId', 'finance'])
       expect(view).not.toHaveProperty(key);

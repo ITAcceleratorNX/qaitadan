@@ -127,18 +127,21 @@ describe('Проекты: создание, периоды, назначения
         })
         .expect(200),
     );
-    await ops
-      .patch(`/project-periods/${changed.id}`, {
-        version: changed.version,
-        startsOn: '2026-12-02',
-        endsOn: '2026-12-30',
-      })
-      .expect(404);
+    // Опер. директор ведёт периоды всех проектов, даже где он не ответственный
+    const confirmed = dataOf<PeriodView>(
+      await ops
+        .patch(`/project-periods/${changed.id}`, {
+          version: changed.version,
+          startsOn: '2026-12-02',
+          endsOn: '2026-12-31',
+        })
+        .expect(200),
+    );
     await holdProlongationCall(owner.api, changed.id);
     const next = dataOf<{ period: PeriodView; nextPeriod: PeriodView }>(
       await owner.api
         .post(`/project-periods/${changed.id}/prolongation`, {
-          version: changed.version,
+          version: confirmed.version,
           result: 'EXTENDED',
         })
         .expect(200),

@@ -7,6 +7,46 @@ export const FINANCE_ERRORS = {
     status: 409,
     message: 'Для этой роли уже есть версия с пересекающимся сроком',
   },
+  ADWAVE_TERMS_INVALID: {
+    status: 422,
+    message: 'Проверьте указанное поле условий оплаты AdWave',
+  },
+  ADWAVE_TERMS_PERIOD_CONFLICT: {
+    status: 409,
+    message:
+      'С этой даты у сотрудника уже есть условия для этой роли. Выберите другую дату начала',
+  },
+  ADWAVE_DIRECTION_UNAVAILABLE: {
+    status: 422,
+    message: 'Направление со схемами оплаты AdWave не найдено или выключено',
+  },
+  ADWAVE_QUALITY_INVALID: {
+    status: 422,
+    message: 'Каждый критерий оценки — целое число от 0 до 3',
+  },
+  ADWAVE_QUALITY_NOT_ASSIGNED: {
+    status: 422,
+    message: 'Сотрудник не участвует в этом периоде проекта в указанной роли',
+  },
+  ADWAVE_ADJUSTMENT_INVALID: {
+    status: 422,
+    message:
+      'Проверьте поправку: месяц, сумму (штраф — положительное число) и основание',
+  },
+  ADWAVE_PAYROLL_CONFLICT: {
+    status: 409,
+    message:
+      'Расчёт этого месяца уже обновил другой пользователь. Обновите страницу и проверьте результат',
+  },
+  ADWAVE_PAYROLL_MONTH_LOCKED: {
+    status: 409,
+    message:
+      'Месяц подтверждён или закрыт: расчёт доступен только для чтения. Изменение оформляется отдельной корректировкой',
+  },
+  ADWAVE_PAYROLL_KEY_REUSED: {
+    status: 422,
+    message: 'Ключ повтора уже использован для другого запроса',
+  },
 
   ACCRUAL_EXPORT_TOO_LARGE: {
     status: 422,

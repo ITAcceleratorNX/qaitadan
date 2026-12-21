@@ -25,6 +25,7 @@ import { scopeText, TermAmounts } from './format';
 import { TermHistoryModal } from './TermHistoryModal';
 import { TermModal } from './TermModal';
 import { TermVersionModal } from './TermVersionModal';
+import { AdwaveTermsSection } from '../finance/adwave/AdwaveTermsSection';
 
 type Dialog =
   | { kind: 'create' }
@@ -120,92 +121,95 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
   }
 
   return (
-    <section className="card-section" aria-labelledby="payment-terms">
-      <div className="card-section-head">
-        <h3 id="payment-terms">Условия оплаты</h3>
-        {canWrite && (
-          <Button
-            size="sm"
-            icon="plus"
-            onClick={() => {
-              setDialog({ kind: 'create' });
-            }}
-          >
-            Новые условия
-          </Button>
-        )}
-      </div>
-      <p className="hint">
-        Суммы в тенге. Каждое изменение — новая версия: прежние условия остаются
-        в истории.
-      </p>
-      <div className="button-row">
-        {date ? (
-          <AsOfDate value={date} onChange={setDate} />
+    <>
+      <section className="card-section" aria-labelledby="payment-terms">
+        <div className="card-section-head">
+          <h3 id="payment-terms">Условия оплаты</h3>
+          {canWrite && (
+            <Button
+              size="sm"
+              icon="plus"
+              onClick={() => {
+                setDialog({ kind: 'create' });
+              }}
+            >
+              Новые условия
+            </Button>
+          )}
+        </div>
+        <p className="hint">
+          Суммы в тенге. Каждое изменение — новая версия: прежние условия
+          остаются в истории.
+        </p>
+        <div className="button-row">
+          {date ? (
+            <AsOfDate value={date} onChange={setDate} />
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setDate(today());
+              }}
+            >
+              Действующие на дату
+            </Button>
+          )}
+          {date && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setDate('');
+              }}
+            >
+              Все версии
+            </Button>
+          )}
+        </div>
+        {isAccessDenied(error) ? (
+          <ProtectedError error={error} />
         ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setDate(today());
-            }}
-          >
-            Действующие на дату
-          </Button>
+          <>
+            <ErrorBanner error={error} />
+            <DataTable
+              label="Версии условий"
+              columns={columns}
+              rows={items}
+              rowKey={({ id }) => id}
+              actions={(term) => <RowActions actions={actionsFor(term)} />}
+              loading={isPending}
+              empty={
+                <EmptyState
+                  title={
+                    date ? 'На эту дату условий нет' : 'Условия ещё не указаны'
+                  }
+                />
+              }
+            />
+          </>
         )}
-        {date && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setDate('');
-            }}
-          >
-            Все версии
-          </Button>
-        )}
-      </div>
-      {isAccessDenied(error) ? (
-        <ProtectedError error={error} />
-      ) : (
-        <>
-          <ErrorBanner error={error} />
-          <DataTable
-            label="Версии условий"
-            columns={columns}
-            rows={items}
-            rowKey={({ id }) => id}
-            actions={(term) => <RowActions actions={actionsFor(term)} />}
-            loading={isPending}
-            empty={
-              <EmptyState
-                title={
-                  date ? 'На эту дату условий нет' : 'Условия ещё не указаны'
-                }
-              />
-            }
-          />
-        </>
-      )}
-      <LoadMore shown={items.length} total={total} onClick={loadMore} />
+        <LoadMore shown={items.length} total={total} onClick={loadMore} />
 
-      {dialog?.kind === 'create' && (
-        <TermModal employee={employee} onClose={close} />
-      )}
-      {(dialog?.kind === 'version' || dialog?.kind === 'correct') && (
-        <TermVersionModal
-          term={dialog.term}
-          mode={dialog.kind}
-          onClose={close}
-        />
-      )}
-      {dialog?.kind === 'history' && (
-        <TermHistoryModal
-          term={dialog.term}
-          on={date || undefined}
-          onClose={close}
-        />
-      )}
-    </section>
+        {dialog?.kind === 'create' && (
+          <TermModal employee={employee} onClose={close} />
+        )}
+        {(dialog?.kind === 'version' || dialog?.kind === 'correct') && (
+          <TermVersionModal
+            term={dialog.term}
+            mode={dialog.kind}
+            onClose={close}
+          />
+        )}
+        {dialog?.kind === 'history' && (
+          <TermHistoryModal
+            term={dialog.term}
+            on={date || undefined}
+            onClose={close}
+          />
+        )}
+      </section>
+      <AdwaveTermsSection employee={employee} canWrite={canWrite} />
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useRecordId } from '../../../shared/lib/recordId';
 import { Button } from '../../../shared/ui/Button';
+import { ActionMenu, type MenuAction } from '../../../shared/ui/ActionMenu';
 import { useConfirm } from '../../../shared/ui/ConfirmDialog';
 import { StatusBadge } from '../../../shared/ui/Feedback';
 import { ErrorBanner } from '../../../shared/ui/QueryState';
@@ -43,7 +44,7 @@ export type ExtraTabs = (project: Project) => RecordTab[];
  */
 export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
   const id = useRecordId();
-  const { can } = useAuth();
+  const { can, scopesOf } = useAuth();
   const { label } = useReferences();
   const confirm = useConfirm();
   const toast = useToast();
@@ -70,8 +71,10 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
   if (!project)
     return <RecordState isPending={isPending} error={error} {...BACK} />;
 
-  // Полной карточки нет — только ссылка или распределение: действий нет
-  const full = project.version !== undefined && project.rules !== undefined;
+  // Полной карточки нет — только ссылка или распределение (тимлид видит переданный проект
+  // для взятия): действий и вкладок полной карточки нет. Версия и правила есть и при
+  // распределении, поэтому признак — поле, которое сервер отдаёт только полной карточке.
+  const full = project.responsibleUserId !== undefined;
   const canWrite = full && can('project.write') && !isClosed(project);
   const canHandover =
     full &&
@@ -102,7 +105,12 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
         </>
       ),
     },
-    ...(full && can('team.read')
+    // Состав в карточке сервер отдаёт по тому же правилу, что и маршрут команды. Область
+    // «своя команда» (TEAM) открывает своих сотрудников в любом проекте, который виден не
+    // только ссылкой, в том числе «для взятия»: так тимлид берёт проект.
+    ...(project.team !== undefined ||
+    (scopesOf('team.read').includes('TEAM') &&
+      project.handedOverAt !== undefined)
       ? [
           {
             id: 'team',
@@ -154,18 +162,11 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
     : 'main';
 
   const actions: ReactNode[] = [];
-  if (canWrite)
-    actions.push(
-      <Button key="edit" variant="secondary" onClick={open('edit')}>
-        Изменить
-      </Button>,
-    );
+  // Редкие действия — в меню «⋯»: на шапке остаётся только главное
+  const more: MenuAction[] = [];
+  if (canWrite) more.push({ label: 'Изменить', onClick: open('edit') });
   if (canWrite && nextStatuses(project).length > 0)
-    actions.push(
-      <Button key="status" variant="secondary" onClick={open('status')}>
-        Статус
-      </Button>,
-    );
+    more.push({ label: 'Сменить статус', onClick: open('status') });
   if (canHandover)
     actions.push(
       <Button
@@ -201,7 +202,16 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
             )}
           </>
         }
-        actions={actions.length > 0 && <>{actions}</>}
+        actions={
+          (actions.length > 0 || more.length > 0) && (
+            <>
+              {actions}
+              {more.length > 0 && (
+                <ActionMenu label="Действия с проектом" actions={more} />
+              )}
+            </>
+          )
+        }
       />
       <ErrorBanner error={handover.error} />
       <RecordTabs

@@ -83,9 +83,10 @@ describe('Справочники: ограничения и начальные �
       VIDEO_EDITOR: 'VIDEO_EDITOR',
       WEB_DEVELOPER: 'WEB_DEVELOPER',
       // Руководителям проекта специализация не нужна
-      COPYWRITER: 'COPYWRITER',
       OPERATIONS_MARKETER: null,
       TEAM_LEAD: null,
+      // Копирайтер AdWave: кандидаты — все исполнители направления
+      COPYWRITER: null,
     });
   });
 

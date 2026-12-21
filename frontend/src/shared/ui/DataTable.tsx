@@ -139,19 +139,13 @@ export function DataTable<T>({
 
 export type RowAction = MenuAction;
 
-/** Сколько действий помещается в строку. Остальные уходят в меню «⋯». */
-const INLINE_ACTIONS = 2;
-
 /**
- * Действия строки или карточки в одну линию. Если их больше двух, на виду остаётся
- * первое обычное действие, остальные — в меню «⋯»: строка не растёт в высоту.
+ * Действия строки: одно — кнопкой, два и больше — все в меню «⋯». Так строка остаётся
+ * спокойной, а набор действий — в одном предсказуемом месте.
  */
 export function RowActions({ actions }: { actions: RowAction[] }) {
   if (actions.length === 0) return null;
-  const inline =
-    actions.length <= INLINE_ACTIONS
-      ? actions
-      : actions.filter((action) => !action.danger).slice(0, 1);
+  const inline = actions.length === 1 ? actions : [];
   const rest = actions.filter((action) => !inline.includes(action));
   return (
     <div className="actions-row">

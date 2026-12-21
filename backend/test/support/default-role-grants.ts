@@ -56,6 +56,7 @@ const MANAGEMENT = [
     P.PROJECT_SCOPE_ALL_READ,
     P.PRELIMINARY_TEAM_READ,
     P.PROLONGATION_READ,
+    P.PROJECT_QUALITY_READ,
     P.ANALYTICS_READ,
     P.PROJECT_FINANCE_READ,
     P.FINANCE_PARAMETERS_READ,
@@ -143,11 +144,13 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
       P.PROJECT_CREATE,
       P.PROJECT_WRITE,
       P.PROJECT_TEAM_WRITE,
+      P.PROJECT_QUALITY_WRITE,
       P.PROJECT_HANDOVER,
       P.PROJECT_SCOPE_ASSIGN,
       P.PRELIMINARY_TEAM_WRITE,
     ),
-    ...grant('RESPONSIBLE', P.PROJECT_PERIOD_WRITE),
+    // Опер. директор ведёт периоды всех проектов, в том числе данные периода AdWave
+    ...grant('ALL', P.PROJECT_PERIOD_WRITE),
     ...grant(
       'ALL',
       P.CATALOG_WRITE,
@@ -205,6 +208,7 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
     ...grant('ASSIGNED', P.EVENT_READ),
     ...grant('ALL', P.PROJECT_DISTRIBUTION_READ, P.PROJECT_TARGET_ASSIGN),
     ...grant('RESPONSIBLE', P.PROJECT_PERIOD_WRITE),
+    ...grant('RESPONSIBLE', P.PROJECT_QUALITY_READ, P.PROJECT_QUALITY_WRITE),
     ...grant(
       'ASSIGNED',
       P.PROJECT_LINK_READ,
@@ -231,6 +235,7 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
     ...grant('ASSIGNED', P.STRATEGY_SESSION_WRITE),
     ...grant('ALL', P.ANALYTICS_READ),
     ...grant('RESPONSIBLE', P.PROJECT_PERIOD_WRITE),
+    ...grant('RESPONSIBLE', P.PROJECT_QUALITY_READ, P.PROJECT_QUALITY_WRITE),
     ...grant(
       'ASSIGNED',
       P.PROJECT_LINK_READ,

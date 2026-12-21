@@ -6,12 +6,18 @@ import { DateInput } from '../../../shared/ui/DateInput';
 import { Loading, ProtectedError } from '../../../shared/ui/QueryState';
 import { Select } from '../../../shared/ui/Select';
 import { useAuth } from '../../auth/AuthContext';
-import { roles, schemeKey, schemes, statuses, type Filters } from './model';
-
+import {
+  grades,
+  roles,
+  schemeKey,
+  schemeTitle,
+  schemes,
+  statuses,
+  type Filters,
+} from './model';
 import { SchemeDialog, type Dialog } from './SchemeDialog';
 const options = (map: Record<string, string>) =>
   Object.entries(map).map(([value, label]) => ({ value, label }));
-const grades = { JUNIOR: 'Junior', MIDDLE: 'Middle', SENIOR: 'Senior' };
 
 export function SchemesPanel() {
   const [dialog, setDialog] = useState<Dialog>();
@@ -85,8 +91,7 @@ export function SchemesPanel() {
         <div key={row.id} className="item-row">
           <strong>{row.name}</strong>
           <p>
-            {roles[row.roleCode]} {row.grade} · {row.validFrom} ·{' '}
-            {statuses[row.status]}
+            {schemeTitle(row)} · {statuses[row.status]}
           </p>
           <div className="button-row">
             <Button

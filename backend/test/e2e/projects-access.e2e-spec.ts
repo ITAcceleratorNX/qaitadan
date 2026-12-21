@@ -223,6 +223,7 @@ describe('Проекты: права, свои объёмы и мгновенн�
       projectRoleCode: 'TARGETOLOGIST',
     });
     await lead.api.get(`/projects/${project.id}`).expect(404);
+    await lead.api.get(`/projects/${project.id}/assignments`).expect(404);
     const handed = dataOf<ProjectView>(
       await ops
         .post(`/projects/${project.id}/handover`, { version: project.version })
@@ -233,6 +234,13 @@ describe('Проекты: права, свои объёмы и мгновенн�
     );
     expect(brief.name).toBeTruthy();
     expect(brief).not.toHaveProperty('dealId');
+    // По дате передачи интерфейс включает режим тимлида, команда — только своя (TEAM)
+    expect(brief.handedOverAt).toBeTruthy();
+    const teamOf = async () =>
+      dataOf<{ items: { employeeId: string }[] }>(
+        await lead.api.get(`/projects/${project.id}/assignments`).expect(200),
+      ).items.map((row) => row.employeeId);
+    expect(await teamOf()).toEqual([]);
     expect(brief.latestPeriod.items[0]).not.toHaveProperty('unitPrice');
     await lead.api
       .post(`/projects/${project.id}/assignments`, {
@@ -260,6 +268,7 @@ describe('Проекты: права, свои объёмы и мгновенн�
     );
     expect(full.dealId).toBeTruthy();
     expect(full.responsibleUserId).toBe(lead.user.id);
+    expect(await teamOf()).toEqual([own.employee.id]);
     expect(
       await t.prisma.projectAssignment.count({
         where: { projectId: project.id },

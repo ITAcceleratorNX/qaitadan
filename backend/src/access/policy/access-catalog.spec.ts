@@ -24,6 +24,9 @@ const SAFE_FOR_STANDARD: readonly Permission[] = [
   P.PROJECT_PERIOD_WRITE,
   P.PROLONGATION_READ,
   P.PROLONGATION_WRITE,
+  // Баллы и решение о бонусе — не деньги: сумма видна только с правом на начисления
+  P.PROJECT_QUALITY_READ,
+  P.PROJECT_QUALITY_WRITE,
   // Открывает только обзор: блоки считаются по собственным правам роли
   P.ANALYTICS_READ,
   P.REFERENCES_READ,

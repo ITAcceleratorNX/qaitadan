@@ -4,6 +4,7 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { type AccessContext, P, type Permission } from '../../../access/policy';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { DomainError } from '../../../platform/errors/domain-error';
+import type { DatabaseClient } from '../../../platform/records';
 import {
   pageWindow,
   toPage,
@@ -14,6 +15,7 @@ import {
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
 import {
+  inComponentOrder,
   ADWAVE_ROLES,
   type AdwaveRole,
   type AdwaveGrade,
@@ -22,15 +24,25 @@ import {
   validateScheme,
 } from '../domain/adwave-scheme';
 
-const include = {
+export const SCHEME_INCLUDE = {
   role: { select: { code: true } },
   components: { orderBy: { code: 'asc' } },
   tiers: { orderBy: { position: 'asc' } },
 } as const;
-// Тип строки выводится из запроса: слой application не импортирует типы Prisma (ADR-12).
-type Row = Awaited<ReturnType<AdwaveSchemesService['locked']>>;
+export const loadScheme = (db: DatabaseClient, id: string) =>
+  db.adwavePayScheme.findUniqueOrThrow({
+    where: { id },
+    include: SCHEME_INCLUDE,
+  });
+export type SchemeRow = Awaited<ReturnType<typeof loadScheme>>;
+type Row = SchemeRow;
+/** Сумма или процент из БД: decimal без двоичной арифметики. */
+export interface DecimalValue {
+  toFixed(digits: number): string;
+}
 type Fields = SchemeContent & {
   name: string;
+  bonusStep?: number;
   validFrom: string;
   sourceId?: string | null;
   reason: string;
@@ -42,32 +54,37 @@ type Filter = PageRequest & {
   date?: string;
 };
 
-function present(row: Row) {
-  // Поля перечислены явно: автор и время создания в SchemeResponse не входят.
-  const { role, validFrom, validTo, components, tiers } = row;
-  const fields = {
-    id: row.id,
-    version: row.version,
-    status: row.status,
-    name: row.name,
-    grade: row.grade,
-    reason: row.reason,
-    sourceId: row.sourceId,
-    directionId: row.directionId,
-    projectRoleId: row.projectRoleId,
-  };
-  const values = (r: Row['components'][number] | Row['tiers'][number]) => ({
+export function presentValues(r: {
+  amount: DecimalValue | null;
+  percent: DecimalValue | null;
+}) {
+  return {
     amount: r.amount?.toFixed(2) ?? null,
     percent: r.percent?.toFixed(4) ?? null,
-  });
+  };
+}
+
+export function presentScheme(row: Row) {
+  const { role, validFrom, validTo, components, tiers } = row;
+  const values = presentValues;
   const roleCode =
     ADWAVE_ROLES.find((code) => code === role.code) ?? invalid('roleCode');
   return {
-    ...fields,
+    id: row.id,
+    version: row.version,
+    name: row.name,
+    status: row.status,
+    directionId: row.directionId,
+    projectRoleId: row.projectRoleId,
+    grade: row.grade,
+    bonusStep: row.bonusStep,
+    sourceId: row.sourceId,
+    reason: row.reason,
+    createdAt: row.createdAt.toISOString(),
     roleCode,
     validFrom: utcToBusinessDate(validFrom),
     validTo: validTo && utcToBusinessDate(validTo),
-    components: components.map((r) => ({
+    components: inComponentOrder(components).map((r) => ({
       code: r.code,
       state: r.state,
       serviceId: r.serviceId,
@@ -77,6 +94,17 @@ function present(row: Row) {
   };
 }
 
+/** Направление со схемами AdWave — по признаку направления, а не по его коду. */
+export async function adwaveDirection(db: DatabaseClient) {
+  const rows = await db.direction.findMany({
+    where: { adwavePay: true },
+    select: { id: true, isActive: true },
+  });
+  if (rows.length !== 1 || !rows[0])
+    throw new DomainError('ADWAVE_DIRECTION_UNAVAILABLE');
+  return rows[0];
+}
+
 @Injectable()
 export class AdwaveSchemesService {
   constructor(
@@ -84,23 +112,28 @@ export class AdwaveSchemesService {
     private readonly audit: AuditWriter,
   ) {}
   private async direction(access: AccessContext, permission: Permission) {
-    const direction = await this.txHost.tx.direction.findUnique({
-      where: { code: 'ADWAVE' },
-      select: { id: true, isActive: true },
-    });
-    if (!direction || !access.allows(permission, direction.id, {}))
+    const direction = await adwaveDirection(this.txHost.tx);
+    if (!access.allows(permission, direction.id, {}))
       throw new DomainError('FORBIDDEN');
     if (permission === P.BASE_RATES_WRITE && !direction.isActive)
-      invalid('directionId');
+      throw new DomainError('ADWAVE_DIRECTION_UNAVAILABLE');
     return direction.id;
   }
   async list(access: AccessContext, filter: Filter) {
     const directionId = await this.direction(access, P.BASE_RATES_READ);
     const day = filter.date && businessDateToUtc(filter.date);
+    // Роль в проекте (не системная роль): ищется по коду справочника
+    const projectRole = filter.roleCode
+      ? await this.txHost.tx.projectRole.findUnique({
+          where: { code: filter.roleCode },
+          select: { id: true },
+        })
+      : null;
     const where = {
       directionId,
-      // Проектная роль из справочника, не роль CRM.
-      role: { is: { code: filter.roleCode } },
+      projectRoleId: filter.roleCode
+        ? { in: projectRole ? [projectRole.id] : [] }
+        : undefined,
       grade: filter.grade,
       status: filter.status,
       ...(day
@@ -114,20 +147,20 @@ export class AdwaveSchemesService {
     const [rows, total] = await Promise.all([
       db.findMany({
         where,
-        include,
+        include: SCHEME_INCLUDE,
         ...pageWindow(filter),
         orderBy: [{ validFrom: 'desc' }, { id: 'asc' }],
       }),
       db.count({ where }),
     ]);
-    return toPage(rows.map(present), total, filter);
+    return toPage(rows.map(presentScheme), total, filter);
   }
   private async locked(id: string, version: number, directionId: string) {
     const db = this.txHost.tx;
     await db.$queryRaw`SELECT 1 FROM adwave_pay_schemes WHERE id=${id}::uuid AND direction_id=${directionId}::uuid FOR UPDATE`;
     const row = await db.adwavePayScheme.findFirst({
       where: { id, directionId },
-      include,
+      include: SCHEME_INCLUDE,
     });
     if (!row) throw new DomainError('NOT_FOUND');
     if (row.version !== version)
@@ -189,6 +222,7 @@ export class AdwaveSchemesService {
       const data = {
         ...scope,
         name: body.name,
+        bonusStep: body.bonusStep ?? 3,
         validFrom: businessDateToUtc(body.validFrom),
         sourceId: body.sourceId,
         reason: body.reason,
@@ -208,14 +242,14 @@ export class AdwaveSchemesService {
               components: { deleteMany: {}, ...children.components },
               tiers: { deleteMany: {}, ...children.tiers },
             },
-            include,
+            include: SCHEME_INCLUDE,
           })
         : await db.adwavePayScheme.create({
             data: { ...data, ...children, createdById: access.userId },
-            include,
+            include: SCHEME_INCLUDE,
           });
       await this.record(before, after, body.reason);
-      return present(after);
+      return presentScheme(after);
     });
   }
   action(
@@ -237,7 +271,7 @@ export class AdwaveSchemesService {
       )
         throw new DomainError('FINANCIAL_RECORD_IMMUTABLE');
       if (publish) {
-        const view = present(before);
+        const view = presentScheme(before);
         validateScheme(view, true);
         await this.serviceAllowed(
           view.components.find((c) => c.code === 'TIKTOK')?.serviceId,
@@ -275,10 +309,10 @@ export class AdwaveSchemesService {
           status: publish ? 'PUBLISHED' : 'ARCHIVED',
           version: { increment: 1 },
         },
-        include,
+        include: SCHEME_INCLUDE,
       });
       await this.record(before, after, reason);
-      return present(after);
+      return presentScheme(after);
     });
   }
   private record(

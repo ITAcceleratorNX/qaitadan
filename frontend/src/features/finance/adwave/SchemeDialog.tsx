@@ -9,7 +9,10 @@ import { Select } from '../../../shared/ui/Select';
 import { SchemeFields } from './SchemeFields';
 import {
   blank,
+  amountText,
   copyFields,
+  schemeTitle,
+  grades,
   labels,
   roles,
   schemeKey,
@@ -23,7 +26,6 @@ export type Dialog = {
 };
 const options = (map: Record<string, string>) =>
   Object.entries(map).map(([value, label]) => ({ value, label }));
-const grades = { JUNIOR: 'Junior', MIDDLE: 'Middle', SENIOR: 'Senior' };
 
 export function SchemeDialog({
   dialog,
@@ -79,33 +81,25 @@ export function SchemeDialog({
         {readOnly ? (
           <>
             <h3>{value.name}</h3>
-            <p>
-              {roles[value.roleCode]} {value.grade} · с {value.validFrom}
-            </p>
+            <p>{schemeTitle(value)}</p>
             <dl className="detail-grid">
               {value.components.map((c) => (
                 <div key={c.code}>
                   <dt>{labels[c.code]}</dt>
-                  <dd>
-                    {c.state === 'SET'
-                      ? c.percent != null
-                        ? c.percent + ' %'
-                        : (c.amount ?? '') + ' ₸'
-                      : states[c.state]}
-                  </dd>
+                  <dd>{c.state === 'SET' ? amountText(c) : states[c.state]}</dd>
                 </div>
               ))}
               {value.tiers.map((t, i) => (
                 <div key={i}>
                   <dt>
-                    {t.lower}–{t.upper ?? '∞'}
+                    {value.roleCode === 'TARGETOLOGIST'
+                      ? `Качество ${String(t.lower)}–${String(t.upper ?? '…')} баллов`
+                      : `Оклад при ${String(t.lower)}${t.upper == null ? '+' : `–${String(t.upper)}`} проектах`}
                   </dt>
                   <dd>
-                    {t.percent != null
-                      ? t.percent + ' %'
-                      : t.amount != null
-                        ? t.amount + ' ₸'
-                        : 'Требует уточнения'}
+                    {t.percent != null || t.amount != null
+                      ? amountText(t)
+                      : 'Требует уточнения'}
                   </dd>
                 </div>
               ))}

@@ -1,11 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import type { SchemeDto, TierDto } from '../../../shared/api/schema';
-import { fetchAll } from '../../../shared/api/page';
-import { ProtectedError } from '../../../shared/ui/QueryState';
-import { servicesApi } from '../../catalog/api';
 import { Button } from '../../../shared/ui/Button';
-import { Select } from '../../../shared/ui/Select';
-import { labels, states } from './model';
+import { ComponentRows } from './ComponentRows';
+import { MONEY, PERCENT } from './model';
 
 export function SchemeFields({
   value,
@@ -15,15 +11,6 @@ export function SchemeFields({
   change: (patch: Partial<SchemeDto>) => void;
 }) {
   const { components, tiers, roleCode } = value;
-  const tiktok = components.some(
-    (r) => r.code === 'TIKTOK' && r.state === 'SET',
-  );
-  const services = useQuery({
-    queryKey: [...servicesApi.key, 'adwave-options'],
-    queryFn: ({ signal }) =>
-      fetchAll((page) => servicesApi.list({ status: 'active' }, page, signal)),
-    enabled: tiktok,
-  });
   const patchTier = (i: number, patch: Partial<TierDto>) => {
     change({
       tiers: tiers.map((row, index) =>
@@ -39,77 +26,28 @@ export function SchemeFields({
     );
   return (
     <>
-      {components.map((row, index) => {
-        const patch = (p: Partial<typeof row>) => {
-          change({
-            components: components.map((c, i) =>
-              i === index ? { ...c, ...p } : c,
-            ),
-          });
-        };
-        const percent = row.code === 'KPI_PERCENT';
-        const unit = percent ? 'percent' : 'amount';
-        return (
-          <div className="field-row" key={row.code}>
-            <label className="field">
-              {labels[row.code]}
-              <Select
-                value={row.state}
-                aria-label={labels[row.code]}
-                options={Object.entries(states).map(([v, label]) => ({
-                  value: v,
-                  label,
-                }))}
-                onChange={(v) => {
-                  patch({
-                    state: v as typeof row.state,
-                    amount: null,
-                    percent: null,
-                    serviceId: null,
-                  });
-                }}
-              />
-            </label>
-            {row.state === 'SET' && (
-              <label className="field">
-                {percent ? 'Процент, %' : 'Сумма, ₸'}
-                <input
-                  aria-label={`${labels[row.code] ?? row.code}${percent ? ', %' : ', ₸'}`}
-                  required
-                  inputMode="decimal"
-                  pattern={
-                    percent
-                      ? '(?:[0-9]{1,2}([.][0-9]{1,4})?|100([.]0{1,4})?)'
-                      : '[0-9]{1,12}([.][0-9]{1,2})?'
-                  }
-                  value={row[unit] ?? ''}
-                  onChange={(e) => {
-                    patch({ [unit]: e.target.value.replace(',', '.') });
-                  }}
-                />
-              </label>
-            )}
-            {row.code === 'TIKTOK' && row.state === 'SET' && (
-              <div className="field">
-                <span className="field-label">Услуга «Таргет + ТикТок»</span>
-                <Select
-                  value={row.serviceId ?? ''}
-                  aria-label="Услуга для доплаты TikTok"
-                  options={(services.data ?? [])
-                    .filter(
-                      (s) => !s.direction || s.direction.code === 'ADWAVE',
-                    )
-                    .map((s) => ({ value: s.id, label: s.name }))}
-                  onChange={(serviceId) => {
-                    patch({ serviceId });
-                  }}
-                />
-              </div>
-            )}
-          </div>
-        );
-      })}
-      <ProtectedError error={services.error} />
+      <ComponentRows
+        rows={components}
+        change={(rows) => {
+          change({ components: rows });
+        }}
+      />
+      {roleCode === 'TARGETOLOGIST' && (
+        <label className="field">
+          Бонус за каждый N-й период клиента
+          <input
+            type="number"
+            min="1"
+            max="24"
+            step="1"
+            aria-label="Шаг бонуса, периодов"
+            value={value.bonusStep ?? 3}
+            onChange={(e) => {
+              change({ bonusStep: e.target.valueAsNumber || undefined });
+            }}
+          />
+        </label>
+      )}
       <h3>
         {roleCode === 'TARGETOLOGIST'
           ? 'Шкала качества'
@@ -158,11 +96,7 @@ export function SchemeFields({
               value={
                 (roleCode === 'TARGETOLOGIST' ? row.percent : row.amount) ?? ''
               }
-              pattern={
-                roleCode === 'TARGETOLOGIST'
-                  ? '(?:[0-9]{1,2}([.][0-9]{1,4})?|100([.]0{1,4})?)'
-                  : '[0-9]{1,12}([.][0-9]{1,2})?'
-              }
+              pattern={roleCode === 'TARGETOLOGIST' ? PERCENT : MONEY}
               onChange={(e) => {
                 patchTier(i, {
                   [roleCode === 'TARGETOLOGIST' ? 'percent' : 'amount']:

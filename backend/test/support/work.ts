@@ -20,7 +20,7 @@ export interface WorkTaskView {
   plannedVolume: string | null;
   workUnitId: string | null;
   assignmentId: string | null;
-  context: { type: string; id: string; title: string };
+  context: { type: string; id: string; title: string; linked: boolean };
   acceptance: { id: string; acceptedVolume: string } | null;
 }
 export interface AcceptanceView {

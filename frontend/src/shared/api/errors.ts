@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format';
 import type {
   ApiError400,
   ApiError401,
@@ -97,11 +98,25 @@ function withDetails({ message, details }: ApiError) {
   return `${message}: ${details.filter((item) => typeof item === 'string').join('; ')}`;
 }
 
+/** Доля роли занята: когда и сколько ещё свободно (дата «по» — включительно). */
+function withFreeShare({ message, details }: ApiError) {
+  const d = details as
+    { from?: unknown; to?: unknown; available?: unknown } | undefined;
+  if (typeof d?.from !== 'string' || typeof d.available !== 'string')
+    return message;
+  const when =
+    typeof d.to === 'string'
+      ? `с ${formatDate(d.from)} по ${formatDate(d.to)}`
+      : `с ${formatDate(d.from)}`;
+  return `Сумма долей по роли превысит 100 %: ${when} свободно ${d.available} %. Уменьшите долю или измените даты`;
+}
+
 /** Текст по коду, когда сообщения backend мало. Иначе показывается оно. */
 const BY_CODE: Partial<Record<ErrorCode, (error: ApiError) => string>> = {
   TOO_MANY_ATTEMPTS: withRetryAfter,
   TOO_MANY_REQUESTS: withRetryAfter,
   VALIDATION_FAILED: withDetails,
+  ASSIGNMENT_SHARE_EXCEEDED: withFreeShare,
   INTERNAL_ERROR: () =>
     'Ошибка на сервере. Если она повторится, сообщите команде',
 };

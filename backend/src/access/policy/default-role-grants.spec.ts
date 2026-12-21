@@ -37,6 +37,7 @@ const READ: readonly (readonly [Permission, ...Cell[]])[] = [
   [P.PROJECT_SCOPE_ALL_READ, [A], [], [], [S], [S], []],
   [P.PRELIMINARY_TEAM_READ, [A], [], [], [], [], []],
   [P.PROLONGATION_READ, [A], [], [], [S], [S], []],
+  [P.PROJECT_QUALITY_READ, [A], [], [], [R], [R], []],
   [P.ANALYTICS_READ, [A], [], [A], [A], [A], []],
   [P.PROJECT_READ, [A], [], [], [S], [S], [S]],
   [P.PROJECT_FINANCE_READ, [A], [], [], [], [], []],
@@ -133,7 +134,17 @@ const ACTIONS: readonly (readonly [
   [P.PROJECT_HANDOVER, OPS, A],
   [P.PROJECT_SCOPE_ASSIGN, OPS, A],
   [P.PRELIMINARY_TEAM_WRITE, OPS, A],
-  [P.PROJECT_PERIOD_WRITE, [...OPS, 'TEAM_LEAD', 'OPERATIONS_MARKETER'], R],
+  // Опер. директор ведёт периоды и данные периода AdWave всех проектов
+  [
+    P.PROJECT_PERIOD_WRITE,
+    [...OPS, 'TEAM_LEAD', 'OPERATIONS_MARKETER'],
+    { OPERATIONS_DIRECTOR: A, TEAM_LEAD: R, OPERATIONS_MARKETER: R },
+  ],
+  [
+    P.PROJECT_QUALITY_WRITE,
+    [...OPS, 'TEAM_LEAD', 'OPERATIONS_MARKETER'],
+    { OPERATIONS_DIRECTOR: A, TEAM_LEAD: R, OPERATIONS_MARKETER: R },
+  ],
   [P.PROJECT_TARGET_ASSIGN, ['TEAM_LEAD'], A],
   [P.PROJECT_DISTRIBUTION_READ, ['TEAM_LEAD'], A],
   [P.PROLONGATION_WRITE, ['TEAM_LEAD', 'OPERATIONS_MARKETER'], S],

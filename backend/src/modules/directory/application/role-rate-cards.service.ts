@@ -40,7 +40,10 @@ export interface BaseRateFields {
 const SELECT = {
   id: true,
   specialization: { select: { id: true, code: true, name: true } },
-  projectRole: { select: { id: true, code: true, name: true } },
+  // Специализация роли: по ней форма условий оставляет только ставки ролей сотрудника
+  projectRole: {
+    select: { id: true, code: true, name: true, specializationId: true },
+  },
   direction: { select: { id: true, code: true, name: true } },
   scheme: true,
   baseSalary: true,
@@ -70,7 +73,8 @@ export interface RateReference {
 interface RoleRateCardRecord {
   readonly id: string;
   readonly specialization: RateReference | null;
-  readonly projectRole: RateReference | null;
+  readonly projectRole:
+    (RateReference & { readonly specializationId: string | null }) | null;
   readonly direction: RateReference | null;
   readonly scheme: string;
   readonly baseSalary: DecimalValue | null;

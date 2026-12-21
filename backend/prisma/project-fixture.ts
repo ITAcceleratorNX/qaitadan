@@ -16,8 +16,10 @@ interface Refs {
 }
 /** Только синтетические данные seed/фабрик, без общих записей и без зависимости тестов от seed. */
 export async function createProjectFixture(db: Db, refs: Refs) {
+  // Только id: фикстура работает и на базе до поздних миграций (migrations.int-spec)
   const direction = await db.direction.findUniqueOrThrow({
     where: { code: refs.directionCode ?? 'QAITADAN' },
+    select: { id: true },
   });
   const client = await db.client.create({
     data: { name: `${refs.name}: клиент`, createdById: refs.createdById },
@@ -122,15 +124,13 @@ async function fixtureScope(
   const role = await db.projectRole.findUniqueOrThrow({
     where: { code: projectRoleCode },
   });
-  await db.projectAssignment.create({
-    data: {
-      projectId: project.id,
-      employeeId: employeeId,
-      projectRoleId: role.id,
-      stage: 'CONFIRMED',
-      validFrom: new Date('2026-12-01'),
-    },
-  });
+  // SQL, а не create(): клиент Prisma пишет поздние колонки со значением по умолчанию
+  // (share_percent), которых ещё нет на базе до миграции (migrations.int-spec)
+  await db.$executeRaw`
+    INSERT INTO project_assignments
+      (id, project_id, employee_id, project_role_id, stage, valid_from, updated_at)
+    VALUES (gen_random_uuid(), ${project.id}::uuid, ${employeeId}::uuid,
+      ${role.id}::uuid, 'CONFIRMED', '2026-12-01', now())`;
 }
 
 async function fixtureVersion(

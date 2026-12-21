@@ -61,6 +61,9 @@ describe('команда проекта', () => {
     open('team', ['team.read', 'compensation.read']);
     expect(await screen.findByText('Не согласована')).toBeVisible();
     const past = screen.getByRole('region', { name: 'Прошлые назначения' });
+    // Прошлые назначения свёрнуты, пока их не откроют
+    expect(within(past).getByText('Перегружен')).not.toBeVisible();
+    await userEvent.setup().click(within(past).getByText('Показать (1)'));
     expect(within(past).getByText('Перегружен')).toBeVisible();
   });
 
@@ -112,7 +115,10 @@ describe('команда проекта', () => {
     );
     const user = userEvent.setup();
     open('team', ['team.read', 'project.team.write']);
-    await user.click(await screen.findByRole('button', { name: 'Заменить' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Ещё действия' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Заменить' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(await within(dialog).findByLabelText(/Сайтолог Ерлан/));
     expect(within(dialog).getByText(/из 4 по нормативу/)).toBeVisible();

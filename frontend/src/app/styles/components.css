@@ -8,7 +8,7 @@
   gap: var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   min-height: var(--control-md);
   cursor: pointer;
   background: var(--accent);
@@ -54,11 +54,12 @@
 .btn-secondary {
   background: var(--surface);
   color: var(--ink);
-  border-color: var(--line-strong);
+  border-color: var(--line);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--surface-sunken);
+  border-color: var(--line-strong);
 }
 
 .btn-secondary:active:not(:disabled) {
@@ -150,7 +151,7 @@
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .filter-bar-fields {
@@ -270,18 +271,25 @@
 /* Поля форм */
 .field {
   display: grid;
-  gap: var(--space-1);
-  margin-bottom: var(--space-4);
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+fieldset.field {
+  min-width: 0;
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
 }
 
 .field label,
 .field-label {
   font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   color: var(--ink-2);
 }
 
-.field input,
+.field input:where(:not([type='radio'], [type='checkbox'])),
 .field textarea {
   width: 100%;
   min-height: var(--control-md);
@@ -291,14 +299,15 @@
   background: var(--surface);
 }
 
-.field input:focus,
+.field input:where(:not([type='radio'], [type='checkbox'])):focus,
 .field textarea:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
 }
 
-.field input[aria-invalid='true'],
+.field
+  input:where(:not([type='radio'], [type='checkbox']))[aria-invalid='true'],
 .field textarea[aria-invalid='true'] {
   border-color: var(--danger);
 }
@@ -460,8 +469,9 @@ form > .check-line {
 /* Таблица */
 .list-panel {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
   overflow: auto;
   /* Скрытые подписи (.visually-hidden) позиционированы абсолютно. Без этого они выходят
      из прокрутки панели и расширяют всю страницу, когда таблица шире окна */
@@ -481,7 +491,7 @@ form > .check-line {
 
 .data-table th,
 .data-table td {
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-5);
   height: var(--row-height);
   text-align: left;
   border-bottom: 1px solid var(--line-soft);
@@ -491,12 +501,12 @@ form > .check-line {
 }
 
 .data-table th {
-  height: 36px;
+  height: 44px;
   font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   color: var(--muted);
-  background: var(--surface-2);
-  border-bottom-color: var(--line);
+  background: var(--surface);
+  border-bottom-color: var(--line-soft);
   white-space: nowrap;
   position: sticky;
   top: 0;
@@ -625,6 +635,29 @@ form > .check-line {
   margin-top: var(--space-1);
 }
 
+/* Вторая строка записи: подробности через точку вместо отдельных колонок */
+.row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.row-meta > * + *::before {
+  content: '·';
+  margin-right: var(--space-2);
+  color: var(--faint);
+}
+
+.row-meta .direction-tag {
+  color: inherit;
+}
+
+.row-meta .direction-tag::before {
+  content: '';
+  margin-right: 0;
+}
+
 /* Метки */
 /* Состояние — плашка с тоном. Категория (направление) — метка цвета без плашки */
 .status-badge,
@@ -632,9 +665,9 @@ form > .check-line {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 22px;
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-2);
+  min-height: 26px;
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-3);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   line-height: 1.2;
@@ -691,7 +724,7 @@ form > .check-line {
   flex: 0 0 auto;
   width: var(--swatch);
   height: var(--swatch);
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
   background: var(--tag-color);
 }
 
@@ -712,9 +745,9 @@ form > .check-line {
 .entity-card {
   background: var(--card);
   border-radius: var(--radius);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-soft);
   box-shadow: var(--shadow);
-  padding: var(--space-3);
+  padding: var(--space-4);
   transition: border-color var(--duration) var(--ease-out);
 }
 
@@ -925,7 +958,7 @@ form > .check-line {
 .member-badge {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -976,7 +1009,8 @@ form > .check-line {
 
 .member-meta small {
   color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
+  margin-top: 2px;
 }
 
 .member-stack {
@@ -1091,8 +1125,8 @@ form > .check-line {
 /* Справка — нейтральная. Предупреждение — .hint.is-warning */
 .hint {
   margin: var(--space-1) 0 var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-soft);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--surface-2);
   color: var(--ink-2);
@@ -1101,8 +1135,21 @@ form > .check-line {
   max-width: 80ch;
 }
 
+/*
+ * Короткое пояснение внутри строки или ячейки (span.hint): серый текст без плашки.
+ * Плашка с отступами у строчного элемента рвётся на каждой строке и налезает на соседей.
+ */
+span.hint {
+  display: block;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
 .hint.is-warning {
-  border-color: color-mix(in oklch, var(--warn) 25%, var(--surface));
+  border-color: transparent;
   background: var(--warn-soft);
   color: var(--warn);
 }
@@ -1164,7 +1211,7 @@ form > .check-line {
   overflow: hidden;
   background: var(--surface);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  border: 1px solid var(--line);
+  border: 0;
   box-shadow: var(--shadow-raised);
   padding: 0;
   color: var(--ink);
@@ -1181,7 +1228,7 @@ form > .check-line {
   justify-content: space-between;
   gap: var(--space-3);
   flex: 0 0 auto;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -1200,8 +1247,8 @@ form > .check-line {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  padding: var(--space-4) var(--space-5)
-    calc(var(--space-5) + var(--safe-bottom));
+  padding: var(--space-5) var(--space-6)
+    calc(var(--space-6) + var(--safe-bottom));
 }
 
 .modal::backdrop {
@@ -1219,7 +1266,7 @@ form > .check-line {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+  margin-top: var(--space-6);
 }
 
 .modal-actions .btn {
@@ -1693,4 +1740,86 @@ button.section-tab {
 
 .timeline-entry.is-comment::before {
   background: var(--info);
+}
+
+/* Редко нужное — свёрнуто: «Показать (3)» */
+.disclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  list-style: none;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary::after {
+  content: '▾';
+  font-size: var(--text-xs);
+}
+
+.disclosure[open] > summary {
+  margin-bottom: var(--space-3);
+}
+
+.disclosure[open] > summary::after {
+  content: '▴';
+}
+
+.disclosure > summary:hover {
+  color: var(--ink);
+}
+
+.disclosure > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+/* Одна строка о том, что требует внимания, с действием справа */
+.notice-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  max-width: none;
+  font-weight: var(--weight-medium);
+}
+
+.notice-line .check-line {
+  margin: 0;
+}
+
+.free-share + .free-share::before {
+  content: '·';
+  margin: 0 var(--space-2);
+  color: var(--faint);
+}
+
+/* Итоги расчёта зарплаты: статус, ключевые суммы одной сеткой */
+.payroll-summary {
+  margin-bottom: var(--space-5);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+}
+
+.payroll-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.payroll-summary .detail-grid dd {
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
 }

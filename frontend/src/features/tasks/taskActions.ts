@@ -34,16 +34,21 @@ export function taskActions(
     Task,
     | 'status'
     | 'assigneeEmployeeId'
+    | 'assignerUserId'
     | 'assigneeHasAccount'
     | 'projectId'
     | 'type'
   >,
   can: (permission: Permission) => boolean,
-  employeeId: string | null | undefined,
+  me: { userId?: string | null; employeeId?: string | null },
 ): TaskActions {
   // Задачу стратсессии ведёт пункт проекта (ADR-28 D8): руками её не меняют
   if (task.type === 'STRATEGY_SESSION') return NONE;
+  const { employeeId } = me;
   const mine = Boolean(employeeId) && employeeId === task.assigneeEmployeeId;
+  // Править, принимать, отменять и удалять задачу может только её постановщик
+  // (task-reviewer.ts): право task.review без этого сервер отклоняет
+  const assigner = Boolean(me.userId) && me.userId === task.assignerUserId;
   const { status } = task;
   const open = isOpen(task);
   const execute = mine && can('task.execute');
@@ -51,6 +56,7 @@ export function taskActions(
     start: execute && (status === 'ASSIGNED' || status === 'REWORK'),
     submit: execute && (status === 'IN_PROGRESS' || status === 'REWORK'),
     submitOnBehalf:
+      assigner &&
       !mine &&
       !task.assigneeHasAccount &&
       can('task.review') &&
@@ -58,15 +64,16 @@ export function taskActions(
         status === 'IN_PROGRESS' ||
         status === 'REWORK'),
     // Свою работу не принимают
-    review: !mine && can('task.review') && status === 'ON_REVIEW',
+    review: assigner && !mine && can('task.review') && status === 'ON_REVIEW',
     // На проверке поля закрыты: сначала решение по версии
-    edit: can('task.review') && open && status !== 'ON_REVIEW',
+    edit: assigner && can('task.review') && open && status !== 'ON_REVIEW',
+    // Переназначает право task.reassign или постановщик с правом ставить задачи
     reassign:
-      can('task.create') &&
+      (can('task.reassign') || (assigner && can('task.create'))) &&
       open &&
       status !== 'ON_REVIEW' &&
       Boolean(task.projectId),
-    cancel: can('task.cancel') && open && status !== 'ASSIGNED',
-    remove: can('task.delete') && status === 'ASSIGNED',
+    cancel: assigner && can('task.cancel') && open && status !== 'ASSIGNED',
+    remove: assigner && can('task.delete') && status === 'ASSIGNED',
   };
 }

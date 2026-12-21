@@ -34,6 +34,7 @@ export function projectFixture(
     rules: {
       requiresStrategySession: true,
       teamAssignmentMode: 'OPERATIONS_DIRECTOR',
+      adwavePay: false,
     },
     team: { count: 0, members: [] },
     teamConfirmedAt: null,
@@ -73,6 +74,8 @@ export function teamMemberFixture(
     endComment: null,
     replacedByAssignmentId: null,
     sourceAssignmentId: null,
+    transferSourceId: null,
+    sharePercent: '100.0000',
     assignedById: 'u-ops',
     version: 2,
     ...overrides,

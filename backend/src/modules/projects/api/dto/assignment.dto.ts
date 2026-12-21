@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsUUID } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
 import { Omittable } from '../../../../platform/http/omittable.decorator';
 import { NullableText, Text } from '../../../../platform/http/text.decorator';
 import { VersionDto } from '../../../../platform/http/version.dto';
@@ -10,6 +10,7 @@ import type {
   EndFields,
   ReplacementFields,
   ScopeLink,
+  TransferFields,
 } from '../../application/project.types';
 export class AssignmentDto extends VersionDto implements AssignmentFields {
   @ApiProperty() @IsUUID() employeeId!: string;
@@ -19,6 +20,13 @@ export class AssignmentDto extends VersionDto implements AssignmentFields {
   @IsOptional()
   @IsBusinessDate()
   validTo?: string | null;
+  @ApiPropertyOptional({
+    description: 'Доля участия, %: больше 0 и не выше 100, до 4 знаков',
+    default: '100',
+  })
+  @Omittable()
+  @IsString()
+  sharePercent?: string;
 }
 export class ReplaceAssignmentDto
   extends AssignmentDto
@@ -27,6 +35,26 @@ export class ReplaceAssignmentDto
   @ApiProperty({ description: 'Причина замены, видна в истории команды' })
   @Text(1000)
   comment!: string;
+}
+export class TransferAssignmentDto
+  extends VersionDto
+  implements TransferFields
+{
+  @ApiProperty({ description: 'Получатель' }) @IsUUID() employeeId!: string;
+  @ApiProperty({ type: String, format: 'date', description: 'С какой даты' })
+  @IsBusinessDate()
+  validFrom!: string;
+  @ApiProperty({ description: 'Передаваемая доля, %' })
+  @IsString()
+  sharePercent!: string;
+  @ApiProperty({ description: 'Причина передачи' })
+  @Text(1000)
+  comment!: string;
+  @ApiProperty({
+    description: 'Ключ повтора: тот же запрос вернёт прежний результат',
+  })
+  @Text(100)
+  idempotencyKey!: string;
 }
 export class PaymentTermChoiceDto extends VersionDto {
   @ApiProperty({

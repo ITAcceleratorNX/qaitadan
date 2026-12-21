@@ -30,13 +30,19 @@ import {
   EndAssignmentDto,
   PaymentTermChoiceDto,
   ReplaceAssignmentDto,
+  TransferAssignmentDto,
 } from './dto/assignment.dto';
 import {
   AssignmentResponse,
   TeamAssignmentResponse,
   TeamCandidateResponse,
+  TransferResultResponse,
 } from './dto/assignment-response.dto';
-import { presentAssignment, presentTeamAssignment } from './project.presenter';
+import {
+  presentAssignment,
+  presentTeamAssignment,
+  presentTransfer,
+} from './project.presenter';
 @ApiTags('project-team')
 @ApiBearerAuth()
 @ApiErrors()
@@ -182,6 +188,55 @@ export class ProjectAssignmentsController {
     const { version, ...fields } = dto;
     return presentAssignment(
       await this.assignments.replace(
+        access,
+        id,
+        version,
+        fields,
+        P.PROJECT_TARGET_ASSIGN,
+      ),
+    );
+  }
+  @Post('project-assignments/:id/transfer')
+  @HttpCode(200)
+  @RequirePermission(P.PROJECT_TEAM_WRITE)
+  @ApiDataResponse(TransferResultResponse)
+  @ApiOperation({
+    summary: 'Передать участие с даты: вся доля или её часть, с причиной',
+    description:
+      'Одна транзакция: прежнее назначение закрывается накануне даты, остаток доли остаётся за прежним исполнителем. Передаваемая часть сохраняет исходную ставку. Повтор с тем же idempotencyKey возвращает прежний результат.',
+  })
+  async transfer(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TransferAssignmentDto,
+  ) {
+    const { version, ...fields } = dto;
+    return presentTransfer(
+      await this.assignments.transfer(
+        access,
+        id,
+        version,
+        fields,
+        P.PROJECT_TEAM_WRITE,
+      ),
+    );
+  }
+  @Post('project-assignments/:id/transfer-target')
+  @HttpCode(200)
+  @RequirePermission(P.PROJECT_TARGET_ASSIGN)
+  @ApiDataResponse(TransferResultResponse)
+  @ApiOperation({
+    summary:
+      'Тимлид: передать участие своего таргетолога другому из своей команды',
+  })
+  async transferTarget(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TransferAssignmentDto,
+  ) {
+    const { version, ...fields } = dto;
+    return presentTransfer(
+      await this.assignments.transfer(
         access,
         id,
         version,

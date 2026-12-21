@@ -283,6 +283,14 @@
   font-size: var(--text-sm);
 }
 
+.grant-value {
+  color: var(--ink);
+  font-size: var(--text-md);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .grant-empty {
   margin: var(--space-2) 0 0;
   color: var(--muted);

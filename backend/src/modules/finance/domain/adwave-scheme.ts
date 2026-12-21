@@ -11,15 +11,32 @@ export const ADWAVE_STATES = [
   'NOT_APPLICABLE',
   'NEEDS_CLARIFICATION',
 ] as const;
+/**
+ * Компоненты проектной части. RENEWAL_LEFT и QUALITY_LEFT — суммы, если клиент ушёл не по
+ * нашей вине (в учёте AdWave — отдельные значения, обычно половина основных); коэффициент
+ * качества к QUALITY_LEFT не применяется. Как их считать, решает расчёт 2.2.
+ */
 export const PROJECT_COMPONENTS = [
   'FIXED',
   'TIKTOK',
   'RENEWAL',
+  'RENEWAL_LEFT',
   'TEMP_RENEWAL',
   'QUALITY_MAX',
+  'QUALITY_LEFT',
   'THIRD_PERIOD',
   'KPI_PERCENT',
 ] as const;
+/** Компоненты в порядке формы, а не по алфавиту кода; неизвестные — в конце. */
+export function inComponentOrder<T extends { code: string }>(
+  rows: readonly T[],
+) {
+  const rank = (code: string) => {
+    const index = (PROJECT_COMPONENTS as readonly string[]).indexOf(code);
+    return index < 0 ? PROJECT_COMPONENTS.length : index;
+  };
+  return [...rows].sort((a, b) => rank(a.code) - rank(b.code));
+}
 export type AdwaveRole = (typeof ADWAVE_ROLES)[number];
 export type AdwaveGrade = (typeof ADWAVE_GRADES)[number];
 
@@ -46,7 +63,7 @@ export function invalid(field: string): never {
   throw new DomainError('ADWAVE_SCHEME_INVALID', { field });
 }
 
-function checkValue(row: Values, unit: keyof Values, field: string) {
+export function checkValue(row: Values, unit: keyof Values, field: string) {
   if (row[unit === 'amount' ? 'percent' : 'amount'] != null) invalid(field);
   const value = row[unit];
   if (typeof value !== 'string') invalid(field);

@@ -2,7 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Modal } from '../../../shared/ui/Modal';
-import { DateField, Form, FormActions } from '../../../shared/ui/form';
+import {
+  DateField,
+  DecimalField,
+  Form,
+  FormActions,
+} from '../../../shared/ui/form';
+import { toDecimal } from '../../../shared/lib/schema';
 import { useToast } from '../../../shared/ui/Toast';
 import type { Project } from '../api';
 import { assignSchema, type AssignForm } from '../schema';
@@ -27,7 +33,12 @@ export function AssignModal({
   const refresh = useRefreshTeam();
   const form = useForm<AssignForm>({
     resolver: zodResolver(assignSchema),
-    defaultValues: { projectRoleId: '', employeeId: '', validFrom: '' },
+    defaultValues: {
+      projectRoleId: '',
+      employeeId: '',
+      validFrom: '',
+      sharePercent: '',
+    },
   });
   const save = useMutation({
     mutationFn: (values: AssignForm) =>
@@ -36,6 +47,9 @@ export function AssignModal({
         employeeId: values.employeeId,
         projectRoleId: values.projectRoleId,
         ...(values.validFrom ? { validFrom: values.validFrom } : {}),
+        ...(values.sharePercent.trim()
+          ? { sharePercent: toDecimal(values.sharePercent) }
+          : {}),
       }),
     onSuccess: async () => {
       await refresh();
@@ -53,6 +67,13 @@ export function AssignModal({
           target={target}
         />
         <DateField control={form.control} name="validFrom" label="С даты" />
+        {project.rules?.adwavePay && (
+          <DecimalField
+            control={form.control}
+            name="sharePercent"
+            label="Доля участия, % (пусто — 100)"
+          />
+        )}
         <FormActions onCancel={onClose} submitLabel="Назначить" />
       </Form>
     </Modal>
