@@ -1,5 +1,8 @@
 SET lock_timeout = '5s';
 SET statement_timeout = '60s';
+-- Все таблицы с индексами и внешними ключами создаются этой миграцией и пусты:
+-- проверка ключей и построение индексов не блокируют рабочие данные.
+-- squawk-ignore-file require-concurrent-index-creation, adding-foreign-key-constraint, constraint-missing-not-valid
 -- CreateEnum
 CREATE TYPE "AdwaveSchemeStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'ARCHIVED');
 
