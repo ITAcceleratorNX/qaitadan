@@ -77,8 +77,20 @@ ALTER TABLE "adwave_pay_components" ADD CONSTRAINT "adwave_pay_components_scheme
 ALTER TABLE "adwave_pay_tiers" ADD CONSTRAINT "adwave_pay_tiers_scheme_id_fkey" FOREIGN KEY ("scheme_id") REFERENCES "adwave_pay_schemes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 
-INSERT INTO project_roles (id, code, name, updated_at)
-VALUES (gen_random_uuid(), 'COPYWRITER', 'Копирайтер', CURRENT_TIMESTAMP)
+-- Копирайтер — исполнитель: у него специализация с тем же кодом (ТЗ №2, Т8),
+-- место в списке — после остальных ролей.
+-- Специализация роли исполнителя системная, как у остальных (её нельзя отправить в архив).
+INSERT INTO specializations (id, code, name, is_system)
+SELECT gen_random_uuid(), 'COPYWRITER', 'Копирайтер', true
+WHERE NOT EXISTS (
+    SELECT 1 FROM specializations s
+    WHERE replace(lower(s.name), 'ё', 'е') = 'копирайтер'
+)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO project_roles (id, code, name, sort_order, specialization_id, updated_at)
+SELECT gen_random_uuid(), 'COPYWRITER', 'Копирайтер', 90,
+    (SELECT id FROM specializations WHERE code = 'COPYWRITER'), CURRENT_TIMESTAMP
 ON CONFLICT (code) DO NOTHING;
 
 -- Индексы внешних ключей (§5.1 плана): проверка удаления и выборки по ссылке без полного просмотра
