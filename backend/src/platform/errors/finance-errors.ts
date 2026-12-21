@@ -1,4 +1,13 @@
 export const FINANCE_ERRORS = {
+  ADWAVE_SCHEME_INVALID: {
+    status: 422,
+    message: 'Проверьте указанное поле схемы AdWave',
+  },
+  ADWAVE_PERIOD_CONFLICT: {
+    status: 409,
+    message: 'Для этой роли уже есть версия с пересекающимся сроком',
+  },
+
   ACCRUAL_EXPORT_TOO_LARGE: {
     status: 422,
     message:

@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 296.
+Всего маршрутов: 301.
 
 ## analytics
 
@@ -219,6 +219,11 @@
 
 | Маршрут | Доступ | Назначение |
 |---|---|---|
+| `GET /finance/adwave-schemes` | `base_rates.read` | Схемы оплаты AdWave |
+| `POST /finance/adwave-schemes` | `base_rates.write` | Создать черновик схемы AdWave |
+| `PUT /finance/adwave-schemes/:id` | `base_rates.write` | Изменить черновик схемы AdWave |
+| `POST /finance/adwave-schemes/:id/publish` | `base_rates.write` | Опубликовать версию схемы AdWave |
+| `POST /finance/adwave-schemes/:id/archive` | `base_rates.write` | Архивировать схему AdWave |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -486,7 +491,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 237.
+Всего кодов: 239.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -502,6 +507,8 @@
 | `ACCRUAL_PERIOD_NOT_ENDED` | 409 | Месяц ещё не закончился: подтвердить его можно со следующего дня |
 | `ACCRUAL_PERIOD_STATUS_INVALID` | 409 | Такой переход статуса расчётного месяца недоступен |
 | `ACCRUAL_STATUS_INVALID` | 409 | Действие недоступно в текущем статусе начисления |
+| `ADWAVE_PERIOD_CONFLICT` | 409 | Для этой роли уже есть версия с пересекающимся сроком |
+| `ADWAVE_SCHEME_INVALID` | 422 | Проверьте указанное поле схемы AdWave |
 | `ANALYTICS_RANGE_INVALID` | 422 | Период обзора: дата «с» не позже даты «по», не длиннее года |
 | `ASSIGNMENT_CLOSED` | 422 | Назначение уже закрыто. Его история не изменяется |
 | `ASSIGNMENT_EMPLOYEE_INVALID` | 422 | Выберите действующего сотрудника нужного направления и специализации |

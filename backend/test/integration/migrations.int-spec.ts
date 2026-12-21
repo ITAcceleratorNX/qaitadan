@@ -80,7 +80,8 @@ describe('Миграции на пустой базе (§8.3)', () => {
     const roles = await prisma.projectRole.findMany({
       select: { code: true, specialization: { select: { code: true } } },
     });
-    expect(roles).toHaveLength(8);
+    // Девятая — «Копирайтер» из миграции схем оплаты AdWave, без специализации.
+    expect(roles).toHaveLength(9);
     for (const role of roles) {
       if (role.specialization) expect(role.specialization.code).toBe(role.code);
     }

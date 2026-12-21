@@ -96,6 +96,7 @@ model RoleDirection {
 }
 
 model User {
+  adwaveSchemes               AdwavePayScheme[]
   prolongationsCreated        PeriodProlongation[]     @relation("PeriodProlongationCreatedBy")
   prolongationsUpdated        PeriodProlongation[]     @relation("PeriodProlongationUpdatedBy")
   ownedStrategySessions       ProjectStrategySession[] @relation("StrategySessionOwner")
@@ -718,31 +719,32 @@ enum PackageItemSource {
 }
 
 model Service {
-  id                    String      @id @default(uuid()) @db.Uuid
-  name                  String      @db.VarChar(200)
-  code                  String?     @unique @db.VarChar(50)
-  description           String?     @db.VarChar(2000)
-  type                  ServiceType @default(MONTHLY)
+  adwaveComponents      AdwavePayComponent[]
+  id                    String               @id @default(uuid()) @db.Uuid
+  name                  String               @db.VarChar(200)
+  code                  String?              @unique @db.VarChar(50)
+  description           String?              @db.VarChar(2000)
+  type                  ServiceType          @default(MONTHLY)
   /// e.g. месяц, проект, разовая работа
-  billingUnit           String      @default("месяц") @map("billing_unit") @db.VarChar(50)
+  billingUnit           String               @default("месяц") @map("billing_unit") @db.VarChar(50)
   /// Free-text work volume / composition
-  workScope             String?     @map("work_scope") @db.VarChar(500)
+  workScope             String?              @map("work_scope") @db.VarChar(500)
   /// Reference catalog price; changes must NOT affect ProjectService snapshots
-  unitPrice             Decimal?    @map("unit_price") @db.Decimal(14, 2)
+  unitPrice             Decimal?             @map("unit_price") @db.Decimal(14, 2)
   /// NULL — услуга общая для всех направлений
-  directionId           String?     @map("direction_id") @db.Uuid
+  directionId           String?              @map("direction_id") @db.Uuid
   /// Плановый объём: например, 8 (baseVolume) Reels (workUnit). Без единицы объёма не бывает
-  workUnitId            String?     @map("work_unit_id") @db.Uuid
-  baseVolume            Decimal?    @map("base_volume") @db.Decimal(12, 3)
+  workUnitId            String?              @map("work_unit_id") @db.Uuid
+  baseVolume            Decimal?             @map("base_volume") @db.Decimal(12, 3)
   /// Catalog validity period (inclusive dates)
-  validFrom             DateTime?   @map("valid_from") @db.Date
-  validTo               DateTime?   @map("valid_to") @db.Date
-  responsibleEmployeeId String?     @map("responsible_employee_id") @db.Uuid
-  isActive              Boolean     @default(true) @map("is_active")
+  validFrom             DateTime?            @map("valid_from") @db.Date
+  validTo               DateTime?            @map("valid_to") @db.Date
+  responsibleEmployeeId String?              @map("responsible_employee_id") @db.Uuid
+  isActive              Boolean              @default(true) @map("is_active")
   /// Растёт при каждом изменении: защита от одновременной правки (§11.7 плана)
-  version               Int         @default(1)
-  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version               Int                  @default(1)
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   direction               Direction?              @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_services_direction_id")
   workUnit                WorkUnit?               @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_services_work_unit_id")
@@ -1132,6 +1134,7 @@ enum TeamAssignmentMode {
 
 /// Направление агентства. Правила направления — данные, а не код: ветвлений по code быть не должно
 model Direction {
+  adwaveSchemes           AdwavePayScheme[]
   financialParameters     FinancialParameterSet[]
   expenses                Expense[]
   projects                Project[]
@@ -1174,6 +1177,7 @@ model Direction {
 
 /// Роль в проекте (таргетолог, SMM…), а не роль в системе. На коды опираются правила задач (§19.1 №31)
 model ProjectRole {
+  adwaveSchemes        AdwavePayScheme[]
   economicsLines       EconomicsFotLine[]
   calculationResources CalculationResource[]
   assignments          ProjectAssignment[]
@@ -2771,4 +2775,73 @@ model ProjectLaunchEvent {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("project_launch_events")
+}
+
+enum AdwaveSchemeStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AdwaveValueState {
+  SET
+  NOT_APPLICABLE
+  NEEDS_CLARIFICATION
+}
+
+model AdwavePayScheme {
+  id            String               @id @default(uuid()) @db.Uuid
+  name          String               @db.VarChar(200)
+  directionId   String               @map("direction_id") @db.Uuid
+  projectRoleId String               @map("project_role_id") @db.Uuid
+  grade         CapacityLevel?
+  status        AdwaveSchemeStatus   @default(DRAFT)
+  validFrom     DateTime             @map("valid_from") @db.Date
+  validTo       DateTime?            @map("valid_to") @db.Date
+  sourceId      String?              @map("source_id") @db.Uuid
+  reason        String               @db.VarChar(500)
+  createdById   String               @map("created_by_id") @db.Uuid
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  version       Int                  @default(1)
+  direction     Direction            @relation(fields: [directionId], references: [id], onDelete: Restrict)
+  role          ProjectRole          @relation(fields: [projectRoleId], references: [id], onDelete: Restrict)
+  creator       User                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  source        AdwavePayScheme?     @relation("SchemeSource", fields: [sourceId], references: [id], onDelete: Restrict)
+  revisions     AdwavePayScheme[]    @relation("SchemeSource")
+  components    AdwavePayComponent[]
+  tiers         AdwavePayTier[]
+
+  @@index([directionId, projectRoleId, grade, validFrom])
+  @@index([projectRoleId])
+  @@index([createdById])
+  @@index([sourceId])
+  @@map("adwave_pay_schemes")
+}
+
+model AdwavePayComponent {
+  serviceId String?          @map("service_id") @db.Uuid
+  service   Service?         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  schemeId  String           @map("scheme_id") @db.Uuid
+  code      String           @db.VarChar(32)
+  state     AdwaveValueState
+  amount    Decimal?         @db.Decimal(14, 2)
+  percent   Decimal?         @db.Decimal(7, 4)
+  scheme    AdwavePayScheme  @relation(fields: [schemeId], references: [id], onDelete: Restrict)
+
+  @@id([schemeId, code])
+  @@index([serviceId])
+  @@map("adwave_pay_components")
+}
+
+model AdwavePayTier {
+  schemeId String          @map("scheme_id") @db.Uuid
+  position Int
+  lower    Int
+  upper    Int?
+  amount   Decimal?        @db.Decimal(14, 2)
+  percent  Decimal?        @db.Decimal(7, 4)
+  scheme   AdwavePayScheme @relation(fields: [schemeId], references: [id], onDelete: Restrict)
+
+  @@id([schemeId, position])
+  @@map("adwave_pay_tiers")
 }

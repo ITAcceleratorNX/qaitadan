@@ -169,7 +169,7 @@ export const SECTIONS: readonly Section[] = [
         label: 'Финансовые настройки',
         description:
           'Общий финансовый профиль агентства: действующая версия, выбор на дату и история.',
-        anyOf: ['finance.parameters.read'],
+        anyOf: ['finance.parameters.read', 'base_rates.read'],
         page: lazy(() => import('../features/finance/FinanceSettingsPage')),
       },
     ],
