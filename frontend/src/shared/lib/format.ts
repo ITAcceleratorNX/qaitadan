@@ -42,7 +42,10 @@ export function formatDateTime(instant: string) {
 
 /** Сегодняшняя дата агентства, YYYY-MM-DD. */
 export function today() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format();
+  // Дата передаётся явно: format() без аргумента берёт системные часы в обход vi.setSystemTime.
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(
+    new Date(),
+  );
 }
 
 /** Разница со знаком: «+22 500 ₸» или «−22 500 ₸». */

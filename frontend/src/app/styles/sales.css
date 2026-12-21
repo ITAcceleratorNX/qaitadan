@@ -95,8 +95,9 @@
   flex-basis: min(280px, 85vw);
 }
 
+/* Без отрицательного отступа: иначе сумма уходит под липкий заголовок колонки */
 .column-sum {
-  margin: calc(var(--space-2) * -1) 0 var(--space-2);
+  margin: 0 0 var(--space-2);
   padding: 0 var(--space-3);
   color: var(--ink-2);
   font-weight: var(--weight-semibold);
@@ -333,6 +334,15 @@
 
   .card-section-head {
     flex-wrap: wrap;
+  }
+
+  /* Подпись и поле даты не помещаются в половину ряда фильтров: дата — на весь ряд */
+  .filter-bar-fields > .filter-date {
+    grid-column: 1 / -1;
+  }
+
+  .filter-bar .filter-date .crm-date-input {
+    flex: 1 1 auto;
   }
 }
 

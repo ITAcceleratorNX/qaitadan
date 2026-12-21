@@ -352,6 +352,11 @@ button {
   scrollbar-width: none;
 }
 
+/* Вкладки карточки стоят под заголовком, а не вверху страницы: без подтяжки вверх */
+.section-tabs.record-tabs {
+  margin-top: 0;
+}
+
 .section-tab {
   display: inline-flex;
   align-items: center;
