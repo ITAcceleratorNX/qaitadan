@@ -52,6 +52,8 @@ describe('меню по правам', () => {
     ).toBeUndefined();
     expect(menuOf([{ permission: 'base_rates.read', scope: 'ALL' }])).toEqual([
       'Главная',
+      // Схемы оплаты AdWave живут на странице финансовых настроек.
+      'Финансы: Финансовые настройки',
       'Справочники: Ставки',
     ]);
   });

@@ -1,3 +1,5 @@
+import { AdwaveSchemesController } from './api/adwave-schemes.controller';
+import { AdwaveSchemesService } from './application/adwave-schemes.service';
 import { AccrualsController } from './api/accruals.controller';
 import { AccrualReportsController } from './api/accrual-reports.controller';
 import {
@@ -51,6 +53,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
 @Module({
   imports: [DirectoryModule],
   controllers: [
+    AdwaveSchemesController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -63,6 +66,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
   ],
   exports: [PaymentTermPins, PieceAccruals, FinanceFacade],
   providers: [
+    AdwaveSchemesService,
     PaymentTermsService,
     PaymentTermPins,
     FinancialParametersService,

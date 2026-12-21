@@ -70,7 +70,7 @@ describe('Справочники (e2e)', () => {
 
   describe.each([
     ['work-units', 'WorkUnit', 'POST', 11],
-    ['project-roles', 'ProjectRole', 'SMM', 8],
+    ['project-roles', 'ProjectRole', 'SMM', 9],
     ['deal-loss-reasons', 'DealLossReason', 'OTHER', 7],
     ['prolongation-refusal-reasons', 'ProlongationRefusalReason', 'OTHER', 7],
   ])('%s', (resource, entity, knownCode, total) => {
@@ -233,12 +233,16 @@ describe('Справочники (e2e)', () => {
         ),
       );
 
-    const pages = [await page(1), await page(2), await page(3), await page(4)];
+    const first = await page(1);
+    const count = Math.ceil(first.meta.total / 3);
+    const pages = [first];
+    for (let number = 2; number <= count + 1; number++)
+      pages.push(await page(number));
 
     const codes = pages.flatMap(({ items }) => items.map(({ code }) => code));
     expect(codes).toHaveLength(pages[0]?.meta.total ?? 0);
     expect(new Set(codes).size).toBe(codes.length);
-    expect(pages[3]?.items).toEqual([]);
+    expect(pages.at(-1)?.items).toEqual([]);
   });
 
   it('поиск — по названию и коду, без учёта регистра', async () => {

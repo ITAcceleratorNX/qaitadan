@@ -4,7 +4,7 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 83.
+Таблиц с ограничениями: 86.
 
 | Вид | Сколько |
 |---|---|
@@ -12,7 +12,7 @@
 | EXCLUDE | 12 |
 | UNIQUE | 2 |
 | UNIQUE (индекс) | 70 |
-| FK | 256 |
+| FK | 263 |
 | Триггер | 38 |
 
 ## accrual_periods
@@ -73,6 +73,28 @@
 | `admin_expense_items_employee_id_fkey` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `admin_expense_items_parameter_set_id_fkey` | FK | `FOREIGN KEY (parameter_set_id) REFERENCES financial_parameter_sets(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `trg_admin_expenses_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_admin_expenses()` |
+
+## adwave_pay_components
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `adwave_pay_components_scheme_id_fkey` | FK | `FOREIGN KEY (scheme_id) REFERENCES adwave_pay_schemes(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `adwave_pay_components_service_id_fkey` | FK | `FOREIGN KEY (service_id) REFERENCES services(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## adwave_pay_schemes
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `adwave_pay_schemes_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `adwave_pay_schemes_direction_id_fkey` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `adwave_pay_schemes_project_role_id_fkey` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `adwave_pay_schemes_source_id_fkey` | FK | `FOREIGN KEY (source_id) REFERENCES adwave_pay_schemes(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## adwave_pay_tiers
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `adwave_pay_tiers_scheme_id_fkey` | FK | `FOREIGN KEY (scheme_id) REFERENCES adwave_pay_schemes(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## auth_sessions
 
