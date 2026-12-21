@@ -33,7 +33,8 @@ test('опер. директор: начисления, предпросмотр
   await expect(preview).toBeVisible();
   await shot(page, 'finance-preview');
   // Окно закрывается без расчёта: стенд остаётся прежним
-  await preview.getByRole('button', { name: 'Закрыть' }).click();
+  // «Закрыть» внизу окна; у крестика в шапке — «Закрыть окно»
+  await preview.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(preview).toHaveCount(0);
   await shot(page, 'finance-accruals');
 

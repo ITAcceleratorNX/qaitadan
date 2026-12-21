@@ -15,12 +15,14 @@ RUN npm run build --workspace frontend
 # Ограничения запросов нет в стандартной сборке Caddy. Плагин — от автора Caddy; закреплён
 # коммитом, а хеш кода Go сверяет с публичным журналом sum.golang.org
 # SETCAP=0: файл с правами на порты не запустится в контейнере с cap_drop: ALL.
-# replace исправляет CVE-2026-78661. Его можно убрать, когда Caddy сам обновит x/net:
-# лишнюю замену покажет проверка образа без этой строки (infra/ci/scan.sh)
+# replace исправляют CVE-2026-78661 (x/net) и CVE-2026-116591 (klauspost/compress). Их можно
+# убрать, когда Caddy сам обновит зависимости: лишнюю замену покажет проверка образа без этой
+# строки (infra/ci/scan.sh)
 FROM caddy:2.11.9-builder-alpine@sha256:86e132d1d6db8850352b2dbc15f82a4cb25363ac305ee41e11405873e5931f37 AS caddy
 RUN XCADDY_SETCAP=0 xcaddy build v2.11.9 \
   --with github.com/mholt/caddy-ratelimit@5625512f24f6f59d6f64fb3aafe5eecff0b286db \
-  --replace golang.org/x/net=golang.org/x/net@v0.62.0
+  --replace golang.org/x/net=golang.org/x/net@v0.62.0 \
+  --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
