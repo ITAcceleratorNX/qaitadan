@@ -71,7 +71,6 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
         },
         include: {
           paymentTerm: true,
-          replaces: { select: { id: true } },
           project: {
             select: {
               periods: {
@@ -119,7 +118,6 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
                 projectId: row.projectId,
                 validFrom: day(row.validFrom),
                 validTo: row.validTo && day(row.validTo),
-                replacement: row.replaces !== null,
                 term: row.paymentTerm && {
                   id: row.paymentTerm.id,
                   scheme: row.paymentTerm.scheme,

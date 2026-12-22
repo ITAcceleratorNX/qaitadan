@@ -7558,6 +7558,7 @@ export interface components {
              * @example 1
              */
             version: number;
+            /** @description Первый день без участника (этот день не оплачивается); по умолчанию — сегодня */
             endsOn?: string;
             /**
              * @default REMOVED

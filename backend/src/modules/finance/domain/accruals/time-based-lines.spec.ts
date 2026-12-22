@@ -195,31 +195,8 @@ describe('Ставка за проект', () => {
       'RATE_NOT_AGREED',
     ],
     [
-      'назначение заканчивается в месяце',
-      {
-        assignment: {
-          id: 'a1',
-          validFrom: '2027-02-01',
-          validTo: '2027-02-20',
-        },
-      },
-      'ASSIGNMENT_ENDS_IN_MONTH',
-    ],
-    [
       'остаток длинного периода короче месяца',
       { periods: [{ startsOn: '2027-01-10', endsOn: '2027-02-20' }] },
-      'ASSIGNMENT_ENDS_IN_MONTH',
-    ],
-    [
-      'замена внутри отрезка',
-      {
-        assignment: {
-          id: 'a1',
-          validFrom: '2027-02-15',
-          validTo: null,
-          replacement: true,
-        },
-      },
       'ASSIGNMENT_ENDS_IN_MONTH',
     ],
   ])('%s — «Требует уточнения»', (_name, changes, blocker) => {
@@ -315,6 +292,37 @@ describe('Ставка за проект', () => {
       )
       .reduce((sum, amount) => sum.plus(amount), new MoneyDecimal(0));
     expect(total.toFixed(0)).toBe('210000');
+  });
+
+  it('уход посреди срока: по отработанным дням, последний день оплачивается', () => {
+    // KENSE, 100 000 ₸, 25.11–24.12, последний день участия — 10.12 (validTo не входит)
+    const amount = (
+      month: string,
+      id: string,
+      from: string,
+      to: string | null,
+    ) =>
+      projectRateLine({
+        month,
+        assignment: { id, validFrom: from, validTo: to },
+        periods: [{ startsOn: '2026-11-25', endsOn: '2026-12-24' }],
+        term: { ...RATE_TERM, perProjectAmount: '100000.00' },
+      });
+    expect(amount('2026-11-01', 'a1', '2026-11-25', '2026-12-11')?.amount).toBe(
+      '18181.82',
+    );
+    expect(
+      amount('2026-12-01', 'a1', '2026-11-25', '2026-12-11'),
+    ).toMatchObject({
+      status: 'DRAFT',
+      amount: '36363.64',
+      workingDays: 8,
+      monthWorkingDays: 22,
+    });
+    // Замена с 11.12 получает остаток: 10 из 22 дней
+    expect(amount('2026-12-01', 'a2', '2026-12-11', null)?.amount).toBe(
+      '45454.55',
+    );
   });
 
   it('назначение до первого числа следующего месяца — полный месяц', () => {

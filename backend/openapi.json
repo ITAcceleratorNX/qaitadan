@@ -54300,7 +54300,8 @@
             "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
           },
           "endsOn": {
-            "type": "string"
+            "type": "string",
+            "description": "Первый день без участника (этот день не оплачивается); по умолчанию — сегодня"
           },
           "reason": {
             "type": "string",

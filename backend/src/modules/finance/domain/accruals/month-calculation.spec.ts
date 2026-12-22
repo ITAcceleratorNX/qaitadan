@@ -23,7 +23,6 @@ const sources: MonthSources = {
     projectId,
     validFrom: '2027-02-01',
     validTo: null,
-    replacement: false,
     term: {
       id: 'salary',
       scheme: 'FIXED_PLUS_PER_PROJECT' as const,
@@ -81,20 +80,19 @@ describe('Расчёт месяца: оклады и проектные став
     });
   });
 
-  it('замена в середине месяца — «Требует уточнения»', () => {
+  it('замена в середине месяца: каждый получает за свои дни, вместе — ставка', () => {
     const [assignment] = sources.assignments;
     if (!assignment) throw new Error('No assignment');
-    const [line] = calculateMonth({
+    const lines = calculateMonth({
       ...sources,
       salaries: [],
       assignments: [
-        { ...assignment, validFrom: '2027-02-15', replacement: true },
+        { ...assignment, id: 'old', validTo: '2027-02-10' },
+        { ...assignment, id: 'new', validFrom: '2027-02-10' },
       ],
     });
-    expect(line?.line).toMatchObject({
-      status: 'NEEDS_REVIEW',
-      blockerCode: 'ASSIGNMENT_ENDS_IN_MONTH',
-    });
+    // 7 и 13 рабочих дней из 20
+    expect(lines.map((l) => l.line.amount)).toEqual(['24500.00', '45500.00']);
   });
 });
 

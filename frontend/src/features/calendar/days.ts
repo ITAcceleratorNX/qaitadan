@@ -1,3 +1,4 @@
+import { addDays } from '../../shared/lib/days';
 import type { CalendarEvent } from './api';
 
 /**
@@ -21,12 +22,6 @@ export const timeOf = (instant: string) => timeFormat.format(new Date(instant));
 
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
 const iso = (date: Date) => date.toISOString().slice(0, 10);
-
-export function addDays(day: string, days: number) {
-  const date = utc(day);
-  date.setUTCDate(date.getUTCDate() + days);
-  return iso(date);
-}
 
 /** Понедельник недели дня */
 export function weekStart(day: string) {

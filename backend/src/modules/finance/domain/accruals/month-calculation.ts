@@ -29,7 +29,6 @@ export interface MonthSources {
     readonly projectId: string;
     readonly validFrom: BusinessDate;
     readonly validTo: BusinessDate | null;
-    readonly replacement: boolean;
     readonly term: ProjectRateTerm | null;
     /** Договорные периоды проекта, пересекающие месяц. */
     readonly periods: readonly ContractPeriod[];

@@ -33,8 +33,6 @@ export interface ProjectRateInput {
     readonly validFrom: BusinessDate;
     /** Первый день без назначения (интервал `[)`); null — бессрочно. */
     readonly validTo: BusinessDate | null;
-    /** Назначение заменило другое: замена в середине месяца не утверждена (ТЗ §6). */
-    readonly replacement?: boolean;
   };
   /** Договорные периоды проекта, пересекающие месяц. */
   readonly periods: readonly RatePeriod[];
@@ -61,7 +59,8 @@ const CALENDAR = payCalendar('WEEKDAYS');
 /**
  * Ставка за проект в месяце (ADR-29 п. 7, таблица учёта Qaitadan): ставка делится по
  * рабочим дням отрезка договора между календарными месяцами. Проект 20.11–19.12 даёт 7 из
- * 21 дня в ноябре и 14 из 21 в декабре, вместе — ровно ставку. Число задач и процент
+ * 21 дня в ноябре и 14 из 21 в декабре, вместе — ровно ставку. При уходе и замене внутри
+ * отрезка каждый получает за свои рабочие дни, последний день участия оплачивается. Число задач и процент
  * выполнения на сумму не влияют. null — ставки в этом месяце нет.
  */
 export function projectRateLine(input: ProjectRateInput): AccrualLine | null {
@@ -88,15 +87,8 @@ export function projectRateLine(input: ProjectRateInput): AccrualLine | null {
 
   const blockers: AccrualBlockerCode[] = [];
   if (rate === null) blockers.push('RATE_NOT_AGREED');
-  // Кто сколько получает при уходе или замене внутри отрезка, не утверждено (ТЗ §6)
-  const leaves = slices.some(
-    (slice) => lastDay !== null && lastDay < slice.to && lastDay < last,
-  );
-  const replaces =
-    assignment.replacement === true &&
-    assignment.validFrom > first &&
-    slices.some((slice) => assignment.validFrom > slice.from);
-  if (leaves || replaces || slices.some((slice) => slice.partial))
+  // Сколько платить за остаток длинного договора короче месяца, не утверждено
+  if (slices.some((slice) => slice.partial))
     blockers.push('ASSIGNMENT_ENDS_IN_MONTH');
 
   const only = worked.length === 1 ? worked[0] : undefined;
