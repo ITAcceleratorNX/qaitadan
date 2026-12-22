@@ -5,7 +5,7 @@ import {
 import type { BusinessDate } from '../../../../platform/time/business-date';
 
 /** Версия правил расчёта строки; хранится в `accruals.formula_version`. */
-export const ACCRUAL_FORMULA_VERSION = 'accruals-v1';
+export const ACCRUAL_FORMULA_VERSION = 'accruals-v2';
 
 export type AccrualBlockerCode =
   | 'RATE_NOT_AGREED'

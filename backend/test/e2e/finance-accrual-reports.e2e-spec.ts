@@ -91,7 +91,7 @@ describe('Финансы: сравнение месяцев и выгрузка'
           amountKzt: amount,
           status,
           quantity: '2',
-          formulaVersion: 'accruals-v1',
+          formulaVersion: 'accruals-v2',
           ...(status === 'APPROVED'
             ? { approvedById: director.user.id, approvedAt: new Date() }
             : {}),
@@ -197,6 +197,6 @@ describe('Финансы: сравнение месяцев и выгрузка'
       .trimEnd()
       .split('\r\n');
     expect(header?.split(';')).toHaveLength(16);
-    expect(rows.every((row) => row.includes(';2;;;;;accruals-v1;'))).toBe(true);
+    expect(rows.every((row) => row.includes(';2;;;;;accruals-v2;'))).toBe(true);
   });
 });

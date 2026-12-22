@@ -16,7 +16,7 @@ const row = (overrides: Partial<CsvAccrual> = {}): CsvAccrual => ({
     factor: null,
     workingDays: null,
     monthWorkingDays: null,
-    formulaVersion: 'accruals-v1',
+    formulaVersion: 'accruals-v2',
     basisConfirmedAt: null,
   },
   ...overrides,
@@ -53,7 +53,7 @@ describe('accrualsCsv', () => {
     );
     const [header, first, second] = lines(csv);
     expect(header?.split(';')).toHaveLength(16);
-    expect(first?.endsWith(';3;;;;;accruals-v1;')).toBe(true);
+    expect(first?.endsWith(';3;;;;;accruals-v2;')).toBe(true);
     expect(second).toBe(
       '2026-11;Сотрудник Первый;"Проект; ""Альфа""";<PER_UNIT>;<APPROVED>;;KZT;;<RATE_NOT_AGREED>;;;;;;;',
     );

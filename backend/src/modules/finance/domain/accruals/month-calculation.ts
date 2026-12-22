@@ -5,7 +5,7 @@ import {
 import type { AccrualLine } from './accrual-line';
 import { projectRateLine, type ProjectRateTerm } from './project-rate-line';
 import { salaryLine, type SalaryTerm } from './salary-line';
-import { lastDayOfMonth, type CalendarMonth } from './work-calendar';
+import { lastDayOfMonth } from './work-calendar';
 
 /** Договорный период проекта; даты включительно. */
 export interface ContractPeriod {
@@ -17,7 +17,6 @@ export interface ContractPeriod {
 /** Всё, что расчёт месяца читает из других модулей (ADR-29 D1). */
 export interface MonthSources {
   readonly month: BusinessDate;
-  readonly calendar: CalendarMonth | null;
   /** Окладные условия каждого сотрудника, действующие хотя бы день месяца. */
   readonly salaries: readonly {
     readonly employeeId: string;
@@ -48,24 +47,7 @@ export interface MonthLine {
 }
 
 /**
- * Договорное покрытие месяца: начало первого и конец последнего периода. Строка относится
- * к периоду, который начался последним, — при пролонгации в середине месяца это новый.
- */
-function coverage(periods: readonly ContractPeriod[]) {
-  const sorted = [...periods].sort((a, b) =>
-    a.startsOn.localeCompare(b.startsOn),
-  );
-  const first = sorted[0];
-  const last = sorted[sorted.length - 1];
-  if (!first || !last) return null;
-  const endsOn = sorted
-    .map((period) => period.endsOn)
-    .reduce((a, b) => (a > b ? a : b));
-  return { period: last, startsOn: first.startsOn, endsOn };
-}
-
-/**
- * Оклады и месячные ставки за проект (ТЗ финансов §5–§6). Сдельные строки создаёт приёмка,
+ * Оклады и ставки за проект (ТЗ финансов §5–§6). Сдельные строки создаёт приёмка,
  * здесь их нет. Оклад не делится между проектами: одна строка на сотрудника.
  */
 export function calculateMonth(sources: MonthSources): MonthLine[] {
@@ -85,25 +67,24 @@ export function calculateMonth(sources: MonthSources): MonthLine[] {
       });
   }
   for (const assignment of sources.assignments) {
-    const covered = coverage(
-      assignment.periods.filter(
-        (period) => period.startsOn <= last && period.endsOn >= month,
-      ),
-    );
-    if (!covered) continue;
+    const periods = assignment.periods
+      .filter((period) => period.startsOn <= last && period.endsOn >= month)
+      .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+    // Строка месяца одна: при пролонгации в середине месяца она относится к новому периоду
+    const latest = periods.at(-1);
+    if (!latest) continue;
     const line = projectRateLine({
       month,
       assignment,
-      period: { startsOn: covered.startsOn, endsOn: covered.endsOn },
+      periods,
       term: assignment.term,
-      calendar: sources.calendar,
     });
     if (line)
       lines.push({
         line,
         employeeId: assignment.employeeId,
         projectId: assignment.projectId,
-        projectPeriodId: covered.period.id,
+        projectPeriodId: latest.id,
         assignmentId: assignment.id,
         paymentTermId: assignment.term?.id ?? null,
       });

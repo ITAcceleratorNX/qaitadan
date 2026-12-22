@@ -2,6 +2,53 @@ import { screen, within } from '@testing-library/react';
 import { renderAccruals as setup } from '../../test/accruals';
 
 describe('детализация начисления', () => {
+  it('продление в середине месяца: дни каждого отрезка договора', async () => {
+    const { user } = setup(['accrual.basis.read'], {
+      detail: {
+        calculation: {
+          assignmentId: 'as-1',
+          quantity: null,
+          unitRate: '70000.00',
+          factor: null,
+          workingDays: null,
+          monthWorkingDays: null,
+          breakdown: {
+            slices: [
+              {
+                from: '2026-11-20',
+                to: '2026-12-19',
+                workingDays: 14,
+                sliceWorkingDays: 21,
+              },
+              {
+                from: '2026-12-20',
+                to: '2027-01-19',
+                workingDays: 9,
+                sliceWorkingDays: 22,
+              },
+            ],
+          },
+          formulaVersion: 'accruals-v2',
+          comment: null,
+          basisConfirmedById: null,
+          basisConfirmedAt: null,
+          approvedById: null,
+          approvedAt: null,
+        },
+        history: [],
+      },
+    });
+    const row = await screen.findByRole('row', { name: /Сотрудник Первый/ });
+    await user.click(within(row).getByRole('button', { name: 'Подробнее' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Начисление' });
+    expect(
+      await within(dialog).findByText(/20\.11\.2026.*14 из 21 раб\. дней/),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByText(/20\.12\.2026.*9 из 22 раб\. дней/),
+    ).toBeVisible();
+  });
+
   it('детализация: основание только с правом, корректировка с причиной', async () => {
     const { user, calls } = setup(['accrual.basis.read', 'accrual.adjust'], {
       detail: {
