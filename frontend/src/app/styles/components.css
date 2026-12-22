@@ -1303,8 +1303,19 @@ span.hint {
 
   /* Фильтры: поиск во всю ширину, списки по два в ряд, действия раздела — сверху */
   .filter-bar {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
+  }
+
+  .filter-bar:has(> .filter-bar-actions) {
+    flex-direction: column-reverse;
+  }
+
+  /* В столбце flex-basis — это высота: ширина списка превращалась в пустоту под ним */
+  .filter-bar > .select,
+  .filter-bar > .search-field {
+    flex: 0 0 auto;
+    max-width: none;
   }
 
   .filter-bar-fields {
