@@ -180,7 +180,7 @@ describe('Финансы: сдельное начисление при приё�
       blockerCode: null,
       currency: 'KZT',
       createdById: lead.user.id,
-      formulaVersion: 'accruals-v1',
+      formulaVersion: 'accruals-v2',
     });
     expect(row.amount?.toFixed(2)).toBe('16500.00');
     expect(row.amountKzt?.toFixed(2)).toBe('16500.00');

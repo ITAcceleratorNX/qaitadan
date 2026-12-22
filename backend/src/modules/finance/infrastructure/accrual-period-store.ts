@@ -50,48 +50,40 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
   async sources(month: string): Promise<MonthSources> {
     const first = businessDateToUtc(month);
     const next = businessDateToUtc(addMonths(month, 1));
-    const [salaryTerms, assignments, exceptions, confirmed, adwaveLeads] =
-      await Promise.all([
-        this.txHost.tx.paymentTerm.findMany({
-          where: {
-            assignmentId: null,
-            scheme: { in: ['FIXED', 'FIXED_PLUS_PER_PROJECT'] },
-            validFrom: { lt: next },
-            OR: [{ validTo: null }, { validTo: { gte: first } }],
-          },
-          orderBy: [{ employeeId: 'asc' }, { validFrom: 'asc' }],
-        }),
-        this.txHost.tx.projectAssignment.findMany({
-          where: {
-            projectId: { not: null },
-            // Проекты AdWave считает только расчёт 2.2: без двойного начисления
-            project: { direction: { adwavePay: false } },
-            stage: 'CONFIRMED',
-            validFrom: { lt: next },
-            OR: [{ validTo: null }, { validTo: { gt: first } }],
-          },
-          include: {
-            paymentTerm: true,
-            replaces: { select: { id: true } },
-            project: {
-              select: {
-                periods: {
-                  where: { startsOn: { lt: next }, endsOn: { gte: first } },
-                  select: { id: true, startsOn: true, endsOn: true },
-                },
+    const [salaryTerms, assignments, adwaveLeads] = await Promise.all([
+      this.txHost.tx.paymentTerm.findMany({
+        where: {
+          assignmentId: null,
+          scheme: { in: ['FIXED', 'FIXED_PLUS_PER_PROJECT'] },
+          validFrom: { lt: next },
+          OR: [{ validTo: null }, { validTo: { gte: first } }],
+        },
+        orderBy: [{ employeeId: 'asc' }, { validFrom: 'asc' }],
+      }),
+      this.txHost.tx.projectAssignment.findMany({
+        where: {
+          projectId: { not: null },
+          // Проекты AdWave считает только расчёт 2.2: без двойного начисления
+          project: { direction: { adwavePay: false } },
+          stage: 'CONFIRMED',
+          validFrom: { lt: next },
+          OR: [{ validTo: null }, { validTo: { gt: first } }],
+        },
+        include: {
+          paymentTerm: true,
+          project: {
+            select: {
+              periods: {
+                where: { startsOn: { lt: next }, endsOn: { gte: first } },
+                select: { id: true, startsOn: true, endsOn: true },
               },
             },
           },
-          orderBy: [{ projectId: 'asc' }, { validFrom: 'asc' }, { id: 'asc' }],
-        }),
-        this.txHost.tx.workCalendarDay.findMany({
-          where: { day: { gte: first, lt: next } },
-        }),
-        this.txHost.tx.workCalendarMonth.findUnique({
-          where: { month: first },
-        }),
-        this.adwaveLeads(first, next),
-      ]);
+        },
+        orderBy: [{ projectId: 'asc' }, { validFrom: 'asc' }, { id: 'asc' }],
+      }),
+      this.adwaveLeads(first, next),
+    ]);
     const salaries = new Map<
       string,
       MonthSources['salaries'][number]['terms'][number][]
@@ -112,14 +104,6 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
     }
     return {
       month,
-      calendar: {
-        month,
-        confirmed: confirmed !== null,
-        exceptions: exceptions.map((row) => ({
-          day: day(row.day),
-          isWorking: row.isWorking,
-        })),
-      },
       salaries: [...salaries].map(([employeeId, terms]) => ({
         employeeId,
         terms,
@@ -134,7 +118,6 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
                 projectId: row.projectId,
                 validFrom: day(row.validFrom),
                 validTo: row.validTo && day(row.validTo),
-                replacement: row.replaces !== null,
                 term: row.paymentTerm && {
                   id: row.paymentTerm.id,
                   scheme: row.paymentTerm.scheme,

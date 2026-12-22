@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SENSITIVE } from '../../../shared/api/sensitive';
 import { compare, movePoint, sum } from '../../../shared/lib/decimal';
+import { addDays } from '../../../shared/lib/days';
 import { formatDate, today } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
 import {
@@ -59,9 +60,10 @@ type Dialog =
   | { kind: 'assign' | 'confirm' }
   | { kind: 'replace' | 'end' | 'rate' | 'transfer'; row: TeamRow };
 
+/** `validTo` — первый день без участника, показываем последний день участия. */
 const period = (row: TeamRow) =>
   row.validTo
-    ? `${formatDate(row.validFrom)} — ${formatDate(row.validTo)}`
+    ? `${formatDate(row.validFrom)} — ${formatDate(addDays(row.validTo, -1))}`
     : `с ${formatDate(row.validFrom)}`;
 
 /** Участник: имя, а роль и период — второй строкой вместо отдельных колонок. */

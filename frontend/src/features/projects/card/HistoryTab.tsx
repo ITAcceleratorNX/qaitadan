@@ -26,7 +26,7 @@ const FIELDS: Record<string, string> = {
   projectRoleId: 'Роль',
   stage: 'Этап',
   validFrom: 'С',
-  validTo: 'По',
+  validTo: 'Не участвует с',
   endReason: 'Причина окончания',
   endComment: 'Комментарий',
   paymentTermId: 'Условия оплаты',

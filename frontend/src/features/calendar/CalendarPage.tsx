@@ -6,7 +6,8 @@ import { EmptyState } from '../../shared/ui/Feedback';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
 import { EVENTS_KEY, eventsApi, type CalendarEvent } from './api';
 import { AgendaView } from './AgendaView';
-import { addDays, addMonths, periodOf, rangeOf, type Scale } from './days';
+import { addDays } from '../../shared/lib/days';
+import { addMonths, periodOf, rangeOf, type Scale } from './days';
 import { EventModal } from './EventModal';
 
 const monthTitle = new Intl.DateTimeFormat('ru-KZ', {

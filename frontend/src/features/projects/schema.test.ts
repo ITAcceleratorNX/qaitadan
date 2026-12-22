@@ -1,8 +1,8 @@
 import {
   allocationSchema,
   allocationVolume,
-  endBody,
   replaceSchema,
+  endBody,
 } from './schema';
 
 describe('формы команды проекта', () => {
@@ -31,5 +31,15 @@ describe('формы команды проекта', () => {
       reason: 'REMOVED',
       comment: null,
     });
+  });
+});
+
+describe('снятие участника', () => {
+  const form = { reason: 'REMOVED' as const, comment: '' };
+  it('последний день участия входит в срок: в API уходит следующий день', () => {
+    expect(endBody({ ...form, endsOn: '2026-12-31' })).toMatchObject({
+      endsOn: '2027-01-01',
+    });
+    expect(endBody({ ...form, endsOn: '' })).not.toHaveProperty('endsOn');
   });
 });

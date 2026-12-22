@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SENSITIVE } from '../../shared/api/sensitive';
-import { formatDateTime, formatMoney } from '../../shared/lib/format';
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+} from '../../shared/lib/format';
 import { Button } from '../../shared/ui/Button';
 import { Modal } from '../../shared/ui/Modal';
 import { Loading, ProtectedError } from '../../shared/ui/QueryState';
@@ -10,6 +14,7 @@ import { useReferences } from '../references/ReferencesContext';
 import { AdjustmentModal, BasisModal } from './AccrualActions';
 import { accrualsApi } from './api';
 import { AccrualAmount, AccrualStatus, Detail, formatMonth } from './format';
+import { rateSlices } from './rateSlices';
 
 type Dialog = 'adjust' | 'basis' | undefined;
 
@@ -34,6 +39,7 @@ export function AccrualDetailsModal({
   });
   const accrual = query.data;
   const calculation = accrual?.calculation;
+  const slices = rateSlices(calculation?.breakdown);
   const canConfirmBasis =
     can('accrual.approve') &&
     accrual?.kind === 'PROJECT_RATE' &&
@@ -90,6 +96,17 @@ export function AccrualDetailsModal({
                     {calculation.workingDays !== null
                       ? `${String(calculation.workingDays)} из ${String(calculation.monthWorkingDays)} раб. дней`
                       : calculation.factor}
+                  </Detail>
+                )}
+                {slices.length > 1 && (
+                  <Detail label="Доля месяца">
+                    {slices.map((slice) => (
+                      <div key={slice.from}>
+                        {formatDate(slice.from)} — {formatDate(slice.to)}:{' '}
+                        {slice.workingDays} из {slice.sliceWorkingDays} раб.
+                        дней
+                      </div>
+                    ))}
                   </Detail>
                 )}
                 {calculation.quantity !== null && (

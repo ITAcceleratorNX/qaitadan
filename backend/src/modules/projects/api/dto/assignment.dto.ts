@@ -71,7 +71,13 @@ export class PaymentTermChoiceDto extends VersionDto {
   reason!: string;
 }
 export class EndAssignmentDto extends VersionDto implements EndFields {
-  @ApiPropertyOptional() @Omittable() @IsBusinessDate() endsOn?: string;
+  @ApiPropertyOptional({
+    description:
+      'Первый день без участника (этот день не оплачивается); по умолчанию — сегодня',
+  })
+  @Omittable()
+  @IsBusinessDate()
+  endsOn?: string;
   @ApiPropertyOptional({ enum: ['REMOVED', 'COMPLETED'], default: 'REMOVED' })
   @Omittable()
   @IsIn(['REMOVED', 'COMPLETED'])

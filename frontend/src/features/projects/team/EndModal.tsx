@@ -58,6 +58,10 @@ export function EndModal({
           name="endsOn"
           label="Последний день"
         />
+        <p className="hint">
+          Последний день оплачивается. Без даты участник снимается сразу, и
+          сегодняшний день не оплачивается.
+        </p>
         <TextAreaField
           control={form.control}
           name="comment"

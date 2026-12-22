@@ -1,4 +1,4 @@
-import { derivedMonthPlan, monthFactor } from './month-factor';
+import { derivedMonthPlan } from './month-factor';
 import {
   projectRateLine,
   type ProjectRateInput,
@@ -15,7 +15,7 @@ const FEBRUARY: CalendarMonth = {
   exceptions: [],
 };
 
-describe('Производственный календарь и коэффициент неполного месяца', () => {
+describe('Производственный календарь и производный план', () => {
   it('считает будни и исключения: праздник в будний день и рабочую субботу', () => {
     expect(monthWorkingDays(FEBRUARY)).toBe(20);
     expect(
@@ -35,14 +35,7 @@ describe('Производственный календарь и коэффиц�
     ).toBe(19);
   });
 
-  it('ТЗ §6: 10 из 20 рабочих дней — коэффициент 0,5, план 20 → 10', () => {
-    const factor = monthFactor('2027-02-01', '2027-02-15', FEBRUARY);
-    expect(factor).toEqual({
-      factor: '0.5000000000',
-      workingDays: 10,
-      monthWorkingDays: 20,
-      startsOn: '2027-02-15',
-    });
+  it('ТЗ §6: 10 из 20 рабочих дней — план 20 → 10', () => {
     expect(derivedMonthPlan(20, '0.5000000000')).toEqual({
       raw: '10.0000000000',
       value: 10,
@@ -51,27 +44,6 @@ describe('Производственный календарь и коэффиц�
     expect(derivedMonthPlan(3, '0.5000000000')).toEqual({
       raw: '1.5000000000',
       value: 1,
-    });
-  });
-
-  it('старт до месяца — полный месяц без календаря; неполный месяц требует подтверждённого календаря', () => {
-    expect(monthFactor('2027-02-01', '2027-01-20', null)).toMatchObject({
-      factor: '1.0000000000',
-      workingDays: null,
-    });
-    for (const calendar of [
-      null,
-      { ...FEBRUARY, confirmed: false },
-      { ...FEBRUARY, month: '2027-03-01' },
-    ])
-      expect(monthFactor('2027-02-01', '2027-02-15', calendar)).toEqual({
-        blocker: 'CALENDAR_NOT_CONFIRMED',
-      });
-  });
-
-  it('старт в выходной считается со следующего рабочего дня', () => {
-    expect(monthFactor('2027-02-01', '2027-02-13', FEBRUARY)).toMatchObject({
-      workingDays: 10,
     });
   });
 });
@@ -105,7 +77,7 @@ describe('Оклад за месяц', () => {
       amount: '300000.00',
       idempotencyKey: 'salary:e1:2027-02',
       accrualMonth: '2027-02-01',
-      formulaVersion: 'accruals-v1',
+      formulaVersion: 'accruals-v2',
       breakdown: { paymentTermId: 't1', blockers: [] },
     });
   });
@@ -145,13 +117,12 @@ describe('Оклад за месяц', () => {
   );
 });
 
-describe('Месячная ставка за проект', () => {
+describe('Ставка за проект', () => {
   const input: ProjectRateInput = {
     month: '2027-02-01',
-    assignment: { id: 'a1', validFrom: '2027-01-10', validTo: null },
-    period: { startsOn: '2027-01-10', endsOn: '2027-04-09' },
+    assignment: { id: 'a1', validFrom: '2027-02-01', validTo: null },
+    periods: [{ startsOn: '2027-02-01', endsOn: '2027-04-30' }],
     term: RATE_TERM,
-    calendar: FEBRUARY,
   };
 
   it('ТЗ §5: оклад 300 000 и два проекта по 70 000 — 440 000, оклад не делится между проектами', () => {
@@ -199,15 +170,6 @@ describe('Месячная ставка за проект', () => {
     });
   });
 
-  it('дата старта — поздняя из назначения и договорного периода', () => {
-    expect(
-      projectRateLine({
-        ...input,
-        period: { startsOn: '2027-02-15', endsOn: null },
-      })?.amount,
-    ).toBe('35000.00');
-  });
-
   it('ручная схема берёт сумму из условий назначения', () => {
     expect(
       projectRateLine({
@@ -233,32 +195,8 @@ describe('Месячная ставка за проект', () => {
       'RATE_NOT_AGREED',
     ],
     [
-      'нет даты старта',
-      { period: { startsOn: null, endsOn: null } },
-      'START_DATE_MISSING',
-    ],
-    [
-      'неполный месяц без подтверждённого календаря',
-      {
-        assignment: { id: 'a1', validFrom: '2027-02-15', validTo: null },
-        calendar: { ...FEBRUARY, confirmed: false },
-      },
-      'CALENDAR_NOT_CONFIRMED',
-    ],
-    [
-      'назначение заканчивается в месяце',
-      {
-        assignment: {
-          id: 'a1',
-          validFrom: '2027-01-10',
-          validTo: '2027-02-20',
-        },
-      },
-      'ASSIGNMENT_ENDS_IN_MONTH',
-    ],
-    [
-      'договорный период заканчивается в месяце',
-      { period: { startsOn: '2027-01-10', endsOn: '2027-02-09' } },
+      'остаток длинного периода короче месяца',
+      { periods: [{ startsOn: '2027-01-10', endsOn: '2027-02-20' }] },
       'ASSIGNMENT_ENDS_IN_MONTH',
     ],
   ])('%s — «Требует уточнения»', (_name, changes, blocker) => {
@@ -267,6 +205,124 @@ describe('Месячная ставка за проект', () => {
       amount: null,
       blockerCode: blocker,
     });
+  });
+
+  // Таблица учёта Qaitadan, ноябрь 2026: колонки AM/AN и AS/AT
+  it.each([
+    [
+      'Oilau',
+      '300000.00',
+      '2026-11-20',
+      '2026-12-19',
+      '100000.00',
+      '200000.00',
+    ],
+    ['KENSE', '300000.00', '2026-11-25', '2026-12-24', '54545.45', '245454.55'],
+    ['TECHNO', '100000.00', '2026-11-18', '2026-12-17', '40909.09', '59090.91'],
+    [
+      'KENSE, таргет',
+      '100000.00',
+      '2026-11-25',
+      '2026-12-24',
+      '18181.82',
+      '81818.18',
+    ],
+  ])(
+    '%s: %s за %s — %s делится по рабочим дням проекта',
+    (_name, rate, startsOn, endsOn, november, december) => {
+      const amounts = ['2026-11-01', '2026-12-01', '2027-01-01'].map(
+        (month) =>
+          projectRateLine({
+            month,
+            assignment: { id: 'a1', validFrom: startsOn, validTo: null },
+            periods: [{ startsOn, endsOn }],
+            term: { ...RATE_TERM, perProjectAmount: rate },
+          })?.amount,
+      );
+      expect(amounts).toEqual([november, december, undefined]);
+    },
+  );
+
+  it('проект с 1 по 30 ноября — вся ставка в ноябре', () => {
+    expect(
+      projectRateLine({
+        ...input,
+        month: '2026-11-01',
+        assignment: { id: 'a1', validFrom: '2026-11-01', validTo: null },
+        periods: [{ startsOn: '2026-11-01', endsOn: '2026-11-30' }],
+      }),
+    ).toMatchObject({ amount: '70000.00', workingDays: null });
+  });
+
+  it('продление в середине месяца: хвост старого периода и начало нового', () => {
+    const line = projectRateLine({
+      ...input,
+      month: '2026-12-01',
+      assignment: { id: 'a1', validFrom: '2026-11-20', validTo: null },
+      periods: [
+        { startsOn: '2026-11-20', endsOn: '2026-12-19' },
+        { startsOn: '2026-12-20', endsOn: '2027-01-19' },
+      ],
+    });
+    // 70 000 × 14/21 + 70 000 × 9/22
+    expect(line).toMatchObject({
+      status: 'DRAFT',
+      amount: '75303.03',
+      factor: null,
+      workingDays: null,
+      breakdown: {
+        slices: [
+          { workingDays: 14, sliceWorkingDays: 21 },
+          { workingDays: 9, sliceWorkingDays: 22 },
+        ],
+      },
+    });
+  });
+
+  it('договор на три месяца — три ставки, а не одна', () => {
+    const total = ['2026-11', '2026-12', '2027-01', '2027-02']
+      .map(
+        (month) =>
+          projectRateLine({
+            ...input,
+            month: `${month}-01`,
+            assignment: { id: 'a1', validFrom: '2026-11-20', validTo: null },
+            periods: [{ startsOn: '2026-11-20', endsOn: '2027-02-19' }],
+          })?.amount ?? '0',
+      )
+      .reduce((sum, amount) => sum.plus(amount), new MoneyDecimal(0));
+    expect(total.toFixed(0)).toBe('210000');
+  });
+
+  it('уход посреди срока: по отработанным дням, последний день оплачивается', () => {
+    // KENSE, 100 000 ₸, 25.11–24.12, последний день участия — 10.12 (validTo не входит)
+    const amount = (
+      month: string,
+      id: string,
+      from: string,
+      to: string | null,
+    ) =>
+      projectRateLine({
+        month,
+        assignment: { id, validFrom: from, validTo: to },
+        periods: [{ startsOn: '2026-11-25', endsOn: '2026-12-24' }],
+        term: { ...RATE_TERM, perProjectAmount: '100000.00' },
+      });
+    expect(amount('2026-11-01', 'a1', '2026-11-25', '2026-12-11')?.amount).toBe(
+      '18181.82',
+    );
+    expect(
+      amount('2026-12-01', 'a1', '2026-11-25', '2026-12-11'),
+    ).toMatchObject({
+      status: 'DRAFT',
+      amount: '36363.64',
+      workingDays: 8,
+      monthWorkingDays: 22,
+    });
+    // Замена с 11.12 получает остаток: 10 из 22 дней
+    expect(amount('2026-12-01', 'a2', '2026-12-11', null)?.amount).toBe(
+      '45454.55',
+    );
   });
 
   it('назначение до первого числа следующего месяца — полный месяц', () => {

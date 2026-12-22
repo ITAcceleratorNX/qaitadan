@@ -3,7 +3,6 @@ import { previewMonth, previewSummary } from './month-preview';
 
 const sources: MonthSources = {
   month: '2027-02-01',
-  calendar: { month: '2027-02-01', confirmed: true, exceptions: [] },
   salaries: [
     {
       employeeId: 'e1',
@@ -22,9 +21,8 @@ const sources: MonthSources = {
     id: `a-${projectId}`,
     employeeId: 'e1',
     projectId,
-    validFrom: '2027-01-10',
+    validFrom: '2027-02-01',
     validTo: null,
-    replacement: false,
     term: {
       id: 'salary',
       scheme: 'FIXED_PLUS_PER_PROJECT' as const,
@@ -33,7 +31,7 @@ const sources: MonthSources = {
       perProjectAmount: '70000.00',
     },
     periods: [
-      { id: `${projectId}-1`, startsOn: '2027-01-10', endsOn: '2027-04-09' },
+      { id: `${projectId}-1`, startsOn: '2027-02-01', endsOn: '2027-04-30' },
     ],
   })),
 };
@@ -55,7 +53,7 @@ describe('Расчёт месяца: оклады и проектные став
     ]);
   });
 
-  it('без договорного периода в месяце ставки нет; пролонгация в середине месяца — полный месяц нового периода', () => {
+  it('без договорного периода в месяце ставки нет; пролонгация в середине месяца — одна строка на новый период', () => {
     const [assignment] = sources.assignments;
     if (!assignment) throw new Error('No assignment');
     const lines = calculateMonth({
@@ -66,6 +64,7 @@ describe('Расчёт месяца: оклады и проектные став
         {
           ...assignment,
           id: 'a-chain',
+          validFrom: '2026-11-15',
           periods: [
             { id: 'old', startsOn: '2026-11-15', endsOn: '2027-02-14' },
             { id: 'new', startsOn: '2027-02-15', endsOn: '2027-05-14' },
@@ -76,24 +75,24 @@ describe('Расчёт месяца: оклады и проектные став
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({
       projectPeriodId: 'new',
-      line: { status: 'DRAFT', amount: '70000.00' },
+      // 70 000 × 10/21 (хвост старого отрезка) + 70 000 × 10/20 (начало нового)
+      line: { status: 'DRAFT', amount: '68333.33' },
     });
   });
 
-  it('замена в середине месяца — «Требует уточнения»', () => {
+  it('замена в середине месяца: каждый получает за свои дни, вместе — ставка', () => {
     const [assignment] = sources.assignments;
     if (!assignment) throw new Error('No assignment');
-    const [line] = calculateMonth({
+    const lines = calculateMonth({
       ...sources,
       salaries: [],
       assignments: [
-        { ...assignment, validFrom: '2027-02-15', replacement: true },
+        { ...assignment, id: 'old', validTo: '2027-02-10' },
+        { ...assignment, id: 'new', validFrom: '2027-02-10' },
       ],
     });
-    expect(line?.line).toMatchObject({
-      status: 'NEEDS_REVIEW',
-      blockerCode: 'ASSIGNMENT_ENDS_IN_MONTH',
-    });
+    // 7 и 13 рабочих дней из 20
+    expect(lines.map((l) => l.line.amount)).toEqual(['24500.00', '45500.00']);
   });
 });
 

@@ -1832,7 +1832,7 @@ enum AccrualBlocker {
   START_DATE_MISSING
   /// Оклад за неполный месяц найма или увольнения: правило не утверждено
   SALARY_PARTIAL_MONTH
-  /// Назначение заканчивается в месяце (замена, последний месяц): правило не утверждено
+  /// Остаток длинного договора короче месяца: правило не утверждено
   ASSIGNMENT_ENDS_IN_MONTH
   /// Условия оплаты сменились внутри месяца
   TERMS_CHANGED_IN_MONTH
@@ -1923,9 +1923,9 @@ model Accrual {
   amount              Decimal?           @db.Decimal(14, 2)
   /// Количество принятых единиц сдельной строки
   quantity            Decimal?           @db.Decimal(14, 3)
-  /// Тариф за единицу или месячная ставка до коэффициента
+  /// Тариф за единицу или ставка за отрезок договора
   unitRate            Decimal?           @map("unit_rate") @db.Decimal(14, 2)
-  /// Коэффициент неполного месяца; 1 — полный месяц
+  /// Доля отрезка договора в месяце; 1 — весь отрезок, NULL — отрезков два (breakdown.slices)
   factor              Decimal?           @db.Decimal(12, 10)
   workingDays         Int?               @map("working_days")
   monthWorkingDays    Int?               @map("month_working_days")

@@ -50,7 +50,7 @@ describe('команда проекта', () => {
               employeeName: 'Прежний сайтолог',
               endReason: 'REPLACED',
               endComment: 'Перегружен',
-              validTo: '2026-11-30',
+              validTo: '2026-12-01',
               paymentTerm: null,
               rateStatus: 'NOT_AGREED',
             }),
@@ -65,6 +65,8 @@ describe('команда проекта', () => {
     expect(within(past).getByText('Перегружен')).not.toBeVisible();
     await userEvent.setup().click(within(past).getByText('Показать (1)'));
     expect(within(past).getByText('Перегружен')).toBeVisible();
+    // validTo — первый день без участника: в команде виден последний день участия
+    expect(within(past).getByText(/— 30\.11\.2026/)).toBeVisible();
   });
 
   it('без права на ставки колонки «Ставка» нет', async () => {

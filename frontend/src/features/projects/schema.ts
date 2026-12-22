@@ -1,3 +1,4 @@
+import { addDays } from '../../shared/lib/days';
 import { z } from 'zod';
 import { compare } from '../../shared/lib/decimal';
 import {
@@ -86,9 +87,10 @@ export const endSchema = z.object({
   comment: optionalText(1000),
 });
 export type EndForm = z.infer<typeof endSchema>;
+/** В форме — последний день участия; в API `endsOn` — первый день без участника. */
 export const endBody = (values: EndForm) => ({
   reason: values.reason,
-  ...(values.endsOn ? { endsOn: values.endsOn } : {}),
+  ...(values.endsOn ? { endsOn: addDays(values.endsOn, 1) } : {}),
   comment: orNull(values.comment),
 });
 
