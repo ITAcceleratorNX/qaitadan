@@ -4,17 +4,17 @@ import {
   NOV,
   runA,
   sum,
-} from '../../../../../test/support/adwave-control-november';
-import { MoneyDecimal } from '../../../../platform/money/money';
-import { buildXlsx } from '../../../../platform/files/xlsx';
-import { statementSheets } from '../../application/adwave-statement-export';
+} from '../../../../test/support/adwave-control-november';
+import { MoneyDecimal } from '../../../platform/money/money';
+import { buildXlsx } from '../../../platform/files/xlsx';
+import { statementSheets } from './adwave-statement-export';
 import {
   summarizeMonth,
   toTenge,
   type Adjustment,
   type EmployeeMonth,
   type OpeningBalance,
-} from '../adwave-payroll';
+} from '../domain/adwave-payroll';
 import {
   diffSnapshots,
   plannedCarryovers,
@@ -22,7 +22,7 @@ import {
   totalsMismatch,
   type SnapshotEmployee,
   type StatementSnapshot,
-} from './snapshot';
+} from '../domain/adwave-statement/snapshot';
 
 /** Снимок из свода сотрудников 2.2: имена — коды, проекты — названия периодов. */
 function snapshotOf(
