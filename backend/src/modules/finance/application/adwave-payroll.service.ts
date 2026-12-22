@@ -20,7 +20,12 @@ import {
   type PayRules,
   type RunIssue,
 } from '../domain/adwave-payroll';
-import { AdwavePayrollInputs, inputHash } from './adwave-payroll-snapshot';
+import { AdwavePayrollChanges } from './adwave-payroll-changes';
+import {
+  AdwavePayrollInputs,
+  inputHash,
+  resultHash,
+} from './adwave-payroll-snapshot';
 import { AdwavePayrollStaleness } from './adwave-payroll-staleness';
 import { totalsOf } from './adwave-payroll-view';
 
@@ -52,6 +57,9 @@ const ACTIONS: Record<string, string> = {
   OPENING_BALANCE_UNKNOWN: 'ENTER_OPENING_BALANCE',
 };
 
+/** Ключ запуска по заданию: редакция источников даёт ровно один запуск. */
+export const REFRESH_KEY_PREFIX = 'refresh:';
+
 export const presentIssue = (issue: RunIssue) => ({
   ...issue,
   status: 'NEEDS_CLARIFICATION' as const,
@@ -71,6 +79,7 @@ export class AdwavePayrollService {
     private readonly calendar: BusinessCalendar,
     private readonly audit: AuditWriter,
     private readonly staleness: AdwavePayrollStaleness,
+    private readonly changes: AdwavePayrollChanges,
   ) {}
 
   /** AdWave-направление запроса: указанное или единственное со схемами AdWave. */
@@ -79,16 +88,29 @@ export class AdwavePayrollService {
     permission: (typeof P)[keyof typeof P],
     id?: string,
   ) {
+    const directionId = await this.active(id);
+    if (!access.allows(permission, directionId, {}))
+      throw new DomainError('FORBIDDEN');
+    return directionId;
+  }
+
+  /** Направление, начисления которого читатель видит полностью или только свои. */
+  async readable(access: AccessContext, id?: string) {
+    const directionId = await this.active(id);
+    if (!access.allows(P.ACCRUAL_BASIS_READ, directionId, { SELF: true }))
+      throw new DomainError('FORBIDDEN');
+    return directionId;
+  }
+
+  private async active(id?: string) {
     const rows = await this.txHost.tx.direction.findMany({
       where: { adwavePay: true, isActive: true, ...(id ? { id } : {}) },
       select: { id: true },
     });
-    if (rows.length !== 1)
+    const [row] = rows;
+    if (rows.length !== 1 || !row)
       throw new DomainError('ADWAVE_DIRECTION_UNAVAILABLE');
-    const [{ id: directionId }] = rows as [{ id: string }];
-    if (!access.allows(permission, directionId, {}))
-      throw new DomainError('FORBIDDEN');
-    return directionId;
+    return row.id;
   }
 
   /** «Проверить данные»: пропуски со ссылками, начисления не меняются. */
@@ -190,58 +212,167 @@ export class AdwavePayrollService {
           throw new DomainError('ADWAVE_PAYROLL_KEY_REUSED');
         return this.present(repeat.id);
       }
+      await this.changes.lock(directionId);
       await this.staleness.assertMonthOpen(directionId, month);
-      const [active] = await db.$queryRaw<{ id: string; version: number }[]>`
-        SELECT id, version FROM adwave_payroll_runs
-        WHERE direction_id = ${directionId}::uuid AND month = ${businessDateToUtc(month)}
-          AND status <> 'SUPERSEDED'
-        FOR UPDATE`;
+      const active = await this.lockActive(directionId, month);
       if ((active?.version ?? null) !== (request.expectedVersion ?? null))
-        throw new DomainError('ADWAVE_PAYROLL_CONFLICT');
-      const input = await this.inputs.input(
-        directionId,
-        month,
-        calculatedOn,
-        rules,
-      );
-      const result = calculateMonthRun(input);
-      const id = randomUUID();
-      if (active) {
-        await this.staleness.withdrawFromReview(
-          directionId,
-          [month],
-          'Месяц пересчитан: сформируйте новую версию ведомости',
-        );
-        await db.adwavePayrollRun.update({
-          where: { id: active.id },
-          data: {
-            status: 'SUPERSEDED',
-            supersededById: id,
-            version: { increment: 1 },
-          },
+        throw new DomainError('ADWAVE_PAYROLL_CONFLICT', {
+          currentVersion: active?.version ?? null,
         });
-      }
-      await this.persist(id, result, {
+      const id = await this.replace(active?.id ?? null, {
         directionId,
         month,
         calculatedOn,
         rules,
-        inputHash: inputHash(input),
         idempotencyKey: request.idempotencyKey,
         requestHash,
         actorId: access.userId,
       });
-      await this.audit.record({
-        action: 'CREATE',
-        entityType: 'AdwavePayrollRun',
-        entityId: id,
-        changes: {
-          month: { from: null, to: month },
-          replaces: { from: null, to: active?.id ?? null },
-        },
-      });
       return this.present(id);
     });
+  }
+
+  /**
+   * Обновление открытого месяца по заданию (ТЗ 2.5 §3): та же функция, что и у кнопки
+   * «Пересчитать». Вызывается в транзакции обработчика под блокировкой направления.
+   * Данные вернулись к прежним — отметка снимается, лишний запуск не создаётся.
+   */
+  async refresh(job: {
+    readonly directionId: string;
+    readonly month: BusinessDate;
+    readonly actorId: string;
+    readonly idempotencyKey: string;
+  }) {
+    const db = this.txHost.tx;
+    const active = await this.lockActive(job.directionId, job.month);
+    if (!active) return null;
+    const run = await db.adwavePayrollRun.findUniqueOrThrow({
+      where: { id: active.id },
+    });
+    const { calculatedOn, rules, hash } = await this.changes.evaluate(
+      job.directionId,
+      job.month,
+      run,
+    );
+    if (hash !== null && hash === run.resultHash) {
+      if (run.staleAt)
+        await db.adwavePayrollRun.update({
+          where: { id: run.id },
+          data: { staleAt: null, version: { increment: 1 } },
+        });
+      await this.changes.complete(job.directionId, job.month, run.id, hash, 0);
+      return run.id;
+    }
+    return this.replace(run.id, {
+      directionId: job.directionId,
+      month: job.month,
+      calculatedOn,
+      rules,
+      idempotencyKey: job.idempotencyKey,
+      requestHash: createHash('sha256')
+        .update(job.idempotencyKey)
+        .digest('hex'),
+      actorId: job.actorId,
+    });
+  }
+
+  private async lockActive(directionId: string, month: BusinessDate) {
+    const [active] = await this.txHost.tx.$queryRaw<
+      { id: string; version: number }[]
+    >`
+      SELECT id, version FROM adwave_payroll_runs
+      WHERE direction_id = ${directionId}::uuid AND month = ${businessDateToUtc(month)}
+        AND status <> 'SUPERSEDED'
+      FOR UPDATE`;
+    return active ?? null;
+  }
+
+  /** Новый запуск вместо действующего: результат, связь с прежним, журнал и задание. */
+  private async replace(
+    previousId: string | null,
+    meta: {
+      directionId: string;
+      month: BusinessDate;
+      calculatedOn: BusinessDate;
+      rules: PayRules;
+      idempotencyKey: string;
+      requestHash: string;
+      actorId: string;
+    },
+  ) {
+    const db = this.txHost.tx;
+    const { directionId, month } = meta;
+    const input = await this.inputs.input(
+      directionId,
+      month,
+      meta.calculatedOn,
+      meta.rules,
+    );
+    const result = calculateMonthRun(input);
+    const hash = resultHash(result);
+    const id = randomUUID();
+    if (previousId) {
+      await this.staleness.withdrawFromReview(
+        directionId,
+        [month],
+        'Месяц пересчитан: сформируйте новую версию ведомости',
+        meta.actorId,
+      );
+      await db.adwavePayrollRun.update({
+        where: { id: previousId },
+        data: {
+          status: 'SUPERSEDED',
+          supersededById: id,
+          version: { increment: 1 },
+        },
+      });
+    }
+    await this.persist(id, result, {
+      ...meta,
+      inputHash: inputHash(input),
+      resultHash: hash,
+    });
+    await this.audit.record({
+      action: 'CREATE',
+      entityType: 'AdwavePayrollRun',
+      entityId: id,
+      changes: {
+        month: { from: null, to: month },
+        replaces: { from: null, to: previousId },
+      },
+    });
+    await this.changes.complete(
+      directionId,
+      month,
+      id,
+      hash,
+      previousId ? await this.affected(previousId, id) : null,
+    );
+    return id;
+  }
+
+  /** У скольких сотрудников изменился итог месяца, будущие части или полнота данных. */
+  private async affected(previousId: string, nextId: string) {
+    const rows = await this.txHost.tx.adwavePayrollEmployee.findMany({
+      where: { runId: { in: [previousId, nextId] } },
+    });
+    const state = new Map<string, Map<string, string>>();
+    for (const row of rows) {
+      const own = state.get(row.employeeId) ?? new Map<string, string>();
+      own.set(
+        row.runId,
+        JSON.stringify([
+          row.preliminary.toString(),
+          row.monthTotal.toString(),
+          row.future,
+          row.issues,
+        ]),
+      );
+      state.set(row.employeeId, own);
+    }
+    return [...state.values()].filter(
+      (own) => own.get(previousId) !== own.get(nextId),
+    ).length;
   }
 
   private async persist(
@@ -253,6 +384,7 @@ export class AdwavePayrollService {
       calculatedOn: BusinessDate;
       rules: PayRules;
       inputHash: string;
+      resultHash: string;
       idempotencyKey: string;
       requestHash: string;
       actorId: string;
@@ -270,6 +402,7 @@ export class AdwavePayrollService {
         rules: json(meta.rules),
         rulesVersion: PAYROLL_RULES_VERSION,
         inputHash: meta.inputHash,
+        resultHash: meta.resultHash,
         status: run.issues.length ? 'NEEDS_CLARIFICATION' : 'DRAFT',
         totals: json(totalsOf(run)),
         employeeCount: run.employees.length,
@@ -354,6 +487,7 @@ export class AdwavePayrollService {
       employeeCount: run.employeeCount,
       issueCount: run.issueCount,
       totals: run.totals,
+      automatic: run.idempotencyKey.startsWith(REFRESH_KEY_PREFIX),
       createdAt: run.createdAt.toISOString(),
     };
   }

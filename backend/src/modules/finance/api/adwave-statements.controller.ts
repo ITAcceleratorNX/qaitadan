@@ -30,6 +30,7 @@ import {
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
 import { IsBusinessDate } from '../../../platform/time/is-business-date.decorator';
+import { AdwaveDiscrepancies } from '../application/adwave-discrepancies';
 import { AdwaveStatementExport } from '../application/adwave-statement-export';
 import { AdwaveStatementQuery } from '../application/adwave-statement-query';
 import { AdwaveStatementService } from '../application/adwave-statement.service';
@@ -43,6 +44,7 @@ import {
 } from './dto/adwave-statement.dto';
 import {
   StatementChangesResponse,
+  StatementDiscrepanciesResponse,
   StatementIdResponse,
   StatementMonthResponse,
   StatementResponse,
@@ -73,6 +75,7 @@ export class AdwaveStatementsController {
     private readonly statements: AdwaveStatementService,
     private readonly query: AdwaveStatementQuery,
     private readonly exports: AdwaveStatementExport,
+    private readonly discrepancies: AdwaveDiscrepancies,
   ) {}
 
   @Get('months/:month')
@@ -144,6 +147,21 @@ export class AdwaveStatementsController {
     @Query() query: StatementVersionQueryDto,
   ) {
     return this.query.changes(access, id, query.revision);
+  }
+
+  @Get(':id/discrepancies')
+  @RequirePermission(P.ACCRUAL_BASIS_READ)
+  @ApiOperation({
+    summary: 'Расхождение защищённой ведомости с текущими данными',
+    description:
+      'Только для утверждённой и закрытой: суммы не меняются. Поправку в открытом месяце создаёт пользователь с правом корректировки; учтённое поправками вычитается.',
+  })
+  @ApiDataResponse(StatementDiscrepanciesResponse)
+  discrepancy(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.discrepancies.get(access, id);
   }
 
   @Post(':id/submit')

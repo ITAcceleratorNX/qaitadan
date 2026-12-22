@@ -240,4 +240,70 @@ describe('Ведомости AdWave', () => {
       screen.queryByRole('button', { name: 'Утвердить ведомость' }),
     ).not.toBeInTheDocument();
   });
+
+  it('защищённая ведомость: расхождение видно, поправка — в открытом месяце', async () => {
+    const sent = vi.fn();
+    open({ ...STATEMENT, status: 'CLOSED', actions: ['EXPORT'] }, [
+      'accrual.calculate',
+    ]);
+    server.use(
+      http.get(`${API}/adwave-payroll/statements/st-1/discrepancies`, () =>
+        ok({
+          protected: true,
+          unresolved: 0,
+          canAdjust: true,
+          rows: [
+            {
+              employeeId: 'e-1',
+              employeeName: 'Таргетолог Оксана',
+              delta: '-5000',
+              compensated: '0',
+              remaining: '-5000',
+              lines: [
+                {
+                  kind: 'PART',
+                  projectId: 'p-1',
+                  projectName: 'DR.ZUB',
+                  periodId: 'per-1',
+                  roleName: 'Таргетолог',
+                  month: '2026-11-01',
+                  before: '66818',
+                  after: '61818',
+                  delta: '-5000',
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+      http.post(`${API}/adwave-payroll/adjustments`, async ({ request }) => {
+        sent(await request.json());
+        return ok({ id: 'adj-1' });
+      }),
+    );
+    const user = await openStatements();
+    const block = await screen.findByRole('region', {
+      name: 'Расхождение с данными',
+    });
+    expect(within(block).getByRole('link', { name: 'DR.ZUB' })).toHaveAttribute(
+      'href',
+      '/projects/list/p-1?tab=team',
+    );
+    await user.click(
+      within(block).getByRole('button', { name: /Создать поправку/ }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    await vi.waitFor(() => {
+      expect(sent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          employeeId: 'e-1',
+          kind: 'ADJUSTMENT',
+          amount: '-5000',
+          projectId: 'p-1',
+          sourceStatementId: 'st-1',
+        }),
+      );
+    });
+  });
 });

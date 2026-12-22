@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 333.
+Всего маршрутов: 337.
 
 ## analytics
 
@@ -235,6 +235,8 @@
 | `GET /adwave-payroll/check` | `accrual.calculate` | Проверить данные месяца |
 | `POST /adwave-payroll/runs` | `accrual.calculate` | Рассчитать или пересчитать месяц |
 | `GET /adwave-payroll/months/:month` | `accrual.basis.read` | Действующий черновик месяца и история запусков |
+| `GET /adwave-payroll/refresh` | `accrual.basis.read` | Состояние автоматического обновления месяца |
+| `POST /adwave-payroll/refresh/retry` | `accrual.calculate` | Повторить обновление после сбоя |
 | `GET /adwave-payroll/runs/:id/employees` | `accrual.basis.read` | Свод запуска: строка на сотрудника |
 | `GET /adwave-payroll/runs/:id/employees/:employeeId` | `accrual.basis.read` | Расшифровка сотрудника: компоненты, формулы, части и поправки |
 | `GET /adwave-payroll/adjustments` | `accrual.basis.read` | Поправки и штрафы месяца |
@@ -245,6 +247,7 @@
 | `GET /adwave-payroll/statements/:id` | `accrual.basis.read` | Ведомость: заголовок, итоги, замечания, журнал |
 | `GET /adwave-payroll/statements/:id/rows` | `accrual.basis.read` | Строки ведомости с разворотом по ролям и проектам |
 | `GET /adwave-payroll/statements/:id/changes` | `accrual.basis.read` | Изменения версии относительно предыдущей |
+| `GET /adwave-payroll/statements/:id/discrepancies` | `accrual.basis.read` | Расхождение защищённой ведомости с текущими данными |
 | `POST /adwave-payroll/statements/:id/submit` | `accrual.calculate` | Передать на проверку |
 | `POST /adwave-payroll/statements/:id/return` | `accrual.approve` | Вернуть на доработку с комментарием |
 | `POST /adwave-payroll/statements/:id/approve` | `accrual.approve` | Утвердить ведомость целиком |
@@ -281,6 +284,7 @@
 | `GET /employees/:employeeId/accruals` | `accrual.read` | Начисления сотрудника по месяцам, проектам, видам и статусам; со своей областью — только свои |
 | `GET /finance/project-economics` | `project.finance.read` | План и расчётный факт по договорным периодам проектов |
 | `GET /finance/project-economics/:periodId` | `project.finance.read` | Экономика периода; ФОТ по сотрудникам и оклады — с правом на основания начислений |
+| `GET /finance/project-economics/:periodId/breakdown` | `accrual.basis.read` | Расшифровка ФОТ периода AdWave до сотрудника, роли и месяца |
 | `GET /finance/accrual-summary` | `accrual.read` | Сводка начислений: месяц × направление × вид × статус |
 
 ## health

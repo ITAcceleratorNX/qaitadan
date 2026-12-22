@@ -16,7 +16,7 @@ import {
 } from '../../../shared/ui/form';
 import { useToast } from '../../../shared/ui/Toast';
 import { useAuth } from '../../auth/AuthContext';
-import type { Project } from '../api';
+import { PROJECTS_KEY, type Project } from '../api';
 import { Section } from '../card/Section';
 
 type Member = QualityMemberResponse;
@@ -178,7 +178,8 @@ function QualityModal({
         }),
       ),
     onSuccess: async () => {
-      await cache.invalidateQueries({ queryKey });
+      // Вся карточка: вместе с формой перечитывается состояние начислений
+      await cache.invalidateQueries({ queryKey: PROJECTS_KEY });
       toast.success('Оценка сохранена');
       onClose();
     },

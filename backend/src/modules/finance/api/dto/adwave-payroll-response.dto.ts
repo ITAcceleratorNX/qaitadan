@@ -1,4 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { CHANGE_SOURCES } from '../../application/adwave-payroll-changes';
+import { REFRESH_STATES } from '../../application/adwave-payroll-refresh-query';
 
 const NULLABLE_STRING = { type: String, nullable: true } as const;
 
@@ -77,7 +79,63 @@ export class PayrollRunResponse {
   @ApiProperty() employeeCount!: number;
   @ApiProperty() issueCount!: number;
   @ApiProperty({ type: PayrollTotalsResponse }) totals!: PayrollTotalsResponse;
+  @ApiProperty({ description: 'Создан автоматическим обновлением' })
+  automatic!: boolean;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
+}
+
+class PayrollChangeResponse {
+  @ApiProperty() revision!: number;
+  @ApiProperty({ enum: Object.keys(CHANGE_SOURCES) }) sourceType!: string;
+  @ApiProperty(NULLABLE_STRING) sourceId!: string | null;
+  @ApiProperty(NULLABLE_STRING) projectId!: string | null;
+  @ApiProperty(NULLABLE_STRING) projectName!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) versionBefore!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) versionAfter!: number | null;
+  @ApiProperty({
+    ...NULLABLE_STRING,
+    description: 'null — изменение нашла фоновая проверка',
+  })
+  actorName!: string | null;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+  @ApiProperty({
+    ...NULLABLE_STRING,
+    description: 'Запуск, в котором правка учтена; null — ещё нет',
+  })
+  runId!: string | null;
+}
+
+/** Состояние обновления месяца (ТЗ 2.5): операция — пара «направление и месяц». */
+export class PayrollRefreshResponse {
+  @ApiProperty() directionId!: string;
+  @ApiProperty({ format: 'date' }) month!: string;
+  @ApiProperty({
+    enum: [...REFRESH_STATES],
+    description:
+      'UPDATING — ждёт обновления, FAILED — сбой с причиной, LOCKED — месяц утверждён или закрыт',
+  })
+  state!: string;
+  @ApiProperty(NULLABLE_STRING) runId!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) runVersion!: number | null;
+  @ApiProperty(NULLABLE_STRING) statementId!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) statementRevision!:
+    number | null;
+  @ApiProperty({ description: 'Последняя запрошенная редакция источников' })
+  requestedRevision!: number;
+  @ApiProperty({ description: 'Последняя учтённая редакция источников' })
+  processedRevision!: number;
+  @ApiProperty({ ...NULLABLE_STRING, format: 'date-time' }) requestedAt!:
+    string | null;
+  @ApiProperty({ ...NULLABLE_STRING, format: 'date-time' }) lastSuccessAt!:
+    string | null;
+  @ApiProperty() attempts!: number;
+  @ApiProperty(NULLABLE_STRING) errorCode!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) affectedEmployees!:
+    number | null;
+  @ApiProperty({ type: Number, nullable: true }) problemRows!: number | null;
+  @ApiProperty() canRetry!: boolean;
+  @ApiProperty({ type: [PayrollChangeResponse] })
+  changes!: PayrollChangeResponse[];
 }
 
 export class PayrollMonthResponse {
@@ -228,7 +286,7 @@ export class AdwaveAdjustmentCreatedResponse {
   @ApiProperty(NULLABLE_STRING) transferId!: string | null;
   @ApiProperty({
     type: [String],
-    description: 'Месяцы, черновики которых помечены «Нужен пересчёт»',
+    description: 'Месяц правки: открытый расчёт обновится сам',
   })
   affectedMonths!: string[];
 }

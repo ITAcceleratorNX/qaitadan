@@ -10,8 +10,24 @@ export const NOT_CALCULATED: Record<
 > = {
   CHECK_MISSING: 'нет суммы договора',
   PARAMETERS_MISSING: 'нет финансового профиля',
-  SALARY_BASE_MISSING: 'нет окладов за месяцы участия',
+  SALARY_BASE_MISSING:
+    'нет базы для доли оклада: окладов или норматива проектов',
   LINES_NEED_REVIEW: 'есть начисления, требующие уточнения',
+  MONTH_NOT_CALCULATED: 'месяц ещё не рассчитан',
+  SALARY_SPLIT_RULE_MISSING:
+    'нет правила, как делить оклад между двумя периодами месяца',
+  ADJUSTMENT_PERIOD_AMBIGUOUS: 'неясно, к какому периоду отнести поправку',
+  ADMIN_BASE_MISSING: 'в финансовом профиле нет плановой выручки',
+};
+
+/** Где пользователь исправляет причину. */
+export const FIX: Partial<Record<string, string>> = {
+  CHECK_MISSING: 'договор или «Данные периода» на вкладке «Основное»',
+  PARAMETERS_MISSING: 'Финансы → финансовый профиль',
+  ADMIN_BASE_MISSING: 'Финансы → финансовый профиль',
+  SALARY_BASE_MISSING: 'условия оплаты AdWave в карточке тимлида',
+  LINES_NEED_REVIEW: 'вкладка «Команда» и данные периода',
+  MONTH_NOT_CALCULATED: 'Финансы → Зарплата AdWave → «Рассчитать»',
 };
 
 export const money = (value: string | null | undefined) =>
@@ -21,12 +37,24 @@ export const money = (value: string | null | undefined) =>
 export const percent = (value: string | null | undefined) =>
   value ? `${formatQuantity(round(movePoint(value, 2), 1))} %` : '—';
 
+/** Разница маржинальности — в процентных пунктах. */
+export const points = (value: string | null | undefined) =>
+  value
+    ? `${value.startsWith('-') ? '−' : '+'}${formatQuantity(value.replace('-', ''))} п. п.`
+    : '—';
+
 /** Факт: посчитан, предварительный (есть неподтверждённые строки) или нет. */
-export function ActualState({ actual }: { actual: Economics['actual'] }) {
+export function ActualState({
+  economics: { actual, adwave },
+}: {
+  economics: Pick<Economics, 'actual' | 'adwave'>;
+}) {
   if (actual.status === 'NOT_CALCULATED')
     return <StatusBadge tone="warning">Не рассчитано</StatusBadge>;
-  if (actual.fotPreliminary && compare(actual.fotPreliminary, '0') > 0)
-    return <StatusBadge tone="info">Предварительно</StatusBadge>;
+  const preliminary = adwave
+    ? !adwave.confirmed
+    : actual.fotPreliminary && compare(actual.fotPreliminary, '0') > 0;
+  if (preliminary) return <StatusBadge tone="info">Предварительно</StatusBadge>;
   return <StatusBadge tone="success">По подтверждённым</StatusBadge>;
 }
 

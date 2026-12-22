@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { signedMoney } from '../../shared/lib/format';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { formatDate } from '../../shared/lib/format';
 import { DataTable } from '../../shared/ui/DataTable';
@@ -8,7 +7,8 @@ import { Loading, ProtectedError } from '../../shared/ui/QueryState';
 import { Detail, formatMonth } from '../accruals/format';
 import { useReferences } from '../references/ReferencesContext';
 import { economicsApi, type EconomicsDetail } from './api';
-import { ActualState, money, NotCalculatedReasons, percent } from './format';
+import { ActualState, money, NotCalculatedReasons } from './format';
+import { PlanFactTable } from './PlanFactTable';
 
 type Fot = NonNullable<EconomicsDetail['fot']>[number];
 type Share = NonNullable<EconomicsDetail['salaryShares']>[number];
@@ -121,43 +121,21 @@ export function EconomicsDetailsModal({
             Маржа модельная: ФОТ, налог и административная доля по финансовому
             профилю, а не бухгалтерская прибыль.
           </p>
-          <dl className="detail-grid" aria-label="План">
-            <Detail label="Чек по договору">{money(economics.checkKzt)}</Detail>
-            <Detail label="ФОТ план">{money(economics.plan?.fotTotal)}</Detail>
-            <Detail label="Маржа план">
-              {money(economics.plan?.margin)} (
-              {percent(economics.plan?.marginPct)})
-            </Detail>
-          </dl>
           <dl className="detail-grid" aria-label="Факт">
+            <Detail label="Чек по договору">{money(economics.checkKzt)}</Detail>
             <Detail label="Факт">
-              <ActualState actual={economics.actual} />{' '}
+              <ActualState economics={economics} />{' '}
               <NotCalculatedReasons actual={economics.actual} />
             </Detail>
-            {economics.actual.status === 'CALCULATED' && (
-              <>
-                <Detail label="ФОТ факт">
-                  {money(economics.actual.fotTotal)}: подтверждено{' '}
-                  {money(economics.actual.fotApproved)}, предварительно{' '}
-                  {money(economics.actual.fotPreliminary)}, доля окладов{' '}
-                  {money(economics.actual.salaryShare)}
-                </Detail>
-                <Detail label="Налог и адм. доля">
-                  {money(economics.actual.taxAmount)} ·{' '}
-                  {money(economics.actual.adminShare)}
-                </Detail>
-                <Detail label="Маржа факт">
-                  {money(economics.actual.margin)} (
-                  {percent(economics.actual.marginPct)})
-                </Detail>
-              </>
-            )}
-            {economics.deviation && (
-              <Detail label="Отклонение маржи">
-                {signedMoney(economics.deviation.margin)}
+            {economics.actual.fotApproved && (
+              <Detail label="Состав ФОТ">
+                подтверждено {money(economics.actual.fotApproved)},
+                предварительно {money(economics.actual.fotPreliminary)}, доля
+                окладов {money(economics.actual.salaryShare)}
               </Detail>
             )}
           </dl>
+          <PlanFactTable economics={economics} />
           <Breakdown economics={economics} />
         </>
       )}

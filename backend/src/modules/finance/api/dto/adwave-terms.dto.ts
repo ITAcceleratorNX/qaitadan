@@ -4,8 +4,11 @@ import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsInt,
   IsOptional,
   IsUUID,
+  Max,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { Text } from '../../../../platform/http/text.decorator';
@@ -59,6 +62,17 @@ export class TermDto {
   @IsOptional()
   @IsUUID()
   schemeId?: string | null;
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'Только для тимлида: плановое число проектов — база доли оклада в экономике проекта',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  plannedProjects?: number | null;
   @ApiProperty({ description: 'Причина: согласование или изменение условий' })
   @Text(500)
   reason!: string;
@@ -98,6 +112,8 @@ export class TermResponse {
   validTo!: string | null;
   @ApiProperty({ type: String, nullable: true }) schemeId!: string | null;
   @ApiProperty({ type: String, nullable: true }) schemeName!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) plannedProjects!:
+    number | null;
   @ApiProperty({
     type: String,
     nullable: true,

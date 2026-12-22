@@ -144,6 +144,12 @@ export const EXPECTED_CHECK_AND_EXCLUSION_CONSTRAINTS: readonly string[] = [
   'adwave_payroll_statement_events.ck_adwave_statement_events_key',
   'adwave_payroll_carryovers.ck_adwave_carryovers_months',
   'adwave_payroll_carryovers.ck_adwave_carryovers_days',
+  // ТЗ 2.5–2.6: задания на пересчёт, журнал причин, база доли оклада
+  'adwave_employee_terms.ck_adwave_terms_planned_projects',
+  'adwave_payroll_refreshes.ck_adwave_refreshes_month',
+  'adwave_payroll_refreshes.ck_adwave_refreshes_revisions',
+  'adwave_payroll_refreshes.ck_adwave_refreshes_failed',
+  'adwave_payroll_changes.ck_adwave_changes_revision',
   'project_assignments.ex_preliminary_assignments_no_overlap',
   'project_scope_item_assignments.ck_scope_assignments_volume',
   'auth_sessions.ck_auth_sessions_expires_after_created',

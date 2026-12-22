@@ -18,6 +18,7 @@ import { useToast } from '../../../shared/ui/Toast';
 import { Issues } from '../Issues';
 import { issueLabel } from '../labels';
 import { payrollKey } from '../api';
+import { Discrepancies } from './Discrepancies';
 import { ReturnModal } from './ReturnModal';
 import { StatementChangesView } from './StatementChanges';
 import { StatementRowDetails } from './StatementRowDetails';
@@ -296,6 +297,10 @@ export function StatementsPanel({ month }: { month: string }) {
       ) : (
         <>
           <StatementHeader statement={statement} />
+          {(statement.status === 'APPROVED' ||
+            statement.status === 'CLOSED') && (
+            <Discrepancies statement={statement} onSaved={refresh} />
+          )}
           {statement.revision > 1 && (
             <p className="hint">
               <button

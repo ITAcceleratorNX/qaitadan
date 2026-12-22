@@ -70,6 +70,9 @@ export function AdwaveTermsSection({
               )}
             </li>
           ))}
+          {t.roleCode === 'TEAM_LEAD' && (
+            <li>Норматив проектов: {t.plannedProjects ?? 'не указан'}</li>
+          )}
         </ul>
       ),
     },
@@ -132,6 +135,7 @@ export function AdwaveTermsSection({
                         roleCode: t.roleCode,
                         grade: t.grade,
                         date: today(),
+                        plannedProjects: t.plannedProjects,
                       },
                     });
                   },

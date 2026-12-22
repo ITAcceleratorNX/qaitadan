@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { AdwavePayrollChanges } from './adwave-payroll-changes';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { type AccessContext, P } from '../../../access/policy';
@@ -49,6 +50,8 @@ export interface TermInput {
   readonly grade?: AdwaveGrade | null;
   readonly validFrom: BusinessDate;
   readonly schemeId?: string | null;
+  /** Плановое число проектов тимлида: база доли оклада в экономике проекта (ТЗ 2.6) */
+  readonly plannedProjects?: number | null;
   readonly reason: string;
   readonly values: readonly Component[];
 }
@@ -71,6 +74,7 @@ export function presentTerm(row: TermRow, newerSchemeId: string | null = null) {
     validTo: row.validTo && utcToBusinessDate(row.validTo),
     schemeId: row.schemeId,
     schemeName: row.scheme?.name ?? null,
+    plannedProjects: row.plannedProjects,
     newerSchemeId,
     previousId: row.previousId,
     reason: row.reason,
@@ -123,6 +127,7 @@ export class AdwaveEmployeeTermsService {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly employees: EmployeesFacade,
     private readonly audit: AuditWriter,
+    private readonly changes: AdwavePayrollChanges,
   ) {}
 
   async list(access: AccessContext, employeeId: string) {
@@ -187,9 +192,11 @@ export class AdwaveEmployeeTermsService {
         P.COMPENSATION_WRITE,
         employeeId,
       );
-      await this.employees.assertEditable(employeeId);
       const db = this.txHost.tx;
       const direction = await adwaveDirection(db);
+      // До блокировки сотрудника: расчёт под этой блокировкой ссылается на сотрудников
+      await this.changes.lock(direction.id);
+      await this.employees.assertEditable(employeeId);
       if (!direction.isActive)
         throw new DomainError('ADWAVE_DIRECTION_UNAVAILABLE');
       const works = await db.employeeDirection.count({
@@ -199,6 +206,10 @@ export class AdwaveEmployeeTermsService {
         throw new DomainError('ADWAVE_TERMS_INVALID', { field: 'employeeId' });
       const grade = input.grade ?? null;
       validateTerms({ ...input, grade });
+      if (input.plannedProjects != null && input.roleCode !== 'TEAM_LEAD')
+        throw new DomainError('ADWAVE_TERMS_INVALID', {
+          field: 'plannedProjects',
+        });
       const role = await this.role(db, input.roleCode);
       let template: Component[] | null = null;
       if (input.schemeId) {
@@ -257,6 +268,7 @@ export class AdwaveEmployeeTermsService {
           validFrom: from,
           validTo: next?.validFrom ?? null,
           schemeId: input.schemeId ?? null,
+          plannedProjects: input.plannedProjects ?? null,
           previousId: interrupted?.id ?? null,
           reason: input.reason,
           createdById: access.userId,
@@ -274,6 +286,11 @@ export class AdwaveEmployeeTermsService {
         include: TERM_INCLUDE,
       });
       await this.record(null, created, input.reason);
+      await this.changes.detect(direction.id, {
+        type: 'TERMS',
+        id: created.id,
+        versionAfter: created.version,
+      });
       return presentTerm(created, await this.newer(db, created));
     });
   }

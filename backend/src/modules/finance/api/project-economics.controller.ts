@@ -10,11 +10,14 @@ import {
   ApiDataResponse,
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
+import { AdwaveEconomicsBreakdown } from '../application/adwave-economics-breakdown';
 import { FinanceFacade } from '../application/finance-facade';
 import { ProjectEconomicsService } from '../application/project-economics.service';
 import {
   AccrualSummaryQueryDto,
   AccrualSummaryResponse,
+  BreakdownQueryDto,
+  EconomicsBreakdownResponse,
   ProjectEconomicsDetailResponse,
   ProjectEconomicsQueryDto,
   ProjectEconomicsResponse,
@@ -29,6 +32,7 @@ export class ProjectEconomicsController {
   constructor(
     private readonly economics: ProjectEconomicsService,
     private readonly facade: FinanceFacade,
+    private readonly breakdowns: AdwaveEconomicsBreakdown,
   ) {}
 
   @Get('project-economics')
@@ -56,6 +60,22 @@ export class ProjectEconomicsController {
     @Param('periodId', ParseUUIDPipe) periodId: string,
   ) {
     return this.economics.get(access, periodId);
+  }
+
+  @Get('project-economics/:periodId/breakdown')
+  @RequirePermission(P.ACCRUAL_BASIS_READ)
+  @ApiOperation({
+    summary: 'Расшифровка ФОТ периода AdWave до сотрудника, роли и месяца',
+    description:
+      'Сумма до и после изменения, дни, доля, источник ставки и ссылка на исходную часть переноса. Доступ «свои» — только собственные строки; чужой период — NOT_FOUND.',
+  })
+  @ApiDataResponse(EconomicsBreakdownResponse)
+  breakdown(
+    @CurrentAccess() access: AccessContext,
+    @Param('periodId', ParseUUIDPipe) periodId: string,
+    @Query() filter: BreakdownQueryDto,
+  ) {
+    return this.breakdowns.get(access, periodId, filter);
   }
 
   @Get('accrual-summary')

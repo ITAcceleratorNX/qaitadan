@@ -16,6 +16,7 @@ const PLAN = {
   fotTotal: '780000.00',
   taxAmount: '36000.00',
   adminShare: '82000.00',
+  costTotal: '898000.00',
   margin: '302250.00',
   marginPct: '0.2518750000',
   profile: {
@@ -44,10 +45,20 @@ const CALCULATED: Economics = {
     fotTotal: '802500.00',
     taxAmount: '36000.00',
     adminShare: '82000.00',
+    costTotal: '920500.00',
     margin: '279750.00',
     marginPct: '0.2331250000',
   },
-  deviation: { fotTotal: '22500.00', margin: '-22500.00' },
+  deviation: {
+    fotTotal: '22500.00',
+    taxAmount: '0.00',
+    adminShare: '0.00',
+    costTotal: '22500.00',
+    margin: '-22500.00',
+    marginPoints: '-1.88',
+  },
+  currency: 'KZT',
+  adwave: null,
 };
 
 const MISSING: Economics = {

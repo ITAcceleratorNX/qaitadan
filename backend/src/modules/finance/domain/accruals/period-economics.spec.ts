@@ -113,7 +113,11 @@ describe('План и расчётный факт договорного пер�
     });
     expect(result.deviation).toEqual({
       fotTotal: '22500.00',
+      taxAmount: '0.00',
+      adminShare: '0.00',
+      costTotal: '22500.00',
       margin: '-22500.00',
+      marginPoints: '-1.25',
     });
   });
 

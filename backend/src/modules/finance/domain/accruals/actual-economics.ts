@@ -41,6 +41,8 @@ export type ActualEconomics =
       readonly fotTotal: string;
       readonly taxAmount: string;
       readonly adminShare: string;
+      /** ФОТ + налог + доля адм. расходов */
+      readonly costTotal: string;
       readonly margin: string;
       readonly marginPct: string | null;
     }
@@ -108,6 +110,7 @@ export function actualEconomics(input: ActualEconomicsInput): ActualEconomics {
     fotTotal: result.fotTotal,
     taxAmount: result.taxAmount,
     adminShare: result.adminShare,
+    costTotal: new MoneyDecimal(checkAmount).minus(result.margin).toFixed(2),
     margin: result.margin,
     marginPct: result.marginPct,
   };

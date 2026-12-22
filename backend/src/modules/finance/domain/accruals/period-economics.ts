@@ -1,15 +1,15 @@
-import { MoneyDecimal } from '../../../../platform/money/money';
 import {
   addDays,
   addMonths,
   type BusinessDate,
 } from '../../../../platform/time/business-date';
-import { lineAmount, monthKey } from './accrual-line';
+import { monthKey } from './accrual-line';
 import {
   actualEconomics,
   type ActualEconomics,
   type ActualEconomicsInput,
 } from './actual-economics';
+import { planDeviation, type EconomicsDeviation } from './plan-deviation';
 
 /** План периода: зафиксированный расчёт, из которого сделана версия договора (ADR-29 D7). */
 export interface PeriodPlan {
@@ -64,10 +64,7 @@ export interface PeriodEconomics {
   readonly checkKzt: string | null;
   readonly actual: ActualEconomics;
   /** Факт − план; только когда посчитаны оба. */
-  readonly deviation: {
-    readonly fotTotal: string;
-    readonly margin: string;
-  } | null;
+  readonly deviation: EconomicsDeviation | null;
   readonly salaryShares: readonly SalaryShare[];
 }
 
@@ -149,16 +146,7 @@ export function periodEconomics(
     checkKzt: source.checkKzt,
     actual,
     deviation:
-      plan && actual.status === 'CALCULATED'
-        ? {
-            fotTotal: lineAmount(
-              new MoneyDecimal(actual.fotTotal).minus(plan.fotTotal),
-            ),
-            margin: lineAmount(
-              new MoneyDecimal(actual.margin).minus(plan.margin),
-            ),
-          }
-        : null,
+      actual.status === 'CALCULATED' ? planDeviation(plan, actual) : null,
     salaryShares,
   };
 }

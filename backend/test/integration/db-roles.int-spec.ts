@@ -50,6 +50,8 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   adwave_payroll_statement_versions: ['SELECT', 'INSERT'],
   adwave_payroll_statement_events: ['SELECT', 'INSERT'],
   adwave_payroll_carryovers: ['SELECT', 'INSERT'],
+  adwave_payroll_refreshes: ['SELECT', 'INSERT', 'UPDATE'],
+  adwave_payroll_changes: ['SELECT', 'INSERT'],
   projects: ['SELECT', 'INSERT', 'UPDATE'],
   project_periods: ['SELECT', 'INSERT', 'UPDATE'],
   project_assignments: ['SELECT', 'INSERT', 'UPDATE'],
@@ -180,6 +182,8 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
     `UPDATE "adwave_payroll_statement_versions" SET "totals" = '{}'`,
     `DELETE FROM "adwave_payroll_statement_events"`,
     `UPDATE "adwave_payroll_carryovers" SET "amount" = 0`,
+    `UPDATE "adwave_payroll_changes" SET "source_type" = 'X'`,
+    `DELETE FROM "adwave_payroll_refreshes"`,
     'SET ROLE app_migrator',
   ])('приложению запрещено: %s', async (statement) => {
     await expect(runtime.$executeRawUnsafe(statement)).rejects.toThrow(

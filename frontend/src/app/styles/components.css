@@ -418,6 +418,15 @@ form > .check-line {
   flex: 0 1 190px;
 }
 
+.basis-cell {
+  min-width: 220px;
+}
+
+.finance-period {
+  max-width: 360px;
+  margin-bottom: var(--space-4);
+}
+
 .filter-bar .search-field {
   flex: 1 1 240px;
   max-width: 360px;

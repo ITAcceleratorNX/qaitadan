@@ -1,0 +1,217 @@
+{
+  "full": {
+    "projectPeriodId": "id-1",
+    "projectId": "id-2",
+    "projectName": "Проект",
+    "directionId": "id-3",
+    "seqNo": 1,
+    "startsOn": "2026-11-02",
+    "endsOn": "2026-12-01",
+    "currency": "KZT",
+    "plan": {
+      "calculationId": "id-4",
+      "checkAmount": "300000.00",
+      "fotTotal": "100000.00",
+      "taxAmount": "9000.00",
+      "adminShare": "103125.00",
+      "margin": "87875.00",
+      "marginPct": "0.2929166667",
+      "profile": {
+        "taxRate": "0.03",
+        "plannedProjectsCount": "5",
+        "avgAgencyCheck": "2560000",
+        "adminExpensesTotal": "4400000"
+      },
+      "costTotal": "212125.00"
+    },
+    "checkKzt": "300000.00",
+    "actual": {
+      "status": "CALCULATED",
+      "reasons": [],
+      "fotApproved": "94000.00",
+      "fotPreliminary": "0.00",
+      "salaryShare": "50000.00",
+      "fotTotal": "144000.00",
+      "fotKnown": "144000.00",
+      "taxAmount": "9000.00",
+      "adminShare": "103125.00",
+      "costTotal": "256125.00",
+      "margin": "43875.00",
+      "marginPct": "0.1462500000"
+    },
+    "deviation": {
+      "fotTotal": "44000.00",
+      "taxAmount": "0.00",
+      "adminShare": "0.00",
+      "costTotal": "44000.00",
+      "margin": "-44000.00",
+      "marginPoints": "-14.67"
+    },
+    "adwave": {
+      "freshness": "CURRENT",
+      "updatedAt": "2026-12-22T21:22:13.536Z",
+      "runs": [
+        {
+          "runId": "id-5",
+          "month": "2026-11-01",
+          "version": 1,
+          "state": "LOCKED",
+          "statementId": "id-6",
+          "statementStatus": "CLOSED"
+        },
+        {
+          "runId": "id-7",
+          "month": "2026-12-01",
+          "version": 1,
+          "state": "CURRENT",
+          "statementId": "id-8",
+          "statementStatus": "DRAFT"
+        }
+      ],
+      "confirmed": false,
+      "checkSource": "CONTRACT",
+      "profileSource": "PLAN",
+      "parameterSetId": null,
+      "problems": [],
+      "refundKzt": null
+    }
+  },
+  "part": {
+    "projectPeriodId": "id-9",
+    "projectId": "id-10",
+    "projectName": "Проект",
+    "directionId": "id-3",
+    "seqNo": 1,
+    "startsOn": "2026-12-01",
+    "endsOn": "2026-12-31",
+    "currency": "KZT",
+    "plan": null,
+    "checkKzt": "740000.00",
+    "actual": {
+      "status": "NOT_CALCULATED",
+      "reasons": ["LINES_NEED_REVIEW"],
+      "fotApproved": "0.00",
+      "fotPreliminary": "15000.00",
+      "salaryShare": "25000.00",
+      "fotTotal": null,
+      "fotKnown": "40000.00",
+      "taxAmount": "22200.00",
+      "adminShare": "254375.00",
+      "costTotal": null,
+      "margin": null,
+      "marginPct": null
+    },
+    "deviation": null,
+    "adwave": {
+      "freshness": "CURRENT",
+      "updatedAt": "2026-12-22T21:22:13.536Z",
+      "runs": [
+        {
+          "runId": "id-7",
+          "month": "2026-12-01",
+          "version": 1,
+          "state": "CURRENT",
+          "statementId": "id-8",
+          "statementStatus": "DRAFT"
+        }
+      ],
+      "confirmed": false,
+      "checkSource": "CONTRACT",
+      "profileSource": "PARAMETERS",
+      "parameterSetId": "id-11",
+      "problems": [
+        {
+          "code": "LINES_NEED_REVIEW",
+          "issue": "PROJECT_AMOUNT_MISSING"
+        },
+        {
+          "code": "LINES_NEED_REVIEW",
+          "issue": "SERVICE_MISSING"
+        },
+        {
+          "code": "LINES_NEED_REVIEW",
+          "issue": "QUALITY_DECISION_MISSING"
+        }
+      ],
+      "refundKzt": null
+    }
+  },
+  "breakdown": {
+    "projectPeriodId": "id-1",
+    "projectId": "id-2",
+    "total": "50000.00",
+    "totalDelta": "0.00",
+    "complete": true,
+    "items": [
+      {
+        "kind": "SALARY",
+        "change": "SAME",
+        "employeeId": "id-12",
+        "employeeName": "Сотрудник",
+        "roleCode": null,
+        "roleName": null,
+        "assignmentId": null,
+        "month": "2026-11-01",
+        "from": null,
+        "to": null,
+        "days": null,
+        "periodDays": null,
+        "sharePercent": null,
+        "rateGrade": null,
+        "fullAmount": null,
+        "components": [],
+        "salary": {
+          "amount": "250000.00",
+          "plannedProjects": 10,
+          "projectCount": 1
+        },
+        "adjustment": null,
+        "carriedFrom": null,
+        "confirmed": true,
+        "runId": "id-5",
+        "runVersion": 1,
+        "statementId": "id-6",
+        "before": null,
+        "amount": "25000.00",
+        "delta": null
+      },
+      {
+        "kind": "SALARY",
+        "change": "SAME",
+        "employeeId": "id-12",
+        "employeeName": "Сотрудник",
+        "roleCode": null,
+        "roleName": null,
+        "assignmentId": null,
+        "month": "2026-12-01",
+        "from": null,
+        "to": null,
+        "days": null,
+        "periodDays": null,
+        "sharePercent": null,
+        "rateGrade": null,
+        "fullAmount": null,
+        "components": [],
+        "salary": {
+          "amount": "250000.00",
+          "plannedProjects": 10,
+          "projectCount": 3
+        },
+        "adjustment": null,
+        "carriedFrom": null,
+        "confirmed": false,
+        "runId": "id-7",
+        "runVersion": 1,
+        "statementId": "id-8",
+        "before": "25000.00",
+        "amount": "25000.00",
+        "delta": "0.00"
+      }
+    ],
+    "meta": {
+      "total": 2,
+      "page": 1,
+      "limit": 2
+    }
+  }
+}

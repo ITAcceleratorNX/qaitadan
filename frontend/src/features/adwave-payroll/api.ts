@@ -25,6 +25,17 @@ export const payrollApi = {
         signal,
       }),
     ),
+  refresh: (month: string, signal?: AbortSignal) =>
+    unwrap(
+      api.GET('/api/v1/adwave-payroll/refresh', {
+        params: { query: { month } },
+        signal,
+      }),
+    ),
+  retryRefresh: (month: string) =>
+    unwrap(
+      api.POST('/api/v1/adwave-payroll/refresh/retry', { body: { month } }),
+    ),
   check: (month: string, signal?: AbortSignal) =>
     unwrap(
       api.GET('/api/v1/adwave-payroll/check', {

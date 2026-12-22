@@ -45,6 +45,7 @@ export interface TermStart {
   roleCode: RoleCode;
   grade: Grade | null;
   date: string;
+  plannedProjects?: number | null;
 }
 
 /**
@@ -70,6 +71,9 @@ export function TermDialog({
   );
   const [date, setDate] = useState(start?.date ?? today());
   const [reason, setReason] = useState('');
+  const [planned, setPlanned] = useState(
+    start?.plannedProjects ? String(start.plannedProjects) : '',
+  );
   /**
    * Правки пользователя поверх предложения. Сбрасываются при смене роли или грейда
    * (другой набор значений), но не даты: дату часто уточняют уже после правок.
@@ -107,6 +111,9 @@ export function TermDialog({
         validFrom: date,
         schemeId: proposal.data?.scheme?.id ?? null,
         reason: reason.trim(),
+        ...(role === 'TEAM_LEAD' && {
+          plannedProjects: planned ? Number.parseInt(planned, 10) : null,
+        }),
         values: rows,
       }),
     onSuccess: async () => {
@@ -187,6 +194,25 @@ export function TermDialog({
               }
             />
           </>
+        )}
+        {role === 'TEAM_LEAD' && (
+          <label className="field">
+            Норматив проектов
+            <input
+              inputMode="numeric"
+              pattern="[1-9]\d{0,2}|1000"
+              title="Целое число от 1 до 1000"
+              aria-label="Норматив проектов"
+              value={planned}
+              onChange={(e) => {
+                setPlanned(e.target.value);
+              }}
+            />
+            <span className="hint">
+              На него делится оклад в экономике проекта. Выплату не меняет;
+              пусто — себестоимость проекта останется неполной.
+            </span>
+          </label>
         )}
         <label className="field">
           Основание

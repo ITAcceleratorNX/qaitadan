@@ -67,6 +67,11 @@ GRANT UPDATE (status, stale_at, superseded_by_id, version) ON adwave_payroll_run
 REVOKE UPDATE, DELETE ON adwave_payroll_statement_versions, adwave_payroll_statement_events, adwave_payroll_carryovers FROM app_runtime;
 REVOKE UPDATE, DELETE ON adwave_payroll_statements FROM app_runtime;
 GRANT UPDATE (status, revision, run_id, approved_by_id, approved_at, closed_by_id, closed_at, version) ON adwave_payroll_statements TO app_runtime;
+-- Автоматический перерасчёт AdWave (ТЗ 2.5): журнал причин пишется один раз, дополняется
+-- только ссылкой на запуск, в котором изменение учтено.
+REVOKE DELETE ON adwave_payroll_refreshes FROM app_runtime;
+REVOKE UPDATE, DELETE ON adwave_payroll_changes FROM app_runtime;
+GRANT UPDATE (run_id) ON adwave_payroll_changes TO app_runtime;
 
 -- История этапов неизменяема: исправления — новым событием.
 REVOKE UPDATE, DELETE ON "deal_stage_history", "deal_notes", "contract_approvals", "proposal_confirmations" FROM app_runtime;

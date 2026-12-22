@@ -103,4 +103,53 @@ describe('Зарплата AdWave', () => {
       .click(screen.getByRole('button', { name: 'Пересчитать' }));
     expect(body).toMatchObject({ expectedVersion: 2 });
   });
+
+  it('сбой обновления: прежний результат помечен, «Повторить» запускает снова', async () => {
+    let state = 'FAILED';
+    open({ current: RUN });
+    server.use(
+      http.get(`${API}/adwave-payroll/refresh`, () =>
+        ok({
+          directionId: 'd-adwave',
+          month: '2026-11-01',
+          state,
+          runId: 'run-1',
+          runVersion: 2,
+          lastSuccessAt: '2026-12-20T08:00:00Z',
+          affectedEmployees: 3,
+          problemRows: 0,
+          lastAttemptAt: '2026-12-20T09:00:00Z',
+          attempts: 1,
+          errorCode: 'INTERNAL_ERROR',
+          canRetry: true,
+          statementStatus: 'DRAFT',
+          statementRevision: 4,
+          changes: [
+            {
+              sourceType: 'QUALITY',
+              projectId: 'p-1',
+              projectName: 'DR.ZUB',
+              actorName: 'Тимлид',
+              createdAt: '2026-12-20T08:59:00Z',
+            },
+          ],
+        }),
+      ),
+      http.post(`${API}/adwave-payroll/refresh/retry`, () => {
+        state = 'CURRENT';
+        return ok({ queued: 1 });
+      }),
+    );
+    const strip = await screen.findByRole('region', {
+      name: 'Состояние расчёта',
+    });
+    expect(within(strip).getByText('Не удалось обновить')).toBeVisible();
+    expect(strip).toHaveTextContent('версия ведомости 4');
+    expect(strip).toHaveTextContent('затронуто сотрудников: 3');
+    expect(strip).toHaveTextContent('оценка качества · DR.ZUB · Тимлид');
+    await userEvent
+      .setup()
+      .click(within(strip).getByRole('button', { name: 'Повторить' }));
+    expect(await within(strip).findByText('Актуально')).toBeVisible();
+  });
 });

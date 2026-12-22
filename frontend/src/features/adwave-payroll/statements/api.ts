@@ -50,6 +50,13 @@ export const statementsApi = {
         signal,
       }),
     ),
+  discrepancies: (id: string, signal?: AbortSignal) =>
+    unwrap(
+      api.GET('/api/v1/adwave-payroll/statements/{id}/discrepancies', {
+        ...path(id),
+        signal,
+      }),
+    ),
   form: (month: string, runId?: string) =>
     unwrap(
       api.POST('/api/v1/adwave-payroll/statements', {

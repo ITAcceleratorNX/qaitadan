@@ -8,6 +8,7 @@ import {
   isBusinessDate,
 } from '../../../platform/time/business-date';
 import { isWeekday, monthWorkingDays } from '../domain/accruals/work-calendar';
+import { AdwavePayrollChanges } from './adwave-payroll-changes';
 
 export interface CalendarDay {
   readonly day: string;
@@ -59,6 +60,7 @@ export class WorkCalendarService {
   constructor(
     private readonly store: WorkCalendarStore,
     private readonly audit: AuditWriter,
+    private readonly changes: AdwavePayrollChanges,
   ) {}
 
   @Transactional()
@@ -103,6 +105,7 @@ export class WorkCalendarService {
           entityType: 'WorkCalendarDay',
           entityId: day,
         });
+        await this.changes.detectAll({ type: 'CALENDAR', id: day });
       }
       return { day, isWorking: input.isWorking, name: null };
     }
@@ -118,6 +121,7 @@ export class WorkCalendarService {
       before,
       after,
     });
+    await this.changes.detectAll({ type: 'CALENDAR', id: day });
     return after;
   }
 

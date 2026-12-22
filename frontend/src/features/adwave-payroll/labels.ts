@@ -57,4 +57,20 @@ export const RUN_STATUS: Record<string, string> = {
   SUPERSEDED: 'Заменён',
 };
 
+/** Что изменили: причина автоматического обновления. */
+export const CHANGE_SOURCE: Record<string, string> = {
+  PROJECT: 'данные проекта',
+  TEAM: 'команда проекта',
+  PERIOD: 'период или условия проекта',
+  QUALITY: 'оценка качества',
+  RATE: 'ставка назначения',
+  TERMS: 'условия сотрудника',
+  SCHEME: 'шаблон условий',
+  CALENDAR: 'производственный календарь',
+  ADJUSTMENT: 'поправка или штраф',
+  OPENING_BALANCE: 'входящий остаток',
+  CARRYOVER: 'перенос закрытого месяца',
+  DATE: 'фоновая сверка данных',
+};
+
 export const issueLabel = (code: string) => ISSUE[code] ?? code;

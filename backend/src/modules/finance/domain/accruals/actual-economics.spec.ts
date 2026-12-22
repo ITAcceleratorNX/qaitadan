@@ -31,6 +31,7 @@ describe('Расчётный факт экономики периода', () => 
       fotTotal: '802500.00',
       taxAmount: '54000.00',
       adminShare: '618750.00',
+      costTotal: '1475250.00',
       margin: '324750.00',
       marginPct: '0.1804166667',
     });

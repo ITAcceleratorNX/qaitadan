@@ -1,3 +1,4 @@
+import type { EconomicsPeriodRow } from '../application/project-economics-row';
 import { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -12,7 +13,6 @@ import {
 } from '../../../platform/time/business-date';
 import {
   ProjectEconomicsSources,
-  type EconomicsPeriodRow,
   type ProjectEconomicsFilter,
 } from '../application/project-economics.service';
 import type {
@@ -22,7 +22,14 @@ import type {
 
 const day = utcToBusinessDate;
 const PERIOD_INCLUDE = {
-  project: { select: { directionId: true, name: true } },
+  project: {
+    select: {
+      directionId: true,
+      name: true,
+      direction: { select: { adwavePay: true } },
+    },
+  },
+  adwaveFacts: { select: { projectAmount: true } },
   contractVersion: {
     select: {
       amount: true,
@@ -220,6 +227,12 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
         projectName: period.project.name,
         directionId: period.project.directionId,
         seqNo: period.seqNo,
+        adwave: period.project.direction.adwavePay
+          ? {
+              projectAmount:
+                period.adwaveFacts?.projectAmount?.toFixed(2) ?? null,
+            }
+          : null,
         source: {
           startsOn: day(period.startsOn),
           endsOn: day(period.endsOn),
