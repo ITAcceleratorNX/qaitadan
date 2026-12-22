@@ -45,6 +45,11 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   adwave_payroll_employees: ['SELECT', 'INSERT'],
   adwave_payroll_items: ['SELECT', 'INSERT'],
   adwave_payroll_parts: ['SELECT', 'INSERT'],
+  // UPDATE — только статус, версия и отметки утверждения и закрытия; проверяется ниже
+  adwave_payroll_statements: ['SELECT', 'INSERT'],
+  adwave_payroll_statement_versions: ['SELECT', 'INSERT'],
+  adwave_payroll_statement_events: ['SELECT', 'INSERT'],
+  adwave_payroll_carryovers: ['SELECT', 'INSERT'],
   projects: ['SELECT', 'INSERT', 'UPDATE'],
   project_periods: ['SELECT', 'INSERT', 'UPDATE'],
   project_assignments: ['SELECT', 'INSERT', 'UPDATE'],
@@ -171,6 +176,10 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
     `UPDATE "adwave_payroll_runs" SET "totals" = '{}'`,
     `UPDATE "adwave_payroll_employees" SET "preliminary" = 0`,
     `UPDATE "adwave_pay_adjustments" SET "amount" = 1`,
+    `UPDATE "adwave_payroll_statements" SET "month" = '2026-01-01'`,
+    `UPDATE "adwave_payroll_statement_versions" SET "totals" = '{}'`,
+    `DELETE FROM "adwave_payroll_statement_events"`,
+    `UPDATE "adwave_payroll_carryovers" SET "amount" = 0`,
     'SET ROLE app_migrator',
   ])('приложению запрещено: %s', async (statement) => {
     await expect(runtime.$executeRawUnsafe(statement)).rejects.toThrow(
@@ -187,6 +196,12 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
   it('у запуска расчёта AdWave приложение меняет только статус и отметку пересчёта', async () => {
     await expect(
       runtime.$executeRaw`UPDATE "adwave_payroll_runs" SET "status" = 'SUPERSEDED', "stale_at" = now(), "superseded_by_id" = "id", "version" = "version" + 1`,
+    ).resolves.toBe(0);
+  });
+
+  it('у ведомости AdWave приложение меняет только статус, версию и отметки решений', async () => {
+    await expect(
+      runtime.$executeRaw`UPDATE "adwave_payroll_statements" SET "status" = 'CLOSED', "revision" = 2, "run_id" = "run_id", "approved_by_id" = NULL, "approved_at" = NULL, "closed_by_id" = NULL, "closed_at" = NULL, "version" = "version" + 1`,
     ).resolves.toBe(0);
   });
 

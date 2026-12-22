@@ -62,6 +62,11 @@ REVOKE DELETE ON adwave_quality_evaluations, adwave_opening_balances FROM app_ru
 REVOKE UPDATE, DELETE ON adwave_pay_adjustments FROM app_runtime;
 REVOKE UPDATE, DELETE ON adwave_payroll_runs, adwave_payroll_employees, adwave_payroll_items, adwave_payroll_parts FROM app_runtime;
 GRANT UPDATE (status, stale_at, superseded_by_id, version) ON adwave_payroll_runs TO app_runtime;
+-- Ведомость AdWave (ТЗ 2.3–2.4): версии, журнал переходов и переносы пишутся один раз;
+-- у ведомости меняются только статус, действующая версия и отметки утверждения и закрытия.
+REVOKE UPDATE, DELETE ON adwave_payroll_statement_versions, adwave_payroll_statement_events, adwave_payroll_carryovers FROM app_runtime;
+REVOKE UPDATE, DELETE ON adwave_payroll_statements FROM app_runtime;
+GRANT UPDATE (status, revision, run_id, approved_by_id, approved_at, closed_by_id, closed_at, version) ON adwave_payroll_statements TO app_runtime;
 
 -- История этапов неизменяема: исправления — новым событием.
 REVOKE UPDATE, DELETE ON "deal_stage_history", "deal_notes", "contract_approvals", "proposal_confirmations" FROM app_runtime;

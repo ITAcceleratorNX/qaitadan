@@ -208,6 +208,14 @@ export class AdwavePayrollSources {
     });
   }
 
+  /** Переносы закрытых месяцев на этот месяц (ТЗ 2.3–2.4): закреплённые суммы частей. */
+  carryovers(directionId: string, month: BusinessDate) {
+    return this.txHost.tx.adwavePayrollCarryover.findMany({
+      where: { directionId, targetMonth: businessDateToUtc(month) },
+      orderBy: [{ periodId: 'asc' }, { assignmentId: 'asc' }],
+    });
+  }
+
   openingBalances(directionId: string, month: BusinessDate) {
     return this.txHost.tx.adwaveOpeningBalance.findMany({
       where: { directionId, month: businessDateToUtc(month) },

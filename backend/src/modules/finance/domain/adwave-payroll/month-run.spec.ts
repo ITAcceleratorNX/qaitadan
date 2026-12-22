@@ -220,6 +220,58 @@ describe('AdWave: расчёт месяца по снимку данных', () 
     expect(next?.newParts).toBe('0');
   });
 
+  describe('перенос закрытого месяца (ТЗ 2.3–2.4 §4)', () => {
+    const carried = {
+      assignmentId: 'next-a',
+      employeeId: 'next',
+      roleCode: 'TARGETOLOGIST' as const,
+      periodId: 'p',
+      projectId: 'pythagoras',
+      periodStartsOn: '2026-11-13',
+      month: '2026-12-01',
+      from: '2026-12-01',
+      to: '2026-12-12',
+      days: 9,
+      periodDays: 21,
+      sharePercent: '100',
+      fullAmount: '70000',
+      // Закреплено при закрытии ноября: пересчёт декабря эту сумму не меняет
+      amount: '31000',
+    };
+
+    it('закреплённая сумма заменяет пересчитанную часть, входит один раз', () => {
+      const run = calculateMonthRun(
+        input({ month: '2026-12-01', carryovers: [carried] }),
+      );
+      const next = employee(run, 'next');
+      expect(next?.incoming).toBe('31000');
+      const parts = run.parts.filter(
+        (p) => p.assignmentId === 'next-a' && p.month === '2026-12-01',
+      );
+      expect(parts).toHaveLength(1);
+      expect(parts[0]).toMatchObject({ amount: '31000', carried: true });
+    });
+
+    it('перенос без пересчитанной строки всё равно входит в месяц один раз', () => {
+      const base = input({ month: '2026-12-01', carryovers: [carried] });
+      const run = calculateMonthRun({
+        ...base,
+        assignments: base.assignments.filter((a) => a.id !== 'next-a'),
+      });
+      expect(employee(run, 'next')?.incoming).toBe('31000');
+    });
+
+    it('перенос другого месяца не учитывается', () => {
+      const run = calculateMonthRun(
+        input({
+          month: '2026-12-01',
+          carryovers: [{ ...carried, month: '2027-01-01' }],
+        }),
+      );
+      expect(toTenge(employee(run, 'next')?.incoming ?? '0')).toBe('30000');
+    });
+  });
+
   it('один набор данных даёт один результат', () => {
     expect(JSON.stringify(calculateMonthRun(input()))).toBe(
       JSON.stringify(calculateMonthRun(input())),

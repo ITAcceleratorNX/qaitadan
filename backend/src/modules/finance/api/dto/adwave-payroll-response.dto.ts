@@ -212,6 +212,12 @@ export class PayrollEmployeeDetailResponse {
 
 export class AdwaveAdjustmentRowResponse extends PayrollAdjustmentResponse {
   @ApiProperty() employeeId!: string;
+  @ApiProperty({
+    ...NULLABLE_STRING,
+    description:
+      'Ведомость закрытого месяца, к строке которой относится поправка',
+  })
+  sourceStatementId!: string | null;
   @ApiProperty() employeeName!: string;
   @ApiProperty(NULLABLE_STRING) projectRoleId!: string | null;
   @ApiProperty() createdById!: string;

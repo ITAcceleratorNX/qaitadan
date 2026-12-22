@@ -4,15 +4,15 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 98.
+Таблиц с ограничениями: 102.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 222 |
+| CHECK | 230 |
 | EXCLUDE | 14 |
 | UNIQUE | 2 |
-| UNIQUE (индекс) | 74 |
-| FK | 310 |
+| UNIQUE (индекс) | 77 |
+| FK | 327 |
 | Триггер | 38 |
 
 ## accrual_periods
@@ -132,6 +132,7 @@
 | `fk_adwave_adjustments_employee` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_adwave_adjustments_project` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_adwave_adjustments_role` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_adjustments_source_statement` | FK | `FOREIGN KEY (source_statement_id) REFERENCES adwave_payroll_statements(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## adwave_pay_components
 
@@ -159,6 +160,21 @@
 |---|---|---|
 | `ck_adwave_tiers_values` | CHECK | `CHECK (((lower >= 0) AND ((upper IS NULL) OR (upper >= lower)) AND (NOT ((amount IS NOT NULL) AND (percent IS NOT NULL))) AND ((amount IS NULL) OR (amount >= (0)::numeric)) AND ((percent IS NULL) OR ((percent >= (0)::numeric) AND (percent <= (100)::numeric)))))` |
 | `fk_adwave_tiers_scheme` | FK | `FOREIGN KEY (scheme_id) REFERENCES adwave_pay_schemes(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## adwave_payroll_carryovers
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_adwave_carryovers_days` | CHECK | `CHECK (((days > 0) AND (period_days > 0) AND (from_day <= to_day)))` |
+| `ck_adwave_carryovers_months` | CHECK | `CHECK (((source_month = (date_trunc('month'::text, (source_month)::timestamp with time zone))::date) AND (target_month = (date_trunc('month'::text, (target_month)::timestamp with time zone))::date) AND (target_month > source_month)))` |
+| `uq_adwave_carryovers_part` | UNIQUE (индекс) | `(period_id, assignment_id, target_month)` |
+| `fk_adwave_carryovers_assignment` | FK | `FOREIGN KEY (assignment_id) REFERENCES project_assignments(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_carryovers_direction` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_carryovers_employee` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_carryovers_period` | FK | `FOREIGN KEY (period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
+| `fk_adwave_carryovers_project` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_carryovers_role` | FK | `FOREIGN KEY (project_role_id) REFERENCES project_roles(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_carryovers_statement` | FK | `FOREIGN KEY (statement_id) REFERENCES adwave_payroll_statements(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## adwave_payroll_employees
 
@@ -197,6 +213,38 @@
 | `fk_adwave_runs_actor` | FK | `FOREIGN KEY (actor_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_adwave_runs_direction` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_adwave_runs_superseded_by` | FK | `FOREIGN KEY (superseded_by_id) REFERENCES adwave_payroll_runs(id) ON UPDATE CASCADE ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED` |
+
+## adwave_payroll_statement_events
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_adwave_statement_events_key` | CHECK | `CHECK (((idempotency_key IS NULL) = (request_hash IS NULL)))` |
+| `uq_adwave_statement_events_key` | UNIQUE (индекс) | `(statement_id, actor_id, idempotency_key) WHERE (idempotency_key IS NOT NULL)` |
+| `fk_adwave_statement_events_actor` | FK | `FOREIGN KEY (actor_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_statement_events_statement` | FK | `FOREIGN KEY (statement_id) REFERENCES adwave_payroll_statements(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## adwave_payroll_statement_versions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_adwave_statement_versions_counts` | CHECK | `CHECK (((revision >= 1) AND (employee_count >= 0) AND (issue_count >= 0)))` |
+| `fk_adwave_statement_versions_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_statement_versions_run` | FK | `FOREIGN KEY (run_id) REFERENCES adwave_payroll_runs(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_statement_versions_statement` | FK | `FOREIGN KEY (statement_id) REFERENCES adwave_payroll_statements(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## adwave_payroll_statements
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_adwave_statements_approved` | CHECK | `CHECK (((status = ANY (ARRAY['APPROVED'::"AdwaveStatementStatus", 'CLOSED'::"AdwaveStatementStatus"])) = ((approved_by_id IS NOT NULL) AND (approved_at IS NOT NULL))))` |
+| `ck_adwave_statements_closed` | CHECK | `CHECK (((status = 'CLOSED'::"AdwaveStatementStatus") = ((closed_by_id IS NOT NULL) AND (closed_at IS NOT NULL))))` |
+| `ck_adwave_statements_month` | CHECK | `CHECK ((month = (date_trunc('month'::text, (month)::timestamp with time zone))::date))` |
+| `ck_adwave_statements_revision` | CHECK | `CHECK ((revision >= 1))` |
+| `uq_adwave_statements_month` | UNIQUE (индекс) | `(direction_id, month)` |
+| `fk_adwave_statements_approved_by` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_statements_closed_by` | FK | `FOREIGN KEY (closed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_statements_direction` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_adwave_statements_run` | FK | `FOREIGN KEY (run_id) REFERENCES adwave_payroll_runs(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## adwave_period_facts
 

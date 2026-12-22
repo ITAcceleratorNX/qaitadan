@@ -6,6 +6,7 @@ import {
   type BusinessDate,
 } from '../../../platform/time/business-date';
 import type { MonthRunInput, PayRules } from '../domain/adwave-payroll';
+import type { AdwaveRole } from '../domain/adwave-scheme';
 import { AdwavePayrollInputs } from '../application/adwave-payroll-snapshot';
 import { AdwavePayrollSources } from './adwave-payroll-sources';
 
@@ -30,12 +31,14 @@ export class PrismaAdwavePayrollInputs extends AdwavePayrollInputs {
       (max, p) => (p.endsOn > max ? p.endsOn : max),
       addDays(addMonths(month, 1), -1),
     );
-    const [adjustments, balances, exceptions, earlier] = await Promise.all([
-      this.sources.adjustments(directionId, month),
-      this.sources.openingBalances(directionId, month),
-      this.sources.calendarExceptions(from, to),
-      this.sources.hasEarlierRun(directionId, month),
-    ]);
+    const [adjustments, balances, exceptions, earlier, carryovers] =
+      await Promise.all([
+        this.sources.adjustments(directionId, month),
+        this.sources.openingBalances(directionId, month),
+        this.sources.calendarExceptions(from, to),
+        this.sources.hasEarlierRun(directionId, month),
+        this.sources.carryovers(directionId, month),
+      ]);
     return {
       month,
       calculatedOn,
@@ -63,6 +66,22 @@ export class PrismaAdwavePayrollInputs extends AdwavePayrollInputs {
         isWorking: e.isWorking,
       })),
       firstRun: !earlier,
+      carryovers: carryovers.map((c) => ({
+        assignmentId: c.assignmentId,
+        employeeId: c.employeeId,
+        roleCode: c.roleCode as AdwaveRole,
+        periodId: c.periodId,
+        projectId: c.projectId,
+        periodStartsOn: day(c.periodStartsOn),
+        month: day(c.targetMonth),
+        from: day(c.fromDay),
+        to: day(c.toDay),
+        days: c.days,
+        periodDays: c.periodDays,
+        sharePercent: c.sharePercent.toString(),
+        fullAmount: c.fullAmount.toString(),
+        amount: c.amount.toString(),
+      })),
     };
   }
 }

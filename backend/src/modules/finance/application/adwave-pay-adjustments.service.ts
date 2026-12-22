@@ -26,6 +26,8 @@ export interface AdjustmentFields {
   readonly reason: string;
   /** Перенос: сумма списывается у employeeId и начисляется получателю встречной записью */
   readonly transferToEmployeeId?: string | null;
+  /** Позднее исправление: ведомость закрытого месяца, к строке которой относится поправка */
+  readonly sourceStatementId?: string | null;
 }
 
 export interface OpeningBalanceFields {
@@ -82,6 +84,7 @@ export class AdwavePayAdjustmentsService {
       amount: r.amount.toFixed(2),
       reason: r.reason,
       transferId: r.transferId,
+      sourceStatementId: r.sourceStatementId,
       createdById: r.createdById,
       createdAt: r.createdAt.toISOString(),
     }));
@@ -107,8 +110,13 @@ export class AdwavePayAdjustmentsService {
         field: 'transferToEmployeeId',
       });
     return this.txHost.withTransaction(async () => {
-      await this.assertMonthOpen(month);
+      await this.staleness.assertMonthOpen(directionId, month);
       const transferId = transfer ? randomUUID() : null;
+      const sourceStatementId = await this.sourceStatement(
+        directionId,
+        fields.sourceStatementId ?? null,
+        fields.employeeId,
+      );
       const base = {
         directionId,
         projectId: fields.projectId ?? null,
@@ -117,6 +125,7 @@ export class AdwavePayAdjustmentsService {
         kind: fields.kind,
         reason: fields.reason,
         transferId,
+        sourceStatementId,
         createdById: access.userId,
       };
       const rows = [
@@ -145,6 +154,7 @@ export class AdwavePayAdjustmentsService {
             kind: data.kind,
             amount: created.amount.toFixed(2),
             transferId,
+            sourceStatementId,
           },
           reason: fields.reason,
         });
@@ -169,7 +179,7 @@ export class AdwavePayAdjustmentsService {
     if (!MONEY.test(fields.amount))
       throw new DomainError('ADWAVE_ADJUSTMENT_INVALID', { field: 'amount' });
     return this.txHost.withTransaction(async () => {
-      await this.assertMonthOpen(month);
+      await this.staleness.assertMonthOpen(directionId, month);
       const db = this.txHost.tx;
       const key = {
         directionId,
@@ -223,13 +233,38 @@ export class AdwavePayAdjustmentsService {
     });
   }
 
-  private async assertMonthOpen(month: BusinessDate) {
-    const period = await this.txHost.tx.accrualPeriod.findUnique({
-      where: { month: businessDateToUtc(month) },
-      select: { status: true },
+  /**
+   * Ссылка поздней поправки (ТЗ 2.3–2.4 §4): только на утверждённую или закрытую ведомость
+   * того же направления, где этот сотрудник есть. Итог исходного месяца не меняется.
+   */
+  private async sourceStatement(
+    directionId: string,
+    statementId: string | null,
+    employeeId: string,
+  ) {
+    if (!statementId) return null;
+    const statement = await this.txHost.tx.adwavePayrollStatement.findUnique({
+      where: { id: statementId },
+      select: {
+        directionId: true,
+        status: true,
+        revision: true,
+        versions: { select: { revision: true, content: true } },
+      },
     });
-    if (period && period.status !== 'OPEN')
-      throw new DomainError('ADWAVE_PAYROLL_MONTH_LOCKED');
+    const content = statement?.versions.find(
+      (v) => v.revision === statement.revision,
+    )?.content as { employees?: { employeeId: string }[] } | undefined;
+    if (
+      !statement ||
+      statement.directionId !== directionId ||
+      (statement.status !== 'APPROVED' && statement.status !== 'CLOSED') ||
+      !content?.employees?.some((e) => e.employeeId === employeeId)
+    )
+      throw new DomainError('ADWAVE_ADJUSTMENT_INVALID', {
+        field: 'sourceStatementId',
+      });
+    return statementId;
   }
 }
 

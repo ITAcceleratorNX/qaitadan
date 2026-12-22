@@ -44,6 +44,8 @@ export interface Part {
   readonly sharePercent: string;
   readonly fullAmount: string;
   readonly amount: string;
+  /** Сумма закреплена переносом закрытого месяца (ТЗ 2.3–2.4), а не пересчитана */
+  readonly carried?: boolean;
 }
 
 export interface PeriodSplit {

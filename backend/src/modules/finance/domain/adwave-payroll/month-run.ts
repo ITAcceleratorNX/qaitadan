@@ -102,6 +102,11 @@ export interface MonthRunInput {
   }[];
   /** Первый запуск направления: входящий остаток прежнего реестра обязателен */
   readonly firstRun: boolean;
+  /**
+   * Переносы закрытых месяцев на этот месяц (ТЗ 2.3–2.4 §4): для части с таким ключом
+   * берётся закреплённая сумма. Остаток попадает в месяц один раз и не пересчитывается.
+   */
+  readonly carryovers?: readonly Part[];
 }
 
 export type RunIssueCode =
@@ -221,6 +226,7 @@ export function calculateMonthRun(input: MonthRunInput): MonthRun {
         ...refund,
       });
   }
+  const merged = withCarryovers(parts, input.carryovers ?? [], month);
   issues.push(...items.flatMap((i) => i.issues));
   const salaries = salaryInputs(input, month);
   if (
@@ -231,7 +237,7 @@ export function calculateMonthRun(input: MonthRunInput): MonthRun {
     issues.push({ code: 'OPENING_BALANCE_UNKNOWN' });
   const summaries = summarizeMonth({
     month,
-    parts,
+    parts: merged,
     salaries,
     adjustments: input.adjustments,
     openingBalances: input.openingBalances,
@@ -245,7 +251,33 @@ export function calculateMonthRun(input: MonthRunInput): MonthRun {
     issues.push(...salaryIssue);
     return { ...summary, issues: dedupe(all), complete: all.length === 0 };
   });
-  return { items, parts, employees, issues: dedupe(issues), refunds };
+  return { items, parts: merged, employees, issues: dedupe(issues), refunds };
+}
+
+/**
+ * Части месяца с закреплёнными переносами: сумма части, перенесённой закрытым месяцем,
+ * заменяется закреплённой; перенос без пересчитанной части (назначение изменилось после
+ * закрытия) всё равно входит в месяц — один раз.
+ */
+function withCarryovers(
+  parts: readonly Part[],
+  carryovers: readonly Part[],
+  month: BusinessDate,
+): Part[] {
+  const key = (p: Part) => `${p.periodId}/${p.assignmentId}/${p.month}`;
+  const fixed = new Map(
+    carryovers.filter((c) => c.month === month).map((c) => [key(c), c]),
+  );
+  const merged = parts.map((p) => {
+    const carried = fixed.get(key(p));
+    if (!carried) return p;
+    fixed.delete(key(p));
+    return { ...p, amount: carried.amount, carried: true };
+  });
+  return [
+    ...merged,
+    ...[...fixed.values()].map((c) => ({ ...c, carried: true })),
+  ];
 }
 
 function periodFacts(

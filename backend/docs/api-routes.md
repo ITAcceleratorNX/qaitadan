@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 323.
+Всего маршрутов: 333.
 
 ## analytics
 
@@ -240,6 +240,16 @@
 | `GET /adwave-payroll/adjustments` | `accrual.basis.read` | Поправки и штрафы месяца |
 | `POST /adwave-payroll/adjustments` | `accrual.adjust` | Поправка, штраф или перенос между сотрудниками |
 | `PUT /adwave-payroll/opening-balances` | `accrual.adjust` | Входящий остаток прежнего реестра на месяц |
+| `GET /adwave-payroll/statements/months/:month` | `accrual.basis.read` | Ведомость месяца |
+| `POST /adwave-payroll/statements` | `accrual.calculate` | Сформировать или обновить ведомость из расчёта 2.2 |
+| `GET /adwave-payroll/statements/:id` | `accrual.basis.read` | Ведомость: заголовок, итоги, замечания, журнал |
+| `GET /adwave-payroll/statements/:id/rows` | `accrual.basis.read` | Строки ведомости с разворотом по ролям и проектам |
+| `GET /adwave-payroll/statements/:id/changes` | `accrual.basis.read` | Изменения версии относительно предыдущей |
+| `POST /adwave-payroll/statements/:id/submit` | `accrual.calculate` | Передать на проверку |
+| `POST /adwave-payroll/statements/:id/return` | `accrual.approve` | Вернуть на доработку с комментарием |
+| `POST /adwave-payroll/statements/:id/approve` | `accrual.approve` | Утвердить ведомость целиком |
+| `POST /adwave-payroll/statements/:id/close` | `accrual.period.close` | Закрыть месяц |
+| `GET /adwave-payroll/statements/:id/export` | `accrual.export` | Выгрузить ведомость в Excel (XLSX) |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -513,7 +523,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 255.
+Всего кодов: 262.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -538,6 +548,13 @@
 | `ADWAVE_QUALITY_INVALID` | 422 | Каждый критерий оценки — целое число от 0 до 3 |
 | `ADWAVE_QUALITY_NOT_ASSIGNED` | 422 | Сотрудник не участвует в этом периоде проекта в указанной роли |
 | `ADWAVE_SCHEME_INVALID` | 422 | Проверьте указанное поле схемы AdWave |
+| `ADWAVE_STATEMENT_BLOCKED` | 409 | Ведомость нельзя передать или утвердить: есть замечания. Исправьте источник в расчёте, пересчитайте и сформируйте новую версию |
+| `ADWAVE_STATEMENT_CONFLICT` | 409 | Ведомость уже изменил другой пользователь: версия устарела. Обновите страницу и проверьте изменения |
+| `ADWAVE_STATEMENT_LOCKED` | 409 | Ведомость утверждена или закрыта: новую версию сформировать нельзя. Исправление — поправкой в открытом месяце |
+| `ADWAVE_STATEMENT_NO_RUN` | 409 | Для месяца нет действующего расчёта. Сначала рассчитайте месяц |
+| `ADWAVE_STATEMENT_REASON_REQUIRED` | 422 | Укажите причину возврата на доработку |
+| `ADWAVE_STATEMENT_TARGET_LOCKED` | 409 | Месяц переноса уже утверждён или закрыт с другой суммой. Нужна поправка на разницу в открытом месяце со ссылкой на перенос |
+| `ADWAVE_STATEMENT_TRANSITION` | 409 | Это действие недоступно в текущем статусе ведомости. Обновите страницу |
 | `ADWAVE_TERMS_INVALID` | 422 | Проверьте указанное поле условий оплаты AdWave |
 | `ADWAVE_TERMS_PERIOD_CONFLICT` | 409 | С этой даты у сотрудника уже есть условия для этой роли. Выберите другую дату начала |
 | `ANALYTICS_RANGE_INVALID` | 422 | Период обзора: дата «с» не позже даты «по», не длиннее года |

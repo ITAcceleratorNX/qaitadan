@@ -6,6 +6,7 @@ import { Button } from '../../shared/ui/Button';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
 import { EmptyState, StatusBadge } from '../../shared/ui/Feedback';
 import { ErrorBanner, ProtectedError } from '../../shared/ui/QueryState';
+import { RecordTabs } from '../../shared/ui/RecordPage';
 import { Select } from '../../shared/ui/Select';
 import { useAuth } from '../auth/AuthContext';
 import { monthOf, monthOptions } from '../accruals/format';
@@ -14,6 +15,7 @@ import { payrollApi, payrollKey, type PayrollRun } from './api';
 import { EmployeeBreakdown } from './EmployeeBreakdown';
 import { Issues } from './Issues';
 import { RUN_STATUS } from './labels';
+import { StatementsPanel } from './statements/StatementsPanel';
 
 type Row = Awaited<ReturnType<typeof payrollApi.employees>>['items'][number];
 
@@ -27,6 +29,7 @@ export default function AdwavePayrollPage() {
   const [month, setMonth] = useState(current);
   const [opened, setOpened] = useState<string>();
   const [adjusting, setAdjusting] = useState(false);
+  const [tab, setTab] = useState('run');
   const cache = useQueryClient();
   const state = useQuery({
     ...SENSITIVE,
@@ -93,15 +96,9 @@ export default function AdwavePayrollPage() {
     },
   ];
 
-  return (
+  const calculation = (
     <div>
       <div className="filter-bar">
-        <Select
-          aria-label="Месяц"
-          value={month}
-          onChange={setMonth}
-          options={monthOptions(current)}
-        />
         <div className="button-row">
           {can('accrual.adjust') && (
             <Button
@@ -185,6 +182,32 @@ export default function AdwavePayrollPage() {
           onSaved={refresh}
         />
       )}
+    </div>
+  );
+
+  return (
+    <div>
+      <div className="filter-bar">
+        <Select
+          aria-label="Месяц"
+          value={month}
+          onChange={setMonth}
+          options={monthOptions(current)}
+        />
+      </div>
+      <RecordTabs
+        label="Зарплата AdWave"
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'run', label: 'Расчёт', content: calculation },
+          {
+            id: 'statements',
+            label: 'Ведомости',
+            content: <StatementsPanel month={month} />,
+          },
+        ]}
+      />
     </div>
   );
 }
