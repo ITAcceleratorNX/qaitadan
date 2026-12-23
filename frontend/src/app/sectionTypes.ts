@@ -22,6 +22,8 @@ export type Tab = {
   description: string;
   /** Вкладка видна, если есть хотя бы одно из прав */
   anyOf: readonly Need[];
+  /** Право, без которого вкладка закрыта, даже если есть одно из `anyOf` */
+  requires?: Need;
   page?: Page;
   /** Карточка записи `<раздел>/<вкладка>/<id>`; id она берёт из useRecordId(). */
   detail?: Page;

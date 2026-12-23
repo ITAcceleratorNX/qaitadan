@@ -5,12 +5,14 @@ import { planDeviation } from '../domain/accruals/plan-deviation';
 import {
   adwaveEconomics,
   periodCosts,
+  type CostLine,
   type CostProblem,
   type PeriodCosts,
 } from '../domain/adwave-economics';
 import {
   AdwaveEconomicsSources,
   type AdwaveCostSource,
+  type FallbackProfile,
 } from './adwave-economics-source';
 import type { RefreshState } from './adwave-payroll-refresh-query';
 import type { EconomicsPeriodRow } from './project-economics-row';
@@ -56,14 +58,27 @@ export class AdwaveEconomics {
     }));
     const sources = await this.sources.load(refs);
     const result = new Map<string, Awaited<ReturnType<typeof this.view>>>();
+    // Профиль без плана зависит только от направления и даты: один запрос на пару
+    const profiles = new Map<string, Promise<FallbackProfile | null>>();
+    const profile = (directionId: string, on: BusinessDate) => {
+      const key = `${directionId}/${on}`;
+      const found = profiles.get(key) ?? this.sources.profile(directionId, on);
+      profiles.set(key, found);
+      return found;
+    };
     for (const row of own) {
       const source = sources.get(row.projectPeriodId);
-      if (source) result.set(row.projectPeriodId, await this.view(row, source));
+      if (source)
+        result.set(row.projectPeriodId, await this.view(row, source, profile));
     }
     return result;
   }
 
-  private async view(row: EconomicsPeriodRow, source: AdwaveCostSource) {
+  private async view(
+    row: EconomicsPeriodRow,
+    source: AdwaveCostSource,
+    profile: AdwaveEconomicsSources['profile'],
+  ) {
     const { plan, startsOn, endsOn } = row.source;
     const costs = periodCosts(
       {
@@ -74,15 +89,14 @@ export class AdwaveEconomics {
       },
       source.data,
     );
-    const fallback = plan
-      ? null
-      : await this.sources.profile(row.directionId, startsOn);
+    const fallback = plan ? null : await profile(row.directionId, startsOn);
     const checkKzt = row.source.checkKzt ?? row.adwave?.projectAmount ?? null;
     const extra = generalLines(row.source.lines);
+    const lines: CostLine[] = [...costs.lines, ...extra.lines];
     const actual = adwaveEconomics({
       checkKzt,
       profile: plan?.profile ?? fallback?.profile ?? null,
-      lines: [...costs.lines, ...extra.lines],
+      lines,
       gaps: [
         ...new Set([
           ...costs.problems.map((p) => p.code),
@@ -94,9 +108,10 @@ export class AdwaveEconomics {
       checkKzt,
       actual,
       deviation: planDeviation(plan, actual),
-      costs,
+      /** Все строки ФОТ периода: их сумма — известная часть ФОТ */
+      lines,
       state: this.state(row, source, costs, {
-        confirmed: [...costs.lines, ...extra.lines].every((l) => l.confirmed),
+        confirmed: lines.every((l) => l.confirmed),
         checkSource: row.source.checkKzt
           ? 'CONTRACT'
           : checkKzt

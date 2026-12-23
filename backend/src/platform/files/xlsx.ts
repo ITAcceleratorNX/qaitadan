@@ -5,7 +5,7 @@ import { strToU8, zipSync } from 'fflate';
  * суммы — числами, даты — датами (серийный номер Excel со стилем даты), текст — строками.
  * Формул и объединений нет: выгрузка — данные, а не отчёт для печати.
  */
-export type CellType = 'text' | 'number' | 'money' | 'date';
+export type CellType = 'text' | 'number' | 'money' | 'date' | 'percent';
 
 export interface XlsxColumn {
   readonly header: string;
@@ -24,12 +24,13 @@ export interface XlsxSheet {
   readonly title?: readonly string[];
 }
 
-// Стили: 0 — обычный, 1 — заголовок колонки, 2 — дата, 3 — деньги, 4 — число, 5 — заголовок книги
+// Стили: 0 — обычный, 1 — заголовок колонки, 2 — дата, 3 — деньги, 4 — число, 5 — заголовок книги, 6 — процент (0,1771 → 17,71 %)
 const STYLE: Record<CellType, number> = {
   text: 0,
   date: 2,
   money: 3,
   number: 4,
+  percent: 6,
 };
 
 const escape = (value: string) =>
@@ -66,7 +67,7 @@ function cell(ref: string, value: XlsxValue, type: CellType, style?: number) {
   if (type === 'date' && typeof value === 'string')
     return `<c r="${ref}" s="${s}"><v>${excelSerial(value)}</v></c>`;
   if (
-    (type === 'money' || type === 'number') &&
+    (type === 'money' || type === 'number' || type === 'percent') &&
     (typeof value === 'number' ? Number.isFinite(value) : NUMBER.test(value))
   )
     return `<c r="${ref}" s="${s}"><v>${String(value)}</v></c>`;
@@ -125,13 +126,14 @@ const STYLES =
   '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFF3F8"/></patternFill></fill></fills>' +
   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="6">' +
+  '<cellXfs count="7">' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
   '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
   '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
   '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
   '<xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
   '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
   '</cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>';

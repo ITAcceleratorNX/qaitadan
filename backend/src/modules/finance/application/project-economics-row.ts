@@ -7,6 +7,8 @@ export interface EconomicsPeriodRow {
   readonly projectName: string;
   readonly directionId: string;
   readonly seqNo: number;
+  /** Ответственный проекта: у договорного периода своего поля нет */
+  readonly responsible: { readonly id: string; readonly name: string } | null;
   /** Направление с оплатой AdWave: ФОТ — из расчёта 2.2; null — общая экономика */
   readonly adwave: { readonly projectAmount: string | null } | null;
   readonly source: PeriodEconomicsSource;

@@ -10,6 +10,7 @@ import { MoneyDecimal } from '../../../platform/money/money';
 import {
   businessDateToUtc,
   utcToBusinessDate,
+  type BusinessDate,
 } from '../../../platform/time/business-date';
 import {
   ProjectEconomicsSources,
@@ -27,6 +28,7 @@ const PERIOD_INCLUDE = {
       directionId: true,
       name: true,
       direction: { select: { adwavePay: true } },
+      responsible: { select: { id: true, fullName: true } },
     },
   },
   adwaveFacts: { select: { projectAmount: true } },
@@ -140,6 +142,29 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
     return row;
   }
 
+  async startingIn(
+    access: AccessContext,
+    range: { directionId: string; from: BusinessDate; to: BusinessDate },
+  ) {
+    const periods = await this.txHost.tx.projectPeriod.findMany({
+      where: {
+        AND: [
+          this.scoped(access),
+          {
+            project: { directionId: range.directionId },
+            startsOn: {
+              gte: businessDateToUtc(range.from),
+              lte: businessDateToUtc(range.to),
+            },
+          },
+        ],
+      },
+      include: PERIOD_INCLUDE,
+      orderBy: [{ startsOn: 'desc' }, { id: 'asc' }],
+    });
+    return this.rows(periods);
+  }
+
   async employeeNames(ids: readonly string[]) {
     const rows = await this.txHost.tx.employee.findMany({
       where: { id: { in: [...ids] } },
@@ -227,6 +252,10 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
         projectName: period.project.name,
         directionId: period.project.directionId,
         seqNo: period.seqNo,
+        responsible: period.project.responsible && {
+          id: period.project.responsible.id,
+          name: period.project.responsible.fullName,
+        },
         adwave: period.project.direction.adwavePay
           ? {
               projectAmount:

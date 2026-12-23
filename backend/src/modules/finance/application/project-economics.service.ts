@@ -32,6 +32,15 @@ export abstract class ProjectEconomicsSources {
     access: AccessContext,
     projectPeriodId: string,
   ): Promise<EconomicsPeriodRow>;
+  /** Все периоды направления, начавшиеся в диапазоне дат включительно (ТЗ 2.7 §2). */
+  abstract startingIn(
+    access: AccessContext,
+    range: {
+      readonly directionId: string;
+      readonly from: BusinessDate;
+      readonly to: BusinessDate;
+    },
+  ): Promise<EconomicsPeriodRow[]>;
   /** ФИО для разбивки ФОТ: экран показывает людей, а не id. */
   abstract employeeNames(
     ids: readonly string[],

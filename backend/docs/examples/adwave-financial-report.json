@@ -1,0 +1,722 @@
+{
+  "projects_complete": {
+    "request": "GET /analytics/adwave-finance/projects/summary?from=2026-11-01&to=2026-12-31",
+    "summary": {
+      "version": "b38afa869b0dd7ab9c25caae3afcdd20",
+      "directionId": "c1b333af-044a-4b13-8ea3-bf95e732bf09",
+      "currency": "KZT",
+      "from": "2026-11-01",
+      "to": "2026-12-31",
+      "state": "CURRENT",
+      "updatedAt": "2026-12-23T09:51:34.327Z",
+      "canExport": true,
+      "available": 3,
+      "periods": 3,
+      "incomplete": 0,
+      "totals": {
+        "check": {
+          "value": "1940000.00",
+          "included": 3,
+          "total": 3
+        },
+        "fot": {
+          "value": "360000.00",
+          "included": 3,
+          "total": 3
+        },
+        "fotConfirmed": {
+          "value": "119000.00",
+          "included": 3,
+          "total": 3
+        },
+        "fotPreliminary": {
+          "value": "241000.00",
+          "included": 3,
+          "total": 3
+        },
+        "tax": {
+          "value": "58200.00",
+          "included": 3,
+          "total": 3
+        },
+        "admin": {
+          "value": "666875.00",
+          "included": 3,
+          "total": 3
+        },
+        "cost": {
+          "value": "1085075.00",
+          "included": 3,
+          "total": 3
+        },
+        "margin": {
+          "value": "854925.00",
+          "included": 3,
+          "total": 3
+        },
+        "marginPct": {
+          "value": "0.4406829897",
+          "included": 3,
+          "total": 3
+        }
+      },
+      "comparison": {
+        "check": {
+          "plan": "1200000.00",
+          "fact": "1200000.00",
+          "deviation": "0.00",
+          "included": 2
+        },
+        "fot": {
+          "plan": "340000.00",
+          "fact": "300000.00",
+          "deviation": "-40000.00",
+          "included": 2
+        },
+        "tax": {
+          "plan": "36000.00",
+          "fact": "36000.00",
+          "deviation": "0.00",
+          "included": 2
+        },
+        "admin": {
+          "plan": "412500.00",
+          "fact": "412500.00",
+          "deviation": "0.00",
+          "included": 2
+        },
+        "cost": {
+          "plan": "788500.00",
+          "fact": "748500.00",
+          "deviation": "-40000.00",
+          "included": 2
+        },
+        "margin": {
+          "plan": "411500.00",
+          "fact": "451500.00",
+          "deviation": "40000.00",
+          "included": 2
+        },
+        "marginPct": {
+          "plan": "0.3429166667",
+          "fact": "0.3762500000",
+          "deviation": "3.33",
+          "included": 2
+        }
+      },
+      "projects": [
+        {
+          "id": "3b0fe359-a6f4-4575-a335-ad9af99eaa80",
+          "name": "Проект 01"
+        },
+        {
+          "id": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+          "name": "Проект 03"
+        },
+        {
+          "id": "9f62fb38-6402-459a-9199-d236eb203d94",
+          "name": "Проект 02"
+        }
+      ],
+      "responsibles": [
+        {
+          "id": "55f1187f-b6e5-428a-b2f5-e1a3fa73c200",
+          "name": "Сотрудник 01"
+        }
+      ]
+    },
+    "rows": {
+      "items": [
+        {
+          "projectPeriodId": "4ee4504c-9192-42b2-b338-ab31ba8b7427",
+          "projectId": "3b0fe359-a6f4-4575-a335-ad9af99eaa80",
+          "projectName": "Проект 01",
+          "seqNo": 1,
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "responsible": null,
+          "fact": {
+            "check": "740000.00",
+            "fot": "60000.00",
+            "fotConfirmed": "0.00",
+            "fotPreliminary": "60000.00",
+            "tax": "22200.00",
+            "admin": "254375.00",
+            "cost": "336575.00",
+            "margin": "403425.00",
+            "marginPct": "0.5451689189"
+          },
+          "plan": null,
+          "deviation": null,
+          "complete": true,
+          "fotKnown": "60000.00",
+          "refund": null,
+          "reasons": []
+        },
+        {
+          "projectPeriodId": "d77c1039-7719-454b-812e-31cc40434454",
+          "projectId": "9f62fb38-6402-459a-9199-d236eb203d94",
+          "projectName": "Проект 02",
+          "seqNo": 1,
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "responsible": {
+            "id": "55f1187f-b6e5-428a-b2f5-e1a3fa73c200",
+            "name": "Сотрудник 01"
+          },
+          "fact": {
+            "check": "900000.00",
+            "fot": "145000.00",
+            "fotConfirmed": "0.00",
+            "fotPreliminary": "145000.00",
+            "tax": "27000.00",
+            "admin": "309375.00",
+            "cost": "481375.00",
+            "margin": "418625.00",
+            "marginPct": "0.4651388889"
+          },
+          "plan": {
+            "check": "900000.00",
+            "fot": "240000.00",
+            "tax": "27000.00",
+            "admin": "309375.00",
+            "cost": "576375.00",
+            "margin": "323625.00",
+            "marginPct": "0.3595833333"
+          },
+          "deviation": {
+            "check": "0.00",
+            "fot": "-95000.00",
+            "tax": "0.00",
+            "admin": "0.00",
+            "cost": "-95000.00",
+            "margin": "95000.00",
+            "marginPct": "10.56"
+          },
+          "complete": true,
+          "fotKnown": "145000.00",
+          "refund": null,
+          "reasons": []
+        },
+        {
+          "projectPeriodId": "0f448c77-cf4f-41b7-a801-3b9bf9a4c63c",
+          "projectId": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+          "projectName": "Проект 03",
+          "seqNo": 1,
+          "startsOn": "2026-11-02",
+          "endsOn": "2026-12-01",
+          "responsible": {
+            "id": "55f1187f-b6e5-428a-b2f5-e1a3fa73c200",
+            "name": "Сотрудник 01"
+          },
+          "fact": {
+            "check": "300000.00",
+            "fot": "155000.00",
+            "fotConfirmed": "119000.00",
+            "fotPreliminary": "36000.00",
+            "tax": "9000.00",
+            "admin": "103125.00",
+            "cost": "267125.00",
+            "margin": "32875.00",
+            "marginPct": "0.1095833333"
+          },
+          "plan": {
+            "check": "300000.00",
+            "fot": "100000.00",
+            "tax": "9000.00",
+            "admin": "103125.00",
+            "cost": "212125.00",
+            "margin": "87875.00",
+            "marginPct": "0.2929166667"
+          },
+          "deviation": {
+            "check": "0.00",
+            "fot": "55000.00",
+            "tax": "0.00",
+            "admin": "0.00",
+            "cost": "55000.00",
+            "margin": "-55000.00",
+            "marginPct": "-18.33"
+          },
+          "complete": true,
+          "fotKnown": "155000.00",
+          "refund": null,
+          "reasons": []
+        }
+      ],
+      "meta": {
+        "total": 3,
+        "page": 1,
+        "limit": 20
+      }
+    }
+  },
+  "projects_incomplete": {
+    "request": "GET /analytics/adwave-finance/projects/summary?from=2026-11-01&to=2027-01-31",
+    "summary": {
+      "version": "9e4c6da9ad7b90ef169d2e5c37691f94",
+      "directionId": "c1b333af-044a-4b13-8ea3-bf95e732bf09",
+      "currency": "KZT",
+      "from": "2026-11-01",
+      "to": "2027-01-31",
+      "state": "CURRENT",
+      "updatedAt": "2026-12-23T09:51:34.327Z",
+      "canExport": true,
+      "available": 4,
+      "periods": 4,
+      "incomplete": 1,
+      "totals": {
+        "check": {
+          "value": "1940000.00",
+          "included": 3,
+          "total": 4
+        },
+        "fot": {
+          "value": "360000.00",
+          "included": 3,
+          "total": 4
+        },
+        "fotConfirmed": {
+          "value": "119000.00",
+          "included": 3,
+          "total": 4
+        },
+        "fotPreliminary": {
+          "value": "241000.00",
+          "included": 3,
+          "total": 4
+        },
+        "tax": {
+          "value": "58200.00",
+          "included": 3,
+          "total": 4
+        },
+        "admin": {
+          "value": "666875.00",
+          "included": 3,
+          "total": 4
+        },
+        "cost": {
+          "value": "1085075.00",
+          "included": 3,
+          "total": 4
+        },
+        "margin": {
+          "value": "854925.00",
+          "included": 3,
+          "total": 4
+        },
+        "marginPct": {
+          "value": "0.4406829897",
+          "included": 3,
+          "total": 4
+        }
+      },
+      "comparison": {
+        "check": {
+          "plan": "1200000.00",
+          "fact": "1200000.00",
+          "deviation": "0.00",
+          "included": 2
+        },
+        "fot": {
+          "plan": "340000.00",
+          "fact": "300000.00",
+          "deviation": "-40000.00",
+          "included": 2
+        },
+        "tax": {
+          "plan": "36000.00",
+          "fact": "36000.00",
+          "deviation": "0.00",
+          "included": 2
+        },
+        "admin": {
+          "plan": "412500.00",
+          "fact": "412500.00",
+          "deviation": "0.00",
+          "included": 2
+        },
+        "cost": {
+          "plan": "788500.00",
+          "fact": "748500.00",
+          "deviation": "-40000.00",
+          "included": 2
+        },
+        "margin": {
+          "plan": "411500.00",
+          "fact": "451500.00",
+          "deviation": "40000.00",
+          "included": 2
+        },
+        "marginPct": {
+          "plan": "0.3429166667",
+          "fact": "0.3762500000",
+          "deviation": "3.33",
+          "included": 2
+        }
+      },
+      "projects": [
+        {
+          "id": "3b0fe359-a6f4-4575-a335-ad9af99eaa80",
+          "name": "Проект 01"
+        },
+        {
+          "id": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+          "name": "Проект 03"
+        },
+        {
+          "id": "9f62fb38-6402-459a-9199-d236eb203d94",
+          "name": "Проект 02"
+        }
+      ],
+      "responsibles": [
+        {
+          "id": "55f1187f-b6e5-428a-b2f5-e1a3fa73c200",
+          "name": "Сотрудник 01"
+        }
+      ]
+    },
+    "rows": {
+      "items": [
+        {
+          "projectPeriodId": "2330ac6f-af28-4b59-8d01-3016afc5c98e",
+          "projectId": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+          "projectName": "Проект 03",
+          "seqNo": 99,
+          "startsOn": "2027-01-01",
+          "endsOn": "2027-01-31",
+          "responsible": {
+            "id": "55f1187f-b6e5-428a-b2f5-e1a3fa73c200",
+            "name": "Сотрудник 01"
+          },
+          "fact": {
+            "check": null,
+            "fot": null,
+            "fotConfirmed": null,
+            "fotPreliminary": null,
+            "tax": null,
+            "admin": null,
+            "cost": null,
+            "margin": null,
+            "marginPct": null
+          },
+          "plan": null,
+          "deviation": null,
+          "complete": false,
+          "fotKnown": "0.00",
+          "refund": null,
+          "reasons": [
+            {
+              "code": "MONTH_NOT_CALCULATED",
+              "month": "2027-01-01"
+            },
+            {
+              "code": "CHECK_MISSING"
+            }
+          ]
+        },
+        {
+          "projectPeriodId": "4ee4504c-9192-42b2-b338-ab31ba8b7427",
+          "projectId": "3b0fe359-a6f4-4575-a335-ad9af99eaa80",
+          "projectName": "Проект 01",
+          "seqNo": 1,
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "responsible": null,
+          "fact": {
+            "check": "740000.00",
+            "fot": "60000.00",
+            "fotConfirmed": "0.00",
+            "fotPreliminary": "60000.00",
+            "tax": "22200.00",
+            "admin": "254375.00",
+            "cost": "336575.00",
+            "margin": "403425.00",
+            "marginPct": "0.5451689189"
+          },
+          "plan": null,
+          "deviation": null,
+          "complete": true,
+          "fotKnown": "60000.00",
+          "refund": null,
+          "reasons": []
+        },
+        {
+          "projectPeriodId": "d77c1039-7719-454b-812e-31cc40434454",
+          "projectId": "9f62fb38-6402-459a-9199-d236eb203d94",
+          "projectName": "Проект 02",
+          "seqNo": 1,
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "responsible": {
+            "id": "55f1187f-b6e5-428a-b2f5-e1a3fa73c200",
+            "name": "Сотрудник 01"
+          },
+          "fact": {
+            "check": "900000.00",
+            "fot": "145000.00",
+            "fotConfirmed": "0.00",
+            "fotPreliminary": "145000.00",
+            "tax": "27000.00",
+            "admin": "309375.00",
+            "cost": "481375.00",
+            "margin": "418625.00",
+            "marginPct": "0.4651388889"
+          },
+          "plan": {
+            "check": "900000.00",
+            "fot": "240000.00",
+            "tax": "27000.00",
+            "admin": "309375.00",
+            "cost": "576375.00",
+            "margin": "323625.00",
+            "marginPct": "0.3595833333"
+          },
+          "deviation": {
+            "check": "0.00",
+            "fot": "-95000.00",
+            "tax": "0.00",
+            "admin": "0.00",
+            "cost": "-95000.00",
+            "margin": "95000.00",
+            "marginPct": "10.56"
+          },
+          "complete": true,
+          "fotKnown": "145000.00",
+          "refund": null,
+          "reasons": []
+        },
+        {
+          "projectPeriodId": "0f448c77-cf4f-41b7-a801-3b9bf9a4c63c",
+          "projectId": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+          "projectName": "Проект 03",
+          "seqNo": 1,
+          "startsOn": "2026-11-02",
+          "endsOn": "2026-12-01",
+          "responsible": {
+            "id": "55f1187f-b6e5-428a-b2f5-e1a3fa73c200",
+            "name": "Сотрудник 01"
+          },
+          "fact": {
+            "check": "300000.00",
+            "fot": "155000.00",
+            "fotConfirmed": "119000.00",
+            "fotPreliminary": "36000.00",
+            "tax": "9000.00",
+            "admin": "103125.00",
+            "cost": "267125.00",
+            "margin": "32875.00",
+            "marginPct": "0.1095833333"
+          },
+          "plan": {
+            "check": "300000.00",
+            "fot": "100000.00",
+            "tax": "9000.00",
+            "admin": "103125.00",
+            "cost": "212125.00",
+            "margin": "87875.00",
+            "marginPct": "0.2929166667"
+          },
+          "deviation": {
+            "check": "0.00",
+            "fot": "55000.00",
+            "tax": "0.00",
+            "admin": "0.00",
+            "cost": "55000.00",
+            "margin": "-55000.00",
+            "marginPct": "-18.33"
+          },
+          "complete": true,
+          "fotKnown": "155000.00",
+          "refund": null,
+          "reasons": []
+        }
+      ],
+      "meta": {
+        "total": 4,
+        "page": 1,
+        "limit": 20
+      }
+    }
+  },
+  "excludedPeriods": {
+    "request": "GET /analytics/adwave-finance/projects/metrics/margin",
+    "data": {
+      "metric": "margin",
+      "value": "854925.00",
+      "included": 3,
+      "total": 4,
+      "items": [
+        {
+          "projectPeriodId": "4ee4504c-9192-42b2-b338-ab31ba8b7427",
+          "projectId": "3b0fe359-a6f4-4575-a335-ad9af99eaa80",
+          "projectName": "Проект 01",
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "included": true,
+          "value": "403425.00",
+          "reasons": []
+        },
+        {
+          "projectPeriodId": "0f448c77-cf4f-41b7-a801-3b9bf9a4c63c",
+          "projectId": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+          "projectName": "Проект 03",
+          "startsOn": "2026-11-02",
+          "endsOn": "2026-12-01",
+          "included": true,
+          "value": "32875.00",
+          "reasons": []
+        },
+        {
+          "projectPeriodId": "2330ac6f-af28-4b59-8d01-3016afc5c98e",
+          "projectId": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+          "projectName": "Проект 03",
+          "startsOn": "2027-01-01",
+          "endsOn": "2027-01-31",
+          "included": false,
+          "value": null,
+          "reasons": [
+            {
+              "code": "MONTH_NOT_CALCULATED",
+              "month": "2027-01-01"
+            },
+            {
+              "code": "CHECK_MISSING"
+            }
+          ]
+        },
+        {
+          "projectPeriodId": "d77c1039-7719-454b-812e-31cc40434454",
+          "projectId": "9f62fb38-6402-459a-9199-d236eb203d94",
+          "projectName": "Проект 02",
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "included": true,
+          "value": "418625.00",
+          "reasons": []
+        }
+      ]
+    }
+  },
+  "accruals": {
+    "request": "GET /analytics/adwave-finance/accruals/summary?month=2026-12-01",
+    "summary": {
+      "version": "113e5f2f62ceffe1d24f1c99e17da812",
+      "directionId": "c1b333af-044a-4b13-8ea3-bf95e732bf09",
+      "currency": "KZT",
+      "month": "2026-12-01",
+      "state": "CURRENT",
+      "updatedAt": "2026-12-23T09:51:34.349Z",
+      "canExport": true,
+      "available": 2,
+      "statement": {
+        "id": "54e23afa-c777-4ccf-81a6-127aee90eae2",
+        "status": "DRAFT",
+        "revision": 10
+      },
+      "runVersion": 1,
+      "employees": 2,
+      "incomplete": 0,
+      "confirmed": "4273",
+      "preliminary": "155000",
+      "salary": "250000",
+      "penalties": "-5000",
+      "adjustments": "11000",
+      "openingBalance": "0",
+      "incoming": "4273",
+      "future": "0",
+      "payable": "415273",
+      "projectAmount": null,
+      "employeeOptions": [
+        {
+          "id": "880f8981-b2c2-4bad-9195-3e7a25ab9620",
+          "name": "Сотрудник 02"
+        },
+        {
+          "id": "fa987917-6316-45be-8e8b-240823e914e9",
+          "name": "Сотрудник 01"
+        }
+      ],
+      "projects": [
+        {
+          "id": "3b0fe359-a6f4-4575-a335-ad9af99eaa80",
+          "name": "Проект 01"
+        },
+        {
+          "id": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+          "name": "Проект 03"
+        },
+        {
+          "id": "9f62fb38-6402-459a-9199-d236eb203d94",
+          "name": "Проект 02"
+        }
+      ]
+    },
+    "rows": {
+      "items": [
+        {
+          "employeeId": "880f8981-b2c2-4bad-9195-3e7a25ab9620",
+          "employeeName": "Сотрудник 02",
+          "state": "PRELIMINARY",
+          "projects": [
+            {
+              "id": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+              "name": "Проект 03"
+            },
+            {
+              "id": "9f62fb38-6402-459a-9199-d236eb203d94",
+              "name": "Проект 02"
+            }
+          ],
+          "confirmed": "2682",
+          "preliminary": "75000",
+          "salary": "0",
+          "penalties": "-5000",
+          "adjustments": "11000",
+          "incoming": "2682",
+          "future": "0",
+          "payable": "83682",
+          "projectAmount": null,
+          "issueCodes": [],
+          "carryProblems": 0
+        },
+        {
+          "employeeId": "fa987917-6316-45be-8e8b-240823e914e9",
+          "employeeName": "Сотрудник 01",
+          "state": "PRELIMINARY",
+          "projects": [
+            {
+              "id": "eda1e6d4-5f4e-4858-a51e-15c6cad64e68",
+              "name": "Проект 03"
+            },
+            {
+              "id": "3b0fe359-a6f4-4575-a335-ad9af99eaa80",
+              "name": "Проект 01"
+            },
+            {
+              "id": "9f62fb38-6402-459a-9199-d236eb203d94",
+              "name": "Проект 02"
+            }
+          ],
+          "confirmed": "1591",
+          "preliminary": "80000",
+          "salary": "250000",
+          "penalties": "0",
+          "adjustments": "0",
+          "incoming": "1591",
+          "future": "0",
+          "payable": "331591",
+          "projectAmount": null,
+          "issueCodes": [],
+          "carryProblems": 0
+        }
+      ],
+      "meta": {
+        "total": 2,
+        "page": 1,
+        "limit": 20
+      }
+    }
+  }
+}

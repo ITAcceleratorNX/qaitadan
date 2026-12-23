@@ -13,6 +13,7 @@ import { DateInput } from '../../shared/ui/DateInput';
 import { EmptyState } from '../../shared/ui/Feedback';
 import { FilterBar } from '../../shared/ui/FilterBar';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
+import { HomeFinance } from '../adwave-report/HomeFinance';
 import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
 import {
@@ -79,7 +80,7 @@ function Block<T>({
  */
 export default function HomePage() {
   const { can } = useAuth();
-  const { directionId } = useReferences();
+  const { directionId, directions } = useReferences();
   const [from, setFrom] = useState(monthStart(today()));
   const [to, setTo] = useState(today());
   const filter: OverviewFilter = { from, to, directionId };
@@ -98,6 +99,9 @@ export default function HomePage() {
       />
     );
   const data = overview.data;
+  // У AdWave своя экономика по фактическим начислениям: плановый блок её не заменяет
+  const adwave = directions.some((d) => d.id === directionId && d.adwavePay);
+  const report = adwave && can('project.finance.read');
   return (
     <div>
       <FilterBar>
@@ -126,12 +130,27 @@ export default function HomePage() {
       </FilterBar>
       <ErrorBanner error={overview.error} />
       {overview.isPending && <Loading />}
-      {data && <OverviewBlocks data={data} />}
+      {data && (
+        <OverviewBlocks
+          data={data}
+          finance={report && <HomeFinance from={from} to={to} />}
+          accrualsLink={adwave && can('accrual.basis.read')}
+        />
+      )}
     </div>
   );
 }
 
-function OverviewBlocks({ data }: { data: Overview }) {
+function OverviewBlocks({
+  data,
+  finance,
+  accrualsLink,
+}: {
+  data: Overview;
+  /** Финансовый блок AdWave вместо общего */
+  finance: ReactNode;
+  accrualsLink: boolean;
+}) {
   return (
     <>
       <p className="muted-line">
@@ -343,53 +362,63 @@ function OverviewBlocks({ data }: { data: Overview }) {
           </>
         )}
       </Block>
-      <Block title="Финансы" block={data.finance}>
-        {(f) => (
-          <div className="kpi-grid">
-            {f.accruals && (
-              <>
-                <Kpi
-                  label="Начисления подтверждённые"
-                  value={formatMoney(f.accruals.confirmedKzt)}
-                  note="утверждённые и выплаченные"
-                />
-                <Kpi
-                  label="Начисления предварительные"
-                  value={formatMoney(f.accruals.preliminaryKzt)}
-                  note="черновики"
-                />
-              </>
-            )}
-            {f.economics && (
-              <>
-                <Kpi
-                  label="Плановая выручка"
-                  value={formatMoney(f.economics.plannedRevenue)}
-                  note={`расчётов: ${f.economics.calculated} из ${f.economics.periods}`}
-                />
-                <Kpi
-                  label="Плановая себестоимость"
-                  value={formatMoney(f.economics.costTotal)}
-                />
-                <Kpi label="Маржа" value={formatMoney(f.economics.margin)} />
-                <Kpi
-                  label="Взвешенная маржинальность"
-                  value={
-                    f.economics.weightedMarginPct === null
-                      ? 'Не рассчитано'
-                      : pct(f.economics.weightedMarginPct)
-                  }
-                  note={
-                    f.economics.weightedMarginPct === null
-                      ? 'не у всех периодов есть расчёт экономики'
-                      : undefined
-                  }
-                />
-              </>
-            )}
-          </div>
-        )}
-      </Block>
+      {finance || (
+        <Block title="Финансы" block={data.finance}>
+          {(f) => (
+            <>
+              <div className="kpi-grid">
+                {f.accruals && (
+                  <>
+                    <Kpi
+                      label="Начисления подтверждённые"
+                      value={formatMoney(f.accruals.confirmedKzt)}
+                      note="утверждённые и выплаченные"
+                    />
+                    <Kpi
+                      label="Начисления предварительные"
+                      value={formatMoney(f.accruals.preliminaryKzt)}
+                      note="черновики"
+                    />
+                  </>
+                )}
+                {f.economics && (
+                  <>
+                    <Kpi
+                      label="Плановая выручка"
+                      value={formatMoney(f.economics.plannedRevenue)}
+                      note={`расчётов: ${f.economics.calculated} из ${f.economics.periods}`}
+                    />
+                    <Kpi
+                      label="Плановая себестоимость"
+                      value={formatMoney(f.economics.costTotal)}
+                    />
+                    <Kpi
+                      label="Маржа"
+                      value={formatMoney(f.economics.margin)}
+                    />
+                    <Kpi
+                      label="Взвешенная маржинальность"
+                      value={
+                        f.economics.weightedMarginPct === null
+                          ? 'Не рассчитано'
+                          : pct(f.economics.weightedMarginPct)
+                      }
+                      note={
+                        f.economics.weightedMarginPct === null
+                          ? 'не у всех периодов есть расчёт экономики'
+                          : undefined
+                      }
+                    />
+                  </>
+                )}
+              </div>
+              {accrualsLink && (
+                <Link to="/finance/adwave-report?tab=accruals">Подробнее</Link>
+              )}
+            </>
+          )}
+        </Block>
+      )}
     </>
   );
 }

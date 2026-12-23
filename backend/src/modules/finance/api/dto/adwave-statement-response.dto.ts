@@ -147,7 +147,7 @@ class StatementProjectResponse {
   parts!: StatementPartResponse[];
 }
 
-class StatementRoleResponse {
+export class StatementRoleResponse {
   @ApiProperty() projectRoleId!: string;
   @ApiProperty() roleCode!: string;
   @ApiProperty() roleName!: string;
@@ -155,7 +155,7 @@ class StatementRoleResponse {
   projects!: StatementProjectResponse[];
 }
 
-class StatementAdjustmentResponse {
+export class StatementAdjustmentResponse {
   @ApiProperty() id!: string;
   @ApiProperty({ enum: ['ADJUSTMENT', 'PENALTY'] }) kind!: string;
   @ApiProperty() amount!: string;

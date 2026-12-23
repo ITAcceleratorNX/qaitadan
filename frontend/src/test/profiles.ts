@@ -46,6 +46,7 @@ const MANAGEMENT = [
     'preliminary_team.read',
     'prolongation.read',
     'project.finance.read',
+    'analytics.read',
     'finance.parameters.read',
     'task.read',
     'event.read',
@@ -121,6 +122,7 @@ export const FINANCIER = [
     'finance.parameters.read',
     'finance.calendar.read',
     'invoice.read',
+    'analytics.read',
   ),
   ...grant('ALL', 'accrual.calculate', 'finance.calendar.write'),
 ];

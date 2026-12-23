@@ -1,4 +1,4 @@
-import type { Allows } from './allows';
+import { tabAllowed, type Allows } from './allows';
 import { SECTIONS, type Section, type Tab } from './sections';
 
 export const tabPath = (section: Section, tab: Tab) =>
@@ -48,7 +48,7 @@ export function resolvePage(pathname: string, allows: Allows): PageMatch {
       : { kind: 'page', section, recordId };
   }
 
-  const open = section.tabs.filter((tab) => allows(tab.anyOf));
+  const open = section.tabs.filter((tab) => tabAllowed(tab, allows));
   const [first] = open;
   if (!first) return { kind: 'forbidden' };
   if (rest === '') return { kind: 'redirect', to: tabPath(section, first) };
