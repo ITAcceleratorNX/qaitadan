@@ -143,7 +143,7 @@ export class QualitySavedResponse {
   @ApiProperty({
     type: [String],
     description:
-      'Месяцы (первые числа), черновики которых помечены «Нужен пересчёт»',
+      'Месяцы периода (первые числа): открытые обновятся сами, состояние — GET /adwave-payroll/refresh',
   })
   affectedMonths!: string[];
 }
@@ -175,7 +175,7 @@ export class QualityEvaluationsController {
   @ApiOperation({
     summary: 'Сохранить оценку качества участника за период',
     description:
-      'Ключ — период, сотрудник и роль. Повторное сохранение той же версии — CONCURRENT_MODIFICATION. Затронутые черновики расчёта помечаются «Нужен пересчёт».',
+      'Ключ — период, сотрудник и роль. Повторное сохранение той же версии — CONCURRENT_MODIFICATION. Открытые месяцы расчёта, которых касается правка, обновляются автоматически.',
   })
   @ApiDataResponse(QualitySavedResponse)
   save(

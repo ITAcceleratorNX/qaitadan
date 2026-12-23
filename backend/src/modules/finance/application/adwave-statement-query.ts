@@ -296,13 +296,54 @@ export class AdwaveStatementQuery {
         totalBefore: null,
         totalAfter: snapshotTotals(snapshot).preliminary,
         delta: null,
+        reasons: [],
       };
-    const previous = await this.statements.content(id, number - 1);
+    const [previous, reasons] = await Promise.all([
+      this.statements.content(id, number - 1),
+      this.reasons(id, number),
+    ]);
     return {
       revision: number,
       previousRevision: number - 1,
       ...diffSnapshots(previous, snapshot),
+      reasons,
     };
+  }
+
+  /** Правки между двумя версиями: что изменили, где и кто (журнал задания на обновление). */
+  private async reasons(statementId: string, revision: number) {
+    const db = this.txHost.tx;
+    const versions = await db.adwavePayrollStatementVersion.findMany({
+      where: { statementId, revision: { in: [revision - 1, revision] } },
+      select: {
+        createdAt: true,
+        run: { select: { createdAt: true, directionId: true, month: true } },
+      },
+      orderBy: { revision: 'asc' },
+    });
+    const [from, to] = versions;
+    if (!from || !to) return [];
+    const rows = await db.adwavePayrollChange.findMany({
+      where: {
+        refresh: { directionId: to.run.directionId, month: to.run.month },
+        run: {
+          createdAt: { gt: from.run.createdAt, lte: to.run.createdAt },
+        },
+      },
+      include: {
+        project: { select: { name: true } },
+        actor: { select: { fullName: true } },
+      },
+      orderBy: { revision: 'asc' },
+      take: 100,
+    });
+    return rows.map((r) => ({
+      sourceType: r.sourceType,
+      projectId: r.projectId,
+      projectName: r.project?.name ?? null,
+      actorName: r.actor?.fullName ?? null,
+      createdAt: r.createdAt.toISOString(),
+    }));
   }
 
   /** Данные для выгрузки: вся версия без фильтров; право выгрузки проверяется отдельно. */

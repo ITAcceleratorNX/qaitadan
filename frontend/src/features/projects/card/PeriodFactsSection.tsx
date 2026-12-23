@@ -29,7 +29,7 @@ import { ErrorBanner, Loading } from '../../../shared/ui/QueryState';
 import { useToast } from '../../../shared/ui/Toast';
 import { useAuth } from '../../auth/AuthContext';
 import { servicesApi } from '../../catalog/api';
-import type { Project } from '../api';
+import { PROJECTS_KEY, type Project } from '../api';
 import { Section } from './Section';
 
 const factsSchema = z
@@ -115,7 +115,6 @@ export function PeriodFactsSection({ project }: { project: Project }) {
           project={project}
           period={period}
           editable={facts.data.editable}
-          queryKey={key}
         />
       )}
     </Section>
@@ -127,13 +126,11 @@ function FactsForm({
   project,
   period,
   editable,
-  queryKey,
 }: {
   facts: PeriodFactsResponse;
   project: Project;
   period: { id: string; startsOn: string; endsOn: string };
   editable: boolean;
-  queryKey: readonly unknown[];
 }) {
   const toast = useToast();
   const cache = useQueryClient();
@@ -180,7 +177,8 @@ function FactsForm({
         }),
       ),
     onSuccess: async () => {
-      await cache.invalidateQueries({ queryKey });
+      // Вся карточка: вместе с формой перечитывается состояние начислений
+      await cache.invalidateQueries({ queryKey: PROJECTS_KEY });
       toast.success('Данные периода сохранены');
     },
   });

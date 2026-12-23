@@ -4,77 +4,10 @@ import {
   type BusinessDate,
 } from '../../../../platform/time/business-date';
 import { toTenge } from '../adwave-payroll';
+import type { SnapshotEmployee, SnapshotPart } from './snapshot-rows';
+import { changeDetails, type ChangeDetail } from './change-details';
 
-/**
- * Снимок версии ведомости (ТЗ 2.3–2.4 §6): состав с ID строк, версией запуска, значениями,
- * источниками и итогами. Имена записаны в момент формирования, поэтому смена справочника
- * не меняет историческую выгрузку. Суммы — точные строки расчёта 2.2, без пересчёта.
- */
-export interface SnapshotPart {
-  readonly month: BusinessDate;
-  readonly from: BusinessDate;
-  readonly to: BusinessDate;
-  readonly days: number;
-  readonly periodDays: number;
-  readonly sharePercent: string;
-  readonly amount: string;
-  /** Сумма закреплена переносом закрытого месяца, а не пересчитана */
-  readonly carried?: boolean;
-}
-
-export interface SnapshotItem {
-  readonly periodId: string;
-  readonly assignmentId: string;
-  readonly projectId: string;
-  readonly projectName: string;
-  readonly projectRoleId: string;
-  readonly roleCode: string;
-  readonly roleName: string;
-  readonly periodStartsOn: BusinessDate;
-  readonly periodEndsOn: BusinessDate;
-  readonly fullAmount: string;
-  readonly rateGrade: string | null;
-  readonly sharePercent: string;
-  readonly validFrom: BusinessDate;
-  readonly lastDay: BusinessDate | null;
-  readonly zeroReason: string | null;
-  readonly components: readonly {
-    readonly code: string;
-    readonly amount: string | null;
-    readonly zeroReason?: string;
-  }[];
-  readonly issueCodes: readonly string[];
-  readonly parts: readonly SnapshotPart[];
-}
-
-export interface SnapshotAdjustment {
-  readonly id: string;
-  readonly kind: string;
-  readonly amount: string;
-  readonly reason: string;
-  readonly targetMonth: BusinessDate;
-  readonly projectId: string | null;
-  readonly sourceStatementId: string | null;
-}
-
-export interface SnapshotEmployee {
-  readonly employeeId: string;
-  readonly employeeName: string;
-  readonly newParts: string;
-  readonly incoming: string;
-  readonly openingBalance: string | null;
-  readonly salary: string;
-  readonly salaryProjectCount: number | null;
-  readonly penalties: string;
-  readonly adjustments: string;
-  readonly monthTotal: string;
-  readonly preliminary: string;
-  readonly future: readonly { month: BusinessDate; amount: string }[];
-  readonly complete: boolean;
-  readonly issueCodes: readonly string[];
-  readonly items: readonly SnapshotItem[];
-  readonly adjustmentRows: readonly SnapshotAdjustment[];
-}
+export type { SnapshotEmployee, SnapshotPart } from './snapshot-rows';
 
 export interface StatementSnapshot {
   readonly month: BusinessDate;
@@ -166,6 +99,8 @@ export interface EmployeeDiff {
   readonly delta: string;
   /** Какие показатели изменились: части, оклад, поправки, остаток, будущие месяцы */
   readonly fields: readonly string[];
+  /** Объяснение: проект, роль, даты, компонент и основание */
+  readonly details: readonly ChangeDetail[];
 }
 
 const COMPARED = [
@@ -212,6 +147,7 @@ export function diffSnapshots(
         after: now ? amount : null,
         delta: now ? amount : toTenge(new MoneyDecimal(row.preliminary).neg()),
         fields: [],
+        details: changeDetails(was, now),
       });
       continue;
     }
@@ -220,7 +156,8 @@ export function diffSnapshots(
     ).map(String);
     if (!new MoneyDecimal(futureTotal(was)).equals(futureTotal(now)))
       fields.push('future');
-    if (fields.length === 0) continue;
+    const details = changeDetails(was, now);
+    if (fields.length === 0 && details.length === 0) continue;
     rows.push({
       employeeId: id,
       employeeName: name,
@@ -229,6 +166,7 @@ export function diffSnapshots(
       after: toTenge(now.preliminary),
       delta: toTenge(new MoneyDecimal(now.preliminary).minus(was.preliminary)),
       fields,
+      details,
     });
   }
   rows.sort((a, b) => a.employeeName.localeCompare(b.employeeName, 'ru'));

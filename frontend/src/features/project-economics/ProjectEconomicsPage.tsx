@@ -105,12 +105,12 @@ export default function ProjectEconomicsPage() {
               header: 'Отклонение',
               align: 'end',
               render: (row) =>
-                row.deviation ? signedMoney(row.deviation.margin) : '—',
+                row.deviation?.margin ? signedMoney(row.deviation.margin) : '—',
             },
             {
               key: 'state',
               header: 'Факт',
-              render: (row) => <ActualState actual={row.actual} />,
+              render: (row) => <ActualState economics={row} />,
             },
           ]}
           actions={(row) => (

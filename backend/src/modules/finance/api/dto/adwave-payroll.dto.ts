@@ -41,6 +41,18 @@ export class PayrollMonthQueryDto {
   directionId?: string;
 }
 
+export class PayrollRefreshQueryDto {
+  @ApiProperty({ format: 'date', description: 'Любой день месяца' })
+  @IsBusinessDate()
+  month!: string;
+  @ApiPropertyOptional({
+    description: 'Направление AdWave; по умолчанию — единственное',
+  })
+  @IsOptional()
+  @IsUUID()
+  directionId?: string;
+}
+
 export class PayRulesDto {
   @ApiPropertyOptional({ enum: ['WEEKDAYS', 'PRODUCTION'] })
   @IsOptional()

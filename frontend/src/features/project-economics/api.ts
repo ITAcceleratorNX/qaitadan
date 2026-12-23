@@ -12,13 +12,25 @@ export type EconomicsDetail = ProjectEconomicsDetailResponse;
 export const economicsApi = {
   key: ['finance', 'project-economics'] as const,
   list: (
-    filter: { directionId?: string },
+    filter: { directionId?: string; projectId?: string },
     page: PageRequest,
     signal?: AbortSignal,
   ) =>
     unwrap(
       api.GET('/api/v1/finance/project-economics', {
         params: { query: { ...filter, ...page } },
+        signal,
+      }),
+    ),
+  breakdown: (
+    periodId: string,
+    filter: { kind?: 'PART' | 'SALARY' | 'ADJUSTMENT' },
+    page: PageRequest,
+    signal?: AbortSignal,
+  ) =>
+    unwrap(
+      api.GET('/api/v1/finance/project-economics/{periodId}/breakdown', {
+        params: { path: { periodId }, query: { ...filter, ...page } },
         signal,
       }),
     ),

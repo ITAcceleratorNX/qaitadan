@@ -69,8 +69,9 @@ export class AdwavePayrollStaleness {
     directionId: string,
     months: readonly BusinessDate[],
     reason: string,
+    author?: string,
   ) {
-    const actorId = this.context.actorUserId;
+    const actorId = this.context.actorUserId ?? author;
     if (months.length === 0 || !actorId) return;
     const db = this.txHost.tx;
     const rows = await db.adwavePayrollStatement.findMany({
@@ -99,7 +100,13 @@ export class AdwavePayrollStaleness {
     }
   }
 
-  async markStale(directionId: string, months: readonly BusinessDate[]) {
+  /** what — что изменилось, для журнала ведомости; author — автор фоновой правки. */
+  async markStale(
+    directionId: string,
+    months: readonly BusinessDate[],
+    what?: string,
+    author?: string,
+  ) {
     if (months.length === 0) return [];
     await this.txHost.tx.adwavePayrollRun.updateMany({
       where: {
@@ -113,7 +120,8 @@ export class AdwavePayrollStaleness {
     await this.withdrawFromReview(
       directionId,
       months,
-      'Нужен пересчёт: после расчёта изменились исходные данные',
+      `Нужен пересчёт: после расчёта изменились исходные данные${what ? ` (${what})` : ''}`,
+      author,
     );
     return [...months];
   }

@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { sum } from '../../shared/lib/decimal';
-import { formatMoney } from '../../shared/lib/format';
+import { formatMoney, today } from '../../shared/lib/format';
 import { Modal } from '../../shared/ui/Modal';
 import {
   Form,
@@ -13,7 +13,7 @@ import {
   TextAreaField,
 } from '../../shared/ui/form';
 import { useToast } from '../../shared/ui/Toast';
-import { monthOptions } from '../accruals/format';
+import { monthOf, monthOptions } from '../accruals/format';
 import { payrollApi } from './api';
 
 const schema = z.object({
@@ -26,6 +26,14 @@ const schema = z.object({
   targetMonth: z.string().min(1),
   reason: z.string().trim().min(1, 'Укажите основание').max(1000),
 });
+export interface AdjustmentPreset {
+  employeeId: string;
+  /** Со знаком: разница, которую осталось учесть */
+  amount: string;
+  projectId: string | null;
+  sourceStatementId: string;
+  reason: string;
+}
 type Values = z.infer<typeof schema>;
 
 /**
@@ -35,11 +43,14 @@ type Values = z.infer<typeof schema>;
 export function AdjustmentModal({
   month,
   employees,
+  preset,
   onClose,
   onSaved,
 }: {
   month: string;
-  employees: { id: string; name: string; preliminary: string }[];
+  employees: { id: string; name: string; preliminary?: string }[];
+  /** Позднее исправление защищённой ведомости: месяц учёта — открытый */
+  preset?: AdjustmentPreset;
   onClose: () => void;
   onSaved: () => unknown;
 }) {
@@ -47,12 +58,12 @@ export function AdjustmentModal({
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
-      employeeId: '',
-      kind: 'PENALTY',
-      direction: 'MINUS',
-      amount: '',
-      targetMonth: month,
-      reason: '',
+      employeeId: preset?.employeeId ?? '',
+      kind: preset ? 'ADJUSTMENT' : 'PENALTY',
+      direction: preset && !preset.amount.startsWith('-') ? 'PLUS' : 'MINUS',
+      amount: preset?.amount.replace('-', '') ?? '',
+      targetMonth: preset ? monthOf(today()) : month,
+      reason: preset?.reason ?? '',
     },
   });
   const [employeeId, kind, direction, amount] = useWatch({
@@ -75,10 +86,14 @@ export function AdjustmentModal({
             : `-${v.amount}`,
         targetMonth: v.targetMonth,
         reason: v.reason,
+        ...(preset && {
+          projectId: preset.projectId,
+          sourceStatementId: preset.sourceStatementId,
+        }),
       }),
     onSuccess: async () => {
       await onSaved();
-      toast.success('Сохранено. Расчёт месяца нужно пересчитать');
+      toast.success('Сохранено. Начисления обновляются');
       onClose();
     },
   });
@@ -124,7 +139,9 @@ export function AdjustmentModal({
           name="targetMonth"
           label="Месяц учёта"
           required
-          options={monthOptions(month, 0)}
+          options={
+            preset ? monthOptions(monthOf(today()), 1) : monthOptions(month, 0)
+          }
         />
         <TextAreaField
           control={form.control}

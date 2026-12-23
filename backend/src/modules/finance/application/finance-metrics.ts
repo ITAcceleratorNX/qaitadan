@@ -6,6 +6,7 @@ import { Metrics } from '../../../platform/monitoring/metrics';
 export class FinanceMetrics {
   private readonly calculations;
   private readonly exports;
+  private readonly refreshes;
 
   constructor(metrics: Metrics) {
     this.calculations = metrics.counter({
@@ -16,6 +17,15 @@ export class FinanceMetrics {
       name: 'accrual_exports_total',
       help: 'Выгрузки реестра начислений в CSV',
     });
+    this.refreshes = metrics.counter({
+      name: 'adwave_payroll_refreshes_total',
+      help: 'Автоматические обновления открытых месяцев AdWave по результату',
+      labelNames: ['result'],
+    });
+  }
+
+  payrollRefreshed(result: 'succeeded' | 'failed'): void {
+    this.refreshes.inc({ result });
   }
 
   monthCalculated(): void {

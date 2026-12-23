@@ -31,6 +31,8 @@ import {
   schemeOn,
 } from './adwave-employee-terms.service';
 
+import { AdwavePayrollChanges } from './adwave-payroll-changes';
+
 /** Почему у назначения нет закреплённой ставки (стабильные коды для интерфейса). */
 export type AdwaveGap =
   | 'NO_PERIOD'
@@ -107,6 +109,7 @@ export class AdwaveRates {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly audit: AuditWriter,
+    private readonly changes: AdwavePayrollChanges,
   ) {}
 
   /** Направление проекта подбирает ставки AdWave. */
@@ -173,6 +176,7 @@ export class AdwaveRates {
         assignmentId,
         P.COMPENSATION_WRITE,
       );
+      await this.changes.lock(row.project?.directionId ?? '');
       await this.txHost.tx
         .$queryRaw`SELECT 1 FROM project_assignments WHERE id = ${row.id}::uuid FOR UPDATE`;
       const before = await this.state(row.id);
@@ -186,6 +190,11 @@ export class AdwaveRates {
           after: { periods: after },
           reason: 'Повторная проверка условий AdWave',
         });
+      await this.changes.detect(row.project?.directionId ?? '', {
+        type: 'RATE',
+        id: row.id,
+        projectId: row.projectId ?? undefined,
+      });
       return views;
     });
   }

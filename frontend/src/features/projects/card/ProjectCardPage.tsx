@@ -29,6 +29,8 @@ import { TeamTab } from '../team/TeamTab';
 import { ChatSection } from './ChatSection';
 import { MainTab } from './MainTab';
 import { StrategyTab } from './StrategyTab';
+import { PayrollNotice } from '../../project-economics/PayrollNotice';
+import { ProjectFinanceTab } from '../../project-economics/ProjectFinanceTab';
 import { ProjectTasksTab } from '../../tasks/ProjectTasksTab';
 
 const BACK = { backTo: '/projects/list', backLabel: 'К списку проектов' };
@@ -146,6 +148,15 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
           },
         ]
       : []),
+    ...(project.rules?.adwavePay && can('project.finance.read')
+      ? [
+          {
+            id: 'finance',
+            label: 'Финансы',
+            content: <ProjectFinanceTab projectId={project.id} />,
+          },
+        ]
+      : []),
     ...(extraTabs?.(project) ?? []),
     ...(full && can('project.read')
       ? [
@@ -214,6 +225,7 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
         }
       />
       <ErrorBanner error={handover.error} />
+      <PayrollNotice project={project} />
       <RecordTabs
         label="Разделы карточки"
         tabs={tabs}

@@ -112,6 +112,8 @@ export async function adwaveNovember(t: TestApp) {
         grade,
         validFrom: NOV,
         schemeId: proposal.scheme?.id ?? null,
+        // Норматив проектов: делитель доли оклада в экономике (ТЗ 2.6)
+        ...(roleCode === 'TEAM_LEAD' ? { plannedProjects: 10 } : {}),
         reason: 'Согласовано с сотрудником',
         values: proposal.values.map((v) => ({
           code: v.code,

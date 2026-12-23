@@ -166,11 +166,11 @@ export class QualityEvaluationsService {
           before: before && view(before),
           after: view(after),
         });
-        const affectedMonths = await this.staleness.markStale(
-          project.directionId,
-          monthsBetween(period.startsOn, period.endsOn),
-        );
-        return { id: after.id, version: after.version, affectedMonths };
+        return {
+          id: after.id,
+          version: after.version,
+          affectedMonths: monthsBetween(period.startsOn, period.endsOn),
+        };
       },
     );
   }

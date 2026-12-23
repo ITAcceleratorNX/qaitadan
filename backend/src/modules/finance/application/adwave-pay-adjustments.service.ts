@@ -12,6 +12,7 @@ import {
   type BusinessDate,
 } from '../../../platform/time/business-date';
 import { AdwavePayrollService } from './adwave-payroll.service';
+import { AdwavePayrollChanges } from './adwave-payroll-changes';
 import { AdwavePayrollStaleness } from './adwave-payroll-staleness';
 
 export interface AdjustmentFields {
@@ -56,6 +57,7 @@ export class AdwavePayAdjustmentsService {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly payroll: AdwavePayrollService,
     private readonly staleness: AdwavePayrollStaleness,
+    private readonly changes: AdwavePayrollChanges,
     private readonly audit: AuditWriter,
   ) {}
 
@@ -110,6 +112,7 @@ export class AdwavePayAdjustmentsService {
         field: 'transferToEmployeeId',
       });
     return this.txHost.withTransaction(async () => {
+      await this.changes.lock(directionId);
       await this.staleness.assertMonthOpen(directionId, month);
       const transferId = transfer ? randomUUID() : null;
       const sourceStatementId = await this.sourceStatement(
@@ -159,10 +162,12 @@ export class AdwavePayAdjustmentsService {
           reason: fields.reason,
         });
       }
-      const affectedMonths = await this.staleness.markStale(directionId, [
-        month,
-      ]);
-      return { ids, transferId, affectedMonths };
+      await this.changes.detect(directionId, {
+        type: 'ADJUSTMENT',
+        id: ids[0],
+        projectId: fields.projectId ?? undefined,
+      });
+      return { ids, transferId, affectedMonths: [month] };
     });
   }
 
@@ -179,6 +184,7 @@ export class AdwavePayAdjustmentsService {
     if (!MONEY.test(fields.amount))
       throw new DomainError('ADWAVE_ADJUSTMENT_INVALID', { field: 'amount' });
     return this.txHost.withTransaction(async () => {
+      await this.changes.lock(directionId);
       await this.staleness.assertMonthOpen(directionId, month);
       const db = this.txHost.tx;
       const key = {
@@ -220,15 +226,18 @@ export class AdwavePayAdjustmentsService {
         after: view(after) ?? {},
         reason: fields.source,
       });
-      const affectedMonths = await this.staleness.markStale(directionId, [
-        month,
-      ]);
+      await this.changes.detect(directionId, {
+        type: 'OPENING_BALANCE',
+        id: `${fields.employeeId}/${month}`,
+        versionBefore: before?.version ?? 0,
+        versionAfter: after.version,
+      });
       return {
         employeeId: after.employeeId,
         month,
         amount: after.amount.toFixed(2),
         version: after.version,
-        affectedMonths,
+        affectedMonths: [month],
       };
     });
   }

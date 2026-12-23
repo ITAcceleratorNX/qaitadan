@@ -11,9 +11,12 @@ import { PAGE_SIZE, nextPage, type Page, type PageRequest } from './page';
  * Список со страницами и кнопкой «Показать ещё». Ответ на прежний фильтр не перепишет
  * новый: у каждого фильтра свой ключ кэша, а лишний запрос отменяется.
  */
-export function usePagedQuery<T>(
+export function usePagedQuery<T, P extends Page<T> = Page<T>>(
   queryKey: QueryKey,
-  fetchPage: (request: PageRequest, signal: AbortSignal) => Promise<Page<T>>,
+  fetchPage: (
+    request: PageRequest,
+    signal: AbortSignal,
+  ) => Promise<P & Page<T>>,
   /** Защищённые данные: не держать в кэше после ухода с экрана */
   { sensitive = false }: { sensitive?: boolean } = {},
 ) {
@@ -33,6 +36,8 @@ export function usePagedQuery<T>(
   );
   return {
     items,
+    /** Первая страница целиком: итоги выборки, если сервер их отдаёт */
+    first: query.data?.pages[0],
     total: query.data?.pages[0]?.meta.total ?? 0,
     isPending: query.isPending,
     error: query.error,

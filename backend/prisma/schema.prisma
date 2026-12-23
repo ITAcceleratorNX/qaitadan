@@ -197,6 +197,8 @@ model User {
   adwaveStatementsClosed   AdwavePayrollStatement[]        @relation("AdwaveStatementClosedBy")
   adwaveStatementVersions  AdwavePayrollStatementVersion[] @relation("AdwaveStatementVersionCreatedBy")
   adwaveStatementEvents    AdwavePayrollStatementEvent[]   @relation("AdwaveStatementEventActor")
+  adwavePayrollRefreshes   AdwavePayrollRefresh[]
+  adwavePayrollChanges     AdwavePayrollChange[]
 
   @@map("users")
 }
@@ -705,6 +707,7 @@ model Project {
   invoices               Invoice[]
   payments               Payment[]
   adwaveCarryovers       AdwavePayrollCarryover[]
+  adwavePayrollChanges   AdwavePayrollChange[]
 
   @@unique([id, clientId], map: "uq_projects_id_client")
   @@unique([id, dealId], map: "uq_projects_id_deal_id")
@@ -1196,6 +1199,7 @@ model Direction {
   documentCounters         DocumentCounter[]
   adwavePayrollStatements  AdwavePayrollStatement[]
   adwavePayrollCarryovers  AdwavePayrollCarryover[]
+  adwavePayrollRefreshes   AdwavePayrollRefresh[]
 
   @@index([prolongationOwnerRoleId], map: "ix_directions_prolongation_owner_project_role_id")
   @@map("directions")
@@ -2923,30 +2927,32 @@ model AdwavePayTier {
 
 /// Согласованные условия сотрудника для роли AdWave. Новая версия закрывает прежнюю, не переписывая
 model AdwaveEmployeeTerm {
-  id            String                    @id @default(uuid()) @db.Uuid
-  employeeId    String                    @map("employee_id") @db.Uuid
-  directionId   String                    @map("direction_id") @db.Uuid
-  projectRoleId String                    @map("project_role_id") @db.Uuid
+  id              String                    @id @default(uuid()) @db.Uuid
+  employeeId      String                    @map("employee_id") @db.Uuid
+  directionId     String                    @map("direction_id") @db.Uuid
+  projectRoleId   String                    @map("project_role_id") @db.Uuid
   /// Грейд, действующий с valid_from
-  grade         CapacityLevel?
-  validFrom     DateTime                  @map("valid_from") @db.Date
-  validTo       DateTime?                 @map("valid_to") @db.Date
+  grade           CapacityLevel?
+  validFrom       DateTime                  @map("valid_from") @db.Date
+  validTo         DateTime?                 @map("valid_to") @db.Date
   /// Версия шаблона, из которой предложены значения; NULL — без шаблона
-  schemeId      String?                   @map("scheme_id") @db.Uuid
-  previousId    String?                   @unique(map: "uq_adwave_terms_previous") @map("previous_id") @db.Uuid
-  reason        String                    @db.VarChar(500)
-  createdById   String                    @map("created_by_id") @db.Uuid
-  createdAt     DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-  version       Int                       @default(1)
-  employee      Employee                  @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_employee")
-  direction     Direction                 @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_direction")
-  role          ProjectRole               @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_role")
-  scheme        AdwavePayScheme?          @relation(fields: [schemeId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_scheme")
-  previous      AdwaveEmployeeTerm?       @relation("TermChain", fields: [previousId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_previous")
-  next          AdwaveEmployeeTerm?       @relation("TermChain")
-  creator       User                      @relation(fields: [createdById], references: [id], onDelete: Restrict, map: "fk_adwave_terms_created_by")
-  values        AdwaveEmployeeTermValue[]
-  rates         AdwaveAssignmentRate[]
+  schemeId        String?                   @map("scheme_id") @db.Uuid
+  previousId      String?                   @unique(map: "uq_adwave_terms_previous") @map("previous_id") @db.Uuid
+  reason          String                    @db.VarChar(500)
+  createdById     String                    @map("created_by_id") @db.Uuid
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  version         Int                       @default(1)
+  employee        Employee                  @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_employee")
+  direction       Direction                 @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_direction")
+  role            ProjectRole               @relation(fields: [projectRoleId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_role")
+  scheme          AdwavePayScheme?          @relation(fields: [schemeId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_scheme")
+  previous        AdwaveEmployeeTerm?       @relation("TermChain", fields: [previousId], references: [id], onDelete: Restrict, map: "fk_adwave_terms_previous")
+  next            AdwaveEmployeeTerm?       @relation("TermChain")
+  creator         User                      @relation(fields: [createdById], references: [id], onDelete: Restrict, map: "fk_adwave_terms_created_by")
+  values          AdwaveEmployeeTermValue[]
+  rates           AdwaveAssignmentRate[]
+  /// Плановое число проектов тимлида: база доли оклада в экономике проекта (ТЗ 2.6)
+  plannedProjects Int?                      @map("planned_projects")
 
   @@index([employeeId, projectRoleId, validFrom], map: "ix_adwave_terms_employee")
   @@index([directionId], map: "ix_adwave_terms_direction")
@@ -3191,6 +3197,10 @@ model AdwavePayrollRun {
   items             AdwavePayrollItem[]
   statements        AdwavePayrollStatement[]
   statementVersions AdwavePayrollStatementVersion[]
+  /// Хэш результата: те же данные пересчёта не запускают (ТЗ 2.5); null — запуск до 2.5
+  resultHash        String?                         @map("result_hash") @db.VarChar(64)
+  refreshes         AdwavePayrollRefresh[]
+  changes           AdwavePayrollChange[]
 
   @@unique([actorId, idempotencyKey], map: "uq_adwave_runs_idempotency")
   @@index([directionId, month, createdAt], map: "ix_adwave_runs_month")
@@ -3396,4 +3406,68 @@ model AdwavePayrollCarryover {
   @@index([employeeId], map: "ix_adwave_carryovers_employee")
   @@index([projectRoleId], map: "ix_adwave_carryovers_role")
   @@map("adwave_payroll_carryovers")
+}
+
+enum AdwaveRefreshState {
+  /// Расчёта месяца ещё нет: первое формирование возьмёт последние данные
+  WAITING
+  PENDING
+  SUCCEEDED
+  FAILED
+  /// Месяц утверждён или закрыт: результат не переписывается
+  LOCKED
+}
+
+/// Задание на обновление открытого месяца AdWave (ТЗ 2.5 §3): одно на направление и месяц.
+model AdwavePayrollRefresh {
+  id                String                @id @default(uuid()) @db.Uuid
+  directionId       String                @map("direction_id") @db.Uuid
+  month             DateTime              @db.Date
+  state             AdwaveRefreshState
+  requestedRevision Int                   @map("requested_revision")
+  processedRevision Int                   @default(0) @map("processed_revision")
+  targetHash        String?               @map("target_hash") @db.VarChar(64)
+  actorId           String                @map("actor_id") @db.Uuid
+  requestedAt       DateTime              @map("requested_at") @db.Timestamptz(3)
+  attempts          Int                   @default(0)
+  nextAttemptAt     DateTime?             @map("next_attempt_at") @db.Timestamptz(3)
+  errorCode         String?               @map("error_code") @db.VarChar(100)
+  runId             String?               @map("run_id") @db.Uuid
+  affectedEmployees Int?                  @map("affected_employees")
+  succeededAt       DateTime?             @map("succeeded_at") @db.Timestamptz(3)
+  direction         Direction             @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_adwave_refreshes_direction")
+  actor             User                  @relation(fields: [actorId], references: [id], onDelete: Restrict, map: "fk_adwave_refreshes_actor")
+  run               AdwavePayrollRun?     @relation(fields: [runId], references: [id], onDelete: Restrict, map: "fk_adwave_refreshes_run")
+  changes           AdwavePayrollChange[]
+
+  @@unique([directionId, month], map: "uq_adwave_refreshes_month")
+  @@index([state, nextAttemptAt], map: "ix_adwave_refreshes_state")
+  @@index([actorId], map: "ix_adwave_refreshes_actor")
+  @@index([runId], map: "ix_adwave_refreshes_run")
+  @@map("adwave_payroll_refreshes")
+}
+
+/// Правка, из-за которой месяц пересчитан: источник, версии, автор и время. Без сумм.
+model AdwavePayrollChange {
+  id            String               @id @default(uuid()) @db.Uuid
+  refreshId     String               @map("refresh_id") @db.Uuid
+  revision      Int
+  sourceType    String               @map("source_type") @db.VarChar(40)
+  sourceId      String?              @map("source_id") @db.VarChar(100)
+  projectId     String?              @map("project_id") @db.Uuid
+  versionBefore Int?                 @map("version_before")
+  versionAfter  Int?                 @map("version_after")
+  actorId       String?              @map("actor_id") @db.Uuid
+  createdAt     DateTime             @map("created_at") @db.Timestamptz(3)
+  runId         String?              @map("run_id") @db.Uuid
+  refresh       AdwavePayrollRefresh @relation(fields: [refreshId], references: [id], onDelete: Restrict, map: "fk_adwave_changes_refresh")
+  project       Project?             @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_adwave_changes_project")
+  actor         User?                @relation(fields: [actorId], references: [id], onDelete: Restrict, map: "fk_adwave_changes_actor")
+  run           AdwavePayrollRun?    @relation(fields: [runId], references: [id], onDelete: Restrict, map: "fk_adwave_changes_run")
+
+  @@unique([refreshId, revision], map: "uq_adwave_changes_revision")
+  @@index([projectId], map: "ix_adwave_changes_project")
+  @@index([actorId], map: "ix_adwave_changes_actor")
+  @@index([runId], map: "ix_adwave_changes_run")
+  @@map("adwave_payroll_changes")
 }

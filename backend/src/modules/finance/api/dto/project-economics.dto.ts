@@ -1,11 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsUUID, Matches } from 'class-validator';
+import { IsIn, IsUUID, Matches } from 'class-validator';
 import { Omittable } from '../../../../platform/http/omittable.decorator';
 import { PageQueryDto } from '../../../../platform/http/page';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import { enumCodes } from '../../../directory';
+import type { BreakdownFilter } from '../../application/adwave-economics-breakdown';
+import { REFRESH_STATES } from '../../application/adwave-payroll-refresh-query';
 import type { AccrualSummaryFilter } from '../../application/finance-query';
 import type { ProjectEconomicsFilter } from '../../application/project-economics.service';
+
+const COST_KINDS = ['PART', 'SALARY', 'ADJUSTMENT'] as const;
+const NULLABLE = { type: String, nullable: true } as const;
 
 export class ProjectEconomicsQueryDto
   extends PageQueryDto
@@ -13,6 +18,19 @@ export class ProjectEconomicsQueryDto
 {
   @ApiPropertyOptional() @Omittable() @IsUUID() projectId?: string;
   @ApiPropertyOptional() @Omittable() @IsUUID() directionId?: string;
+}
+export class BreakdownQueryDto extends PageQueryDto implements BreakdownFilter {
+  @ApiPropertyOptional({ enum: COST_KINDS })
+  @Omittable()
+  @IsIn(COST_KINDS)
+  kind?: (typeof COST_KINDS)[number];
+  @ApiPropertyOptional() @Omittable() @IsUUID() employeeId?: string;
+  @ApiPropertyOptional({
+    description: 'Версия расчёта; недействующая — ADWAVE_PAYROLL_CONFLICT',
+  })
+  @Omittable()
+  @IsUUID()
+  runId?: string;
 }
 export class AccrualSummaryQueryDto
   extends PageQueryDto
@@ -42,6 +60,7 @@ class PlanResponse {
   @ApiProperty() fotTotal!: string;
   @ApiProperty() taxAmount!: string;
   @ApiProperty() adminShare!: string;
+  @ApiProperty({ description: 'Себестоимость с налогом' }) costTotal!: string;
   @ApiProperty() margin!: string;
   @ApiProperty({ type: String, nullable: true }) marginPct!: string | null;
   @ApiProperty({
@@ -59,9 +78,13 @@ class ActualResponse {
       'PARAMETERS_MISSING',
       'SALARY_BASE_MISSING',
       'LINES_NEED_REVIEW',
+      'MONTH_NOT_CALCULATED',
+      'SALARY_SPLIT_RULE_MISSING',
+      'ADJUSTMENT_PERIOD_AMBIGUOUS',
+      'ADMIN_BASE_MISSING',
     ],
     isArray: true,
-    description: 'Почему не посчитано (только NOT_CALCULATED)',
+    description: 'Почему посчитано не всё',
   })
   reasons?: string[];
   @ApiPropertyOptional({ description: 'ФОТ по подтверждённым строкам' })
@@ -70,17 +93,79 @@ class ActualResponse {
   fotPreliminary?: string;
   @ApiPropertyOptional({ description: 'Распределённый оклад' })
   salaryShare?: string;
-  @ApiPropertyOptional() fotTotal?: string;
-  @ApiPropertyOptional() taxAmount?: string;
-  @ApiPropertyOptional() adminShare?: string;
-  @ApiPropertyOptional({ description: 'Модельная маржа, не прибыль' })
-  margin?: string;
+  @ApiPropertyOptional({
+    ...NULLABLE,
+    description: 'null — есть пропуски; известная часть — fotKnown',
+  })
+  fotTotal?: string | null;
+  @ApiPropertyOptional({ description: 'Сумма известных строк ФОТ (AdWave)' })
+  fotKnown?: string;
+  @ApiPropertyOptional(NULLABLE) taxAmount?: string | null;
+  @ApiPropertyOptional(NULLABLE) adminShare?: string | null;
+  @ApiPropertyOptional({
+    ...NULLABLE,
+    description: 'Себестоимость с налогом: ФОТ + налог + адм. доля',
+  })
+  costTotal?: string | null;
+  @ApiPropertyOptional({
+    ...NULLABLE,
+    description: 'Модельная маржа, не прибыль',
+  })
+  margin?: string | null;
   @ApiPropertyOptional({ type: String, nullable: true })
   marginPct?: string | null;
 }
 class DeviationResponse {
-  @ApiProperty() fotTotal!: string;
-  @ApiProperty() margin!: string;
+  @ApiProperty(NULLABLE) fotTotal!: string | null;
+  @ApiProperty(NULLABLE) taxAmount!: string | null;
+  @ApiProperty(NULLABLE) adminShare!: string | null;
+  @ApiProperty(NULLABLE) costTotal!: string | null;
+  @ApiProperty(NULLABLE) margin!: string | null;
+  @ApiProperty({
+    ...NULLABLE,
+    description: 'Разница маржинальности, процентные пункты',
+  })
+  marginPoints!: string | null;
+}
+class EconomicsRunResponse {
+  @ApiProperty() runId!: string;
+  @ApiProperty({ format: 'date' }) month!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty({ enum: REFRESH_STATES }) state!: string;
+  @ApiProperty(NULLABLE) statementId!: string | null;
+  @ApiProperty(NULLABLE) statementStatus!: string | null;
+}
+class EconomicsProblemResponse {
+  @ApiProperty() code!: string;
+  @ApiPropertyOptional({ format: 'date' }) month?: string;
+  @ApiPropertyOptional({ description: 'Код пропуска расчёта 2.2' })
+  issue?: string;
+  @ApiPropertyOptional() employeeId?: string;
+  @ApiPropertyOptional(NULLABLE) employeeName?: string | null;
+  @ApiPropertyOptional() assignmentId?: string;
+}
+class AdwaveEconomicsResponse {
+  @ApiProperty({ enum: REFRESH_STATES }) freshness!: string;
+  @ApiProperty({ ...NULLABLE, format: 'date-time' }) updatedAt!: string | null;
+  @ApiProperty({ type: [EconomicsRunResponse] }) runs!: EconomicsRunResponse[];
+  @ApiProperty({ enum: ['CONTRACT', 'PERIOD_FACTS'], nullable: true })
+  checkSource!: string | null;
+  @ApiProperty({
+    enum: ['PLAN', 'PARAMETERS'],
+    nullable: true,
+    description:
+      'Откуда ставка налога и адм. база: план или профиль на дату начала периода',
+  })
+  profileSource!: string | null;
+  @ApiProperty(NULLABLE) parameterSetId!: string | null;
+  @ApiProperty({ type: [EconomicsProblemResponse] })
+  problems!: EconomicsProblemResponse[];
+  @ApiProperty({
+    description: 'Все строки ФОТ, включая доли окладов, подтверждены',
+  })
+  confirmed!: boolean;
+  @ApiProperty({ ...NULLABLE, description: 'Возврат клиенту, отдельно от ФОТ' })
+  refundKzt!: string | null;
 }
 export class ProjectEconomicsResponse {
   @ApiProperty() projectPeriodId!: string;
@@ -90,6 +175,7 @@ export class ProjectEconomicsResponse {
   @ApiProperty() seqNo!: number;
   @ApiProperty() startsOn!: string;
   @ApiProperty() endsOn!: string;
+  @ApiProperty({ enum: ['KZT'] }) currency!: string;
   @ApiProperty({ type: PlanResponse, nullable: true })
   plan!: PlanResponse | null;
   @ApiProperty({
@@ -101,6 +187,12 @@ export class ProjectEconomicsResponse {
   @ApiProperty({ type: ActualResponse }) actual!: ActualResponse;
   @ApiProperty({ type: DeviationResponse, nullable: true })
   deviation!: DeviationResponse | null;
+  @ApiProperty({
+    type: AdwaveEconomicsResponse,
+    nullable: true,
+    description: 'Только направление с оплатой AdWave',
+  })
+  adwave!: AdwaveEconomicsResponse | null;
 }
 class FotGroupResponse {
   @ApiProperty() employeeId!: string;
@@ -130,4 +222,85 @@ export class AccrualSummaryResponse {
   @ApiProperty({ enum: enumCodes('accrualStatus') }) status!: string;
   @ApiProperty() count!: number;
   @ApiProperty() amountKzt!: string;
+}
+
+class BreakdownComponentResponse {
+  @ApiProperty() code!: string;
+  @ApiProperty(NULLABLE) amount!: string | null;
+  @ApiProperty(NULLABLE) base!: string | null;
+  @ApiProperty(NULLABLE) coefficient!: string | null;
+  @ApiProperty(NULLABLE) zeroReason!: string | null;
+}
+class BreakdownSalaryResponse {
+  @ApiProperty({ description: 'Месячный оклад целиком' }) amount!: string;
+  @ApiProperty({ description: 'Норматив проектов: делитель' })
+  plannedProjects!: number;
+  @ApiProperty({ description: 'Фактическое число проектов месяца' })
+  projectCount!: number;
+}
+class BreakdownAdjustmentResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: ['ADJUSTMENT', 'PENALTY'] }) kind!: string;
+  @ApiProperty() reason!: string;
+  @ApiProperty(NULLABLE) sourceStatementId!: string | null;
+}
+class BreakdownSourceResponse {
+  @ApiProperty() statementId!: string;
+  @ApiProperty({ format: 'date' }) month!: string;
+}
+class BreakdownRowResponse {
+  @ApiProperty({ enum: COST_KINDS }) kind!: string;
+  @ApiProperty({ enum: ['ADDED', 'REMOVED', 'CHANGED', 'SAME'] })
+  change!: string;
+  @ApiProperty() employeeId!: string;
+  @ApiProperty() employeeName!: string;
+  @ApiProperty(NULLABLE) roleCode!: string | null;
+  @ApiProperty(NULLABLE) roleName!: string | null;
+  @ApiProperty(NULLABLE) assignmentId!: string | null;
+  @ApiProperty({ format: 'date' }) month!: string;
+  @ApiProperty(NULLABLE) from!: string | null;
+  @ApiProperty(NULLABLE) to!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) days!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) periodDays!: number | null;
+  @ApiProperty(NULLABLE) sharePercent!: string | null;
+  @ApiProperty(NULLABLE) rateGrade!: string | null;
+  @ApiProperty({ ...NULLABLE, description: 'Сумма за полный период' })
+  fullAmount!: string | null;
+  @ApiProperty({ type: [BreakdownComponentResponse] })
+  components!: BreakdownComponentResponse[];
+  @ApiProperty({ type: BreakdownSalaryResponse, nullable: true })
+  salary!: BreakdownSalaryResponse | null;
+  @ApiProperty({ type: BreakdownAdjustmentResponse, nullable: true })
+  adjustment!: BreakdownAdjustmentResponse | null;
+  @ApiProperty({
+    type: BreakdownSourceResponse,
+    nullable: true,
+    description: 'Перенос: ведомость месяца, где находится исходная часть',
+  })
+  carriedFrom!: BreakdownSourceResponse | null;
+  @ApiProperty({ description: 'Утверждено или закреплено; иначе — черновик' })
+  confirmed!: boolean;
+  @ApiProperty(NULLABLE) runId!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) runVersion!: number | null;
+  @ApiProperty(NULLABLE) statementId!: string | null;
+  @ApiProperty({ ...NULLABLE, description: 'null — прежнего расчёта нет' })
+  before!: string | null;
+  @ApiProperty() amount!: string;
+  @ApiProperty(NULLABLE) delta!: string | null;
+}
+class BreakdownMetaResponse {
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() limit!: number;
+}
+export class EconomicsBreakdownResponse {
+  @ApiProperty() projectPeriodId!: string;
+  @ApiProperty() projectId!: string;
+  @ApiProperty({ description: 'Сумма всей выборки, а не страницы' })
+  total!: string;
+  @ApiProperty({ description: 'Изменение всей выборки к прежнему расчёту' })
+  totalDelta!: string;
+  @ApiProperty() complete!: boolean;
+  @ApiProperty({ type: [BreakdownRowResponse] }) items!: BreakdownRowResponse[];
+  @ApiProperty({ type: BreakdownMetaResponse }) meta!: BreakdownMetaResponse;
 }

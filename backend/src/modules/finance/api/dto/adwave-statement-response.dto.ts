@@ -199,6 +199,83 @@ export class StatementRowsResponse {
   @ApiProperty({ type: PageMetaResponse }) meta!: PageMetaResponse;
 }
 
+class ChangeDaysResponse {
+  @ApiProperty({ format: 'date' }) from!: string;
+  @ApiProperty({ format: 'date' }) to!: string;
+  @ApiProperty() days!: number;
+  @ApiProperty() periodDays!: number;
+}
+
+class ChangeDetailResponse {
+  @ApiProperty({ enum: ['PART', 'COMPONENT', 'SALARY', 'ADJUSTMENT'] })
+  kind!: string;
+  @ApiProperty(NULLABLE_STRING) projectId!: string | null;
+  @ApiProperty(NULLABLE_STRING) projectName!: string | null;
+  @ApiProperty(NULLABLE_STRING) roleName!: string | null;
+  @ApiProperty({
+    ...NULLABLE_STRING,
+    description: 'Код компонента или вид поправки',
+  })
+  code!: string | null;
+  @ApiProperty(NULLABLE_STRING) month!: string | null;
+  @ApiProperty(NULLABLE_STRING) reason!: string | null;
+  @ApiProperty({ type: ChangeDaysResponse, nullable: true })
+  daysBefore!: ChangeDaysResponse | null;
+  @ApiProperty({ type: ChangeDaysResponse, nullable: true })
+  daysAfter!: ChangeDaysResponse | null;
+  @ApiProperty(NULLABLE_STRING) before!: string | null;
+  @ApiProperty(NULLABLE_STRING) after!: string | null;
+  @ApiProperty() delta!: string;
+}
+
+class ChangeReasonResponse {
+  @ApiProperty({ description: 'Вид правки: QUALITY, TEAM, PERIOD, RATE …' })
+  sourceType!: string;
+  @ApiProperty(NULLABLE_STRING) projectId!: string | null;
+  @ApiProperty(NULLABLE_STRING) projectName!: string | null;
+  @ApiProperty(NULLABLE_STRING) actorName!: string | null;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+}
+
+class DiscrepancyLineResponse {
+  @ApiProperty({ enum: ['PART', 'SALARY'] }) kind!: string;
+  @ApiProperty(NULLABLE_STRING) projectId!: string | null;
+  @ApiProperty(NULLABLE_STRING) projectName!: string | null;
+  @ApiProperty(NULLABLE_STRING) periodId!: string | null;
+  @ApiProperty(NULLABLE_STRING) roleName!: string | null;
+  @ApiProperty({ format: 'date' }) month!: string;
+  @ApiProperty() before!: string;
+  @ApiProperty() after!: string;
+  @ApiProperty() delta!: string;
+}
+
+class DiscrepancyRowResponse {
+  @ApiProperty() employeeId!: string;
+  @ApiProperty() employeeName!: string;
+  @ApiProperty() delta!: string;
+  @ApiProperty({
+    description: 'Уже учтено поправками открытых месяцев по этой ведомости',
+  })
+  compensated!: string;
+  @ApiProperty({ description: 'Осталось учесть поправкой' }) remaining!: string;
+  @ApiProperty({ type: [DiscrepancyLineResponse] })
+  lines!: DiscrepancyLineResponse[];
+}
+
+export class StatementDiscrepanciesResponse {
+  @ApiProperty() statementId!: string;
+  @ApiProperty({ format: 'date' }) month!: string;
+  @ApiProperty({ description: 'Утверждена или закрыта: суммы не меняются' })
+  protected!: boolean;
+  @ApiProperty({
+    description: 'Пропусков в новых данных: разница по этим строкам неизвестна',
+  })
+  unresolved!: number;
+  @ApiProperty() canAdjust!: boolean;
+  @ApiProperty({ type: [DiscrepancyRowResponse] })
+  rows!: DiscrepancyRowResponse[];
+}
+
 class StatementChangeResponse {
   @ApiProperty() employeeId!: string;
   @ApiProperty() employeeName!: string;
@@ -207,6 +284,8 @@ class StatementChangeResponse {
   @ApiProperty(NULLABLE_STRING) after!: string | null;
   @ApiProperty() delta!: string;
   @ApiProperty({ type: [String] }) fields!: string[];
+  @ApiProperty({ type: [ChangeDetailResponse] })
+  details!: ChangeDetailResponse[];
 }
 
 export class StatementChangesResponse {
@@ -218,4 +297,6 @@ export class StatementChangesResponse {
   @ApiProperty(NULLABLE_STRING) totalBefore!: string | null;
   @ApiProperty() totalAfter!: string;
   @ApiProperty(NULLABLE_STRING) delta!: string | null;
+  @ApiProperty({ type: [ChangeReasonResponse] })
+  reasons!: ChangeReasonResponse[];
 }

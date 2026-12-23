@@ -8,6 +8,12 @@ export {
 export { AdwaveRates } from './application/adwave-rates';
 // Оценка качества (ТЗ 2.2): проекты помечают черновики расчёта устаревшими и показывают
 // долю бонуса по шкале закреплённой ставки
+// Автоматический перерасчёт (ТЗ 2.5): проекты сообщают о правке в её транзакции
+export {
+  AdwavePayrollChanges,
+  type ChangeSource,
+} from './application/adwave-payroll-changes';
+export { AdwavePayrollRefresher } from './application/adwave-payroll-refresher';
 export {
   AdwavePayrollStaleness,
   monthsBetween,

@@ -2190,7 +2190,7 @@ export interface paths {
         get: operations["QualityEvaluationsController_list"];
         /**
          * Сохранить оценку качества участника за период
-         * @description Ключ — период, сотрудник и роль. Повторное сохранение той же версии — CONCURRENT_MODIFICATION. Затронутые черновики расчёта помечаются «Нужен пересчёт».
+         * @description Ключ — период, сотрудник и роль. Повторное сохранение той же версии — CONCURRENT_MODIFICATION. Открытые месяцы расчёта, которых касается правка, обновляются автоматически.
          */
         put: operations["QualityEvaluationsController_save"];
         post?: never;
@@ -3404,6 +3404,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/adwave-payroll/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Состояние автоматического обновления месяца
+         * @description Ход обновления, версии источников, время последнего успеха, число затронутых сотрудников и причины. При доступе «свои» — только состояние.
+         */
+        get: operations["AdwavePayrollController_refreshStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adwave-payroll/refresh/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Повторить обновление после сбоя
+         * @description Тот же ключ операции: повтор не создаёт второго расчёта. Возвращает состояние после попытки.
+         */
+        post: operations["AdwavePayrollController_retryRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/adwave-payroll/runs/{id}/employees": {
         parameters: {
             query?: never;
@@ -3453,7 +3493,7 @@ export interface paths {
         put?: never;
         /**
          * Поправка, штраф или перенос между сотрудниками
-         * @description Запись не меняется: отмена — встречной поправкой. Черновики месяца помечаются «Нужен пересчёт».
+         * @description Запись не меняется: отмена — встречной поправкой. Открытый месяц обновится автоматически.
          */
         post: operations["AdwavePayrollController_createAdjustment"];
         delete?: never;
@@ -3571,6 +3611,26 @@ export interface paths {
          * @description Старая сумма, новая, разница и что изменилось по сотруднику.
          */
         get: operations["AdwaveStatementsController_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/adwave-payroll/statements/{id}/discrepancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Расхождение защищённой ведомости с текущими данными
+         * @description Только для утверждённой и закрытой: суммы не меняются. Поправку в открытом месяце создаёт пользователь с правом корректировки; учтённое поправками вычитается.
+         */
+        get: operations["AdwaveStatementsController_discrepancy"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4266,6 +4326,26 @@ export interface paths {
         };
         /** Экономика периода; ФОТ по сотрудникам и оклады — с правом на основания начислений */
         get: operations["ProjectEconomicsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/project-economics/{periodId}/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Расшифровка ФОТ периода AdWave до сотрудника, роли и месяца
+         * @description Сумма до и после изменения, дни, доля, источник ставки и ссылка на исходную часть переноса. Доступ «свои» — только собственные строки; чужой период — NOT_FOUND.
+         */
+        get: operations["ProjectEconomicsController_breakdown"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7273,7 +7353,7 @@ export interface components {
         QualitySavedResponse: {
             id: string;
             version: number;
-            /** @description Месяцы (первые числа), черновики которых помечены «Нужен пересчёт» */
+            /** @description Месяцы периода (первые числа): открытые обновятся сами, состояние — GET /adwave-payroll/refresh */
             affectedMonths: string[];
         };
         QualityEvaluationDto: {
@@ -8318,6 +8398,7 @@ export interface components {
             validTo: string | null;
             schemeId: string | null;
             schemeName: string | null;
+            plannedProjects: number | null;
             /** @description Есть более новая версия шаблона: её можно применить отдельным действием */
             newerSchemeId: string | null;
             previousId: string | null;
@@ -8359,6 +8440,8 @@ export interface components {
             validFrom: string;
             /** @description Версия шаблона, из которой взяты значения */
             schemeId?: string | null;
+            /** @description Только для тимлида: плановое число проектов — база доли оклада в экономике проекта */
+            plannedProjects?: number | null;
             /** @description Причина: согласование или изменение условий */
             reason: string;
             values: components["schemas"]["ComponentDto"][];
@@ -8520,6 +8603,8 @@ export interface components {
             employeeCount: number;
             issueCount: number;
             totals: components["schemas"]["PayrollTotalsResponse"];
+            /** @description Создан автоматическим обновлением */
+            automatic: boolean;
             /** Format: date-time */
             createdAt: string;
         };
@@ -8546,6 +8631,59 @@ export interface components {
         PayrollMonthResponse: {
             current: components["schemas"]["PayrollRunResponse"] | null;
             history: components["schemas"]["PayrollRunResponse"][];
+        };
+        PayrollChangeResponse: {
+            revision: number;
+            /** @enum {string} */
+            sourceType: "PROJECT" | "TEAM" | "PERIOD" | "QUALITY" | "RATE" | "TERMS" | "SCHEME" | "CALENDAR" | "ADJUSTMENT" | "OPENING_BALANCE" | "CARRYOVER" | "DATE";
+            sourceId: string | null;
+            projectId: string | null;
+            projectName: string | null;
+            versionBefore: number | null;
+            versionAfter: number | null;
+            /** @description null — изменение нашла фоновая проверка */
+            actorName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Запуск, в котором правка учтена; null — ещё нет */
+            runId: string | null;
+        };
+        PayrollRefreshResponse: {
+            directionId: string;
+            /** Format: date */
+            month: string;
+            /**
+             * @description UPDATING — ждёт обновления, FAILED — сбой с причиной, LOCKED — месяц утверждён или закрыт
+             * @enum {string}
+             */
+            state: "NOT_CALCULATED" | "CURRENT" | "UPDATING" | "STALE" | "FAILED" | "LOCKED";
+            runId: string | null;
+            runVersion: number | null;
+            statementId: string | null;
+            statementRevision: number | null;
+            /** @description Последняя запрошенная редакция источников */
+            requestedRevision: number;
+            /** @description Последняя учтённая редакция источников */
+            processedRevision: number;
+            /** Format: date-time */
+            requestedAt: string | null;
+            /** Format: date-time */
+            lastSuccessAt: string | null;
+            attempts: number;
+            errorCode: string | null;
+            affectedEmployees: number | null;
+            problemRows: number | null;
+            canRetry: boolean;
+            changes: components["schemas"]["PayrollChangeResponse"][];
+        };
+        PayrollRefreshQueryDto: {
+            /**
+             * Format: date
+             * @description Любой день месяца
+             */
+            month: string;
+            /** @description Направление AdWave; по умолчанию — единственное */
+            directionId?: string;
         };
         PayrollEmployeeRowResponse: {
             employeeId: string;
@@ -8675,7 +8813,7 @@ export interface components {
         AdwaveAdjustmentCreatedResponse: {
             ids: string[];
             transferId: string | null;
-            /** @description Месяцы, черновики которых помечены «Нужен пересчёт» */
+            /** @description Месяц правки: открытый расчёт обновится сам */
             affectedMonths: string[];
         };
         AdwaveAdjustmentDto: {
@@ -8893,6 +9031,30 @@ export interface components {
             items: components["schemas"]["StatementRowResponse"][];
             meta: components["schemas"]["PageMetaResponse"];
         };
+        ChangeDaysResponse: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            days: number;
+            periodDays: number;
+        };
+        ChangeDetailResponse: {
+            /** @enum {string} */
+            kind: "PART" | "COMPONENT" | "SALARY" | "ADJUSTMENT";
+            projectId: string | null;
+            projectName: string | null;
+            roleName: string | null;
+            /** @description Код компонента или вид поправки */
+            code: string | null;
+            month: string | null;
+            reason: string | null;
+            daysBefore: components["schemas"]["ChangeDaysResponse"] | null;
+            daysAfter: components["schemas"]["ChangeDaysResponse"] | null;
+            before: string | null;
+            after: string | null;
+            delta: string;
+        };
         StatementChangeResponse: {
             employeeId: string;
             employeeName: string;
@@ -8902,6 +9064,16 @@ export interface components {
             after: string | null;
             delta: string;
             fields: string[];
+            details: components["schemas"]["ChangeDetailResponse"][];
+        };
+        ChangeReasonResponse: {
+            /** @description Вид правки: QUALITY, TEAM, PERIOD, RATE … */
+            sourceType: string;
+            projectId: string | null;
+            projectName: string | null;
+            actorName: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         StatementChangesResponse: {
             revision: number;
@@ -8910,6 +9082,41 @@ export interface components {
             totalBefore: string | null;
             totalAfter: string;
             delta: string | null;
+            reasons: components["schemas"]["ChangeReasonResponse"][];
+        };
+        DiscrepancyLineResponse: {
+            /** @enum {string} */
+            kind: "PART" | "SALARY";
+            projectId: string | null;
+            projectName: string | null;
+            periodId: string | null;
+            roleName: string | null;
+            /** Format: date */
+            month: string;
+            before: string;
+            after: string;
+            delta: string;
+        };
+        DiscrepancyRowResponse: {
+            employeeId: string;
+            employeeName: string;
+            delta: string;
+            /** @description Уже учтено поправками открытых месяцев по этой ведомости */
+            compensated: string;
+            /** @description Осталось учесть поправкой */
+            remaining: string;
+            lines: components["schemas"]["DiscrepancyLineResponse"][];
+        };
+        StatementDiscrepanciesResponse: {
+            statementId: string;
+            /** Format: date */
+            month: string;
+            /** @description Утверждена или закрыта: суммы не меняются */
+            protected: boolean;
+            /** @description Пропусков в новых данных: разница по этим строкам неизвестна */
+            unresolved: number;
+            canAdjust: boolean;
+            rows: components["schemas"]["DiscrepancyRowResponse"][];
         };
         StatementRevisionDto: {
             /** @description Номер версии, которую видел пользователь */
@@ -9536,6 +9743,8 @@ export interface components {
             fotTotal: string;
             taxAmount: string;
             adminShare: string;
+            /** @description Себестоимость с налогом */
+            costTotal: string;
             margin: string;
             marginPct: string | null;
             /** @description Версия профиля плана: по ней же считаются налог и адм. доля факта */
@@ -9544,24 +9753,74 @@ export interface components {
         ActualResponse: {
             /** @enum {string} */
             status: "CALCULATED" | "NOT_CALCULATED";
-            /** @description Почему не посчитано (только NOT_CALCULATED) */
-            reasons?: ("CHECK_MISSING" | "PARAMETERS_MISSING" | "SALARY_BASE_MISSING" | "LINES_NEED_REVIEW")[];
+            /** @description Почему посчитано не всё */
+            reasons?: ("CHECK_MISSING" | "PARAMETERS_MISSING" | "SALARY_BASE_MISSING" | "LINES_NEED_REVIEW" | "MONTH_NOT_CALCULATED" | "SALARY_SPLIT_RULE_MISSING" | "ADJUSTMENT_PERIOD_AMBIGUOUS" | "ADMIN_BASE_MISSING")[];
             /** @description ФОТ по подтверждённым строкам */
             fotApproved?: string;
             /** @description ФОТ по предварительным строкам */
             fotPreliminary?: string;
             /** @description Распределённый оклад */
             salaryShare?: string;
-            fotTotal?: string;
-            taxAmount?: string;
-            adminShare?: string;
+            /** @description null — есть пропуски; известная часть — fotKnown */
+            fotTotal?: string | null;
+            /** @description Сумма известных строк ФОТ (AdWave) */
+            fotKnown?: string;
+            taxAmount?: string | null;
+            adminShare?: string | null;
+            /** @description Себестоимость с налогом: ФОТ + налог + адм. доля */
+            costTotal?: string | null;
             /** @description Модельная маржа, не прибыль */
-            margin?: string;
+            margin?: string | null;
             marginPct?: string | null;
         };
         DeviationResponse: {
-            fotTotal: string;
-            margin: string;
+            fotTotal: string | null;
+            taxAmount: string | null;
+            adminShare: string | null;
+            costTotal: string | null;
+            margin: string | null;
+            /** @description Разница маржинальности, процентные пункты */
+            marginPoints: string | null;
+        };
+        EconomicsRunResponse: {
+            runId: string;
+            /** Format: date */
+            month: string;
+            version: number;
+            /** @enum {string} */
+            state: "NOT_CALCULATED" | "CURRENT" | "UPDATING" | "STALE" | "FAILED" | "LOCKED";
+            statementId: string | null;
+            statementStatus: string | null;
+        };
+        EconomicsProblemResponse: {
+            code: string;
+            /** Format: date */
+            month?: string;
+            /** @description Код пропуска расчёта 2.2 */
+            issue?: string;
+            employeeId?: string;
+            employeeName?: string | null;
+            assignmentId?: string;
+        };
+        AdwaveEconomicsResponse: {
+            /** @enum {string} */
+            freshness: "NOT_CALCULATED" | "CURRENT" | "UPDATING" | "STALE" | "FAILED" | "LOCKED";
+            /** Format: date-time */
+            updatedAt: string | null;
+            runs: components["schemas"]["EconomicsRunResponse"][];
+            /** @enum {string|null} */
+            checkSource: "CONTRACT" | "PERIOD_FACTS" | null;
+            /**
+             * @description Откуда ставка налога и адм. база: план или профиль на дату начала периода
+             * @enum {string|null}
+             */
+            profileSource: "PLAN" | "PARAMETERS" | null;
+            parameterSetId: string | null;
+            problems: components["schemas"]["EconomicsProblemResponse"][];
+            /** @description Все строки ФОТ, включая доли окладов, подтверждены */
+            confirmed: boolean;
+            /** @description Возврат клиенту, отдельно от ФОТ */
+            refundKzt: string | null;
         };
         ProjectEconomicsResponse: {
             projectPeriodId: string;
@@ -9571,11 +9830,15 @@ export interface components {
             seqNo: number;
             startsOn: string;
             endsOn: string;
+            /** @enum {string} */
+            currency: "KZT";
             plan: components["schemas"]["PlanResponse"] | null;
             /** @description Договорный чек, KZT */
             checkKzt: string | null;
             actual: components["schemas"]["ActualResponse"];
             deviation: components["schemas"]["DeviationResponse"] | null;
+            /** @description Только направление с оплатой AdWave */
+            adwave: components["schemas"]["AdwaveEconomicsResponse"] | null;
         };
         FotGroupResponse: {
             employeeId: string;
@@ -9602,13 +9865,95 @@ export interface components {
             seqNo: number;
             startsOn: string;
             endsOn: string;
+            /** @enum {string} */
+            currency: "KZT";
             plan: components["schemas"]["PlanResponse"] | null;
             /** @description Договорный чек, KZT */
             checkKzt: string | null;
             actual: components["schemas"]["ActualResponse"];
             deviation: components["schemas"]["DeviationResponse"] | null;
+            /** @description Только направление с оплатой AdWave */
+            adwave: components["schemas"]["AdwaveEconomicsResponse"] | null;
             fot?: components["schemas"]["FotGroupResponse"][];
             salaryShares?: components["schemas"]["SalaryShareResponse"][];
+        };
+        BreakdownComponentResponse: {
+            code: string;
+            amount: string | null;
+            base: string | null;
+            coefficient: string | null;
+            zeroReason: string | null;
+        };
+        BreakdownSalaryResponse: {
+            /** @description Месячный оклад целиком */
+            amount: string;
+            /** @description Норматив проектов: делитель */
+            plannedProjects: number;
+            /** @description Фактическое число проектов месяца */
+            projectCount: number;
+        };
+        BreakdownAdjustmentResponse: {
+            id: string;
+            /** @enum {string} */
+            kind: "ADJUSTMENT" | "PENALTY";
+            reason: string;
+            sourceStatementId: string | null;
+        };
+        BreakdownSourceResponse: {
+            statementId: string;
+            /** Format: date */
+            month: string;
+        };
+        BreakdownRowResponse: {
+            /** @enum {string} */
+            kind: "PART" | "SALARY" | "ADJUSTMENT";
+            /** @enum {string} */
+            change: "ADDED" | "REMOVED" | "CHANGED" | "SAME";
+            employeeId: string;
+            employeeName: string;
+            roleCode: string | null;
+            roleName: string | null;
+            assignmentId: string | null;
+            /** Format: date */
+            month: string;
+            from: string | null;
+            to: string | null;
+            days: number | null;
+            periodDays: number | null;
+            sharePercent: string | null;
+            rateGrade: string | null;
+            /** @description Сумма за полный период */
+            fullAmount: string | null;
+            components: components["schemas"]["BreakdownComponentResponse"][];
+            salary: components["schemas"]["BreakdownSalaryResponse"] | null;
+            adjustment: components["schemas"]["BreakdownAdjustmentResponse"] | null;
+            /** @description Перенос: ведомость месяца, где находится исходная часть */
+            carriedFrom: components["schemas"]["BreakdownSourceResponse"] | null;
+            /** @description Утверждено или закреплено; иначе — черновик */
+            confirmed: boolean;
+            runId: string | null;
+            runVersion: number | null;
+            statementId: string | null;
+            /** @description null — прежнего расчёта нет */
+            before: string | null;
+            amount: string;
+            delta: string | null;
+        };
+        BreakdownMetaResponse: {
+            total: number;
+            page: number;
+            limit: number;
+        };
+        EconomicsBreakdownResponse: {
+            projectPeriodId: string;
+            projectId: string;
+            /** @description Сумма всей выборки, а не страницы */
+            total: string;
+            /** @description Изменение всей выборки к прежнему расчёту */
+            totalDelta: string;
+            complete: boolean;
+            items: components["schemas"]["BreakdownRowResponse"][];
+            meta: components["schemas"]["BreakdownMetaResponse"];
         };
         AccrualSummaryResponse: {
             accrualMonth: string;
@@ -10658,6 +11003,9 @@ export type PayrollRunResponse = components['schemas']['PayrollRunResponse'];
 export type PayRulesDto = components['schemas']['PayRulesDto'];
 export type PayrollRunDto = components['schemas']['PayrollRunDto'];
 export type PayrollMonthResponse = components['schemas']['PayrollMonthResponse'];
+export type PayrollChangeResponse = components['schemas']['PayrollChangeResponse'];
+export type PayrollRefreshResponse = components['schemas']['PayrollRefreshResponse'];
+export type PayrollRefreshQueryDto = components['schemas']['PayrollRefreshQueryDto'];
 export type PayrollEmployeeRowResponse = components['schemas']['PayrollEmployeeRowResponse'];
 export type PayrollEmployeeTotals = components['schemas']['PayrollEmployeeTotals'];
 export type PayrollFutureResponse = components['schemas']['PayrollFutureResponse'];
@@ -10686,8 +11034,14 @@ export type StatementAdjustmentResponse = components['schemas']['StatementAdjust
 export type StatementRowResponse = components['schemas']['StatementRowResponse'];
 export type PageMetaResponse = components['schemas']['PageMetaResponse'];
 export type StatementRowsResponse = components['schemas']['StatementRowsResponse'];
+export type ChangeDaysResponse = components['schemas']['ChangeDaysResponse'];
+export type ChangeDetailResponse = components['schemas']['ChangeDetailResponse'];
 export type StatementChangeResponse = components['schemas']['StatementChangeResponse'];
+export type ChangeReasonResponse = components['schemas']['ChangeReasonResponse'];
 export type StatementChangesResponse = components['schemas']['StatementChangesResponse'];
+export type DiscrepancyLineResponse = components['schemas']['DiscrepancyLineResponse'];
+export type DiscrepancyRowResponse = components['schemas']['DiscrepancyRowResponse'];
+export type StatementDiscrepanciesResponse = components['schemas']['StatementDiscrepanciesResponse'];
 export type StatementRevisionDto = components['schemas']['StatementRevisionDto'];
 export type StatementReturnDto = components['schemas']['StatementReturnDto'];
 export type StatementDecisionDto = components['schemas']['StatementDecisionDto'];
@@ -10737,10 +11091,20 @@ export type PlanProfileResponse = components['schemas']['PlanProfileResponse'];
 export type PlanResponse = components['schemas']['PlanResponse'];
 export type ActualResponse = components['schemas']['ActualResponse'];
 export type DeviationResponse = components['schemas']['DeviationResponse'];
+export type EconomicsRunResponse = components['schemas']['EconomicsRunResponse'];
+export type EconomicsProblemResponse = components['schemas']['EconomicsProblemResponse'];
+export type AdwaveEconomicsResponse = components['schemas']['AdwaveEconomicsResponse'];
 export type ProjectEconomicsResponse = components['schemas']['ProjectEconomicsResponse'];
 export type FotGroupResponse = components['schemas']['FotGroupResponse'];
 export type SalaryShareResponse = components['schemas']['SalaryShareResponse'];
 export type ProjectEconomicsDetailResponse = components['schemas']['ProjectEconomicsDetailResponse'];
+export type BreakdownComponentResponse = components['schemas']['BreakdownComponentResponse'];
+export type BreakdownSalaryResponse = components['schemas']['BreakdownSalaryResponse'];
+export type BreakdownAdjustmentResponse = components['schemas']['BreakdownAdjustmentResponse'];
+export type BreakdownSourceResponse = components['schemas']['BreakdownSourceResponse'];
+export type BreakdownRowResponse = components['schemas']['BreakdownRowResponse'];
+export type BreakdownMetaResponse = components['schemas']['BreakdownMetaResponse'];
+export type EconomicsBreakdownResponse = components['schemas']['EconomicsBreakdownResponse'];
 export type AccrualSummaryResponse = components['schemas']['AccrualSummaryResponse'];
 export type ReportingPeriodsResponse = components['schemas']['ReportingPeriodsResponse'];
 export type CountedResponse = components['schemas']['CountedResponse'];
@@ -30726,6 +31090,173 @@ export interface operations {
             };
         };
     };
+    AdwavePayrollController_refreshStatus: {
+        parameters: {
+            query: {
+                /** @description Любой день месяца */
+                month: string;
+                /** @description Направление AdWave; по умолчанию — единственное */
+                directionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PayrollRefreshResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwavePayrollController_retryRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRefreshQueryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PayrollRefreshResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
     AdwavePayrollController_employees: {
         parameters: {
             query?: {
@@ -31518,6 +32049,87 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["StatementChangesResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveStatementsController_discrepancy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["StatementDiscrepanciesResponse"];
                     };
                 };
             };
@@ -35219,6 +35831,94 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["ProjectEconomicsDetailResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectEconomicsController_breakdown: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                kind?: "PART" | "SALARY" | "ADJUSTMENT";
+                employeeId?: string;
+                /** @description Версия расчёта; недействующая — ADWAVE_PAYROLL_CONFLICT */
+                runId?: string;
+            };
+            header?: never;
+            path: {
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["EconomicsBreakdownResponse"];
                     };
                 };
             };

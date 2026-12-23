@@ -9,11 +9,7 @@ import {
   businessDateToUtc,
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
-import {
-  AdwavePayrollStaleness,
-  AdwaveRates,
-  monthsBetween,
-} from '../../finance';
+import { AdwaveRates } from '../../finance';
 import { ProjectLocks } from './project-locks';
 import { ProjectRepository } from './project.repository';
 
@@ -81,7 +77,6 @@ export class PeriodFactsService {
     private readonly locks: ProjectLocks,
     private readonly projects: ProjectRepository,
     private readonly rates: AdwaveRates,
-    private readonly staleness: AdwavePayrollStaleness,
     private readonly audit: AuditWriter,
   ) {}
 
@@ -213,11 +208,6 @@ export class PeriodFactsService {
           after: view(after) ?? {},
           reason: fields.reason,
         });
-        // Данные периода входят в расчёт 2.2: черновики его месяцев устарели
-        await this.staleness.markStale(
-          project.directionId,
-          monthsBetween(period.startsOn, period.endsOn),
-        );
         return present(periodId, after, true);
       },
     );

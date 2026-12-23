@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { formatDateTime, formatMoney, today } from '../../shared/lib/format';
 import { Button } from '../../shared/ui/Button';
@@ -15,6 +16,7 @@ import { payrollApi, payrollKey, type PayrollRun } from './api';
 import { EmployeeBreakdown } from './EmployeeBreakdown';
 import { Issues } from './Issues';
 import { RUN_STATUS } from './labels';
+import { RefreshStatus } from './RefreshStatus';
 import { StatementsPanel } from './statements/StatementsPanel';
 
 type Row = Awaited<ReturnType<typeof payrollApi.employees>>['items'][number];
@@ -26,10 +28,17 @@ type Row = Awaited<ReturnType<typeof payrollApi.employees>>['items'][number];
 export default function AdwavePayrollPage() {
   const { can } = useAuth();
   const current = monthOf(today());
-  const [month, setMonth] = useState(current);
+  // Ссылка из экономики проекта открывает ведомость нужного месяца
+  const [params] = useSearchParams();
+  const linked = params.get('month') ?? '';
+  const [month, setMonth] = useState(
+    /^\d{4}-\d{2}-01$/.test(linked) ? linked : current,
+  );
   const [opened, setOpened] = useState<string>();
   const [adjusting, setAdjusting] = useState(false);
-  const [tab, setTab] = useState('run');
+  const [tab, setTab] = useState(
+    params.get('tab') === 'statements' ? 'statements' : 'run',
+  );
   const cache = useQueryClient();
   const state = useQuery({
     ...SENSITIVE,
@@ -195,6 +204,7 @@ export default function AdwavePayrollPage() {
           options={monthOptions(current)}
         />
       </div>
+      <RefreshStatus key={month} month={month} />
       <RecordTabs
         label="Зарплата AdWave"
         active={tab}

@@ -25,7 +25,7 @@ import {
   type StatementStatus,
   type StatementTransition,
 } from '../domain/adwave-statement';
-import { AdwavePayrollStaleness } from './adwave-payroll-staleness';
+import { AdwavePayrollChanges } from './adwave-payroll-changes';
 import { AdwavePayrollService } from './adwave-payroll.service';
 import { AdwaveStatementSnapshots } from './adwave-statement-snapshots';
 
@@ -66,7 +66,7 @@ export class AdwaveStatementService {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly payroll: AdwavePayrollService,
     private readonly snapshots: AdwaveStatementSnapshots,
-    private readonly staleness: AdwavePayrollStaleness,
+    private readonly changes: AdwavePayrollChanges,
     private readonly audit: AuditWriter,
     private readonly clock: Clock,
   ) {}
@@ -83,92 +83,121 @@ export class AdwaveStatementService {
     );
     const month = firstDayOfMonth(request.month);
     return this.txHost.withTransaction(async () => {
-      const db = this.txHost.tx;
-      const [active] = await db.$queryRaw<{ id: string }[]>`
+      await this.changes.lock(directionId);
+      return this.formVersion(directionId, month, access.userId, request.runId);
+    });
+  }
+
+  /**
+   * Следующая версия черновика после автоматического пересчёта (ТЗ 2.5 §3): прежняя
+   * версия остаётся для сравнения. Ведомость не создаётся и на проверку не передаётся.
+   */
+  async refreshDraft(
+    directionId: string,
+    month: BusinessDate,
+    actorId: string,
+  ) {
+    const statement = await this.txHost.tx.adwavePayrollStatement.findUnique({
+      where: {
+        directionId_month: { directionId, month: businessDateToUtc(month) },
+      },
+      select: { status: true },
+    });
+    if (statement?.status !== 'DRAFT') return null;
+    return this.formVersion(directionId, month, actorId);
+  }
+
+  private async formVersion(
+    directionId: string,
+    month: BusinessDate,
+    actorId: string,
+    runId?: string,
+  ) {
+    const db = this.txHost.tx;
+    const [active] = await db.$queryRaw<{ id: string }[]>`
         SELECT id FROM adwave_payroll_runs
         WHERE direction_id = ${directionId}::uuid AND month = ${businessDateToUtc(month)}
           AND status <> 'SUPERSEDED'
         FOR SHARE`;
-      if (!active) throw new DomainError('ADWAVE_STATEMENT_NO_RUN');
-      if (request.runId && request.runId !== active.id)
-        throw new DomainError('ADWAVE_STATEMENT_CONFLICT', {
-          currentRunId: active.id,
-        });
-      const [locked] = await db.$queryRaw<
-        {
-          id: string;
-          status: StatementStatus;
-          revision: number;
-          run_id: string;
-        }[]
-      >`
+    if (!active) throw new DomainError('ADWAVE_STATEMENT_NO_RUN');
+    if (runId && runId !== active.id)
+      throw new DomainError('ADWAVE_STATEMENT_CONFLICT', {
+        currentRunId: active.id,
+      });
+    const [locked] = await db.$queryRaw<
+      {
+        id: string;
+        status: StatementStatus;
+        revision: number;
+        run_id: string;
+      }[]
+    >`
         SELECT id, status, revision, run_id FROM adwave_payroll_statements
         WHERE direction_id = ${directionId}::uuid AND month = ${businessDateToUtc(month)}
         FOR UPDATE`;
-      if (locked && locked.run_id === active.id) return { id: locked.id };
-      if (locked && isLocked(locked.status))
-        throw new DomainError('ADWAVE_STATEMENT_LOCKED');
-      if (locked && locked.status !== 'DRAFT')
-        throw new DomainError('ADWAVE_STATEMENT_TRANSITION', {
-          action: 'FORM',
-          status: locked.status,
-        });
-      const snapshot = await this.snapshots.build(active.id);
-      const run = await db.adwavePayrollRun.findUniqueOrThrow({
-        where: { id: active.id },
-        select: { issueCount: true },
+    if (locked && locked.run_id === active.id) return { id: locked.id };
+    if (locked && isLocked(locked.status))
+      throw new DomainError('ADWAVE_STATEMENT_LOCKED');
+    if (locked && locked.status !== 'DRAFT')
+      throw new DomainError('ADWAVE_STATEMENT_TRANSITION', {
+        action: 'FORM',
+        status: locked.status,
       });
-      const revision = (locked?.revision ?? 0) + 1;
-      const statement = locked
-        ? await db.adwavePayrollStatement.update({
-            where: { id: locked.id },
-            data: {
-              revision,
-              runId: active.id,
-              version: { increment: 1 },
-            },
-          })
-        : await db.adwavePayrollStatement.create({
-            data: {
-              directionId,
-              month: businessDateToUtc(month),
-              revision,
-              runId: active.id,
-            },
-          });
-      await db.adwavePayrollStatementVersion.create({
-        data: {
-          statementId: statement.id,
-          revision,
-          runId: active.id,
-          content: json(snapshot),
-          totals: json(snapshotTotals(snapshot)),
-          employeeCount: snapshot.employees.length,
-          issueCount: run.issueCount,
-          createdById: access.userId,
-        },
-      });
-      await db.adwavePayrollStatementEvent.create({
-        data: {
-          statementId: statement.id,
-          revision,
-          fromStatus: locked ? 'DRAFT' : null,
-          toStatus: 'DRAFT',
-          actorId: access.userId,
-          reason: `Сформирована версия ${String(revision)} из расчёта от ${snapshot.run.calculatedOn}`,
-        },
-      });
-      await this.audit.record({
-        action: locked ? 'UPDATE' : 'CREATE',
-        entityType: 'AdwavePayrollStatement',
-        entityId: statement.id,
-        changes: {
-          revision: { from: locked?.revision ?? null, to: revision },
-          runId: { from: locked?.run_id ?? null, to: active.id },
-        },
-      });
-      return { id: statement.id };
+    const snapshot = await this.snapshots.build(active.id);
+    const run = await db.adwavePayrollRun.findUniqueOrThrow({
+      where: { id: active.id },
+      select: { issueCount: true },
     });
+    const revision = (locked?.revision ?? 0) + 1;
+    const statement = locked
+      ? await db.adwavePayrollStatement.update({
+          where: { id: locked.id },
+          data: {
+            revision,
+            runId: active.id,
+            version: { increment: 1 },
+          },
+        })
+      : await db.adwavePayrollStatement.create({
+          data: {
+            directionId,
+            month: businessDateToUtc(month),
+            revision,
+            runId: active.id,
+          },
+        });
+    await db.adwavePayrollStatementVersion.create({
+      data: {
+        statementId: statement.id,
+        revision,
+        runId: active.id,
+        content: json(snapshot),
+        totals: json(snapshotTotals(snapshot)),
+        employeeCount: snapshot.employees.length,
+        issueCount: run.issueCount,
+        createdById: actorId,
+      },
+    });
+    await db.adwavePayrollStatementEvent.create({
+      data: {
+        statementId: statement.id,
+        revision,
+        fromStatus: locked ? 'DRAFT' : null,
+        toStatus: 'DRAFT',
+        actorId,
+        reason: `Сформирована версия ${String(revision)} из расчёта от ${snapshot.run.calculatedOn}`,
+      },
+    });
+    await this.audit.record({
+      action: locked ? 'UPDATE' : 'CREATE',
+      entityType: 'AdwavePayrollStatement',
+      entityId: statement.id,
+      changes: {
+        revision: { from: locked?.revision ?? null, to: revision },
+        runId: { from: locked?.run_id ?? null, to: active.id },
+      },
+    });
+    return { id: statement.id };
   }
 
   /** Передать, вернуть, утвердить или закрыть: всё действие — по всей ведомости. */
@@ -196,6 +225,7 @@ export class AdwaveStatementService {
       : null;
     return this.txHost.withTransaction(async () => {
       const db = this.txHost.tx;
+      await this.changes.lock(head.directionId);
       if (key) {
         const repeat = await db.adwavePayrollStatementEvent.findFirst({
           where: {
@@ -230,6 +260,12 @@ export class AdwaveStatementService {
       const snapshot = await this.content(id, row.revision);
       if (action === 'SUBMIT' || action === 'APPROVE') {
         const found = await this.blockersOf(row.run_id, snapshot);
+        // Правка, которую ещё не заметила отметка: сверка с текущими данными (ТЗ 2.5 §3)
+        if (
+          !found.length &&
+          !(await this.current(row.direction_id, day(row.month)))
+        )
+          found.push('RUN_STALE');
         if (found.length)
           throw new DomainError('ADWAVE_STATEMENT_BLOCKED', {
             blockers: found,
@@ -284,6 +320,15 @@ export class AdwaveStatementService {
     });
   }
 
+  /** Действующий запуск совпадает с результатом по данным на этот момент. */
+  private async current(directionId: string, month: BusinessDate) {
+    const [run] = await this.changes.activeRuns(directionId, [month]);
+    if (!run) return false;
+    if (run.resultHash === null) return true;
+    const { hash } = await this.changes.evaluate(directionId, month, run);
+    return hash === run.resultHash;
+  }
+
   /** Снимок версии из базы. */
   async content(id: string, revision: number) {
     const version =
@@ -331,7 +376,6 @@ export class AdwaveStatementService {
     const db = this.txHost.tx;
     const planned = plannedCarryovers(snapshot);
     const months = [...new Set(planned.map((p) => p.targetMonth))].sort();
-    const stale: BusinessDate[] = [];
     for (const target of months) {
       const own = planned.filter((p) => p.targetMonth === target);
       const statement = await db.adwavePayrollStatement.findUnique({
@@ -354,31 +398,6 @@ export class AdwaveStatementService {
           });
         continue;
       }
-      const [active] = await db.adwavePayrollRun.findMany({
-        where: {
-          directionId,
-          month: businessDateToUtc(target),
-          status: { not: 'SUPERSEDED' },
-        },
-        select: { id: true },
-      });
-      if (!active) continue;
-      const parts = await db.adwavePayrollPart.findMany({
-        where: { runId: active.id, month: businessDateToUtc(target) },
-        select: { periodId: true, assignmentId: true, amount: true },
-      });
-      const current = new Map(
-        parts.map((p) => [
-          carryoverKey({ ...p, targetMonth: target }),
-          p.amount.toString(),
-        ]),
-      );
-      if (
-        own.some(
-          (p) => !sameAmount(current.get(carryoverKey(p)), p.part.amount),
-        )
-      )
-        stale.push(target);
     }
     const month = firstDayOfMonth(snapshot.month);
     // Перенос с тем же ключом уже есть — закрепляется существующая запись; другая сумма
@@ -442,7 +461,12 @@ export class AdwaveStatementService {
           amount: p.part.amount,
         })),
       });
-    await this.staleness.markStale(directionId, stale);
+    // Открытые целевые месяцы берут закреплённую сумму: изменившиеся пересчитываются
+    if (fresh.length)
+      await this.changes.detect(directionId, {
+        type: 'CARRYOVER',
+        id: statementId,
+      });
     return planned.length;
   }
 }

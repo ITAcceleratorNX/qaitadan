@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -28,6 +29,8 @@ import {
 } from '../../../platform/http/api-data-response.decorator';
 import { IsBusinessDate } from '../../../platform/time/is-business-date.decorator';
 import { AdwavePayAdjustmentsService } from '../application/adwave-pay-adjustments.service';
+import { AdwavePayrollRefreshQuery } from '../application/adwave-payroll-refresh-query';
+import { AdwavePayrollRefresher } from '../application/adwave-payroll-refresher';
 import { AdwavePayrollQuery } from '../application/adwave-payroll-query';
 import { AdwavePayrollService } from '../application/adwave-payroll.service';
 import {
@@ -35,6 +38,7 @@ import {
   AdwaveOpeningBalanceDto,
   PayrollEmployeesQueryDto,
   PayrollMonthQueryDto,
+  PayrollRefreshQueryDto,
   PayrollRunDto,
 } from './dto/adwave-payroll.dto';
 import {
@@ -45,6 +49,7 @@ import {
   PayrollEmployeeDetailResponse,
   PayrollEmployeeRowResponse,
   PayrollMonthResponse,
+  PayrollRefreshResponse,
   PayrollRunResponse,
 } from './dto/adwave-payroll-response.dto';
 
@@ -67,6 +72,8 @@ export class AdwavePayrollController {
     private readonly payroll: AdwavePayrollService,
     private readonly query: AdwavePayrollQuery,
     private readonly adjustments: AdwavePayAdjustmentsService,
+    private readonly refreshes: AdwavePayrollRefreshQuery,
+    private readonly refresher: AdwavePayrollRefresher,
   ) {}
 
   @Get('check')
@@ -108,6 +115,38 @@ export class AdwavePayrollController {
     @Query('directionId') directionId?: string,
   ) {
     return this.query.month(access, month, directionId);
+  }
+
+  @Get('refresh')
+  @RequirePermission(P.ACCRUAL_BASIS_READ)
+  @ApiOperation({
+    summary: 'Состояние автоматического обновления месяца',
+    description:
+      'Ход обновления, версии источников, время последнего успеха, число затронутых сотрудников и причины. При доступе «свои» — только состояние.',
+  })
+  @ApiDataResponse(PayrollRefreshResponse)
+  refreshStatus(
+    @CurrentAccess() access: AccessContext,
+    @Query() query: PayrollRefreshQueryDto,
+  ) {
+    return this.refreshes.status(access, query.month, query.directionId);
+  }
+
+  @Post('refresh/retry')
+  @HttpCode(200)
+  @RequirePermission(P.ACCRUAL_CALCULATE)
+  @ApiOperation({
+    summary: 'Повторить обновление после сбоя',
+    description:
+      'Тот же ключ операции: повтор не создаёт второго расчёта. Возвращает состояние после попытки.',
+  })
+  @ApiDataResponse(PayrollRefreshResponse)
+  async retryRefresh(
+    @CurrentAccess() access: AccessContext,
+    @Body() body: PayrollRefreshQueryDto,
+  ) {
+    await this.refresher.retry(access, body);
+    return this.refreshes.status(access, body.month, body.directionId);
   }
 
   @Get('runs/:id/employees')
@@ -155,7 +194,7 @@ export class AdwavePayrollController {
   @ApiOperation({
     summary: 'Поправка, штраф или перенос между сотрудниками',
     description:
-      'Запись не меняется: отмена — встречной поправкой. Черновики месяца помечаются «Нужен пересчёт».',
+      'Запись не меняется: отмена — встречной поправкой. Открытый месяц обновится автоматически.',
   })
   @ApiDataResponse(AdwaveAdjustmentCreatedResponse, 'one', 201)
   createAdjustment(

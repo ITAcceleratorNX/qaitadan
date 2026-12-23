@@ -3,6 +3,14 @@ import { AdwaveSchemesService } from './application/adwave-schemes.service';
 import { AdwaveEmployeeTermsService } from './application/adwave-employee-terms.service';
 import { AdwaveRates } from './application/adwave-rates';
 import { AdwavePayrollStaleness } from './application/adwave-payroll-staleness';
+import { AdwaveEconomics } from './application/adwave-economics';
+import { AdwaveEconomicsSources } from './application/adwave-economics-source';
+import { PrismaAdwaveEconomicsSources } from './infrastructure/adwave-economics.sources';
+import { AdwaveEconomicsBreakdown } from './application/adwave-economics-breakdown';
+import { AdwaveDiscrepancies } from './application/adwave-discrepancies';
+import { AdwavePayrollChanges } from './application/adwave-payroll-changes';
+import { AdwavePayrollRefresher } from './application/adwave-payroll-refresher';
+import { AdwavePayrollRefreshQuery } from './application/adwave-payroll-refresh-query';
 import { AdwavePayrollService } from './application/adwave-payroll.service';
 import { AdwavePayrollQuery } from './application/adwave-payroll-query';
 import { AdwavePayrollInputs } from './application/adwave-payroll-snapshot';
@@ -93,12 +101,16 @@ import { FinancialParametersService } from './application/financial-parameters.s
     FinanceFacade,
     AdwaveRates,
     AdwavePayrollStaleness,
+    AdwavePayrollChanges,
   ],
   providers: [
     AdwaveSchemesService,
     AdwaveEmployeeTermsService,
     AdwaveRates,
     AdwavePayrollStaleness,
+    AdwavePayrollChanges,
+    AdwavePayrollRefresher,
+    AdwavePayrollRefreshQuery,
     AdwavePayrollService,
     AdwavePayrollQuery,
     AdwaveStatementSnapshots,
@@ -116,6 +128,13 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AccrualBasisService,
     AccrualAdjustmentsService,
     FinanceFacade,
+    AdwaveEconomics,
+    AdwaveEconomicsBreakdown,
+    AdwaveDiscrepancies,
+    {
+      provide: AdwaveEconomicsSources,
+      useClass: PrismaAdwaveEconomicsSources,
+    },
     ProjectEconomicsService,
     {
       provide: ProjectEconomicsSources,

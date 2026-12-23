@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { AdwavePayrollChanges } from './adwave-payroll-changes';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { type AccessContext, P, type Permission } from '../../../access/policy';
@@ -110,6 +111,7 @@ export class AdwaveSchemesService {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly audit: AuditWriter,
+    private readonly changes: AdwavePayrollChanges,
   ) {}
   private async direction(access: AccessContext, permission: Permission) {
     const direction = await adwaveDirection(this.txHost.tx);
@@ -249,6 +251,7 @@ export class AdwaveSchemesService {
             include: SCHEME_INCLUDE,
           });
       await this.record(before, after, body.reason);
+      await this.changed(directionId, before, after);
       return presentScheme(after);
     });
   }
@@ -312,7 +315,21 @@ export class AdwaveSchemesService {
         include: SCHEME_INCLUDE,
       });
       await this.record(before, after, reason);
+      await this.changed(directionId, before, after);
       return presentScheme(after);
+    });
+  }
+  /** Закреплённых ставок шаблон не меняет; услуги «Таргет + ТикТок» расчёт берёт и из него. */
+  private changed(
+    directionId: string,
+    before: { version: number } | null,
+    after: { id: string; version: number },
+  ) {
+    return this.changes.detect(directionId, {
+      type: 'SCHEME',
+      id: after.id,
+      versionBefore: before?.version,
+      versionAfter: after.version,
     });
   }
   private record(
