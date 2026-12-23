@@ -1,5 +1,11 @@
 import { useAuth } from '../features/auth/AuthContext';
-import { SECTIONS, type Grant, type Need, type Section } from './sections';
+import {
+  SECTIONS,
+  type Grant,
+  type Need,
+  type Section,
+  type Tab,
+} from './sections';
 
 /**
  * Проверка «хотя бы одно из прав». Без списка — любое право:
@@ -20,10 +26,15 @@ export function allowsWith(grants: readonly Grant[]): Allows {
       : anyOf.some((need) => grants.some((grant) => satisfies(grant, need)));
 }
 
+/** Вкладка открыта: обязательное право, если оно задано, и хотя бы одно из остальных. */
+export function tabAllowed(tab: Tab, allows: Allows) {
+  return allows(tab.anyOf) && (!tab.requires || allows([tab.requires]));
+}
+
 /** Раздел виден, если открыта хотя бы одна его вкладка. */
 export function sectionAllowed(section: Section, allows: Allows) {
   return section.tabs
-    ? section.tabs.some((tab) => allows(tab.anyOf))
+    ? section.tabs.some((tab) => tabAllowed(tab, allows))
     : allows(section.anyOf);
 }
 
@@ -32,7 +43,10 @@ export function visibleSections(allows: Allows): Section[] {
   return SECTIONS.filter((section) => sectionAllowed(section, allows)).map(
     (section) =>
       section.tabs
-        ? { ...section, tabs: section.tabs.filter((tab) => allows(tab.anyOf)) }
+        ? {
+            ...section,
+            tabs: section.tabs.filter((tab) => tabAllowed(tab, allows)),
+          }
         : section,
   );
 }

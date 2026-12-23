@@ -34742,6 +34742,1892 @@
         ]
       }
     },
+    "/api/v1/analytics/adwave-finance/projects/summary": {
+      "get": {
+        "operationId": "AdwaveReportController_projectSummary",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало договорного периода с даты; по умолчанию — 1-е число",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату включительно; по умолчанию — конец месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "completeness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "negativeMargin",
+            "required": false,
+            "in": "query",
+            "description": "Только отрицательная маржа",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "belowPlan",
+            "required": false,
+            "in": "query",
+            "description": "Только маржа ниже плана",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectReportSummaryResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Экономика проектов AdWave: итоги, охват, план и факт, версия",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/adwave-finance/projects": {
+      "get": {
+        "operationId": "AdwaveReportController_projectRows",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало договорного периода с даты; по умолчанию — 1-е число",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату включительно; по умолчанию — конец месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "completeness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "negativeMargin",
+            "required": false,
+            "in": "query",
+            "description": "Только отрицательная маржа",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "belowPlan",
+            "required": false,
+            "in": "query",
+            "description": "Только маржа ниже плана",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "startsOn",
+              "type": "string",
+              "enum": [
+                "project",
+                "startsOn",
+                "check",
+                "fot",
+                "cost",
+                "margin",
+                "marginPct",
+                "marginDeviation"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProjectReportRowResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Экономика проектов AdWave: договорные периоды",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/adwave-finance/projects/export": {
+      "get": {
+        "operationId": "AdwaveReportController_projectExport",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало договорного периода с даты; по умолчанию — 1-е число",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату включительно; по умолчанию — конец месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "completeness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "negativeMargin",
+            "required": false,
+            "in": "query",
+            "description": "Только отрицательная маржа",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "belowPlan",
+            "required": false,
+            "in": "query",
+            "description": "Только маржа ниже плана",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "startsOn",
+              "type": "string",
+              "enum": [
+                "project",
+                "startsOn",
+                "check",
+                "fot",
+                "cost",
+                "margin",
+                "marginPct",
+                "marginDeviation"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Файл XLSX",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Выгрузить экономику проектов AdWave в Excel",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/adwave-finance/projects/metrics/{metric}": {
+      "get": {
+        "operationId": "AdwaveReportController_projectMetric",
+        "parameters": [
+          {
+            "name": "metric",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "check",
+                "fot",
+                "fotConfirmed",
+                "fotPreliminary",
+                "tax",
+                "admin",
+                "cost",
+                "margin",
+                "marginPct"
+              ]
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало договорного периода с даты; по умолчанию — 1-е число",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату включительно; по умолчанию — конец месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "completeness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "negativeMargin",
+            "required": false,
+            "in": "query",
+            "description": "Только отрицательная маржа",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "belowPlan",
+            "required": false,
+            "in": "query",
+            "description": "Только маржа ниже плана",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectMetricResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Состав показателя: вошедшие и исключённые периоды с причинами",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/adwave-finance/projects/{periodId}": {
+      "get": {
+        "operationId": "AdwaveReportController_projectPeriod",
+        "parameters": [
+          {
+            "name": "periodId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало договорного периода с даты; по умолчанию — 1-е число",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату включительно; по умолчанию — конец месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "completeness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "negativeMargin",
+            "required": false,
+            "in": "query",
+            "description": "Только отрицательная маржа",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "belowPlan",
+            "required": false,
+            "in": "query",
+            "description": "Только маржа ниже плана",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectReportPeriodResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Период отчёта: статьи затрат, план, версии источников и правки",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/adwave-finance/accruals/summary": {
+      "get": {
+        "operationId": "AdwaveReportController_accrualSummary",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "Любой день расчётного месяца; по умолчанию — текущий",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "employeeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "description": "Только начисления проекта: общий оклад и выплата скрыты",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CONFIRMED",
+                "PRELIMINARY",
+                "NEEDS_REVIEW"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AccrualReportSummaryResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Начисления AdWave за месяц: итоги и версия",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/adwave-finance/accruals": {
+      "get": {
+        "operationId": "AdwaveReportController_accrualRows",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "Любой день расчётного месяца; по умолчанию — текущий",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "employeeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "description": "Только начисления проекта: общий оклад и выплата скрыты",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CONFIRMED",
+                "PRELIMINARY",
+                "NEEDS_REVIEW"
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "employee",
+              "type": "string",
+              "enum": [
+                "employee",
+                "confirmed",
+                "preliminary",
+                "incoming",
+                "payable",
+                "future"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "asc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AccrualReportRowResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Начисления AdWave за месяц: сотрудники",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/adwave-finance/accruals/export": {
+      "get": {
+        "operationId": "AdwaveReportController_accrualExport",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "Любой день расчётного месяца; по умолчанию — текущий",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "employeeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "description": "Только начисления проекта: общий оклад и выплата скрыты",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CONFIRMED",
+                "PRELIMINARY",
+                "NEEDS_REVIEW"
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "employee",
+              "type": "string",
+              "enum": [
+                "employee",
+                "confirmed",
+                "preliminary",
+                "incoming",
+                "payable",
+                "future"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "asc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Файл XLSX",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Выгрузить начисления AdWave в Excel",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/adwave-finance/accruals/{employeeId}": {
+      "get": {
+        "operationId": "AdwaveReportController_accrualEmployee",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "Любой день расчётного месяца; по умолчанию — текущий",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "employeeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "description": "Только начисления проекта: общий оклад и выплата скрыты",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CONFIRMED",
+                "PRELIMINARY",
+                "NEEDS_REVIEW"
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AccrualReportEmployeeResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Начисления сотрудника: проекты, роли, компоненты и переносы",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -60821,6 +62707,1129 @@
           "idempotencyKey"
         ]
       },
+      "MetricTotalResponse": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — значения нет, а не 0"
+          },
+          "included": {
+            "type": "number",
+            "description": "Сколько периодов вошло в сумму"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "included",
+          "total"
+        ]
+      },
+      "ProjectTotalsResponse": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "fot": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "fotConfirmed": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "fotPreliminary": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "margin": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "marginPct": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          }
+        },
+        "required": [
+          "check",
+          "fot",
+          "fotConfirmed",
+          "fotPreliminary",
+          "tax",
+          "admin",
+          "cost",
+          "margin",
+          "marginPct"
+        ]
+      },
+      "MetricComparisonResponse": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "nullable": true
+          },
+          "fact": {
+            "type": "string",
+            "nullable": true
+          },
+          "deviation": {
+            "type": "string",
+            "nullable": true
+          },
+          "included": {
+            "type": "number",
+            "description": "Пар с известными планом и фактом"
+          }
+        },
+        "required": [
+          "plan",
+          "fact",
+          "deviation",
+          "included"
+        ]
+      },
+      "ProjectComparisonResponse": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "fot": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "margin": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "marginPct": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          }
+        },
+        "required": [
+          "check",
+          "fot",
+          "tax",
+          "admin",
+          "cost",
+          "margin",
+          "marginPct"
+        ]
+      },
+      "ReportOptionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ProjectReportSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Версия данных: передаётся в остальные запросы"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KZT"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CURRENT",
+              "UPDATING",
+              "OUTDATED",
+              "NO_DATA"
+            ],
+            "description": "UPDATING и OUTDATED — показана прежняя успешная версия, выгрузка закрыта"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Последний успешный расчёт"
+          },
+          "canExport": {
+            "type": "boolean",
+            "description": "Есть право на выгрузку"
+          },
+          "available": {
+            "type": "number",
+            "description": "Доступно строк до фильтров"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "periods": {
+            "type": "number"
+          },
+          "incomplete": {
+            "type": "number"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ProjectTotalsResponse"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/ProjectComparisonResponse"
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionResponse"
+            }
+          },
+          "responsibles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionResponse"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "directionId",
+          "currency",
+          "state",
+          "updatedAt",
+          "canExport",
+          "available",
+          "from",
+          "to",
+          "periods",
+          "incomplete",
+          "totals",
+          "comparison",
+          "projects",
+          "responsibles"
+        ]
+      },
+      "FactValuesResponse": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "string",
+            "nullable": true
+          },
+          "fot": {
+            "type": "string",
+            "nullable": true
+          },
+          "tax": {
+            "type": "string",
+            "nullable": true
+          },
+          "admin": {
+            "type": "string",
+            "nullable": true
+          },
+          "cost": {
+            "type": "string",
+            "nullable": true
+          },
+          "margin": {
+            "type": "string",
+            "nullable": true
+          },
+          "marginPct": {
+            "type": "string",
+            "nullable": true,
+            "description": "Доля: 0,1771 — это 17,71 %; в отклонении — проц. пункты"
+          },
+          "fotConfirmed": {
+            "type": "string",
+            "nullable": true
+          },
+          "fotPreliminary": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "check",
+          "fot",
+          "tax",
+          "admin",
+          "cost",
+          "margin",
+          "marginPct",
+          "fotConfirmed",
+          "fotPreliminary"
+        ]
+      },
+      "PlanValuesResponse": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "string",
+            "nullable": true
+          },
+          "fot": {
+            "type": "string",
+            "nullable": true
+          },
+          "tax": {
+            "type": "string",
+            "nullable": true
+          },
+          "admin": {
+            "type": "string",
+            "nullable": true
+          },
+          "cost": {
+            "type": "string",
+            "nullable": true
+          },
+          "margin": {
+            "type": "string",
+            "nullable": true
+          },
+          "marginPct": {
+            "type": "string",
+            "nullable": true,
+            "description": "Доля: 0,1771 — это 17,71 %; в отклонении — проц. пункты"
+          }
+        },
+        "required": [
+          "check",
+          "fot",
+          "tax",
+          "admin",
+          "cost",
+          "margin",
+          "marginPct"
+        ]
+      },
+      "ReportReasonResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "issue": {
+            "type": "string",
+            "description": "Код пропуска расчёта 2.2"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ProjectReportRowResponse": {
+        "type": "object",
+        "properties": {
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "seqNo": {
+            "type": "number"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "responsible": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportOptionResponse"
+              }
+            ]
+          },
+          "fact": {
+            "$ref": "#/components/schemas/FactValuesResponse"
+          },
+          "plan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanValuesResponse"
+              }
+            ]
+          },
+          "deviation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanValuesResponse"
+              }
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "fotKnown": {
+            "type": "string"
+          },
+          "refund": {
+            "type": "string",
+            "nullable": true,
+            "description": "Возврат клиенту, отдельно от ФОТ"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportReasonResponse"
+            }
+          }
+        },
+        "required": [
+          "projectPeriodId",
+          "projectId",
+          "projectName",
+          "seqNo",
+          "startsOn",
+          "endsOn",
+          "responsible",
+          "fact",
+          "plan",
+          "deviation",
+          "complete",
+          "fotKnown",
+          "refund",
+          "reasons"
+        ]
+      },
+      "MetricPeriodResponse": {
+        "type": "object",
+        "properties": {
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "included": {
+            "type": "boolean"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportReasonResponse"
+            }
+          }
+        },
+        "required": [
+          "projectPeriodId",
+          "projectId",
+          "projectName",
+          "startsOn",
+          "endsOn",
+          "included",
+          "value",
+          "reasons"
+        ]
+      },
+      "ProjectMetricResponse": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — значения нет, а не 0"
+          },
+          "included": {
+            "type": "number",
+            "description": "Сколько периодов вошло в сумму"
+          },
+          "total": {
+            "type": "number"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "check",
+              "fot",
+              "fotConfirmed",
+              "fotPreliminary",
+              "tax",
+              "admin",
+              "cost",
+              "margin",
+              "marginPct"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricPeriodResponse"
+            }
+          }
+        },
+        "required": [
+          "value",
+          "included",
+          "total",
+          "metric",
+          "items"
+        ]
+      },
+      "ReportRunResponse": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "statementId": {
+            "type": "string",
+            "nullable": true
+          },
+          "statementStatus": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "runId",
+          "month",
+          "version",
+          "state",
+          "statementId",
+          "statementStatus"
+        ]
+      },
+      "ReportChangeResponse": {
+        "type": "object",
+        "properties": {
+          "sourceType": {
+            "type": "string",
+            "description": "Вид правки: QUALITY, TEAM, PERIOD, RATE …"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "sourceType",
+          "createdAt"
+        ]
+      },
+      "ProjectReportPeriodResponse": {
+        "type": "object",
+        "properties": {
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "seqNo": {
+            "type": "number"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "responsible": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportOptionResponse"
+              }
+            ]
+          },
+          "fact": {
+            "$ref": "#/components/schemas/FactValuesResponse"
+          },
+          "plan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanValuesResponse"
+              }
+            ]
+          },
+          "deviation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanValuesResponse"
+              }
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "fotKnown": {
+            "type": "string"
+          },
+          "refund": {
+            "type": "string",
+            "nullable": true,
+            "description": "Возврат клиенту, отдельно от ФОТ"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportReasonResponse"
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportRunResponse"
+            }
+          },
+          "checkSource": {
+            "type": "string",
+            "enum": [
+              "CONTRACT",
+              "PERIOD_FACTS"
+            ],
+            "nullable": true
+          },
+          "profileSource": {
+            "type": "string",
+            "enum": [
+              "PLAN",
+              "PARAMETERS"
+            ],
+            "nullable": true
+          },
+          "changes": {
+            "description": "Правки, после которых пересчитались месяцы периода",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportChangeResponse"
+            }
+          }
+        },
+        "required": [
+          "projectPeriodId",
+          "projectId",
+          "projectName",
+          "seqNo",
+          "startsOn",
+          "endsOn",
+          "responsible",
+          "fact",
+          "plan",
+          "deviation",
+          "complete",
+          "fotKnown",
+          "refund",
+          "reasons",
+          "runs",
+          "checkSource",
+          "profileSource",
+          "changes"
+        ]
+      },
+      "ReportStatementResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision"
+        ]
+      },
+      "AccrualReportSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Версия данных: передаётся в остальные запросы"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KZT"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CURRENT",
+              "UPDATING",
+              "OUTDATED",
+              "NO_DATA"
+            ],
+            "description": "UPDATING и OUTDATED — показана прежняя успешная версия, выгрузка закрыта"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Последний успешный расчёт"
+          },
+          "canExport": {
+            "type": "boolean",
+            "description": "Есть право на выгрузку"
+          },
+          "available": {
+            "type": "number",
+            "description": "Доступно строк до фильтров"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "statement": {
+            "nullable": true,
+            "description": "null — ведомости ещё нет, итога к выплате тоже",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportStatementResponse"
+              }
+            ]
+          },
+          "runVersion": {
+            "type": "number",
+            "nullable": true
+          },
+          "employees": {
+            "type": "number"
+          },
+          "incomplete": {
+            "type": "number"
+          },
+          "confirmed": {
+            "type": "string"
+          },
+          "preliminary": {
+            "type": "string"
+          },
+          "salary": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — отбор по проекту"
+          },
+          "penalties": {
+            "type": "string",
+            "description": "Со знаком минус"
+          },
+          "adjustments": {
+            "type": "string"
+          },
+          "openingBalance": {
+            "type": "string",
+            "nullable": true,
+            "description": "Остаток прежнего реестра"
+          },
+          "incoming": {
+            "type": "string",
+            "description": "Входит в части и остаток прежнего реестра"
+          },
+          "future": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "string",
+            "nullable": true,
+            "description": "К выплате по ведомости 2.3–2.4"
+          },
+          "projectAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "При отборе по проекту"
+          },
+          "employeeOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionResponse"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionResponse"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "directionId",
+          "currency",
+          "state",
+          "updatedAt",
+          "canExport",
+          "available",
+          "month",
+          "statement",
+          "runVersion",
+          "employees",
+          "incomplete",
+          "confirmed",
+          "preliminary",
+          "salary",
+          "penalties",
+          "adjustments",
+          "openingBalance",
+          "incoming",
+          "future",
+          "payable",
+          "projectAmount",
+          "employeeOptions",
+          "projects"
+        ]
+      },
+      "AccrualReportRowResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "PRELIMINARY",
+              "NEEDS_REVIEW"
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionResponse"
+            }
+          },
+          "confirmed": {
+            "type": "string"
+          },
+          "preliminary": {
+            "type": "string"
+          },
+          "salary": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — отбор по проекту"
+          },
+          "penalties": {
+            "type": "string",
+            "description": "Со знаком минус"
+          },
+          "adjustments": {
+            "type": "string"
+          },
+          "incoming": {
+            "type": "string"
+          },
+          "future": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "issueCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "carryProblems": {
+            "type": "number",
+            "description": "Переносов, не подтверждённых источником"
+          }
+        },
+        "required": [
+          "employeeId",
+          "employeeName",
+          "state",
+          "projects",
+          "confirmed",
+          "preliminary",
+          "salary",
+          "penalties",
+          "adjustments",
+          "incoming",
+          "future",
+          "payable",
+          "projectAmount",
+          "issueCodes",
+          "carryProblems"
+        ]
+      },
+      "CarryLineResponse": {
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "sourceMonth": {
+            "type": "string",
+            "format": "date"
+          },
+          "targetMonth": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "statementId": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "SOURCE_NOT_CLOSED",
+              "SOURCE_MISSING",
+              "AMOUNT_DIFFERS",
+              "NOT_IN_MONTH"
+            ]
+          }
+        },
+        "required": [
+          "periodId",
+          "assignmentId",
+          "projectId",
+          "projectName",
+          "roleName",
+          "sourceMonth",
+          "targetMonth",
+          "amount",
+          "statementId",
+          "state"
+        ]
+      },
+      "AccrualReportEmployeeResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "PRELIMINARY",
+              "NEEDS_REVIEW"
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionResponse"
+            }
+          },
+          "confirmed": {
+            "type": "string"
+          },
+          "preliminary": {
+            "type": "string"
+          },
+          "salary": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — отбор по проекту"
+          },
+          "penalties": {
+            "type": "string",
+            "description": "Со знаком минус"
+          },
+          "adjustments": {
+            "type": "string"
+          },
+          "incoming": {
+            "type": "string"
+          },
+          "future": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "issueCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "carryProblems": {
+            "type": "number",
+            "description": "Переносов, не подтверждённых источником"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "openingBalance": {
+            "type": "string",
+            "nullable": true,
+            "description": "Остаток прежнего реестра"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementRoleResponse"
+            }
+          },
+          "adjustmentRows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementAdjustmentResponse"
+            }
+          },
+          "incomingLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarryLineResponse"
+            }
+          },
+          "futureLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarryLineResponse"
+            }
+          }
+        },
+        "required": [
+          "employeeId",
+          "employeeName",
+          "state",
+          "projects",
+          "confirmed",
+          "preliminary",
+          "salary",
+          "penalties",
+          "adjustments",
+          "incoming",
+          "future",
+          "payable",
+          "projectAmount",
+          "issueCodes",
+          "carryProblems",
+          "runId",
+          "openingBalance",
+          "roles",
+          "adjustmentRows",
+          "incomingLines",
+          "futureLines"
+        ]
+      },
       "InvoiceResponse": {
         "type": "object",
         "properties": {
@@ -66482,6 +69491,8 @@
                 "enum": [
                   "PACKAGE_SERVICE_DUPLICATE",
                   "CATALOG_PRICE_PERIOD_EXISTS",
+                  "ADWAVE_REPORT_CHANGED",
+                  "ADWAVE_REPORT_OUTDATED",
                   "ADWAVE_PERIOD_CONFLICT",
                   "ADWAVE_TERMS_PERIOD_CONFLICT",
                   "ADWAVE_PAYROLL_CONFLICT",

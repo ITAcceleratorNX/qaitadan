@@ -215,7 +215,7 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
     'MONEY',
     'Выгрузка начислений',
     {
-      name: 'Выгрузка реестра в CSV по разрешённым полям',
+      name: 'Выгрузка реестра и отчёта AdWave по разрешённым полям',
       adds: [P.ACCRUAL_EXPORT],
       scopes: ['ALL'],
       sensitive: true,

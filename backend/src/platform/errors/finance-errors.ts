@@ -1,4 +1,13 @@
 export const FINANCE_ERRORS = {
+  ADWAVE_REPORT_CHANGED: {
+    status: 409,
+    message: 'Данные отчёта изменились. Обновите отчёт',
+  },
+  ADWAVE_REPORT_OUTDATED: {
+    status: 409,
+    message:
+      'Данные отчёта обновляются или устарели: выгрузка станет доступна после обновления',
+  },
   ADWAVE_SCHEME_INVALID: {
     status: 422,
     message: 'Проверьте указанное поле схемы AdWave',

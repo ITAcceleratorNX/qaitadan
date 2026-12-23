@@ -3736,6 +3736,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/adwave-finance/projects/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Экономика проектов AdWave: итоги, охват, план и факт, версия */
+        get: operations["AdwaveReportController_projectSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/adwave-finance/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Экономика проектов AdWave: договорные периоды */
+        get: operations["AdwaveReportController_projectRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/adwave-finance/projects/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Выгрузить экономику проектов AdWave в Excel */
+        get: operations["AdwaveReportController_projectExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/adwave-finance/projects/metrics/{metric}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Состав показателя: вошедшие и исключённые периоды с причинами */
+        get: operations["AdwaveReportController_projectMetric"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/adwave-finance/projects/{periodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Период отчёта: статьи затрат, план, версии источников и правки */
+        get: operations["AdwaveReportController_projectPeriod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/adwave-finance/accruals/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Начисления AdWave за месяц: итоги и версия */
+        get: operations["AdwaveReportController_accrualSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/adwave-finance/accruals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Начисления AdWave за месяц: сотрудники */
+        get: operations["AdwaveReportController_accrualRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/adwave-finance/accruals/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Выгрузить начисления AdWave в Excel */
+        get: operations["AdwaveReportController_accrualExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/adwave-finance/accruals/{employeeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Начисления сотрудника: проекты, роли, компоненты и переносы */
+        get: operations["AdwaveReportController_accrualEmployee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/invoices": {
         parameters: {
             query?: never;
@@ -9135,6 +9288,301 @@ export interface components {
             idempotencyKey: string;
             reason?: string | null;
         };
+        MetricTotalResponse: {
+            /** @description null — значения нет, а не 0 */
+            value: string | null;
+            /** @description Сколько периодов вошло в сумму */
+            included: number;
+            total: number;
+        };
+        ProjectTotalsResponse: {
+            check: components["schemas"]["MetricTotalResponse"];
+            fot: components["schemas"]["MetricTotalResponse"];
+            fotConfirmed: components["schemas"]["MetricTotalResponse"];
+            fotPreliminary: components["schemas"]["MetricTotalResponse"];
+            tax: components["schemas"]["MetricTotalResponse"];
+            admin: components["schemas"]["MetricTotalResponse"];
+            cost: components["schemas"]["MetricTotalResponse"];
+            margin: components["schemas"]["MetricTotalResponse"];
+            marginPct: components["schemas"]["MetricTotalResponse"];
+        };
+        MetricComparisonResponse: {
+            plan: string | null;
+            fact: string | null;
+            deviation: string | null;
+            /** @description Пар с известными планом и фактом */
+            included: number;
+        };
+        ProjectComparisonResponse: {
+            check: components["schemas"]["MetricComparisonResponse"];
+            fot: components["schemas"]["MetricComparisonResponse"];
+            tax: components["schemas"]["MetricComparisonResponse"];
+            admin: components["schemas"]["MetricComparisonResponse"];
+            cost: components["schemas"]["MetricComparisonResponse"];
+            margin: components["schemas"]["MetricComparisonResponse"];
+            marginPct: components["schemas"]["MetricComparisonResponse"];
+        };
+        ReportOptionResponse: {
+            id: string;
+            name: string;
+        };
+        ProjectReportSummaryResponse: {
+            /** @description Версия данных: передаётся в остальные запросы */
+            version: string;
+            directionId: string;
+            /** @enum {string} */
+            currency: "KZT";
+            /**
+             * @description UPDATING и OUTDATED — показана прежняя успешная версия, выгрузка закрыта
+             * @enum {string}
+             */
+            state: "CURRENT" | "UPDATING" | "OUTDATED" | "NO_DATA";
+            /**
+             * Format: date-time
+             * @description Последний успешный расчёт
+             */
+            updatedAt: string | null;
+            /** @description Есть право на выгрузку */
+            canExport: boolean;
+            /** @description Доступно строк до фильтров */
+            available: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            periods: number;
+            incomplete: number;
+            totals: components["schemas"]["ProjectTotalsResponse"];
+            comparison: components["schemas"]["ProjectComparisonResponse"];
+            projects: components["schemas"]["ReportOptionResponse"][];
+            responsibles: components["schemas"]["ReportOptionResponse"][];
+        };
+        FactValuesResponse: {
+            check: string | null;
+            fot: string | null;
+            tax: string | null;
+            admin: string | null;
+            cost: string | null;
+            margin: string | null;
+            /** @description Доля: 0,1771 — это 17,71 %; в отклонении — проц. пункты */
+            marginPct: string | null;
+            fotConfirmed: string | null;
+            fotPreliminary: string | null;
+        };
+        PlanValuesResponse: {
+            check: string | null;
+            fot: string | null;
+            tax: string | null;
+            admin: string | null;
+            cost: string | null;
+            margin: string | null;
+            /** @description Доля: 0,1771 — это 17,71 %; в отклонении — проц. пункты */
+            marginPct: string | null;
+        };
+        ReportReasonResponse: {
+            code: string;
+            /** Format: date */
+            month?: string;
+            /** @description Код пропуска расчёта 2.2 */
+            issue?: string;
+        };
+        ProjectReportRowResponse: {
+            projectPeriodId: string;
+            projectId: string;
+            projectName: string;
+            seqNo: number;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            responsible: components["schemas"]["ReportOptionResponse"] | null;
+            fact: components["schemas"]["FactValuesResponse"];
+            plan: components["schemas"]["PlanValuesResponse"] | null;
+            deviation: components["schemas"]["PlanValuesResponse"] | null;
+            complete: boolean;
+            fotKnown: string;
+            /** @description Возврат клиенту, отдельно от ФОТ */
+            refund: string | null;
+            reasons: components["schemas"]["ReportReasonResponse"][];
+        };
+        MetricPeriodResponse: {
+            projectPeriodId: string;
+            projectId: string;
+            projectName: string;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            included: boolean;
+            value: string | null;
+            reasons: components["schemas"]["ReportReasonResponse"][];
+        };
+        ProjectMetricResponse: {
+            /** @description null — значения нет, а не 0 */
+            value: string | null;
+            /** @description Сколько периодов вошло в сумму */
+            included: number;
+            total: number;
+            /** @enum {string} */
+            metric: "check" | "fot" | "fotConfirmed" | "fotPreliminary" | "tax" | "admin" | "cost" | "margin" | "marginPct";
+            items: components["schemas"]["MetricPeriodResponse"][];
+        };
+        ReportRunResponse: {
+            runId: string;
+            /** Format: date */
+            month: string;
+            version: number;
+            state: string;
+            statementId: string | null;
+            statementStatus: string | null;
+        };
+        ReportChangeResponse: {
+            /** @description Вид правки: QUALITY, TEAM, PERIOD, RATE … */
+            sourceType: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ProjectReportPeriodResponse: {
+            projectPeriodId: string;
+            projectId: string;
+            projectName: string;
+            seqNo: number;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            responsible: components["schemas"]["ReportOptionResponse"] | null;
+            fact: components["schemas"]["FactValuesResponse"];
+            plan: components["schemas"]["PlanValuesResponse"] | null;
+            deviation: components["schemas"]["PlanValuesResponse"] | null;
+            complete: boolean;
+            fotKnown: string;
+            /** @description Возврат клиенту, отдельно от ФОТ */
+            refund: string | null;
+            reasons: components["schemas"]["ReportReasonResponse"][];
+            runs: components["schemas"]["ReportRunResponse"][];
+            /** @enum {string|null} */
+            checkSource: "CONTRACT" | "PERIOD_FACTS" | null;
+            /** @enum {string|null} */
+            profileSource: "PLAN" | "PARAMETERS" | null;
+            /** @description Правки, после которых пересчитались месяцы периода */
+            changes: components["schemas"]["ReportChangeResponse"][];
+        };
+        ReportStatementResponse: {
+            id: string;
+            status: string;
+            revision: number;
+        };
+        AccrualReportSummaryResponse: {
+            /** @description Версия данных: передаётся в остальные запросы */
+            version: string;
+            directionId: string;
+            /** @enum {string} */
+            currency: "KZT";
+            /**
+             * @description UPDATING и OUTDATED — показана прежняя успешная версия, выгрузка закрыта
+             * @enum {string}
+             */
+            state: "CURRENT" | "UPDATING" | "OUTDATED" | "NO_DATA";
+            /**
+             * Format: date-time
+             * @description Последний успешный расчёт
+             */
+            updatedAt: string | null;
+            /** @description Есть право на выгрузку */
+            canExport: boolean;
+            /** @description Доступно строк до фильтров */
+            available: number;
+            /** Format: date */
+            month: string;
+            /** @description null — ведомости ещё нет, итога к выплате тоже */
+            statement: components["schemas"]["ReportStatementResponse"] | null;
+            runVersion: number | null;
+            employees: number;
+            incomplete: number;
+            confirmed: string;
+            preliminary: string;
+            /** @description null — отбор по проекту */
+            salary: string | null;
+            /** @description Со знаком минус */
+            penalties: string;
+            adjustments: string;
+            /** @description Остаток прежнего реестра */
+            openingBalance: string | null;
+            /** @description Входит в части и остаток прежнего реестра */
+            incoming: string;
+            future: string;
+            /** @description К выплате по ведомости 2.3–2.4 */
+            payable: string | null;
+            /** @description При отборе по проекту */
+            projectAmount: string | null;
+            employeeOptions: components["schemas"]["ReportOptionResponse"][];
+            projects: components["schemas"]["ReportOptionResponse"][];
+        };
+        AccrualReportRowResponse: {
+            employeeId: string;
+            employeeName: string;
+            /** @enum {string} */
+            state: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
+            projects: components["schemas"]["ReportOptionResponse"][];
+            confirmed: string;
+            preliminary: string;
+            /** @description null — отбор по проекту */
+            salary: string | null;
+            /** @description Со знаком минус */
+            penalties: string;
+            adjustments: string;
+            incoming: string;
+            future: string;
+            payable: string | null;
+            projectAmount: string | null;
+            issueCodes: string[];
+            /** @description Переносов, не подтверждённых источником */
+            carryProblems: number;
+        };
+        CarryLineResponse: {
+            periodId: string;
+            assignmentId: string;
+            projectId: string;
+            projectName: string;
+            roleName: string;
+            /** Format: date */
+            sourceMonth: string;
+            /** Format: date */
+            targetMonth: string;
+            amount: string;
+            statementId: string | null;
+            /** @enum {string} */
+            state: "CONFIRMED" | "SOURCE_NOT_CLOSED" | "SOURCE_MISSING" | "AMOUNT_DIFFERS" | "NOT_IN_MONTH";
+        };
+        AccrualReportEmployeeResponse: {
+            employeeId: string;
+            employeeName: string;
+            /** @enum {string} */
+            state: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
+            projects: components["schemas"]["ReportOptionResponse"][];
+            confirmed: string;
+            preliminary: string;
+            /** @description null — отбор по проекту */
+            salary: string | null;
+            /** @description Со знаком минус */
+            penalties: string;
+            adjustments: string;
+            incoming: string;
+            future: string;
+            payable: string | null;
+            projectAmount: string | null;
+            issueCodes: string[];
+            /** @description Переносов, не подтверждённых источником */
+            carryProblems: number;
+            runId: string;
+            /** @description Остаток прежнего реестра */
+            openingBalance: string | null;
+            roles: components["schemas"]["StatementRoleResponse"][];
+            adjustmentRows: components["schemas"]["StatementAdjustmentResponse"][];
+            incomingLines: components["schemas"]["CarryLineResponse"][];
+            futureLines: components["schemas"]["CarryLineResponse"][];
+        };
         InvoiceResponse: {
             id: string;
             projectId: string;
@@ -10704,7 +11152,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "ADWAVE_REPORT_CHANGED" | "ADWAVE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -11045,6 +11493,26 @@ export type StatementDiscrepanciesResponse = components['schemas']['StatementDis
 export type StatementRevisionDto = components['schemas']['StatementRevisionDto'];
 export type StatementReturnDto = components['schemas']['StatementReturnDto'];
 export type StatementDecisionDto = components['schemas']['StatementDecisionDto'];
+export type MetricTotalResponse = components['schemas']['MetricTotalResponse'];
+export type ProjectTotalsResponse = components['schemas']['ProjectTotalsResponse'];
+export type MetricComparisonResponse = components['schemas']['MetricComparisonResponse'];
+export type ProjectComparisonResponse = components['schemas']['ProjectComparisonResponse'];
+export type ReportOptionResponse = components['schemas']['ReportOptionResponse'];
+export type ProjectReportSummaryResponse = components['schemas']['ProjectReportSummaryResponse'];
+export type FactValuesResponse = components['schemas']['FactValuesResponse'];
+export type PlanValuesResponse = components['schemas']['PlanValuesResponse'];
+export type ReportReasonResponse = components['schemas']['ReportReasonResponse'];
+export type ProjectReportRowResponse = components['schemas']['ProjectReportRowResponse'];
+export type MetricPeriodResponse = components['schemas']['MetricPeriodResponse'];
+export type ProjectMetricResponse = components['schemas']['ProjectMetricResponse'];
+export type ReportRunResponse = components['schemas']['ReportRunResponse'];
+export type ReportChangeResponse = components['schemas']['ReportChangeResponse'];
+export type ProjectReportPeriodResponse = components['schemas']['ProjectReportPeriodResponse'];
+export type ReportStatementResponse = components['schemas']['ReportStatementResponse'];
+export type AccrualReportSummaryResponse = components['schemas']['AccrualReportSummaryResponse'];
+export type AccrualReportRowResponse = components['schemas']['AccrualReportRowResponse'];
+export type CarryLineResponse = components['schemas']['CarryLineResponse'];
+export type AccrualReportEmployeeResponse = components['schemas']['AccrualReportEmployeeResponse'];
 export type InvoiceResponse = components['schemas']['InvoiceResponse'];
 export type PaymentResponse = components['schemas']['PaymentResponse'];
 export type ScheduleResponse = components['schemas']['ScheduleResponse'];
@@ -32552,6 +33020,863 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveReportController_projectSummary: {
+        parameters: {
+            query?: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Начало договорного периода с даты; по умолчанию — 1-е число */
+                from?: string;
+                /** @description По дату включительно; по умолчанию — конец месяца */
+                to?: string;
+                projectId?: string;
+                responsibleUserId?: string;
+                completeness?: "COMPLETE" | "INCOMPLETE";
+                /** @description Только отрицательная маржа */
+                negativeMargin?: boolean;
+                /** @description Только маржа ниже плана */
+                belowPlan?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProjectReportSummaryResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveReportController_projectRows: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Начало договорного периода с даты; по умолчанию — 1-е число */
+                from?: string;
+                /** @description По дату включительно; по умолчанию — конец месяца */
+                to?: string;
+                projectId?: string;
+                responsibleUserId?: string;
+                completeness?: "COMPLETE" | "INCOMPLETE";
+                /** @description Только отрицательная маржа */
+                negativeMargin?: boolean;
+                /** @description Только маржа ниже плана */
+                belowPlan?: boolean;
+                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                version: string;
+                sort?: "project" | "startsOn" | "check" | "fot" | "cost" | "margin" | "marginPct" | "marginDeviation";
+                order?: "asc" | "desc";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProjectReportRowResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveReportController_projectExport: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Начало договорного периода с даты; по умолчанию — 1-е число */
+                from?: string;
+                /** @description По дату включительно; по умолчанию — конец месяца */
+                to?: string;
+                projectId?: string;
+                responsibleUserId?: string;
+                completeness?: "COMPLETE" | "INCOMPLETE";
+                /** @description Только отрицательная маржа */
+                negativeMargin?: boolean;
+                /** @description Только маржа ниже плана */
+                belowPlan?: boolean;
+                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                version: string;
+                sort?: "project" | "startsOn" | "check" | "fot" | "cost" | "margin" | "marginPct" | "marginDeviation";
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Файл XLSX */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveReportController_projectMetric: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Начало договорного периода с даты; по умолчанию — 1-е число */
+                from?: string;
+                /** @description По дату включительно; по умолчанию — конец месяца */
+                to?: string;
+                projectId?: string;
+                responsibleUserId?: string;
+                completeness?: "COMPLETE" | "INCOMPLETE";
+                /** @description Только отрицательная маржа */
+                negativeMargin?: boolean;
+                /** @description Только маржа ниже плана */
+                belowPlan?: boolean;
+                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                version: string;
+            };
+            header?: never;
+            path: {
+                metric: "check" | "fot" | "fotConfirmed" | "fotPreliminary" | "tax" | "admin" | "cost" | "margin" | "marginPct";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProjectMetricResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveReportController_projectPeriod: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Начало договорного периода с даты; по умолчанию — 1-е число */
+                from?: string;
+                /** @description По дату включительно; по умолчанию — конец месяца */
+                to?: string;
+                projectId?: string;
+                responsibleUserId?: string;
+                completeness?: "COMPLETE" | "INCOMPLETE";
+                /** @description Только отрицательная маржа */
+                negativeMargin?: boolean;
+                /** @description Только маржа ниже плана */
+                belowPlan?: boolean;
+                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                version: string;
+            };
+            header?: never;
+            path: {
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProjectReportPeriodResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveReportController_accrualSummary: {
+        parameters: {
+            query?: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Любой день расчётного месяца; по умолчанию — текущий */
+                month?: string;
+                employeeId?: string;
+                /** @description Только начисления проекта: общий оклад и выплата скрыты */
+                projectId?: string;
+                status?: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AccrualReportSummaryResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveReportController_accrualRows: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Любой день расчётного месяца; по умолчанию — текущий */
+                month?: string;
+                employeeId?: string;
+                /** @description Только начисления проекта: общий оклад и выплата скрыты */
+                projectId?: string;
+                status?: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
+                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                version: string;
+                sort?: "employee" | "confirmed" | "preliminary" | "incoming" | "payable" | "future";
+                order?: "asc" | "desc";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["AccrualReportRowResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveReportController_accrualExport: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Любой день расчётного месяца; по умолчанию — текущий */
+                month?: string;
+                employeeId?: string;
+                /** @description Только начисления проекта: общий оклад и выплата скрыты */
+                projectId?: string;
+                status?: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
+                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                version: string;
+                sort?: "employee" | "confirmed" | "preliminary" | "incoming" | "payable" | "future";
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Файл XLSX */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    AdwaveReportController_accrualEmployee: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Любой день расчётного месяца; по умолчанию — текущий */
+                month?: string;
+                employeeId?: string;
+                /** @description Только начисления проекта: общий оклад и выплата скрыты */
+                projectId?: string;
+                status?: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
+                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                version: string;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AccrualReportEmployeeResponse"];
+                    };
                 };
             };
             400: {

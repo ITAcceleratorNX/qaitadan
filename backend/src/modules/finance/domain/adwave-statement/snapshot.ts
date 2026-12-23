@@ -7,7 +7,11 @@ import { toTenge } from '../adwave-payroll';
 import type { SnapshotEmployee, SnapshotPart } from './snapshot-rows';
 import { changeDetails, type ChangeDetail } from './change-details';
 
-export type { SnapshotEmployee, SnapshotPart } from './snapshot-rows';
+export type {
+  SnapshotEmployee,
+  SnapshotItem,
+  SnapshotPart,
+} from './snapshot-rows';
 
 export interface StatementSnapshot {
   readonly month: BusinessDate;

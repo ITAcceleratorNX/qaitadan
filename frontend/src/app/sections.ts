@@ -174,6 +174,15 @@ export const SECTIONS: readonly Section[] = [
         ),
       },
       {
+        slug: 'adwave-report',
+        label: 'Отчёт AdWave',
+        description:
+          'Экономика договорных периодов и начисления за месяц: итоги, расшифровка и выгрузка в Excel.',
+        requires: 'analytics.read',
+        anyOf: ['project.finance.read', 'accrual.basis.read'],
+        page: lazy(() => import('../features/adwave-report/AdwaveReportPage')),
+      },
+      {
         slug: 'calendar',
         label: 'Производственный календарь',
         description: 'Рабочие дни месяцев для пропорции окладов.',

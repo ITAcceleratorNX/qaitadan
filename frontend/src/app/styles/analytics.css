@@ -61,3 +61,30 @@
 .details-grid dd {
   margin: 0;
 }
+
+/* Отчёт AdWave: девять колонок сумм помещаются на ноутбуке без прокрутки */
+.report-table .data-table th,
+.report-table .data-table td {
+  padding-inline: var(--space-3);
+}
+
+.report-table .data-table td.align-end,
+.report-table .nowrap {
+  white-space: nowrap;
+}
+
+.report-table .payroll-summary-head {
+  margin-bottom: var(--space-3);
+}
+
+/* В окне таблица уже страницы: ширину задаёт содержимое */
+.modal .report-table .data-table {
+  min-width: 0;
+}
+
+/* На телефоне длинная подпись даты занимает свою строку */
+@media (max-width: 899px) {
+  .filter-bar .report-range {
+    grid-column: 1 / -1;
+  }
+}

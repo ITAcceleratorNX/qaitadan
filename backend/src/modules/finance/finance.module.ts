@@ -1,3 +1,7 @@
+import { AdwaveReportController } from './api/adwave-report.controller';
+import { AdwaveAccrualReport } from './application/adwave-accrual-report';
+import { AdwaveProjectReport } from './application/adwave-project-report';
+import { AdwaveReportExport } from './application/adwave-report-export';
 import { AdwaveSchemesController } from './api/adwave-schemes.controller';
 import { AdwaveSchemesService } from './application/adwave-schemes.service';
 import { AdwaveEmployeeTermsService } from './application/adwave-employee-terms.service';
@@ -85,6 +89,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveRatesController,
     AdwavePayrollController,
     AdwaveStatementsController,
+    AdwaveReportController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -117,6 +122,9 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveStatementService,
     AdwaveStatementQuery,
     AdwaveStatementExport,
+    AdwaveProjectReport,
+    AdwaveAccrualReport,
+    AdwaveReportExport,
     { provide: AdwavePayrollInputs, useClass: PrismaAdwavePayrollInputs },
     AdwavePayAdjustmentsService,
     AdwavePayrollSources,
