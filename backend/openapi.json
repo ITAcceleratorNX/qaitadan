@@ -38286,7 +38286,7 @@
         ]
       },
       "post": {
-        "description": "Прежние условия закончатся накануне и останутся в истории. Новые действуют до начала следующих. Если условия с этой даты уже есть — 409 PAYMENT_TERMS_EXIST.",
+        "description": "Прежние условия закончатся накануне и останутся в истории. Новые действуют до начала следующих. Если условия с этой даты уже есть — 409 PAYMENT_TERMS_EXIST. Ставка за проект сразу закрепляется в назначениях сотрудника без ставки, если действует на их начало и подходит однозначно (projectRates).",
         "operationId": "PaymentTermsController_create",
         "parameters": [
           {
@@ -38327,7 +38327,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PaymentTermResponse"
+                      "$ref": "#/components/schemas/SavedPaymentTermResponse"
                     }
                   }
                 }
@@ -38781,7 +38781,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PaymentTermResponse"
+                      "$ref": "#/components/schemas/SavedPaymentTermResponse"
                     }
                   }
                 }
@@ -39101,7 +39101,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PaymentTermResponse"
+                      "$ref": "#/components/schemas/SavedPaymentTermResponse"
                     }
                   }
                 }
@@ -65969,6 +65969,182 @@
           "createdAt",
           "updatedAt",
           "applicableTier"
+        ]
+      },
+      "ProjectRatesResponse": {
+        "type": "object",
+        "properties": {
+          "filled": {
+            "type": "number",
+            "description": "Назначения без ставки, в которых закреплены эти условия"
+          },
+          "missing": {
+            "type": "number",
+            "description": "Назначения, которые остались без ставки: её выбирают вручную"
+          }
+        },
+        "required": [
+          "filled",
+          "missing"
+        ]
+      },
+      "SavedPaymentTermResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение индивидуальной ставки; пусто — базовые условия"
+          },
+          "specialization": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentTermSpecializationResponse"
+              }
+            ]
+          },
+          "direction": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "baseRateCardId": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedProjectsPerPerson": {
+            "type": "number",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdById": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя автора версии; null — учётной записи уже нет"
+          },
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PER_PROJECT",
+              "FIXED_PLUS_PER_PROJECT",
+              "PER_UNIT",
+              "MANUAL"
+            ]
+          },
+          "fixedAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": "400000.00"
+          },
+          "perProjectAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitRate": {
+            "type": "string",
+            "nullable": true
+          },
+          "workUnit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "tierUnit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentTermTierResponse"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "example": "KZT"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "projectRates": {
+            "$ref": "#/components/schemas/ProjectRatesResponse"
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "assignmentId",
+          "specialization",
+          "direction",
+          "baseRateCardId",
+          "plannedProjectsPerPerson",
+          "reason",
+          "version",
+          "createdById",
+          "createdByName",
+          "scheme",
+          "fixedAmount",
+          "perProjectAmount",
+          "unitRate",
+          "workUnit",
+          "tierUnit",
+          "tiers",
+          "currency",
+          "validFrom",
+          "validTo",
+          "comment",
+          "createdAt",
+          "updatedAt",
+          "projectRates"
         ]
       },
       "PaymentTermTierDto": {

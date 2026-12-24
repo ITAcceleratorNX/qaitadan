@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import type {
   EmployeeResponse,
@@ -14,7 +14,6 @@ import {
   SelectField,
   TextAreaField,
 } from '../../shared/ui/form';
-import { useToast } from '../../shared/ui/Toast';
 import { useAuth } from '../auth/AuthContext';
 import { specializationsQuery } from '../employees/api';
 import { useReferences } from '../references/ReferencesContext';
@@ -28,6 +27,7 @@ import {
 } from './schema';
 import { templateValues } from './template';
 import { TermFields } from './TermFields';
+import { useTermSaved } from './useTermSaved';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { compare } from '../../shared/lib/decimal';
 import { formatMoney } from '../../shared/lib/format';
@@ -67,8 +67,7 @@ export function TermModal({
   onClose: () => void;
 }) {
   const { can } = useAuth();
-  const toast = useToast();
-  const queryClient = useQueryClient();
+  const onSaved = useTermSaved(employee.id);
   const { label, workUnits } = useReferences();
   const form = useForm<TermForm>({
     resolver: zodResolver(termSchemaFor(workUnits)),
@@ -153,11 +152,8 @@ export function TermModal({
         baseRateCardId: values.baseRateCardId || null,
         validFrom: values.validFrom,
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: paymentTermsApi.key(employee.id),
-      });
-      toast.success('Условия оплаты сохранены');
+    onSuccess: async (saved) => {
+      await onSaved(saved, 'Условия оплаты сохранены');
       onClose();
     },
   });

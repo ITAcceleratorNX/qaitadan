@@ -29,6 +29,8 @@ import {
   type EnumCode,
 } from '../../directory';
 
+import { PaymentTermHook } from './payment-term-hook';
+
 /**
  * Какие поля нужны каждой схеме, проверяет БД: ck_payment_terms_scheme_fields.
  * Непереданное поле — пустое.
@@ -198,6 +200,7 @@ export class PaymentTermsService {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly employees: EmployeesFacade,
     private readonly audit: AuditWriter,
+    private readonly hook: PaymentTermHook,
   ) {}
 
   async findAll(
@@ -458,6 +461,7 @@ export class PaymentTermsService {
     return this.txHost.withTransaction(async () => {
       const db = this.txHost.tx;
       const { userId } = access;
+      if (!rawAssignment) await this.hook.lock(employeeId);
       // Сериализуем версии разных компонентов и изменения карточки сотрудника.
       await db.$queryRaw`SELECT id FROM employees WHERE id = ${employeeId}::uuid FOR NO KEY UPDATE`;
       await this.employees.assertInScope(
@@ -529,7 +533,16 @@ export class PaymentTermsService {
         }),
       );
       await this.recordChange(null, created, fields.reason);
-      return created;
+      // Индивидуальную ставку к своему назначению привязывает карточка команды
+      const projectRates = assignmentId
+        ? { filled: 0, missing: 0 }
+        : await this.hook.created(access, {
+            id: created.id,
+            employeeId,
+            scheme: fields.scheme,
+            reason: fields.reason,
+          });
+      return { ...created, projectRates };
     });
   }
 

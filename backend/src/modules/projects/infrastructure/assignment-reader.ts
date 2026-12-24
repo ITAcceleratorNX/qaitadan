@@ -80,6 +80,43 @@ export class AssignmentReader {
       });
     return result;
   }
+  /** AdWave платит по своим схемам (ТЗ 2.1), условия сотрудника там не применяются. */
+  async withoutTerm(access: AccessContext, employeeId: string) {
+    const rows = await this.txHost.tx.projectAssignment.findMany({
+      where: {
+        employeeId,
+        stage: 'CONFIRMED',
+        endReason: null,
+        paymentTermId: null,
+        project: {
+          AND: [
+            projectsInScope(access, P.COMPENSATION_WRITE),
+            {
+              status: { notIn: ['COMPLETED', 'TERMINATED'] },
+              direction: { adwavePay: false },
+            },
+          ],
+        },
+      },
+      include: {
+        ...ASSIGNMENT_INCLUDE,
+        project: { select: { directionId: true } },
+        projectRole: true,
+      },
+      orderBy: { id: 'asc' },
+    });
+    return rows.flatMap((row) =>
+      row.project
+        ? [
+            {
+              assignment: toAssignment(row),
+              specializationId: row.projectRole.specializationId,
+              directionId: row.project.directionId,
+            },
+          ]
+        : [],
+    );
+  }
   async get(access: AccessContext, id: string, permission: Permission) {
     const row = await this.txHost.tx.projectAssignment.findUnique({
       where: { id },

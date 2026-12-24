@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import type { PaymentTermResponse } from '../../shared/api/schema';
 import { Modal } from '../../shared/ui/Modal';
@@ -9,7 +9,6 @@ import {
   FormActions,
   TextAreaField,
 } from '../../shared/ui/form';
-import { useToast } from '../../shared/ui/Toast';
 import { useReferences } from '../references/ReferencesContext';
 import { paymentTermsApi } from './api';
 import { scopeText } from './format';
@@ -22,6 +21,7 @@ import {
   type TermValuesForm,
 } from './schema';
 import { TermFields } from './TermFields';
+import { useTermSaved } from './useTermSaved';
 
 const TEXT = {
   version: {
@@ -50,8 +50,7 @@ export function TermVersionModal({
   mode: 'version' | 'correct';
   onClose: () => void;
 }) {
-  const toast = useToast();
-  const queryClient = useQueryClient();
+  const onSaved = useTermSaved(term.employeeId);
   const { label, workUnits } = useReferences();
   const form = useForm<TermValuesForm>({
     resolver: zodResolver(versionSchemaFor(term, mode, workUnits)),
@@ -67,11 +66,8 @@ export function TermVersionModal({
           })
         : paymentTermsApi.correct(term.employeeId, term.id, body);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: paymentTermsApi.key(term.employeeId),
-      });
-      toast.success(TEXT[mode].done);
+    onSuccess: async (saved) => {
+      await onSaved(saved, TEXT[mode].done);
       onClose();
     },
   });

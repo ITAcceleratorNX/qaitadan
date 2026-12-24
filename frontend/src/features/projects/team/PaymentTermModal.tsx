@@ -11,7 +11,7 @@ import {
 } from '../../../shared/ui/form';
 import { useToast } from '../../../shared/ui/Toast';
 import { paymentTermsApi } from '../../compensation/api';
-import { scopeText } from '../../compensation/format';
+import { amountsText, scopeText } from '../../compensation/format';
 import { useReferences } from '../../references/ReferencesContext';
 import {
   individualTermBody,
@@ -101,7 +101,9 @@ export function PaymentTermModal({
     prefix = '',
   ) => ({
     value: term.id,
-    label: `${prefix}${label('paymentScheme', term.scheme)} · ${scopeText(term)}`,
+    label:
+      prefix +
+      `${amountsText(term) || label('paymentScheme', term.scheme)} · ${scopeText(term)}`,
   });
   return (
     <Modal title={`Ставка: ${row.employeeName}`} onClose={onClose}>

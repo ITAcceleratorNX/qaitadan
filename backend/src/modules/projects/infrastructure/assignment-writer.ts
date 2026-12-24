@@ -66,6 +66,13 @@ export class AssignmentWriter {
       })) > 0
     );
   }
+  async lockWithoutTerm(employeeId: string) {
+    await this.txHost.tx.$queryRaw`
+      SELECT id FROM project_assignments
+      WHERE employee_id = ${employeeId}::uuid AND stage = 'CONFIRMED'
+        AND end_reason IS NULL AND payment_term_id IS NULL
+      ORDER BY id FOR UPDATE`;
+  }
   async setPaymentTerm(id: string, paymentTermId: string | null) {
     return toAssignment(
       await this.txHost.tx.projectAssignment.update({

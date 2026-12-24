@@ -5,6 +5,7 @@ import type {
   Permission,
   TeamAssignmentResponse,
 } from '../../shared/api/schema';
+import { termFixture } from '../../test/paymentTerm';
 import { projectFixture, teamMemberFixture } from '../../test/project';
 import { page, renderWithProviders, sessionWith } from '../../test/render';
 import { API, http, ok, server } from '../../test/server';
@@ -191,6 +192,41 @@ describe('команда проекта', () => {
       paymentTermId: 'term-own',
       reason: 'Согласовано с CEO',
     });
+  });
+
+  it('в списке условий видны суммы', async () => {
+    server.use(
+      http.get(`${API}/projects/${project.id}/assignments`, () =>
+        ok(page([member({ paymentTerm: null, rateStatus: 'NOT_AGREED' })])),
+      ),
+      http.get(`${API}/employees/e-1/payment-terms`, ({ request }) =>
+        ok(
+          page(
+            new URL(request.url).searchParams.has('assignmentId')
+              ? []
+              : [
+                  termFixture({
+                    scheme: 'PER_PROJECT',
+                    fixedAmount: null,
+                    perProjectAmount: '50000.00',
+                  }),
+                ],
+          ),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    open('team', ['team.read', 'compensation.read', 'compensation.write']);
+    await user.click(await screen.findByRole('button', { name: 'Ставка' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: /Условия оплаты/ }),
+    );
+    expect(
+      await screen.findByRole('option', {
+        name: /^За проект 50\s000\s₸ · Все специализации/,
+      }),
+    ).toBeVisible();
   });
 
   it('объёмы: остаток и распределение с версией проекта', async () => {

@@ -83,6 +83,7 @@ import {
 import { DirectoryModule } from '../directory';
 import { FinanceController } from './api/finance.controller';
 import { PaymentTermsController } from './api/payment-terms.controller';
+import { PaymentTermHook } from './application/payment-term-hook';
 import { PaymentTermsService } from './application/payment-terms.service';
 import { PaymentTermPins } from './application/payment-term-pins';
 import { FinancialParametersService } from './application/financial-parameters.service';
@@ -109,6 +110,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     ProjectEconomicsController,
   ],
   exports: [
+    PaymentTermHook,
     PaymentTermPins,
     PieceAccruals,
     FinanceFacade,
@@ -136,6 +138,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     { provide: AdwavePayrollInputs, useClass: PrismaAdwavePayrollInputs },
     AdwavePayAdjustmentsService,
     AdwavePayrollSources,
+    PaymentTermHook,
     PaymentTermsService,
     PaymentTermPins,
     FinancialParametersService,

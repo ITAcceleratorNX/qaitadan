@@ -4023,7 +4023,7 @@ export interface paths {
         put?: never;
         /**
          * Set payment terms from a date
-         * @description Прежние условия закончатся накануне и останутся в истории. Новые действуют до начала следующих. Если условия с этой даты уже есть — 409 PAYMENT_TERMS_EXIST.
+         * @description Прежние условия закончатся накануне и останутся в истории. Новые действуют до начала следующих. Если условия с этой даты уже есть — 409 PAYMENT_TERMS_EXIST. Ставка за проект сразу закрепляется в назначениях сотрудника без ставки, если действует на их начало и подходит однозначно (projectRates).
          */
         post: operations["PaymentTermsController_create"];
         delete?: never;
@@ -9934,6 +9934,48 @@ export interface components {
             updatedAt: string;
             applicableTier: components["schemas"]["PaymentTermTierResponse"] | null;
         };
+        ProjectRatesResponse: {
+            /** @description Назначения без ставки, в которых закреплены эти условия */
+            filled: number;
+            /** @description Назначения, которые остались без ставки: её выбирают вручную */
+            missing: number;
+        };
+        SavedPaymentTermResponse: {
+            id: string;
+            employeeId: string;
+            /** @description Назначение индивидуальной ставки; пусто — базовые условия */
+            assignmentId: string | null;
+            specialization: components["schemas"]["PaymentTermSpecializationResponse"] | null;
+            direction: components["schemas"]["ReferenceRefResponse"] | null;
+            baseRateCardId: string | null;
+            plannedProjectsPerPerson: number | null;
+            reason: string;
+            version: number;
+            createdById: string | null;
+            /** @description Имя автора версии; null — учётной записи уже нет */
+            createdByName: string | null;
+            /** @enum {string} */
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            /** @example 400000.00 */
+            fixedAmount: string | null;
+            perProjectAmount: string | null;
+            unitRate: string | null;
+            workUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            tierUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            tiers: components["schemas"]["PaymentTermTierResponse"][];
+            /** @example KZT */
+            currency: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string | null;
+            comment: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            projectRates: components["schemas"]["ProjectRatesResponse"];
+        };
         PaymentTermTierDto: {
             /** @example 0 */
             fromVolume: string;
@@ -11882,6 +11924,8 @@ export type PaymentTermSpecializationResponse = components['schemas']['PaymentTe
 export type PaymentTermTierResponse = components['schemas']['PaymentTermTierResponse'];
 export type PaymentTermResponse = components['schemas']['PaymentTermResponse'];
 export type ApplicablePaymentTermResponse = components['schemas']['ApplicablePaymentTermResponse'];
+export type ProjectRatesResponse = components['schemas']['ProjectRatesResponse'];
+export type SavedPaymentTermResponse = components['schemas']['SavedPaymentTermResponse'];
 export type PaymentTermTierDto = components['schemas']['PaymentTermTierDto'];
 export type CreatePaymentTermDto = components['schemas']['CreatePaymentTermDto'];
 export type PaymentTermDto = components['schemas']['PaymentTermDto'];
@@ -35087,7 +35131,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["PaymentTermResponse"];
+                        data: components["schemas"]["SavedPaymentTermResponse"];
                     };
                 };
             };
@@ -35343,7 +35387,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["PaymentTermResponse"];
+                        data: components["schemas"]["SavedPaymentTermResponse"];
                     };
                 };
             };
@@ -35521,7 +35565,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["PaymentTermResponse"];
+                        data: components["schemas"]["SavedPaymentTermResponse"];
                     };
                 };
             };

@@ -166,6 +166,22 @@ export class PaymentTermResponse {
   @ApiProperty() updatedAt!: Date;
 }
 
+export class ProjectRatesResponse {
+  @ApiProperty({
+    description: 'Назначения без ставки, в которых закреплены эти условия',
+  })
+  filled!: number;
+  @ApiProperty({
+    description: 'Назначения, которые остались без ставки: её выбирают вручную',
+  })
+  missing!: number;
+}
+
+export class SavedPaymentTermResponse extends PaymentTermResponse {
+  @ApiProperty({ type: ProjectRatesResponse })
+  projectRates!: ProjectRatesResponse;
+}
+
 export class ApplicablePaymentTermResponse extends PaymentTermResponse {
   @ApiProperty({ type: PaymentTermTierResponse, nullable: true })
   applicableTier!: PaymentTermTierResponse | null;

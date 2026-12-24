@@ -21,6 +21,7 @@ import { ScopeAllocationRepository } from './application/scope-allocation.reposi
 import { ProjectLocks } from './application/project-locks';
 import { ProjectAudit } from './application/project-audit';
 import { ProjectBootstrap } from './application/project-bootstrap';
+import { AssignmentRateFill } from './application/assignment-rate-fill';
 import { AssignmentConversion } from './application/assignment-conversion';
 import { LaunchProjectUseCase } from './application/launch-project.use-case';
 import { LaunchQueue } from './application/launch-queue';
@@ -76,6 +77,7 @@ import { ProlongationsController } from './api/prolongations.controller';
     ProjectAudit,
     ProjectBootstrap,
     AssignmentConversion,
+    AssignmentRateFill,
     LaunchProjectUseCase,
     LaunchQueue,
     TeamCandidates,

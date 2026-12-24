@@ -223,6 +223,123 @@ describe('Проекты: состав команды, ставки, подбо�
       .expect(403);
   });
 
+  describe('ставка согласована после назначения (ADR-27 D5)', () => {
+    interface Saved {
+      id: string;
+      projectRates: { filled: number; missing: number };
+    }
+    const perProject = {
+      scheme: 'PER_PROJECT',
+      perProjectAmount: '50000.00',
+      reason: 'Согласована ставка',
+    };
+    const add = (
+      api: ApiClient,
+      employeeId: string,
+      body: Record<string, unknown> = {},
+    ) =>
+      api.post(`/employees/${employeeId}/payment-terms`, {
+        ...perProject,
+        validFrom: '2026-12-01',
+        ...body,
+      });
+    const start = async () => {
+      const { project } = await signedProject(t, ops, accountant);
+      const member = await projectActor(t, Role.PERFORMER);
+      const assignment = await assignProject(ops, project.id, member);
+      expect((await fresh(assignment.id)).paymentTermId).toBeNull();
+      return { project, member, assignment, employeeId: member.employee.id };
+    };
+
+    it('закрепляется сама и пишется в журнал; следующая версия её не меняет', async () => {
+      const { assignment, employeeId } = await start();
+      const { version } = await fresh(assignment.id);
+      const saved = dataOf<Saved>(await add(ops, employeeId).expect(201));
+      expect(saved.projectRates).toEqual({ filled: 1, missing: 0 });
+      expect(await fresh(assignment.id)).toMatchObject({
+        paymentTermId: saved.id,
+        version: version + 1,
+      });
+      const audit = await t.prisma.auditLog.findFirstOrThrow({
+        where: { entityType: 'ProjectAssignment', entityId: assignment.id },
+        orderBy: { occurredAt: 'desc' },
+      });
+      expect(audit.reason).toBe('Согласована ставка');
+
+      const next = dataOf<Saved>(
+        await ops
+          .post(`/employees/${employeeId}/payment-terms/${saved.id}/versions`, {
+            ...perProject,
+            perProjectAmount: '70000.00',
+            validFrom: '2027-01-01',
+          })
+          .expect(201),
+      );
+      expect(next.projectRates).toEqual({ filled: 0, missing: 0 });
+      expect((await fresh(assignment.id)).paymentTermId).toBe(saved.id);
+    });
+
+    it('ставка позже начала назначения не подставляется и считается оставшейся', async () => {
+      const { assignment, employeeId } = await start();
+      const saved = dataOf<Saved>(
+        await add(ops, employeeId, { validFrom: '2026-12-25' }).expect(201),
+      );
+      expect(saved.projectRates).toEqual({ filled: 0, missing: 1 });
+      expect((await fresh(assignment.id)).paymentTermId).toBeNull();
+    });
+
+    it('оклад не подставляется, а рядом с окладом ставку выбирает человек', async () => {
+      const { assignment, employeeId } = await start();
+      const salary = dataOf<Saved>(
+        await add(ops, employeeId, {
+          scheme: 'FIXED',
+          perProjectAmount: undefined,
+          fixedAmount: '200000.00',
+        }).expect(201),
+      );
+      expect(salary.projectRates).toEqual({ filled: 0, missing: 1 });
+      const rate = dataOf<Saved>(await add(ops, employeeId).expect(201));
+      expect(rate.projectRates).toEqual({ filled: 0, missing: 1 });
+      expect((await fresh(assignment.id)).paymentTermId).toBeNull();
+    });
+
+    it('завершённый проект и ушедший участник не меняются', async () => {
+      const closed = await start();
+      await t.prisma.project.update({
+        where: { id: closed.project.id },
+        data: { status: 'TERMINATED', closedAt: new Date('2026-12-02') },
+      });
+      const gone = await start();
+      await t.prisma.projectAssignment.update({
+        where: { id: gone.assignment.id },
+        data: { validTo: new Date('2026-12-20'), endReason: 'REMOVED' },
+      });
+      for (const { employeeId, assignment } of [closed, gone]) {
+        const saved = dataOf<Saved>(await add(ops, employeeId).expect(201));
+        expect(saved.projectRates).toEqual({ filled: 0, missing: 0 });
+        expect((await fresh(assignment.id)).paymentTermId).toBeNull();
+      }
+    });
+
+    it('одновременно с ручным выбором: ставка закреплена, ошибок сервера нет', async () => {
+      const { assignment, employeeId } = await start();
+      const { version } = await fresh(assignment.id);
+      const [saved, manual] = await Promise.all([
+        add(ops, employeeId),
+        ops.put(`/project-assignments/${assignment.id}/payment-term`, {
+          version,
+          paymentTermId: null,
+          reason: 'Уточняем',
+        }),
+      ]);
+      expect(saved.status).toBe(201);
+      expect([200, 409]).toContain(manual.status);
+      expect((await fresh(assignment.id)).paymentTermId).toBe(
+        dataOf<Saved>(saved).id,
+      );
+    });
+  });
+
   it('подбор: подходящие специалисты направления, их проекты; норматив — ориентир', async () => {
     const { project } = await signedProject(t, ops, accountant);
     const busy = await projectActor(t, Role.PERFORMER);

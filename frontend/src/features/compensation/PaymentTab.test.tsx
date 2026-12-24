@@ -100,7 +100,7 @@ function setup(
       `${API}/employees/${employee.id}/payment-terms`,
       async ({ request }) => {
         created.push(await request.json());
-        return ok(SALARY, 201);
+        return ok({ ...SALARY, projectRates: { filled: 2, missing: 1 } }, 201);
       },
     ),
     http.post(
@@ -274,6 +274,12 @@ describe('вкладка «Оплата»', () => {
         specializationId: null,
         directionId: null,
       });
+      // Ставка сразу закрепилась в проектах, где её не было; об остальных — подсказка
+      expect(
+        await screen.findByText(
+          /Ставка подставлена в проекты: 2\. Без ставки осталось участий: 1/,
+        ),
+      ).toBeVisible();
     });
 
     it('два направления — спрашиваем только направление', async () => {
