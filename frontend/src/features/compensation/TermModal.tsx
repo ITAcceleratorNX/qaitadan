@@ -18,7 +18,7 @@ import { useToast } from '../../shared/ui/Toast';
 import { useAuth } from '../auth/AuthContext';
 import { specializationsQuery } from '../employees/api';
 import { useReferences } from '../references/ReferencesContext';
-import { paymentTermsApi, rateTemplatesQuery } from './api';
+import { allTermsQuery, paymentTermsApi, rateTemplatesQuery } from './api';
 import {
   TERM_FIELDS,
   termBody,
@@ -120,16 +120,36 @@ export function TermModal({
       (!template?.direction || template.direction.id === id),
   );
 
+  /**
+   * Область спрашиваем, только когда есть из чего выбирать: у таргетолога одного
+   * направления ставка и так за всю работу. Но узкая ставка в расчёте важнее общей:
+   * если такая уже есть, без выбора области её не заменить — поле остаётся.
+   */
+  const existing = useQuery({
+    ...SENSITIVE,
+    ...allTermsQuery(employee.id),
+  });
+  const askScope = (key: 'specialization' | 'direction', count: number) =>
+    count > 1 ||
+    existing.isError ||
+    (existing.data ?? []).some((term) => term[key] !== null);
+  const asked = {
+    specialization: askScope('specialization', employee.specializations.length),
+    direction: askScope('direction', employee.directions.length),
+  };
+
   const save = useMutation({
     mutationFn: (values: TermForm) =>
       paymentTermsApi.create(employee.id, {
         ...termBody(values, 'KZT'),
-        specializationId: TERM_FIELDS[values.scheme].scope
-          ? values.specializationId || null
-          : null,
-        directionId: TERM_FIELDS[values.scheme].scope
-          ? values.directionId || null
-          : null,
+        specializationId:
+          TERM_FIELDS[values.scheme].scope && asked.specialization
+            ? values.specializationId || null
+            : null,
+        directionId:
+          TERM_FIELDS[values.scheme].scope && asked.direction
+            ? values.directionId || null
+            : null,
         baseRateCardId: values.baseRateCardId || null,
         validFrom: values.validFrom,
       }),
@@ -182,36 +202,46 @@ export function TermModal({
           }}
         />
         {TERM_FIELDS[scheme].scope ? (
-          <FieldRow>
-            <SelectField
-              control={control}
-              name="specializationId"
-              label="Специализация"
-              options={[
-                ...(template?.specialization
-                  ? []
-                  : [{ value: '', label: 'Все специализации' }]),
-                ...specializationOptions.map(({ id, name }) => ({
-                  value: id,
-                  label: name,
-                })),
-              ]}
-            />
-            <SelectField
-              control={control}
-              name="directionId"
-              label="Направление"
-              options={[
-                ...(template?.direction
-                  ? []
-                  : [{ value: '', label: 'Все направления' }]),
-                ...directionOptions.map(({ id, name }) => ({
-                  value: id,
-                  label: name,
-                })),
-              ]}
-            />
-          </FieldRow>
+          asked.specialization || asked.direction ? (
+            <FieldRow>
+              {asked.specialization && (
+                <SelectField
+                  control={control}
+                  name="specializationId"
+                  label="Специализация"
+                  options={[
+                    ...(template?.specialization
+                      ? []
+                      : [{ value: '', label: 'Все специализации' }]),
+                    ...specializationOptions.map(({ id, name }) => ({
+                      value: id,
+                      label: name,
+                    })),
+                  ]}
+                />
+              )}
+              {asked.direction && (
+                <SelectField
+                  control={control}
+                  name="directionId"
+                  label="Направление"
+                  options={[
+                    ...(template?.direction
+                      ? []
+                      : [{ value: '', label: 'Все направления' }]),
+                    ...directionOptions.map(({ id, name }) => ({
+                      value: id,
+                      label: name,
+                    })),
+                  ]}
+                />
+              )}
+            </FieldRow>
+          ) : (
+            <p className="muted-line">
+              Ставка действует на всю работу сотрудника.
+            </p>
+          )
         ) : (
           <p className="muted-line">
             Оклад один на сотрудника: его не задают отдельно по направлениям и
