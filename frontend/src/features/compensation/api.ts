@@ -87,6 +87,15 @@ export const paymentTermsApi = {
     ),
 };
 
+/** Все версии условий сотрудника: по ним видно, заданы ли ставки на часть работы. */
+export const allTermsQuery = (employeeId: string) => ({
+  queryKey: [...paymentTermsApi.key(employeeId), 'all'],
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    fetchAll((page) =>
+      paymentTermsApi.list(employeeId, undefined, page, signal),
+    ),
+});
+
 /** Базовые ставки, действующие в день date: шаблоны для личных условий. */
 export const rateTemplatesQuery = (date: string) => ({
   queryKey: ['role-rate-cards', 'templates', date],

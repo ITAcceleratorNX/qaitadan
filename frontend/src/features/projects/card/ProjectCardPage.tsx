@@ -148,7 +148,7 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
           },
         ]
       : []),
-    ...(project.rules?.adwavePay && can('project.finance.read')
+    ...(can('project.finance.read')
       ? [
           {
             id: 'finance',

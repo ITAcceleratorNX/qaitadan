@@ -77,8 +77,9 @@
   margin-bottom: var(--space-3);
 }
 
-/* В окне таблица уже страницы: ширину задаёт содержимое */
-.modal .report-table .data-table {
+/* В окне и в карточке проекта таблица уже страницы: ширину задаёт содержимое */
+.modal .report-table .data-table,
+.report-table.is-compact .data-table {
   min-width: 0;
 }
 

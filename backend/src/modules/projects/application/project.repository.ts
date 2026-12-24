@@ -10,6 +10,7 @@ import type {
   PeriodRecord,
   ScopeItemRecord,
   AssignmentRecord,
+  AssignmentWithoutTerm,
   EmployeeLoad,
   NewAssignment,
   ProlongationFields,
@@ -113,6 +114,13 @@ export abstract class ProjectRepository {
     id: string,
     paymentTermId: string | null,
   ): Promise<AssignmentRecord>;
+  /** Блокирует открытые назначения сотрудника без условий оплаты. */
+  abstract lockWithoutTerm(employeeId: string): Promise<void>;
+  /** Те же назначения в проектах, где читатель вправе менять ставки (кроме оплаты AdWave). */
+  abstract withoutTerm(
+    access: AccessContext,
+    employeeId: string,
+  ): Promise<AssignmentWithoutTerm[]>;
   abstract preliminary(dealId: string): Promise<AssignmentRecord[]>;
   /** Действующих кандидатов подбора по каждой сделке. */
   abstract preliminaryCounts(

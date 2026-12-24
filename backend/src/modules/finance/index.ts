@@ -4,6 +4,12 @@ export {
   PaymentTermPins,
   type PinnedPaymentTerm,
 } from './application/payment-term-pins';
+// Новые условия сотрудника: проекты закрепляют их в назначениях без ставки
+export {
+  PaymentTermHook,
+  type NewBaseTerm,
+  type ProjectRates,
+} from './application/payment-term-hook';
 // Ставки AdWave: проекты закрепляют их при подтверждении, замене и передаче (ТЗ 2.1)
 export { AdwaveRates } from './application/adwave-rates';
 // Оценка качества (ТЗ 2.2): проекты помечают черновики расчёта устаревшими и показывают

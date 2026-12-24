@@ -195,7 +195,7 @@ describe('отчёт AdWave', () => {
       }),
       http.get(`${BASE}/projects`, ({ request }) =>
         new URL(request.url).searchParams.get('version') === 'v1'
-          ? fail(409, 'ADWAVE_REPORT_CHANGED', 'Данные отчёта изменились')
+          ? fail(409, 'FINANCE_REPORT_CHANGED', 'Данные отчёта изменились')
           : ok(pageOf([NO_RATE])),
       ),
     );
@@ -213,7 +213,7 @@ describe('отчёт AdWave', () => {
         return ok(PROJECTS);
       }),
       http.get(`${BASE}/projects/export`, () =>
-        fail(409, 'ADWAVE_REPORT_CHANGED', 'Данные отчёта изменились'),
+        fail(409, 'FINANCE_REPORT_CHANGED', 'Данные отчёта изменились'),
       ),
     );
     const { user } = open();

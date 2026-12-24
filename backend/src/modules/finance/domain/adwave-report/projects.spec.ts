@@ -166,6 +166,26 @@ describe('Отчёт AdWave: экономика проектов (ТЗ 2.7 §3, 
     expect(reasonsFor(C, 'check')).toEqual([]);
   });
 
+  it('у каждого показателя названы только его причины', () => {
+    const all = row('Г', {
+      complete: false,
+      reasons: [
+        'CHECK_MISSING',
+        'PARAMETERS_MISSING',
+        'ADMIN_BASE_MISSING',
+        'RATE_MISSING',
+      ].map((code) => ({ code })) as unknown as ProjectReportRow['reasons'],
+    });
+    const codes = (metric: Parameters<typeof reasonsFor>[1]) =>
+      reasonsFor(all, metric).map((r) => r.code);
+    expect(codes('check')).toEqual(['CHECK_MISSING']);
+    expect(codes('fot')).toEqual(['RATE_MISSING']);
+    expect(codes('fotConfirmed')).toEqual(['RATE_MISSING']);
+    expect(codes('tax')).toEqual(['CHECK_MISSING', 'PARAMETERS_MISSING']);
+    expect(codes('admin')).toHaveLength(3);
+    expect(codes('margin')).toHaveLength(4);
+  });
+
   it('быстрый отбор и сортировка: пустые в конце, равные — по ID', () => {
     const ids = (rows: readonly ProjectReportRow[]) =>
       rows.map((r) => r.projectPeriodId).join('');

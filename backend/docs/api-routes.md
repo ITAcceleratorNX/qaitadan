@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 346.
+Всего маршрутов: 351.
 
 ## analytics
 
@@ -19,6 +19,10 @@
 | `GET /analytics/adwave-finance/accruals` | `analytics.read` | Начисления AdWave за месяц: сотрудники |
 | `GET /analytics/adwave-finance/accruals/export` | `accrual.export` | Выгрузить начисления AdWave в Excel |
 | `GET /analytics/adwave-finance/accruals/:employeeId` | `analytics.read` | Начисления сотрудника: проекты, роли, компоненты и переносы |
+| `GET /analytics/production-finance/projects/summary` | `analytics.read` | Экономика Production: итоги, охват, план и факт, версия |
+| `GET /analytics/production-finance/projects` | `analytics.read` | Экономика Production: договорные периоды |
+| `GET /analytics/production-finance/projects/export` | `accrual.export` | Выгрузить экономику Production в Excel |
+| `GET /analytics/production-finance/projects/metrics/:metric` | `analytics.read` | Состав показателя: вошедшие и исключённые периоды с причинами |
 | `GET /analytics/overview` | `analytics.read` | Управленческий обзор: продажи, проекты, команда, финансы и пролонгация в области прав |
 
 ## audit
@@ -292,8 +296,9 @@
 | `POST /finance/calendar/months/:month/unconfirm` | `finance.calendar.write` | Снять подтверждение месяца, пока расчётный месяц открыт |
 | `GET /employees/:employeeId/accruals` | `accrual.read` | Начисления сотрудника по месяцам, проектам, видам и статусам; со своей областью — только свои |
 | `GET /finance/project-economics` | `project.finance.read` | План и расчётный факт по договорным периодам проектов |
-| `GET /finance/project-economics/:periodId` | `project.finance.read` | Экономика периода; ФОТ по сотрудникам и оклады — с правом на основания начислений |
+| `GET /finance/project-economics/:periodId` | `project.finance.read` | Экономика периода; сотрудники в причинах — с правом на основания начислений |
 | `GET /finance/project-economics/:periodId/breakdown` | `accrual.basis.read` | Расшифровка ФОТ периода AdWave до сотрудника, роли и месяца |
+| `GET /finance/project-economics/:periodId/costs` | `project.finance.read` | Расшифровка затрат периода Production до начисления 3.2 |
 | `GET /finance/accrual-summary` | `accrual.read` | Сводка начислений: месяц × направление × вид × статус |
 
 ## health
@@ -536,7 +541,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 264.
+Всего кодов: 265.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -560,8 +565,6 @@
 | `ADWAVE_PERIOD_CONFLICT` | 409 | Для этой роли уже есть версия с пересекающимся сроком |
 | `ADWAVE_QUALITY_INVALID` | 422 | Каждый критерий оценки — целое число от 0 до 3 |
 | `ADWAVE_QUALITY_NOT_ASSIGNED` | 422 | Сотрудник не участвует в этом периоде проекта в указанной роли |
-| `ADWAVE_REPORT_CHANGED` | 409 | Данные отчёта изменились. Обновите отчёт |
-| `ADWAVE_REPORT_OUTDATED` | 409 | Данные отчёта обновляются или устарели: выгрузка станет доступна после обновления |
 | `ADWAVE_SCHEME_INVALID` | 422 | Проверьте указанное поле схемы AdWave |
 | `ADWAVE_STATEMENT_BLOCKED` | 409 | Ведомость нельзя передать или утвердить: есть замечания. Исправьте источник в расчёте, пересчитайте и сформируйте новую версию |
 | `ADWAVE_STATEMENT_CONFLICT` | 409 | Ведомость уже изменил другой пользователь: версия устарела. Обновите страницу и проверьте изменения |
@@ -666,6 +669,8 @@
 | `EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN` | 422 | У внешнего исполнителя не может быть учётной записи. Если сотрудник стал внешним, сначала уберите связь с его учётной записью |
 | `FINAL_PROPOSAL_REQUIRED` | 422 | Перед согласованием договора согласуйте финальное КП |
 | `FINANCE_INPUT_INVALID` | 422 | Проверьте суммы, плановую выручку и ставку налога |
+| `FINANCE_REPORT_CHANGED` | 409 | Данные отчёта изменились. Обновите отчёт |
+| `FINANCE_REPORT_OUTDATED` | 409 | Данные отчёта обновляются или устарели: выгрузка станет доступна после обновления |
 | `FINANCIAL_RECORD_IMMUTABLE` | 409 | Зафиксированную финансовую запись нельзя изменить; оформите новую версию или корректировку |
 | `FORBIDDEN` | 403 | Недостаточно прав для этого действия |
 | `INTERNAL_ERROR` | 500 | Внутренняя ошибка сервера. Сообщите requestId в поддержку |
@@ -690,6 +695,7 @@
 | `PAYMENT_TERMS_FIELDS_INVALID` | 422 | Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий |
 | `PERIOD_FACTS_INVALID` | 422 | Проверьте указанное поле данных периода |
 | `PERIOD_TERMINATION_OUTSIDE` | 422 | Дата расторжения должна быть внутри периода проекта. Исправьте дату |
+| `PRODUCTION_DIRECTION_UNAVAILABLE` | 422 | Выберите действующее направление Production |
 | `PROJECT_ALREADY_CLAIMED` | 409 | Проект уже взял в работу другой тимлид |
 | `PROJECT_ALREADY_EXISTS_FOR_DEAL` | 409 | По этой сделке проект уже создан |
 | `PROJECT_CLOSED` | 422 | Проект завершён: изменения недоступны |

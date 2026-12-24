@@ -45,10 +45,10 @@ const NULLABLE = { type: String, nullable: true } as const;
 const flag = ({ value }: { value: unknown }) =>
   value === 'true' ? true : value === 'false' ? false : value;
 
-class VersionQueryDto {
+export class VersionQueryDto {
   @ApiProperty({
     description:
-      'Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED',
+      'Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED',
   })
   @Matches(/^[0-9a-f]{32}$/)
   version!: string;
@@ -163,7 +163,7 @@ export class AccrualReportRowsQueryDto extends IntersectionType(
   PageQueryDto,
 ) {}
 
-class ReportOptionResponse {
+export class ReportOptionResponse {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
 }
@@ -190,14 +190,14 @@ class FactValuesResponse extends PlanValuesResponse {
   @ApiProperty(NULLABLE) fotConfirmed!: string | null;
   @ApiProperty(NULLABLE) fotPreliminary!: string | null;
 }
-class MetricTotalResponse {
+export class MetricTotalResponse {
   @ApiProperty({ ...NULLABLE, description: 'null — значения нет, а не 0' })
   value!: string | null;
   @ApiProperty({ description: 'Сколько периодов вошло в сумму' })
   included!: number;
   @ApiProperty() total!: number;
 }
-class MetricComparisonResponse {
+export class MetricComparisonResponse {
   @ApiProperty(NULLABLE) plan!: string | null;
   @ApiProperty(NULLABLE) fact!: string | null;
   @ApiProperty(NULLABLE) deviation!: string | null;
@@ -224,7 +224,7 @@ class ProjectComparisonResponse {
   @ApiProperty() margin!: MetricComparisonResponse;
   @ApiProperty() marginPct!: MetricComparisonResponse;
 }
-class ReportHeadResponse {
+export class ReportHeadResponse {
   @ApiProperty({ description: 'Версия данных: передаётся в остальные запросы' })
   version!: string;
   @ApiProperty() directionId!: string;

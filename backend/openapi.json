@@ -35013,7 +35013,7 @@
             "name": "version",
             "required": true,
             "in": "query",
-            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
             "schema": {
               "type": "string"
             }
@@ -35294,7 +35294,7 @@
             "name": "version",
             "required": true,
             "in": "query",
-            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
             "schema": {
               "type": "string"
             }
@@ -35528,7 +35528,7 @@
             "name": "version",
             "required": true,
             "in": "query",
-            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
             "schema": {
               "type": "string"
             }
@@ -35733,7 +35733,7 @@
             "name": "version",
             "required": true,
             "in": "query",
-            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
             "schema": {
               "type": "string"
             }
@@ -36066,7 +36066,7 @@
             "name": "version",
             "required": true,
             "in": "query",
-            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
             "schema": {
               "type": "string"
             }
@@ -36319,7 +36319,7 @@
             "name": "version",
             "required": true,
             "in": "query",
-            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
             "schema": {
               "type": "string"
             }
@@ -36514,7 +36514,7 @@
             "name": "version",
             "required": true,
             "in": "query",
-            "description": "Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
             "schema": {
               "type": "string"
             }
@@ -36623,6 +36623,914 @@
           }
         ],
         "summary": "Начисления сотрудника: проекты, роли, компоненты и переносы",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/production-finance/projects/summary": {
+      "get": {
+        "operationId": "ProductionReportController_summary",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало договорного периода с даты; по умолчанию — 1-е число",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату включительно; по умолчанию — конец месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "completeness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "negativeMargin",
+            "required": false,
+            "in": "query",
+            "description": "Только отрицательная маржа",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "belowPlan",
+            "required": false,
+            "in": "query",
+            "description": "Только маржа ниже плана",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionReportSummaryResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Экономика Production: итоги, охват, план и факт, версия",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/production-finance/projects": {
+      "get": {
+        "operationId": "ProductionReportController_rows",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало договорного периода с даты; по умолчанию — 1-е число",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату включительно; по умолчанию — конец месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "completeness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "negativeMargin",
+            "required": false,
+            "in": "query",
+            "description": "Только отрицательная маржа",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "belowPlan",
+            "required": false,
+            "in": "query",
+            "description": "Только маржа ниже плана",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "startsOn",
+              "type": "string",
+              "enum": [
+                "project",
+                "startsOn",
+                "check",
+                "fot",
+                "contractors",
+                "cost",
+                "margin",
+                "marginPct",
+                "costDeviation",
+                "marginDeviation",
+                "marginPctDeviation"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProductionReportRowResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Экономика Production: договорные периоды",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/production-finance/projects/export": {
+      "get": {
+        "operationId": "ProductionReportController_export",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало договорного периода с даты; по умолчанию — 1-е число",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату включительно; по умолчанию — конец месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "completeness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "negativeMargin",
+            "required": false,
+            "in": "query",
+            "description": "Только отрицательная маржа",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "belowPlan",
+            "required": false,
+            "in": "query",
+            "description": "Только маржа ниже плана",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "startsOn",
+              "type": "string",
+              "enum": [
+                "project",
+                "startsOn",
+                "check",
+                "fot",
+                "contractors",
+                "cost",
+                "margin",
+                "marginPct",
+                "costDeviation",
+                "marginDeviation",
+                "marginPctDeviation"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Файл XLSX",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Выгрузить экономику Production в Excel",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/production-finance/projects/metrics/{metric}": {
+      "get": {
+        "operationId": "ProductionReportController_metric",
+        "parameters": [
+          {
+            "name": "metric",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "check",
+                "fot",
+                "contractors",
+                "team",
+                "tax",
+                "admin",
+                "cost",
+                "margin",
+                "marginPct",
+                "teamConfirmed",
+                "teamPreliminary"
+              ]
+            }
+          },
+          {
+            "name": "directionId",
+            "required": false,
+            "in": "query",
+            "description": "Направление; по умолчанию — AdWave",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало договорного периода с даты; по умолчанию — 1-е число",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "По дату включительно; по умолчанию — конец месяца",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsibleUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "completeness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "negativeMargin",
+            "required": false,
+            "in": "query",
+            "description": "Только отрицательная маржа",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "belowPlan",
+            "required": false,
+            "in": "query",
+            "description": "Только маржа ниже плана",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "query",
+            "description": "Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionMetricResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Состав показателя: вошедшие и исключённые периоды с причинами",
         "tags": [
           "analytics"
         ]
@@ -37378,7 +38286,7 @@
         ]
       },
       "post": {
-        "description": "Прежние условия закончатся накануне и останутся в истории. Новые действуют до начала следующих. Если условия с этой даты уже есть — 409 PAYMENT_TERMS_EXIST.",
+        "description": "Прежние условия закончатся накануне и останутся в истории. Новые действуют до начала следующих. Если условия с этой даты уже есть — 409 PAYMENT_TERMS_EXIST. Ставка за проект сразу закрепляется в назначениях сотрудника без ставки, если действует на их начало и подходит однозначно (projectRates).",
         "operationId": "PaymentTermsController_create",
         "parameters": [
           {
@@ -37419,7 +38327,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PaymentTermResponse"
+                      "$ref": "#/components/schemas/SavedPaymentTermResponse"
                     }
                   }
                 }
@@ -37873,7 +38781,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PaymentTermResponse"
+                      "$ref": "#/components/schemas/SavedPaymentTermResponse"
                     }
                   }
                 }
@@ -38193,7 +39101,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PaymentTermResponse"
+                      "$ref": "#/components/schemas/SavedPaymentTermResponse"
                     }
                   }
                 }
@@ -42236,7 +43144,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/ProjectEconomicsDetailResponse"
+                      "$ref": "#/components/schemas/ProjectEconomicsResponse"
                     }
                   }
                 }
@@ -42319,7 +43227,7 @@
             "bearer": []
           }
         ],
-        "summary": "Экономика периода; ФОТ по сотрудникам и оклады — с правом на основания начислений",
+        "summary": "Экономика периода; сотрудники в причинах — с правом на основания начислений",
         "tags": [
           "finance"
         ]
@@ -42493,6 +43401,186 @@
           }
         ],
         "summary": "Расшифровка ФОТ периода AdWave до сотрудника, роли и месяца",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/project-economics/{periodId}/costs": {
+      "get": {
+        "description": "Месяцы работы видны вместе с экономикой; роли, сотрудники, ставки и база оклада — только с правом на основания начислений. Чужой период — NOT_FOUND.",
+        "operationId": "ProjectEconomicsController_costs",
+        "parameters": [
+          {
+            "name": "periodId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "article",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FOT",
+                "CONTRACTORS"
+              ]
+            }
+          },
+          {
+            "name": "component",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALARY",
+                "PROJECT_RATE",
+                "PER_UNIT",
+                "MANUAL",
+                "ADJUSTMENT",
+                "BONUS"
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "required": false,
+            "in": "query",
+            "description": "Версия карточки или строки отчёта; другая — FINANCE_REPORT_CHANGED",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionCostsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Расшифровка затрат периода Production до начисления 3.2",
         "tags": [
           "finance"
         ]
@@ -63830,6 +64918,567 @@
           "futureLines"
         ]
       },
+      "ProductionTotalsResponse": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "fot": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "contractors": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "team": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "teamConfirmed": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "teamPreliminary": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "margin": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          },
+          "marginPct": {
+            "$ref": "#/components/schemas/MetricTotalResponse"
+          }
+        },
+        "required": [
+          "check",
+          "fot",
+          "contractors",
+          "team",
+          "teamConfirmed",
+          "teamPreliminary",
+          "tax",
+          "admin",
+          "cost",
+          "margin",
+          "marginPct"
+        ]
+      },
+      "ProductionComparisonResponse": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "fot": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "contractors": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "team": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "margin": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          },
+          "marginPct": {
+            "$ref": "#/components/schemas/MetricComparisonResponse"
+          }
+        },
+        "required": [
+          "check",
+          "fot",
+          "contractors",
+          "team",
+          "tax",
+          "admin",
+          "cost",
+          "margin",
+          "marginPct"
+        ]
+      },
+      "UnlinkedResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "amount"
+        ]
+      },
+      "ProductionReportSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Версия данных: передаётся в остальные запросы"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KZT"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CURRENT",
+              "UPDATING",
+              "OUTDATED",
+              "NO_DATA"
+            ],
+            "description": "UPDATING и OUTDATED — показана прежняя успешная версия, выгрузка закрыта"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Последний успешный расчёт"
+          },
+          "canExport": {
+            "type": "boolean",
+            "description": "Есть право на выгрузку"
+          },
+          "available": {
+            "type": "number",
+            "description": "Доступно строк до фильтров"
+          },
+          "directionName": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "periods": {
+            "type": "number"
+          },
+          "incomplete": {
+            "type": "number"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ProductionTotalsResponse"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/ProductionComparisonResponse"
+          },
+          "unlinked": {
+            "nullable": true,
+            "description": "Начисления без проекта за месяцы отчёта; null — нет права на основания",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnlinkedResponse"
+              }
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionResponse"
+            }
+          },
+          "responsibles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionResponse"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "directionId",
+          "currency",
+          "state",
+          "updatedAt",
+          "canExport",
+          "available",
+          "directionName",
+          "from",
+          "to",
+          "periods",
+          "incomplete",
+          "totals",
+          "comparison",
+          "unlinked",
+          "projects",
+          "responsibles"
+        ]
+      },
+      "ProductionFactResponse": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "string",
+            "nullable": true
+          },
+          "fot": {
+            "type": "string",
+            "nullable": true,
+            "description": "В плане null — «Нет разбивки плана»: известна только команда"
+          },
+          "contractors": {
+            "type": "string",
+            "nullable": true
+          },
+          "team": {
+            "type": "string",
+            "nullable": true,
+            "description": "ФОТ и подряд вместе"
+          },
+          "tax": {
+            "type": "string",
+            "nullable": true
+          },
+          "admin": {
+            "type": "string",
+            "nullable": true
+          },
+          "cost": {
+            "type": "string",
+            "nullable": true
+          },
+          "margin": {
+            "type": "string",
+            "nullable": true
+          },
+          "marginPct": {
+            "type": "string",
+            "nullable": true,
+            "description": "Доля: 0,4129 — это 41,29 %; в отклонении — проц. пункты"
+          },
+          "teamConfirmed": {
+            "type": "string",
+            "nullable": true
+          },
+          "teamPreliminary": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "check",
+          "fot",
+          "contractors",
+          "team",
+          "tax",
+          "admin",
+          "cost",
+          "margin",
+          "marginPct",
+          "teamConfirmed",
+          "teamPreliminary"
+        ]
+      },
+      "ProductionPlanResponse": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "string",
+            "nullable": true
+          },
+          "fot": {
+            "type": "string",
+            "nullable": true,
+            "description": "В плане null — «Нет разбивки плана»: известна только команда"
+          },
+          "contractors": {
+            "type": "string",
+            "nullable": true
+          },
+          "team": {
+            "type": "string",
+            "nullable": true,
+            "description": "ФОТ и подряд вместе"
+          },
+          "tax": {
+            "type": "string",
+            "nullable": true
+          },
+          "admin": {
+            "type": "string",
+            "nullable": true
+          },
+          "cost": {
+            "type": "string",
+            "nullable": true
+          },
+          "margin": {
+            "type": "string",
+            "nullable": true
+          },
+          "marginPct": {
+            "type": "string",
+            "nullable": true,
+            "description": "Доля: 0,4129 — это 41,29 %; в отклонении — проц. пункты"
+          }
+        },
+        "required": [
+          "check",
+          "fot",
+          "contractors",
+          "team",
+          "tax",
+          "admin",
+          "cost",
+          "margin",
+          "marginPct"
+        ]
+      },
+      "ProductionKnownResponse": {
+        "type": "object",
+        "properties": {
+          "fot": {
+            "type": "string",
+            "description": "Известная часть ФОТ, когда посчитано не всё"
+          },
+          "contractors": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fot",
+          "contractors"
+        ]
+      },
+      "ProductionReasonResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "article": {
+            "type": "string",
+            "enum": [
+              "FOT",
+              "CONTRACTORS"
+            ]
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "issue": {
+            "type": "string",
+            "description": "Код блокера начисления"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ProductionReportRowResponse": {
+        "type": "object",
+        "properties": {
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "seqNo": {
+            "type": "number"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "responsible": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportOptionResponse"
+              }
+            ]
+          },
+          "fact": {
+            "$ref": "#/components/schemas/ProductionFactResponse"
+          },
+          "plan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductionPlanResponse"
+              }
+            ]
+          },
+          "deviation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductionPlanResponse"
+              }
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string",
+            "description": "Версия расчёта периода: та же, что в карточке"
+          },
+          "known": {
+            "$ref": "#/components/schemas/ProductionKnownResponse"
+          },
+          "bonuses": {
+            "type": "string",
+            "nullable": true,
+            "description": "Премии: в расходы не входят"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionReasonResponse"
+            }
+          }
+        },
+        "required": [
+          "projectPeriodId",
+          "projectId",
+          "projectName",
+          "seqNo",
+          "startsOn",
+          "endsOn",
+          "responsible",
+          "fact",
+          "plan",
+          "deviation",
+          "complete",
+          "version",
+          "known",
+          "bonuses",
+          "reasons"
+        ]
+      },
+      "ProductionMetricPeriodResponse": {
+        "type": "object",
+        "properties": {
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "included": {
+            "type": "boolean"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionReasonResponse"
+            }
+          }
+        },
+        "required": [
+          "projectPeriodId",
+          "projectId",
+          "projectName",
+          "startsOn",
+          "endsOn",
+          "included",
+          "value",
+          "reasons"
+        ]
+      },
+      "ProductionMetricResponse": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "description": "null — значения нет, а не 0"
+          },
+          "included": {
+            "type": "number",
+            "description": "Сколько периодов вошло в сумму"
+          },
+          "total": {
+            "type": "number"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "check",
+              "fot",
+              "contractors",
+              "team",
+              "tax",
+              "admin",
+              "cost",
+              "margin",
+              "marginPct",
+              "teamConfirmed",
+              "teamPreliminary"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionMetricPeriodResponse"
+            }
+          }
+        },
+        "required": [
+          "value",
+          "included",
+          "total",
+          "metric",
+          "items"
+        ]
+      },
       "InvoiceResponse": {
         "type": "object",
         "properties": {
@@ -64320,6 +65969,182 @@
           "createdAt",
           "updatedAt",
           "applicableTier"
+        ]
+      },
+      "ProjectRatesResponse": {
+        "type": "object",
+        "properties": {
+          "filled": {
+            "type": "number",
+            "description": "Назначения без ставки, в которых закреплены эти условия"
+          },
+          "missing": {
+            "type": "number",
+            "description": "Назначения, которые остались без ставки: её выбирают вручную"
+          }
+        },
+        "required": [
+          "filled",
+          "missing"
+        ]
+      },
+      "SavedPaymentTermResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Назначение индивидуальной ставки; пусто — базовые условия"
+          },
+          "specialization": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentTermSpecializationResponse"
+              }
+            ]
+          },
+          "direction": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "baseRateCardId": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedProjectsPerPerson": {
+            "type": "number",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdById": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Имя автора версии; null — учётной записи уже нет"
+          },
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PER_PROJECT",
+              "FIXED_PLUS_PER_PROJECT",
+              "PER_UNIT",
+              "MANUAL"
+            ]
+          },
+          "fixedAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": "400000.00"
+          },
+          "perProjectAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitRate": {
+            "type": "string",
+            "nullable": true
+          },
+          "workUnit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "tierUnit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceRefResponse"
+              }
+            ]
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentTermTierResponse"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "example": "KZT"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "projectRates": {
+            "$ref": "#/components/schemas/ProjectRatesResponse"
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "assignmentId",
+          "specialization",
+          "direction",
+          "baseRateCardId",
+          "plannedProjectsPerPerson",
+          "reason",
+          "version",
+          "createdById",
+          "createdByName",
+          "scheme",
+          "fixedAmount",
+          "perProjectAmount",
+          "unitRate",
+          "workUnit",
+          "tierUnit",
+          "tiers",
+          "currency",
+          "validFrom",
+          "validTo",
+          "comment",
+          "createdAt",
+          "updatedAt",
+          "projectRates"
         ]
       },
       "PaymentTermTierDto": {
@@ -66030,6 +67855,9 @@
           "calculationId": {
             "type": "string"
           },
+          "parameterSetId": {
+            "type": "string"
+          },
           "checkAmount": {
             "type": "string"
           },
@@ -66064,6 +67892,7 @@
         },
         "required": [
           "calculationId",
+          "parameterSetId",
           "checkAmount",
           "fotTotal",
           "taxAmount",
@@ -66097,7 +67926,10 @@
                 "MONTH_NOT_CALCULATED",
                 "SALARY_SPLIT_RULE_MISSING",
                 "ADJUSTMENT_PERIOD_AMBIGUOUS",
-                "ADMIN_BASE_MISSING"
+                "ADMIN_BASE_MISSING",
+                "ADMIN_SALARY_SPLIT_MISSING",
+                "PERIOD_UNKNOWN",
+                "COSTS_MISSING"
               ]
             }
           },
@@ -66332,6 +68164,243 @@
           "refundKzt"
         ]
       },
+      "LateAdjustmentsResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "marginEffect": {
+            "type": "string"
+          },
+          "lastAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "count",
+          "amount",
+          "marginEffect",
+          "lastAt"
+        ]
+      },
+      "ProductionMonthResponse": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "description": "Месяц работы"
+          },
+          "fot": {
+            "type": "string"
+          },
+          "contractors": {
+            "type": "string"
+          },
+          "confirmed": {
+            "type": "string"
+          },
+          "preliminary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "fot",
+          "contractors",
+          "confirmed",
+          "preliminary"
+        ]
+      },
+      "ProductionMonthStatusResponse": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CONFIRMED",
+              "CLOSED"
+            ],
+            "nullable": true,
+            "description": "null — месяц ещё не рассчитывался"
+          }
+        },
+        "required": [
+          "month",
+          "status"
+        ]
+      },
+      "ProductionProblemResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "article": {
+            "type": "string",
+            "enum": [
+              "FOT",
+              "CONTRACTORS"
+            ]
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "issue": {
+            "type": "string",
+            "description": "Код блокера начисления"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "assignmentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ProductionEconomicsResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Одинакова в карточке, сводке и Excel"
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "NOT_CALCULATED",
+              "CURRENT",
+              "UPDATING",
+              "STALE",
+              "FAILED",
+              "LOCKED"
+            ],
+            "description": "STALE — условия или команда изменились после расчёта"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "fact": {
+            "$ref": "#/components/schemas/ProductionFactResponse"
+          },
+          "plan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductionPlanResponse"
+              }
+            ]
+          },
+          "deviation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductionPlanResponse"
+              }
+            ]
+          },
+          "known": {
+            "$ref": "#/components/schemas/ProductionKnownResponse"
+          },
+          "bonuses": {
+            "type": "string",
+            "nullable": true,
+            "description": "Премии и комиссии: показаны отдельно, в расходы не входят"
+          },
+          "lateAdjustments": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LateAdjustmentsResponse"
+              }
+            ]
+          },
+          "byMonth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionMonthResponse"
+            }
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionMonthStatusResponse"
+            }
+          },
+          "profileSource": {
+            "type": "string",
+            "enum": [
+              "PLAN",
+              "PARAMETERS"
+            ],
+            "nullable": true
+          },
+          "parameterSetId": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanProfileResponse"
+              }
+            ]
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionProblemResponse"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "freshness",
+          "updatedAt",
+          "complete",
+          "fact",
+          "plan",
+          "deviation",
+          "known",
+          "bonuses",
+          "lateAdjustments",
+          "byMonth",
+          "months",
+          "profileSource",
+          "parameterSetId",
+          "profile",
+          "problems"
+        ]
+      },
       "ProjectEconomicsResponse": {
         "type": "object",
         "properties": {
@@ -66397,6 +68466,16 @@
                 "$ref": "#/components/schemas/AdwaveEconomicsResponse"
               }
             ]
+          },
+          "production": {
+            "nullable": true,
+            "description": "Статьи ТЗ 3.4; null — направление с оплатой AdWave",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductionEconomicsResponse"
+              }
+            ]
           }
         },
         "required": [
@@ -66412,175 +68491,8 @@
           "checkKzt",
           "actual",
           "deviation",
-          "adwave"
-        ]
-      },
-      "FotGroupResponse": {
-        "type": "object",
-        "properties": {
-          "employeeId": {
-            "type": "string"
-          },
-          "employeeName": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "SALARY",
-              "PROJECT_RATE",
-              "PER_UNIT",
-              "BONUS",
-              "MANUAL",
-              "ADJUSTMENT"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "DRAFT",
-              "NEEDS_REVIEW",
-              "APPROVED",
-              "CANCELLED"
-            ]
-          },
-          "count": {
-            "type": "number"
-          },
-          "amountKzt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "employeeId",
-          "employeeName",
-          "kind",
-          "status",
-          "count",
-          "amountKzt"
-        ]
-      },
-      "SalaryShareResponse": {
-        "type": "object",
-        "properties": {
-          "employeeId": {
-            "type": "string"
-          },
-          "employeeName": {
-            "type": "string"
-          },
-          "month": {
-            "type": "string"
-          },
-          "salaryKzt": {
-            "type": "string"
-          },
-          "plannedProjects": {
-            "type": "number",
-            "nullable": true
-          }
-        },
-        "required": [
-          "employeeId",
-          "employeeName",
-          "month",
-          "salaryKzt",
-          "plannedProjects"
-        ]
-      },
-      "ProjectEconomicsDetailResponse": {
-        "type": "object",
-        "properties": {
-          "projectPeriodId": {
-            "type": "string"
-          },
-          "projectId": {
-            "type": "string"
-          },
-          "projectName": {
-            "type": "string"
-          },
-          "directionId": {
-            "type": "string"
-          },
-          "seqNo": {
-            "type": "number"
-          },
-          "startsOn": {
-            "type": "string"
-          },
-          "endsOn": {
-            "type": "string"
-          },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "KZT"
-            ]
-          },
-          "plan": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlanResponse"
-              }
-            ]
-          },
-          "checkKzt": {
-            "type": "string",
-            "nullable": true,
-            "description": "Договорный чек, KZT"
-          },
-          "actual": {
-            "$ref": "#/components/schemas/ActualResponse"
-          },
-          "deviation": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DeviationResponse"
-              }
-            ]
-          },
-          "adwave": {
-            "nullable": true,
-            "description": "Только направление с оплатой AdWave",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdwaveEconomicsResponse"
-              }
-            ]
-          },
-          "fot": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FotGroupResponse"
-            }
-          },
-          "salaryShares": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SalaryShareResponse"
-            }
-          }
-        },
-        "required": [
-          "projectPeriodId",
-          "projectId",
-          "projectName",
-          "directionId",
-          "seqNo",
-          "startsOn",
-          "endsOn",
-          "currency",
-          "plan",
-          "checkKzt",
-          "actual",
-          "deviation",
-          "adwave"
+          "adwave",
+          "production"
         ]
       },
       "BreakdownComponentResponse": {
@@ -66898,6 +68810,318 @@
           "total",
           "totalDelta",
           "complete",
+          "items",
+          "meta"
+        ]
+      },
+      "CostRoleResponse": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "nullable": true
+          },
+          "roleName": {
+            "type": "string",
+            "nullable": true
+          },
+          "plan": {
+            "type": "string",
+            "nullable": true
+          },
+          "fact": {
+            "type": "string"
+          },
+          "deviation": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "roleId",
+          "roleName",
+          "plan",
+          "fact",
+          "deviation"
+        ]
+      },
+      "CostComponentResponse": {
+        "type": "object",
+        "properties": {
+          "article": {
+            "type": "string",
+            "enum": [
+              "FOT",
+              "CONTRACTORS"
+            ]
+          },
+          "component": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "MANUAL",
+              "ADJUSTMENT",
+              "BONUS"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "confirmed": {
+            "type": "string"
+          },
+          "preliminary": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "article",
+          "component",
+          "count",
+          "confirmed",
+          "preliminary",
+          "amount"
+        ]
+      },
+      "CostSalaryResponse": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Месячный оклад целиком"
+          },
+          "plannedProjects": {
+            "type": "number",
+            "nullable": true,
+            "description": "Норматив проектов: делитель"
+          }
+        },
+        "required": [
+          "amount",
+          "plannedProjects"
+        ]
+      },
+      "CostLineResponse": {
+        "type": "object",
+        "properties": {
+          "accrualId": {
+            "type": "string"
+          },
+          "accrualVersion": {
+            "type": "number"
+          },
+          "article": {
+            "type": "string",
+            "enum": [
+              "FOT",
+              "CONTRACTORS"
+            ]
+          },
+          "component": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "MANUAL",
+              "ADJUSTMENT",
+              "BONUS"
+            ]
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string",
+            "nullable": true
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "taskId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Задача с принятой работой"
+          },
+          "quantity": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitRate": {
+            "type": "string",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "month": {
+            "type": "string",
+            "format": "date",
+            "description": "Месяц работы"
+          },
+          "registeredMonth": {
+            "type": "string",
+            "format": "date",
+            "description": "Месяц начисления"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "monthStatus": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CONFIRMED",
+              "CLOSED"
+            ],
+            "nullable": true
+          },
+          "adjustsAccrualId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Исходная часть поправки"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Сумма периода со знаком"
+          },
+          "sourceAmount": {
+            "type": "string",
+            "description": "Сумма исходной строки целиком"
+          },
+          "marginEffect": {
+            "type": "string"
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "exclusion": {
+            "type": "string",
+            "enum": [
+              "SHARED_MONTH",
+              "ADMIN_EXPENSES",
+              "ADMIN_SPLIT_MISSING",
+              "BONUS_RULE_MISSING",
+              "PERIOD_UNKNOWN"
+            ],
+            "nullable": true,
+            "description": "Почему строка не вошла в расходы; null — вошла"
+          },
+          "salary": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CostSalaryResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accrualId",
+          "accrualVersion",
+          "article",
+          "component",
+          "employeeId",
+          "employeeName",
+          "roleName",
+          "assignmentId",
+          "taskId",
+          "quantity",
+          "unitRate",
+          "comment",
+          "month",
+          "registeredMonth",
+          "registeredAt",
+          "monthStatus",
+          "adjustsAccrualId",
+          "amount",
+          "sourceAmount",
+          "marginEffect",
+          "confirmed",
+          "exclusion",
+          "salary"
+        ]
+      },
+      "ProductionCostsResponse": {
+        "type": "object",
+        "properties": {
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "detailed": {
+            "type": "boolean",
+            "description": "Есть право на основания: видны роли, люди и ставки"
+          },
+          "byMonth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionMonthResponse"
+            }
+          },
+          "lateAdjustments": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LateAdjustmentsResponse"
+              }
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostRoleResponse"
+            }
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostComponentResponse"
+            }
+          },
+          "total": {
+            "type": "string",
+            "nullable": true,
+            "description": "Сумма всей выборки; null — нет права на основания"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostLineResponse"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/BreakdownMetaResponse"
+          }
+        },
+        "required": [
+          "projectPeriodId",
+          "projectId",
+          "version",
+          "detailed",
+          "byMonth",
+          "lateAdjustments",
+          "roles",
+          "components",
+          "total",
           "items",
           "meta"
         ]
@@ -69491,8 +71715,8 @@
                 "enum": [
                   "PACKAGE_SERVICE_DUPLICATE",
                   "CATALOG_PRICE_PERIOD_EXISTS",
-                  "ADWAVE_REPORT_CHANGED",
-                  "ADWAVE_REPORT_OUTDATED",
+                  "FINANCE_REPORT_CHANGED",
+                  "FINANCE_REPORT_OUTDATED",
                   "ADWAVE_PERIOD_CONFLICT",
                   "ADWAVE_TERMS_PERIOD_CONFLICT",
                   "ADWAVE_PAYROLL_CONFLICT",
@@ -69577,6 +71801,7 @@
                 "enum": [
                   "ADWAVE_SCHEME_INVALID",
                   "ADWAVE_TERMS_INVALID",
+                  "PRODUCTION_DIRECTION_UNAVAILABLE",
                   "ADWAVE_DIRECTION_UNAVAILABLE",
                   "ADWAVE_QUALITY_INVALID",
                   "ADWAVE_QUALITY_NOT_ASSIGNED",

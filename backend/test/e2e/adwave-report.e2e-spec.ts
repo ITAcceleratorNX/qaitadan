@@ -345,7 +345,7 @@ describe('AdWave 2.7: финансовый отчёт', () => {
           .get(`${BASE}/projects/export?${RANGE}&version=${updating.version}`)
           .expect(409),
       ).code,
-    ).toBe('ADWAVE_REPORT_OUTDATED');
+    ).toBe('FINANCE_REPORT_OUTDATED');
 
     await drain();
     for (const path of [
@@ -355,7 +355,7 @@ describe('AdWave 2.7: финансовый отчёт', () => {
     ])
       expect(
         errorOf(await exporter.get(`${BASE}/${path}`).expect(409)).code,
-      ).toBe('ADWAVE_REPORT_CHANGED');
+      ).toBe('FINANCE_REPORT_CHANGED');
     const after = await projects(exporter);
     expect(after.state).toBe('CURRENT');
     const detail = dataOf<{ changes: { sourceType: string }[] }>(

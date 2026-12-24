@@ -13,10 +13,14 @@ export function scopeText(term: PaymentTermResponse) {
   ].join(' · ');
 }
 
-/** Суммы условий по схеме в валюте API (KZT); пустые — «Не задано», ноль — ноль. */
-export function TermAmounts({ term }: { term: PaymentTermResponse }) {
+/** Суммы условий одной строкой; пустая — сумм нет (ставка по диапазонам или не задана). */
+export function amountsText(term: PaymentTermResponse) {
+  return amountParts(term).join(' · ');
+}
+
+function amountParts(term: PaymentTermResponse) {
   const money = (value: string) => formatMoney(value, term.currency);
-  const parts = [
+  return [
     term.fixedAmount !== null &&
       (term.scheme === 'MANUAL'
         ? `Справочно ${money(term.fixedAmount)}`
@@ -27,7 +31,13 @@ export function TermAmounts({ term }: { term: PaymentTermResponse }) {
       `${money(term.unitRate)} за единицу «${term.workUnit?.name ?? ''}»`,
     term.plannedProjectsPerPerson !== null &&
       `Проектов в плане: ${term.plannedProjectsPerPerson}`,
-  ].filter(Boolean);
+  ].filter((part) => part !== false);
+}
+
+/** Суммы условий по схеме в валюте API (KZT); пустые — «Не задано», ноль — ноль. */
+export function TermAmounts({ term }: { term: PaymentTermResponse }) {
+  const money = (value: string) => formatMoney(value, term.currency);
+  const parts = amountParts(term);
   return (
     <>
       {parts.length > 0 && <div>{parts.join(' · ')}</div>}

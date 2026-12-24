@@ -10,12 +10,13 @@ import { Detail, formatMonth } from '../accruals/format';
 import { Freshness } from '../adwave-payroll/Freshness';
 import { issueLabel } from '../adwave-payroll/labels';
 import { useAuth } from '../auth/AuthContext';
-import { economicsApi, type EconomicsDetail } from './api';
+import { ProductionEconomics } from '../production-economics/ProductionEconomics';
+import { economicsApi, type Economics } from './api';
 import { FotBreakdown } from './FotBreakdown';
 import { ActualState, FIX, money, NOT_CALCULATED } from './format';
 import { PlanFactTable } from './PlanFactTable';
 
-/** Проект → Финансы (ТЗ 2.6 §6): план и расчётный факт договорного периода AdWave. */
+/** Проект → Финансы (ТЗ 2.6 §6, 3.4 §6): план и расчётный факт договорного периода. */
 export function ProjectFinanceTab({ projectId }: { projectId: string }) {
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -66,7 +67,14 @@ export function ProjectFinanceTab({ projectId }: { projectId: string }) {
       </div>
       <ProtectedError error={detail.error} />
       {detail.isPending && <Loading />}
-      {economics && !detail.error && (
+      {economics?.production && !detail.error && (
+        <ProductionEconomics
+          key={economics.projectPeriodId}
+          economics={economics}
+          production={economics.production}
+        />
+      )}
+      {economics && !economics.production && !detail.error && (
         <>
           <Summary economics={economics} />
           <PlanFactTable economics={economics} />
@@ -92,7 +100,7 @@ export function ProjectFinanceTab({ projectId }: { projectId: string }) {
   );
 }
 
-function Summary({ economics }: { economics: EconomicsDetail }) {
+function Summary({ economics }: { economics: Economics }) {
   const { actual, adwave } = economics;
   return (
     <section className="payroll-summary" aria-label="Состояние периода">
@@ -132,7 +140,7 @@ function Summary({ economics }: { economics: EconomicsDetail }) {
   );
 }
 
-function Gaps({ economics }: { economics: EconomicsDetail }) {
+function Gaps({ economics }: { economics: Economics }) {
   const { reasons = [], fotKnown, fotTotal } = economics.actual;
   if (reasons.length === 0) return null;
   const problems = economics.adwave?.problems ?? [];

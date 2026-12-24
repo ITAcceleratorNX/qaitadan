@@ -17,6 +17,7 @@ import {
 import {
   ApplicablePaymentTermResponse,
   PaymentTermResponse,
+  SavedPaymentTermResponse,
 } from './dto/finance-response.dto';
 import {
   type AccessContext,
@@ -100,9 +101,9 @@ export class PaymentTermsController {
   @ApiOperation({
     summary: 'Set payment terms from a date',
     description:
-      'Прежние условия закончатся накануне и останутся в истории. Новые действуют до начала следующих. Если условия с этой даты уже есть — 409 PAYMENT_TERMS_EXIST.',
+      'Прежние условия закончатся накануне и останутся в истории. Новые действуют до начала следующих. Если условия с этой даты уже есть — 409 PAYMENT_TERMS_EXIST. Ставка за проект сразу закрепляется в назначениях сотрудника без ставки, если действует на их начало и подходит однозначно (projectRates).',
   })
-  @ApiDataResponse(PaymentTermResponse, 'one', 201)
+  @ApiDataResponse(SavedPaymentTermResponse, 'one', 201)
   create(
     @CurrentAccess() access: AccessContext,
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
@@ -118,7 +119,7 @@ export class PaymentTermsController {
     description:
       'Сохраняет прежние условия в истории и создаёт исправленную версию с текущего бизнес-дня, но не ранее следующего дня после начала исходной версии.',
   })
-  @ApiDataResponse(PaymentTermResponse)
+  @ApiDataResponse(SavedPaymentTermResponse)
   correct(
     @CurrentAccess() access: AccessContext,
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
@@ -135,7 +136,7 @@ export class PaymentTermsController {
     description:
       'Сохраняет новый период той же области оплаты, завершая предыдущую версию накануне. Исходные суммы и снимки начислений сохраняются.',
   })
-  @ApiDataResponse(PaymentTermResponse, 'one', 201)
+  @ApiDataResponse(SavedPaymentTermResponse, 'one', 201)
   newVersion(
     @CurrentAccess() access: AccessContext,
     @Param('employeeId', ParseUUIDPipe) employeeId: string,

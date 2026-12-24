@@ -154,6 +154,12 @@ export class PrismaProjectRepository extends ProjectRepository {
   ) {
     return this.assignmentWrites.close(id, endsOn, reason, comment);
   }
+  lockWithoutTerm(employeeId: string) {
+    return this.assignmentWrites.lockWithoutTerm(employeeId);
+  }
+  withoutTerm(access: AccessContext, employeeId: string) {
+    return this.assignmentReads.withoutTerm(access, employeeId);
+  }
   setPaymentTerm(id: string, paymentTermId: string | null) {
     return this.assignmentWrites.setPaymentTerm(id, paymentTermId);
   }

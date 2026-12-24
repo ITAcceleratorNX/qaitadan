@@ -51,16 +51,8 @@ const LINE_SELECT = {
   status: true,
   accrualMonth: true,
   amountKzt: true,
-  paymentTermSnapshot: true,
 } as const satisfies Prisma.AccrualSelect;
 type LineRecord = Prisma.AccrualGetPayload<{ select: typeof LINE_SELECT }>;
-
-function plannedProjects(snapshot: Prisma.JsonValue): number | null {
-  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot))
-    return null;
-  const value = snapshot.plannedProjectsPerPerson;
-  return typeof value === 'number' && value > 0 ? value : null;
-}
 
 function line(row: LineRecord): EconomicsLine {
   return {
@@ -69,7 +61,6 @@ function line(row: LineRecord): EconomicsLine {
     status: row.status,
     accrualMonth: day(row.accrualMonth),
     amountKzt: row.amountKzt?.toFixed(2) ?? null,
-    plannedProjects: plannedProjects(row.paymentTermSnapshot),
   };
 }
 
@@ -173,22 +164,14 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
     return new Map(rows.map((row) => [row.id, row.fullName]));
   }
 
-  /** Все периоды страницы — пятью запросами, без запроса на каждый период. */
+  /** Все периоды страницы — двумя запросами, без запроса на каждый период. */
   private async rows(periods: PeriodRecord[]): Promise<EconomicsPeriodRow[]> {
     if (periods.length === 0) return [];
     const proposalIds = periods.flatMap((period) => {
       const proposal = period.contractVersion?.sourceProposal;
       return proposal ? [proposal.id, proposal.sourceCalculationId ?? ''] : [];
     });
-    const from = periods.reduce(
-      (min, period) => (period.startsOn < min ? period.startsOn : min),
-      periods[0]?.startsOn ?? new Date(),
-    );
-    const to = periods.reduce(
-      (max, period) => (period.endsOn > max ? period.endsOn : max),
-      from,
-    );
-    const [calculations, lines, assignments] = await Promise.all([
+    const [calculations, lines] = await Promise.all([
       this.txHost.tx.economicsCalculation.findMany({
         where: {
           OR: [
@@ -205,30 +188,7 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
         },
         select: LINE_SELECT,
       }),
-      this.txHost.tx.projectAssignment.findMany({
-        where: {
-          projectId: { in: periods.map((period) => period.projectId) },
-          stage: 'CONFIRMED',
-        },
-        select: {
-          projectId: true,
-          employeeId: true,
-          validFrom: true,
-          validTo: true,
-        },
-      }),
     ]);
-    const salaries = await this.txHost.tx.accrual.findMany({
-      where: {
-        kind: 'SALARY',
-        employeeId: { in: [...new Set(assignments.map((a) => a.employeeId))] },
-        accrualMonth: {
-          gte: businessDateToUtc(`${day(from).slice(0, 7)}-01`),
-          lte: to,
-        },
-      },
-      select: LINE_SELECT,
-    });
     return periods.map((period) => {
       const proposal = period.contractVersion?.sourceProposal;
       // План — расчёт, из которого сделано КП версии договора; иначе расчёт самого КП
@@ -242,10 +202,6 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
           (row) => proposal && row.proposalId === proposal.id,
         ) ??
         calculations.find((row) => row.projectPeriodId === period.id);
-      const employees = assignments.filter(
-        (row) => row.projectId === period.projectId,
-      );
-      const ids = new Set(employees.map((row) => row.employeeId));
       return {
         projectPeriodId: period.id,
         projectId: period.projectId,
@@ -270,13 +226,6 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
           lines: lines
             .filter((row) => row.projectPeriodId === period.id)
             .map(line),
-          assignments: employees.map((row) => ({
-            employeeId: row.employeeId,
-            validFrom: day(row.validFrom),
-            validTo: row.validTo && day(row.validTo),
-          })),
-          // Месяцы участия отбирает домен: здесь только участники проекта
-          salaries: salaries.filter((row) => ids.has(row.employeeId)).map(line),
         },
       };
     });
@@ -286,6 +235,7 @@ export class PrismaProjectEconomicsSources extends ProjectEconomicsSources {
 function plan(row: Prisma.EconomicsCalculationGetPayload<object>): PeriodPlan {
   return {
     calculationId: row.id,
+    parameterSetId: row.parameterSetId,
     checkAmount: row.checkAmount.toFixed(2),
     fotTotal: row.fotTotal.toFixed(2),
     taxAmount: row.taxAmount.toFixed(2),

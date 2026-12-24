@@ -62,7 +62,11 @@ const OTHER_ROLE = roleCard('designer', 'Дизайнер', 's-2');
 const OWN_ROLE = roleCard('motion', 'Моушн-дизайнер', 's-1');
 const LEAD_ROLE = roleCard('lead', 'Тимлид', null);
 
-function setup(permissions: Permission[]) {
+function setup(
+  permissions: Permission[],
+  who = employee,
+  terms = [SALARY, PER_PROJECT],
+) {
   const lists: URLSearchParams[] = [];
   const created: unknown[] = [];
   const versions: unknown[] = [];
@@ -82,7 +86,7 @@ function setup(permissions: Permission[]) {
         ],
       }),
     ),
-    http.get(`${API}/employees/${employee.id}`, () => ok(employee)),
+    http.get(`${API}/employees/${employee.id}`, () => ok(who)),
     http.get(`${API}/users/assignees`, () => ok({ items: [] })),
     http.get(`${API}/specializations`, () => ok(page([]))),
     http.get(`${API}/role-rate-cards`, () =>
@@ -90,13 +94,13 @@ function setup(permissions: Permission[]) {
     ),
     http.get(`${API}/employees/${employee.id}/payment-terms`, ({ request }) => {
       lists.push(new URL(request.url).searchParams);
-      return ok(page([SALARY, PER_PROJECT]));
+      return ok(page(terms));
     }),
     http.post(
       `${API}/employees/${employee.id}/payment-terms`,
       async ({ request }) => {
         created.push(await request.json());
-        return ok(SALARY, 201);
+        return ok({ ...SALARY, projectRates: { filled: 2, missing: 1 } }, 201);
       },
     ),
     http.post(
@@ -216,6 +220,81 @@ describe('вкладка «Оплата»', () => {
       'Моушн · все направления · Оклад + за проект · оклад 300\u00a0000\u00a0₸ + 25\u00a0000\u00a0₸ за проект',
       expect.stringMatching(/^Моушн-дизайнер · все направления/),
     ]);
+  });
+
+  describe('специализация и направление', () => {
+    const one = { ...employee, directions: [ADWAVE] };
+    const openPerProject = async (
+      who: typeof employee,
+      terms: (typeof SALARY)[],
+    ) => {
+      const view = setup(
+        ['compensation.read', 'compensation.write'],
+        who,
+        terms,
+      );
+      await table();
+      await view.user.click(
+        screen.getByRole('button', { name: 'Новые условия' }),
+      );
+      const dialog = screen.getByRole('dialog', {
+        name: 'Новые условия оплаты',
+      });
+      await view.user.click(
+        within(dialog).getByRole('button', { name: /Схема/ }),
+      );
+      await view.user.click(
+        await screen.findByRole('option', { name: 'За проект' }),
+      );
+      return { ...view, dialog };
+    };
+    const field = (dialog: HTMLElement, name: RegExp) =>
+      within(dialog).queryByRole('button', { name });
+
+    it('выбирать не из чего — полей нет, ставка на всю работу', async () => {
+      const { user, dialog, created } = await openPerProject(one, [SALARY]);
+      expect(
+        within(dialog).getByText('Ставка действует на всю работу сотрудника.'),
+      ).toBeVisible();
+      expect(field(dialog, /Специализация/)).toBeNull();
+      expect(field(dialog, /Направление/)).toBeNull();
+      await user.type(
+        within(dialog).getByLabelText(/Ставка за проект/),
+        '50000',
+      );
+      await user.type(within(dialog).getByLabelText(/Основание/), 'Приём');
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Сохранить' }),
+      );
+      await vi.waitFor(() => {
+        expect(created).toHaveLength(1);
+      });
+      expect(created[0]).toMatchObject({
+        scheme: 'PER_PROJECT',
+        specializationId: null,
+        directionId: null,
+      });
+      // Ставка сразу закрепилась в проектах, где её не было; об остальных — подсказка
+      expect(
+        await screen.findByText(
+          /Ставка подставлена в проекты: 2\. Без ставки осталось участий: 1/,
+        ),
+      ).toBeVisible();
+    });
+
+    it('два направления — спрашиваем только направление', async () => {
+      const { dialog } = await openPerProject(employee, [SALARY]);
+      expect(field(dialog, /Направление/)).toBeVisible();
+      expect(field(dialog, /Специализация/)).toBeNull();
+    });
+
+    it('уже есть узкая ставка — поля остаются, иначе её не заменить', async () => {
+      const { dialog } = await openPerProject(one, [PER_PROJECT]);
+      await vi.waitFor(() => {
+        expect(field(dialog, /Специализация/)).toBeVisible();
+      });
+      expect(field(dialog, /Направление/)).toBeVisible();
+    });
   });
 
   it('новая версия не раньше текущей и показывает конфликт периода', async () => {

@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { useAuth } from '../auth/AuthContext';
 import type { Project } from '../projects/api';
-import { economicsApi, type EconomicsDetail } from './api';
+import { economicsApi, type Economics } from './api';
 import { money } from './format';
 
-type Actual = EconomicsDetail['actual'];
+type Actual = Economics['actual'];
 interface Track {
-  seen?: EconomicsDetail;
+  seen?: Economics;
   /** Последний показатель до обновления */
   before?: Actual;
   updating: boolean;
@@ -16,7 +16,7 @@ interface Track {
 }
 
 /** Что изменилось между последним готовым расчётом и новым. */
-function next(track: Track, seen: EconomicsDetail): Track {
+function next(track: Track, seen: Economics): Track {
   const freshness = seen.adwave?.freshness;
   if (freshness === 'UPDATING')
     return { seen, before: track.before, updating: true };

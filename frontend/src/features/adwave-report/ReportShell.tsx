@@ -68,6 +68,7 @@ export function ReportShell<
   query,
   rowsLabel,
   exportFile,
+  outdated = NOT_FRESH.OUTDATED,
   children,
 }: {
   filters: ReactNode;
@@ -84,6 +85,8 @@ export function ReportShell<
   };
   rowsLabel: string;
   exportFile: (version: string) => Promise<{ blob: Blob; name: string }>;
+  /** Что делать, когда данные устарели: у каждого отчёта свой раздел расчёта */
+  outdated?: ReactNode;
   children: (data: T) => ReactNode;
 }) {
   const download = useMutation({
@@ -147,8 +150,10 @@ export function ReportShell<
               {query.isPlaceholderData && ' · загружаем новый отбор…'}
             </span>
           </div>
-          {NOT_FRESH[head.state] && (
-            <p className="hint is-warning">{NOT_FRESH[head.state]}</p>
+          {!fresh && (
+            <p className="hint is-warning">
+              {head.state === 'OUTDATED' ? outdated : NOT_FRESH[head.state]}
+            </p>
           )}
           {children(data)}
         </div>

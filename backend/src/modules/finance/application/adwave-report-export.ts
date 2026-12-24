@@ -37,18 +37,21 @@ import {
 type Projects = Awaited<ReturnType<AdwaveProjectReport['exportData']>>;
 type Accruals = Awaited<ReturnType<AdwaveAccrualReport['exportData']>>;
 
-const text = (header: string, width = 16): XlsxColumn => ({
+export const text = (header: string, width = 16): XlsxColumn => ({
   header,
   type: 'text',
   width,
 });
-const money = (header: string): XlsxColumn => ({ header, type: 'money' });
-const date = (header: string): XlsxColumn => ({
+export const money = (header: string): XlsxColumn => ({
+  header,
+  type: 'money',
+});
+export const date = (header: string): XlsxColumn => ({
   header,
   type: 'date',
   width: 12,
 });
-const ru = (value: string) => value.split('-').reverse().join('.');
+export const ru = (value: string) => value.split('-').reverse().join('.');
 
 /**
  * Книга отчёта AdWave (ТЗ 2.7 §6): вся выборка активной вкладки в сортировке экрана. Права,
@@ -68,7 +71,7 @@ export class AdwaveReportExport {
   ) {
     const data = await this.projects.exportData(access, query);
     return {
-      content: buildXlsx(projectSheets(data, query, this.madeAt())),
+      content: buildXlsx(projectSheets(data, query, madeAt(this.clock))),
       fileName: `AdWave_economics_${data.head.from}_${data.head.to}.xlsx`,
     };
   }
@@ -79,25 +82,23 @@ export class AdwaveReportExport {
   ) {
     const data = await this.accruals.exportData(access, query);
     return {
-      content: buildXlsx(accrualSheets(data, query, this.madeAt())),
+      content: buildXlsx(accrualSheets(data, query, madeAt(this.clock))),
       fileName: `AdWave_accruals_${data.head.month.slice(0, 7)}.xlsx`,
     };
   }
-
-  private madeAt() {
-    return this.clock.now().toLocaleString('ru-RU', {
-      timeZone: 'Asia/Almaty',
-      dateStyle: 'short',
-      timeStyle: 'short',
-    });
-  }
 }
 
-const named = (
+export const madeAt = (clock: Clock) =>
+  clock.now().toLocaleString('ru-RU', {
+    timeZone: 'Asia/Almaty',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
+export const named = (
   options: readonly { id: string; name: string }[],
   id: string | undefined,
 ) => (id ? (options.find((o) => o.id === id)?.name ?? id) : null);
-const filters = (parts: readonly (readonly [string, string | null])[]) =>
+export const filters = (parts: readonly (readonly [string, string | null])[]) =>
   parts
     .flatMap(([label, value]) => (value ? [`${label}: ${value}`] : []))
     .join('; ') || 'не заданы';

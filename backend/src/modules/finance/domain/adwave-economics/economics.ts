@@ -1,6 +1,7 @@
 import type Decimal from 'decimal.js';
 import { MoneyDecimal } from '../../../../platform/money/money';
 import type { PeriodPlan } from '../accruals/period-economics';
+import type { ProductionGap } from '../production-economics';
 import type { CostGap, CostLine } from './costs';
 
 export type EconomicsGap =
@@ -8,7 +9,7 @@ export type EconomicsGap =
 
 export interface EconomicsFigures {
   readonly status: 'CALCULATED' | 'NOT_CALCULATED';
-  readonly reasons: readonly EconomicsGap[];
+  readonly reasons: readonly (EconomicsGap | ProductionGap)[];
   /** Части и поправки по утверждённым ведомостям и закреплённым переносам */
   readonly fotApproved: string;
   readonly fotPreliminary: string;

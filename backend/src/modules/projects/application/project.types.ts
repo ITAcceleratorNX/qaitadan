@@ -223,3 +223,10 @@ export interface ScopeLink {
   readonly assignmentId: string;
   readonly plannedVolume?: string | null;
 }
+
+/** Назначение, в котором ставка ещё не согласована, и область, по которой её подбирают. */
+export interface AssignmentWithoutTerm {
+  readonly assignment: AssignmentRecord;
+  readonly specializationId: string | null;
+  readonly directionId: string;
+}

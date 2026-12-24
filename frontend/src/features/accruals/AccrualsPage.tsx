@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { formatMoney, today } from '../../shared/lib/format';
@@ -60,7 +61,12 @@ function RegistryTotals({ filter }: { filter: AccrualFilter }) {
 export default function AccrualsPage() {
   const { label, options, directions } = useReferences();
   const current = monthOf(today());
-  const [month, setMonth] = useState(current);
+  // Месяц из ссылки (расшифровка проекта); дальше им управляет сам экран
+  const [params] = useSearchParams();
+  const linked = params.get('month');
+  const [month, setMonth] = useState(
+    monthOptions(current).find((o) => o.value === linked)?.value ?? current,
+  );
   const [filters, setFilters] = useState(NO_FILTERS);
   const [q, setQ] = useState('');
   const search = useDebouncedValue(q.trim());

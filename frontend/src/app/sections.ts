@@ -183,6 +183,17 @@ export const SECTIONS: readonly Section[] = [
         page: lazy(() => import('../features/adwave-report/AdwaveReportPage')),
       },
       {
+        slug: 'production-report',
+        label: 'Отчёт Production',
+        description:
+          'Маржа проектов Qaitadan Production: план, факт, причины отклонений и выгрузка в Excel.',
+        requires: 'analytics.read',
+        anyOf: ['project.finance.read'],
+        page: lazy(
+          () => import('../features/production-economics/ProductionReportPage'),
+        ),
+      },
+      {
         slug: 'calendar',
         label: 'Производственный календарь',
         description: 'Рабочие дни месяцев для пропорции окладов.',

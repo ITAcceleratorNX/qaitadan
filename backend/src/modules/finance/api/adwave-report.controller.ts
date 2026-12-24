@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Query,
-  StreamableFile,
-} from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -44,18 +37,7 @@ import {
   ProjectReportSummaryResponse,
   ProjectReportVersionQueryDto,
 } from './dto/adwave-report.dto';
-
-const XLSX =
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const FILE = {
-  description: 'Файл XLSX',
-  content: { [XLSX]: { schema: { type: 'string', format: 'binary' } } },
-} as const;
-const send = (file: { content: Uint8Array; fileName: string }) =>
-  new StreamableFile(Buffer.from(file.content), {
-    type: XLSX,
-    disposition: `attachment; filename="${file.fileName}"`,
-  });
+import { XLSX, XLSX_FILE, sendXlsx } from './xlsx-response';
 
 /**
  * Финансовый отчёт AdWave в управленческой аналитике (ТЗ 2.7). Маршрут открывает право на
@@ -101,12 +83,12 @@ export class AdwaveReportController {
   @RequirePermission(P.ACCRUAL_EXPORT)
   @ApiOperation({ summary: 'Выгрузить экономику проектов AdWave в Excel' })
   @ApiProduces(XLSX)
-  @ApiOkResponse(FILE)
+  @ApiOkResponse(XLSX_FILE)
   async projectExport(
     @CurrentAccess() access: AccessContext,
     @Query() query: ProjectReportExportQueryDto,
   ) {
-    return send(await this.exports.projectsXlsx(access, query));
+    return sendXlsx(await this.exports.projectsXlsx(access, query));
   }
 
   @Get('projects/metrics/:metric')
@@ -163,12 +145,12 @@ export class AdwaveReportController {
   @RequirePermission(P.ACCRUAL_EXPORT)
   @ApiOperation({ summary: 'Выгрузить начисления AdWave в Excel' })
   @ApiProduces(XLSX)
-  @ApiOkResponse(FILE)
+  @ApiOkResponse(XLSX_FILE)
   async accrualExport(
     @CurrentAccess() access: AccessContext,
     @Query() query: AccrualReportExportQueryDto,
   ) {
-    return send(await this.exports.accrualsXlsx(access, query));
+    return sendXlsx(await this.exports.accrualsXlsx(access, query));
   }
 
   @Get('accruals/:employeeId')
