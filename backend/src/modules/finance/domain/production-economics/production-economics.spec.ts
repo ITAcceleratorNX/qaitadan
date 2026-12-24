@@ -4,6 +4,7 @@ import {
   costsByMonth,
   lateAdjustments,
   productionCosts,
+  productionComposition,
   productionDeviation,
   productionEconomics,
   productionPlan,
@@ -564,6 +565,50 @@ describe('Production: сводка трёх проектов (ТЗ 3.5 §7)', ()
     expect(productionReasonsFor(last, 'fot')).toHaveLength(1);
     expect(productionReasonsFor(last, 'contractors')).toEqual([]);
     expect(productionReasonsFor(last, 'margin')).toHaveLength(1);
+  });
+
+  it('у каждого показателя названы только его причины', () => {
+    const none = Object.fromEntries(
+      Object.keys(factA).map((key) => [key, null]),
+    ) as ProductionReportRow['fact'];
+    const all = row('Г', {
+      complete: false,
+      fact: none,
+      reasons: [
+        { code: 'CHECK_MISSING' },
+        { code: 'PARAMETERS_MISSING' },
+        { code: 'ADMIN_BASE_MISSING' },
+        { code: 'SALARY_BASE_MISSING', article: 'FOT' },
+        { code: 'LINES_NEED_REVIEW', article: 'CONTRACTORS' },
+      ],
+    });
+    const codes = (metric: Parameters<typeof productionReasonsFor>[1]) =>
+      productionReasonsFor(all, metric).map((r) => r.code);
+    expect(codes('check')).toEqual(['CHECK_MISSING']);
+    expect(codes('fot')).toEqual(['SALARY_BASE_MISSING']);
+    expect(codes('contractors')).toEqual(['LINES_NEED_REVIEW']);
+    const team = ['SALARY_BASE_MISSING', 'LINES_NEED_REVIEW'];
+    expect(codes('team')).toEqual(team);
+    expect(codes('teamConfirmed')).toEqual(team);
+    expect(codes('teamPreliminary')).toEqual(team);
+    expect(codes('tax')).toEqual(['CHECK_MISSING', 'PARAMETERS_MISSING']);
+    expect(codes('admin')).toEqual([
+      'CHECK_MISSING',
+      'PARAMETERS_MISSING',
+      'ADMIN_BASE_MISSING',
+    ]);
+    // Себестоимость и маржа складываются из всего: им мешает любая причина
+    expect(codes('cost')).toHaveLength(5);
+    expect(codes('marginPct')).toHaveLength(5);
+  });
+
+  it('состав показателя: исключённый период назван вместе с причиной', () => {
+    const parts = productionComposition(ROWS, 'margin');
+    expect(parts.map((p) => p.included)).toEqual([true, true, false]);
+    expect(parts.map((p) => p.reasons.length)).toEqual([0, 0, 1]);
+    expect(productionComposition(ROWS, 'check').every((p) => p.included)).toBe(
+      true,
+    );
   });
 
   it('отбор и порядок: ниже плана, отрицательная маржа, отклонение', () => {
