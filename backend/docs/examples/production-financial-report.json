@@ -1,0 +1,869 @@
+{
+  "описание": "Ответы API отчёта Production на вымышленных данных. full — все данные внесены, incomplete — ставка сотрудника не согласована.",
+  "full": {
+    "summary": {
+      "version": "38f7ed1a5b0398199a132fc816ca546a",
+      "directionId": "51940fb3-233f-4d83-8b9e-3cf916f96156",
+      "directionName": "Qaitadan",
+      "currency": "KZT",
+      "from": "2026-12-01",
+      "to": "2026-12-01",
+      "state": "CURRENT",
+      "updatedAt": "2026-12-24T10:28:23.357Z",
+      "canExport": true,
+      "available": 4,
+      "periods": 1,
+      "incomplete": 0,
+      "totals": {
+        "check": {
+          "value": "900000.00",
+          "included": 1,
+          "total": 1
+        },
+        "fot": {
+          "value": "152000.00",
+          "included": 1,
+          "total": 1
+        },
+        "contractors": {
+          "value": "40000.00",
+          "included": 1,
+          "total": 1
+        },
+        "team": {
+          "value": "192000.00",
+          "included": 1,
+          "total": 1
+        },
+        "tax": {
+          "value": "27000.00",
+          "included": 1,
+          "total": 1
+        },
+        "admin": {
+          "value": "309375.00",
+          "included": 1,
+          "total": 1
+        },
+        "cost": {
+          "value": "528375.00",
+          "included": 1,
+          "total": 1
+        },
+        "margin": {
+          "value": "371625.00",
+          "included": 1,
+          "total": 1
+        },
+        "marginPct": {
+          "value": "0.4129166667",
+          "included": 1,
+          "total": 1
+        },
+        "teamConfirmed": {
+          "value": "48500.00",
+          "included": 1,
+          "total": 1
+        },
+        "teamPreliminary": {
+          "value": "143500.00",
+          "included": 1,
+          "total": 1
+        }
+      },
+      "comparison": {
+        "check": {
+          "plan": "900000.00",
+          "fact": "900000.00",
+          "deviation": "0.00",
+          "included": 1
+        },
+        "fot": {
+          "plan": "142000.00",
+          "fact": "152000.00",
+          "deviation": "10000.00",
+          "included": 1
+        },
+        "contractors": {
+          "plan": "40000.00",
+          "fact": "40000.00",
+          "deviation": "0.00",
+          "included": 1
+        },
+        "team": {
+          "plan": "182000.00",
+          "fact": "192000.00",
+          "deviation": "10000.00",
+          "included": 1
+        },
+        "tax": {
+          "plan": "27000.00",
+          "fact": "27000.00",
+          "deviation": "0.00",
+          "included": 1
+        },
+        "admin": {
+          "plan": "309375.00",
+          "fact": "309375.00",
+          "deviation": "0.00",
+          "included": 1
+        },
+        "cost": {
+          "plan": "518375.00",
+          "fact": "528375.00",
+          "deviation": "10000.00",
+          "included": 1
+        },
+        "margin": {
+          "plan": "381625.00",
+          "fact": "371625.00",
+          "deviation": "-10000.00",
+          "included": 1
+        },
+        "marginPct": {
+          "plan": "0.4240277778",
+          "fact": "0.4129166667",
+          "deviation": "-1.11",
+          "included": 1
+        }
+      },
+      "unlinked": {
+        "count": 0,
+        "amount": "0.00"
+      },
+      "projects": [
+        {
+          "id": "875247a6-eb3e-5a82-a0bb-f53a1dd0db20",
+          "name": "Пример ТЗ: проект А"
+        }
+      ],
+      "responsibles": []
+    },
+    "projects": {
+      "items": [
+        {
+          "projectPeriodId": "cb6369da-114e-5491-b1c9-e1136d697fb8",
+          "projectId": "875247a6-eb3e-5a82-a0bb-f53a1dd0db20",
+          "projectName": "Пример ТЗ: проект А",
+          "seqNo": 1,
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "responsible": null,
+          "fact": {
+            "check": "900000.00",
+            "fot": "152000.00",
+            "contractors": "40000.00",
+            "team": "192000.00",
+            "teamConfirmed": "48500.00",
+            "teamPreliminary": "143500.00",
+            "tax": "27000.00",
+            "admin": "309375.00",
+            "cost": "528375.00",
+            "margin": "371625.00",
+            "marginPct": "0.4129166667"
+          },
+          "plan": {
+            "check": "900000.00",
+            "fot": "142000.00",
+            "contractors": "40000.00",
+            "team": "182000.00",
+            "tax": "27000.00",
+            "admin": "309375.00",
+            "cost": "518375.00",
+            "margin": "381625.00",
+            "marginPct": "0.4240277778"
+          },
+          "deviation": {
+            "check": "0.00",
+            "fot": "10000.00",
+            "contractors": "0.00",
+            "team": "10000.00",
+            "tax": "0.00",
+            "admin": "0.00",
+            "cost": "10000.00",
+            "margin": "-10000.00",
+            "marginPct": "-1.11"
+          },
+          "complete": true,
+          "version": "09b06268dfe22eabc37738e4328398b8",
+          "known": {
+            "fot": "152000.00",
+            "contractors": "40000.00"
+          },
+          "bonuses": null,
+          "reasons": []
+        }
+      ],
+      "meta": {
+        "total": 1,
+        "page": 1,
+        "limit": 20
+      }
+    },
+    "card": {
+      "projectPeriodId": "cb6369da-114e-5491-b1c9-e1136d697fb8",
+      "projectId": "875247a6-eb3e-5a82-a0bb-f53a1dd0db20",
+      "projectName": "Пример ТЗ: проект А",
+      "directionId": "51940fb3-233f-4d83-8b9e-3cf916f96156",
+      "seqNo": 1,
+      "startsOn": "2026-12-01",
+      "endsOn": "2026-12-31",
+      "currency": "KZT",
+      "plan": {
+        "calculationId": "aa83a145-1963-5913-a973-9cc1f094de4e",
+        "parameterSetId": "818b4632-5034-4449-a507-dc15e58e5035",
+        "checkAmount": "900000.00",
+        "fotTotal": "182000.00",
+        "taxAmount": "27000.00",
+        "adminShare": "309375.00",
+        "margin": "381625.00",
+        "marginPct": "0.4240277778",
+        "profile": {
+          "taxRate": "0.03",
+          "plannedProjectsCount": "5",
+          "avgAgencyCheck": "2560000",
+          "adminExpensesTotal": "4400000"
+        },
+        "costTotal": "518375.00"
+      },
+      "checkKzt": "900000.00",
+      "actual": {
+        "status": "CALCULATED",
+        "reasons": [],
+        "fotApproved": "48500.00",
+        "fotPreliminary": "83500.00",
+        "salaryShare": "60000.00",
+        "fotTotal": "192000.00",
+        "fotKnown": "192000.00",
+        "taxAmount": "27000.00",
+        "adminShare": "309375.00",
+        "costTotal": "528375.00",
+        "margin": "371625.00",
+        "marginPct": "0.4129166667"
+      },
+      "deviation": {
+        "fotTotal": "10000.00",
+        "taxAmount": "0.00",
+        "adminShare": "0.00",
+        "costTotal": "10000.00",
+        "margin": "-10000.00",
+        "marginPoints": "-1.11"
+      },
+      "adwave": null,
+      "production": {
+        "version": "09b06268dfe22eabc37738e4328398b8",
+        "freshness": "CURRENT",
+        "updatedAt": "2026-12-24T10:28:23.357Z",
+        "complete": true,
+        "fact": {
+          "check": "900000.00",
+          "fot": "152000.00",
+          "contractors": "40000.00",
+          "team": "192000.00",
+          "teamConfirmed": "48500.00",
+          "teamPreliminary": "143500.00",
+          "tax": "27000.00",
+          "admin": "309375.00",
+          "cost": "528375.00",
+          "margin": "371625.00",
+          "marginPct": "0.4129166667"
+        },
+        "plan": {
+          "check": "900000.00",
+          "fot": "142000.00",
+          "contractors": "40000.00",
+          "team": "182000.00",
+          "tax": "27000.00",
+          "admin": "309375.00",
+          "cost": "518375.00",
+          "margin": "381625.00",
+          "marginPct": "0.4240277778"
+        },
+        "deviation": {
+          "check": "0.00",
+          "fot": "10000.00",
+          "contractors": "0.00",
+          "team": "10000.00",
+          "tax": "0.00",
+          "admin": "0.00",
+          "cost": "10000.00",
+          "margin": "-10000.00",
+          "marginPct": "-1.11"
+        },
+        "known": {
+          "fot": "152000.00",
+          "contractors": "40000.00"
+        },
+        "bonuses": null,
+        "lateAdjustments": null,
+        "byMonth": [
+          {
+            "month": "2026-12-01",
+            "fot": "152000.00",
+            "contractors": "40000.00",
+            "confirmed": "48500.00",
+            "preliminary": "143500.00"
+          }
+        ],
+        "months": [
+          {
+            "month": "2026-12-01",
+            "status": "OPEN"
+          }
+        ],
+        "profileSource": "PLAN",
+        "parameterSetId": "818b4632-5034-4449-a507-dc15e58e5035",
+        "profile": {
+          "taxRate": "0.03",
+          "plannedProjectsCount": "5",
+          "avgAgencyCheck": "2560000",
+          "adminExpensesTotal": "4400000"
+        },
+        "problems": []
+      }
+    },
+    "costs": {
+      "projectPeriodId": "cb6369da-114e-5491-b1c9-e1136d697fb8",
+      "projectId": "875247a6-eb3e-5a82-a0bb-f53a1dd0db20",
+      "version": "09b06268dfe22eabc37738e4328398b8",
+      "detailed": true,
+      "byMonth": [
+        {
+          "month": "2026-12-01",
+          "fot": "152000.00",
+          "contractors": "40000.00",
+          "confirmed": "48500.00",
+          "preliminary": "143500.00"
+        }
+      ],
+      "lateAdjustments": null,
+      "roles": [
+        {
+          "roleId": "909acd49-9e4d-485d-8d37-34de098d1078",
+          "plan": "12000.00",
+          "fact": "22000.00",
+          "deviation": "10000.00",
+          "roleName": "Монтажёр"
+        },
+        {
+          "roleId": "bbc1e91b-7425-4d90-ab4a-f021ede3472b",
+          "plan": "130000.00",
+          "fact": "130000.00",
+          "deviation": "0.00",
+          "roleName": "SMM-специалист"
+        },
+        {
+          "roleId": "bc82c169-c6cd-4ec3-ba72-ae5fe3db9bdf",
+          "plan": "40000.00",
+          "fact": "40000.00",
+          "deviation": "0.00",
+          "roleName": "Видеограф"
+        }
+      ],
+      "components": [
+        {
+          "article": "FOT",
+          "component": "MANUAL",
+          "count": 4,
+          "confirmed": "3500.00",
+          "preliminary": "18500.00",
+          "amount": "22000.00"
+        },
+        {
+          "article": "FOT",
+          "component": "PROJECT_RATE",
+          "count": 1,
+          "confirmed": "0.00",
+          "preliminary": "70000.00",
+          "amount": "70000.00"
+        },
+        {
+          "article": "CONTRACTORS",
+          "component": "ADJUSTMENT",
+          "count": 1,
+          "confirmed": "0.00",
+          "preliminary": "-5000.00",
+          "amount": "-5000.00"
+        },
+        {
+          "article": "CONTRACTORS",
+          "component": "MANUAL",
+          "count": 1,
+          "confirmed": "45000.00",
+          "preliminary": "0.00",
+          "amount": "45000.00"
+        },
+        {
+          "article": "FOT",
+          "component": "SALARY",
+          "count": 1,
+          "confirmed": "0.00",
+          "preliminary": "60000.00",
+          "amount": "60000.00"
+        }
+      ],
+      "total": "192000.00",
+      "items": [
+        {
+          "accrualId": "14b428b1-a184-5387-afa2-c12134a6de0f",
+          "accrualVersion": 1,
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "1eb66328-fd5a-5e73-903b-9965ef315f87",
+          "employeeName": "Пример: монтажёр",
+          "roleName": "Монтажёр",
+          "assignmentId": "aaef52c1-6a04-5658-84cc-606db8b05296",
+          "taskId": null,
+          "quantity": null,
+          "unitRate": null,
+          "comment": "Принятый ролик № 4",
+          "month": "2026-12-01",
+          "registeredMonth": "2026-12-01",
+          "registeredAt": "2026-12-24T10:28:23.170Z",
+          "monthStatus": "OPEN",
+          "adjustsAccrualId": null,
+          "amount": "7500.00",
+          "sourceAmount": "7500.00",
+          "marginEffect": "-7500.00",
+          "confirmed": false,
+          "exclusion": null,
+          "salary": null
+        },
+        {
+          "accrualId": "8d858a04-175e-5435-a9dd-38b7e42f4558",
+          "accrualVersion": 2,
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "1eb66328-fd5a-5e73-903b-9965ef315f87",
+          "employeeName": "Пример: монтажёр",
+          "roleName": "Монтажёр",
+          "assignmentId": "aaef52c1-6a04-5658-84cc-606db8b05296",
+          "taskId": null,
+          "quantity": null,
+          "unitRate": null,
+          "comment": "Принятый ролик № 1",
+          "month": "2026-12-01",
+          "registeredMonth": "2026-12-01",
+          "registeredAt": "2026-12-24T10:28:23.170Z",
+          "monthStatus": "OPEN",
+          "adjustsAccrualId": null,
+          "amount": "3500.00",
+          "sourceAmount": "3500.00",
+          "marginEffect": "-3500.00",
+          "confirmed": true,
+          "exclusion": null,
+          "salary": null
+        },
+        {
+          "accrualId": "a6c195df-dec2-5e53-a96b-19d35ffc1868",
+          "accrualVersion": 1,
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "1eb66328-fd5a-5e73-903b-9965ef315f87",
+          "employeeName": "Пример: монтажёр",
+          "roleName": "Монтажёр",
+          "assignmentId": "aaef52c1-6a04-5658-84cc-606db8b05296",
+          "taskId": null,
+          "quantity": null,
+          "unitRate": null,
+          "comment": "Принятый ролик № 3",
+          "month": "2026-12-01",
+          "registeredMonth": "2026-12-01",
+          "registeredAt": "2026-12-24T10:28:23.170Z",
+          "monthStatus": "OPEN",
+          "adjustsAccrualId": null,
+          "amount": "5500.00",
+          "sourceAmount": "5500.00",
+          "marginEffect": "-5500.00",
+          "confirmed": false,
+          "exclusion": null,
+          "salary": null
+        },
+        {
+          "accrualId": "e136e722-feae-53be-a54d-ffffe8c9d3cd",
+          "accrualVersion": 1,
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "1eb66328-fd5a-5e73-903b-9965ef315f87",
+          "employeeName": "Пример: монтажёр",
+          "roleName": "Монтажёр",
+          "assignmentId": "aaef52c1-6a04-5658-84cc-606db8b05296",
+          "taskId": null,
+          "quantity": null,
+          "unitRate": null,
+          "comment": "Принятый ролик № 2",
+          "month": "2026-12-01",
+          "registeredMonth": "2026-12-01",
+          "registeredAt": "2026-12-24T10:28:23.170Z",
+          "monthStatus": "OPEN",
+          "adjustsAccrualId": null,
+          "amount": "5500.00",
+          "sourceAmount": "5500.00",
+          "marginEffect": "-5500.00",
+          "confirmed": false,
+          "exclusion": null,
+          "salary": null
+        },
+        {
+          "accrualId": "d3696048-5da5-5a77-80d2-3a9fb1e1857c",
+          "accrualVersion": 1,
+          "article": "CONTRACTORS",
+          "component": "ADJUSTMENT",
+          "employeeId": "514019b0-bcbd-54c2-b661-0f8a0bdd2714",
+          "employeeName": "Пример: студия съёмки",
+          "roleName": "Видеограф",
+          "assignmentId": "90101b6b-e542-571b-bee0-1e747a121b56",
+          "taskId": null,
+          "quantity": null,
+          "unitRate": null,
+          "comment": "Скидка студии",
+          "month": "2026-12-01",
+          "registeredMonth": "2026-12-01",
+          "registeredAt": "2026-12-24T10:28:23.170Z",
+          "monthStatus": "OPEN",
+          "adjustsAccrualId": "d7cfe73c-0423-531b-a8b2-07d385e65db0",
+          "amount": "-5000.00",
+          "sourceAmount": "-5000.00",
+          "marginEffect": "5000.00",
+          "confirmed": false,
+          "exclusion": null,
+          "salary": null
+        }
+      ],
+      "meta": {
+        "total": 8,
+        "page": 1,
+        "limit": 5
+      }
+    },
+    "metric": {
+      "metric": "margin",
+      "value": "371625.00",
+      "included": 1,
+      "total": 1,
+      "items": [
+        {
+          "projectPeriodId": "cb6369da-114e-5491-b1c9-e1136d697fb8",
+          "projectId": "875247a6-eb3e-5a82-a0bb-f53a1dd0db20",
+          "projectName": "Пример ТЗ: проект А",
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "included": true,
+          "value": "371625.00",
+          "reasons": []
+        }
+      ]
+    }
+  },
+  "incomplete": {
+    "summary": {
+      "version": "016fa425f163b8c453d0768968b09607",
+      "directionId": "51940fb3-233f-4d83-8b9e-3cf916f96156",
+      "directionName": "Qaitadan",
+      "currency": "KZT",
+      "from": "2026-12-01",
+      "to": "2026-12-01",
+      "state": "CURRENT",
+      "updatedAt": null,
+      "canExport": true,
+      "available": 4,
+      "periods": 1,
+      "incomplete": 1,
+      "totals": {
+        "check": {
+          "value": "200000.00",
+          "included": 1,
+          "total": 1
+        },
+        "fot": {
+          "value": null,
+          "included": 0,
+          "total": 1
+        },
+        "contractors": {
+          "value": "0.00",
+          "included": 1,
+          "total": 1
+        },
+        "team": {
+          "value": null,
+          "included": 0,
+          "total": 1
+        },
+        "tax": {
+          "value": "6000.00",
+          "included": 1,
+          "total": 1
+        },
+        "admin": {
+          "value": "68750.00",
+          "included": 1,
+          "total": 1
+        },
+        "cost": {
+          "value": null,
+          "included": 0,
+          "total": 1
+        },
+        "margin": {
+          "value": null,
+          "included": 0,
+          "total": 1
+        },
+        "marginPct": {
+          "value": null,
+          "included": 0,
+          "total": 1
+        },
+        "teamConfirmed": {
+          "value": null,
+          "included": 0,
+          "total": 1
+        },
+        "teamPreliminary": {
+          "value": null,
+          "included": 0,
+          "total": 1
+        }
+      },
+      "comparison": {
+        "check": {
+          "plan": null,
+          "fact": null,
+          "deviation": null,
+          "included": 0
+        },
+        "fot": {
+          "plan": null,
+          "fact": null,
+          "deviation": null,
+          "included": 0
+        },
+        "contractors": {
+          "plan": null,
+          "fact": null,
+          "deviation": null,
+          "included": 0
+        },
+        "team": {
+          "plan": null,
+          "fact": null,
+          "deviation": null,
+          "included": 0
+        },
+        "tax": {
+          "plan": null,
+          "fact": null,
+          "deviation": null,
+          "included": 0
+        },
+        "admin": {
+          "plan": null,
+          "fact": null,
+          "deviation": null,
+          "included": 0
+        },
+        "cost": {
+          "plan": null,
+          "fact": null,
+          "deviation": null,
+          "included": 0
+        },
+        "margin": {
+          "plan": null,
+          "fact": null,
+          "deviation": null,
+          "included": 0
+        },
+        "marginPct": {
+          "plan": null,
+          "fact": null,
+          "deviation": null,
+          "included": 0
+        }
+      },
+      "unlinked": {
+        "count": 0,
+        "amount": "0.00"
+      },
+      "projects": [
+        {
+          "id": "b3657de2-8ec6-51ab-b73a-0f4e44745546",
+          "name": "Пример ТЗ: проект В"
+        }
+      ],
+      "responsibles": []
+    },
+    "projects": {
+      "items": [
+        {
+          "projectPeriodId": "a33f6e87-3047-5f54-b142-91c5aacf5473",
+          "projectId": "b3657de2-8ec6-51ab-b73a-0f4e44745546",
+          "projectName": "Пример ТЗ: проект В",
+          "seqNo": 1,
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "responsible": null,
+          "fact": {
+            "check": "200000.00",
+            "fot": null,
+            "contractors": "0.00",
+            "team": null,
+            "teamConfirmed": null,
+            "teamPreliminary": null,
+            "tax": "6000.00",
+            "admin": "68750.00",
+            "cost": null,
+            "margin": null,
+            "marginPct": null
+          },
+          "plan": null,
+          "deviation": null,
+          "complete": false,
+          "version": "80df477fc69b5edffc30b5100a04996f",
+          "known": {
+            "fot": "0.00",
+            "contractors": "0.00"
+          },
+          "bonuses": null,
+          "reasons": [
+            {
+              "code": "LINES_NEED_REVIEW",
+              "article": "FOT",
+              "month": "2026-12-01",
+              "issue": "RATE_NOT_AGREED"
+            }
+          ]
+        }
+      ],
+      "meta": {
+        "total": 1,
+        "page": 1,
+        "limit": 20
+      }
+    },
+    "card": {
+      "projectPeriodId": "a33f6e87-3047-5f54-b142-91c5aacf5473",
+      "projectId": "b3657de2-8ec6-51ab-b73a-0f4e44745546",
+      "projectName": "Пример ТЗ: проект В",
+      "directionId": "51940fb3-233f-4d83-8b9e-3cf916f96156",
+      "seqNo": 1,
+      "startsOn": "2026-12-01",
+      "endsOn": "2026-12-31",
+      "currency": "KZT",
+      "plan": null,
+      "checkKzt": "200000.00",
+      "actual": {
+        "status": "NOT_CALCULATED",
+        "reasons": ["LINES_NEED_REVIEW"],
+        "fotApproved": "0.00",
+        "fotPreliminary": "0.00",
+        "salaryShare": "0.00",
+        "fotTotal": null,
+        "fotKnown": "0.00",
+        "taxAmount": "6000.00",
+        "adminShare": "68750.00",
+        "costTotal": null,
+        "margin": null,
+        "marginPct": null
+      },
+      "deviation": null,
+      "adwave": null,
+      "production": {
+        "version": "80df477fc69b5edffc30b5100a04996f",
+        "freshness": "CURRENT",
+        "updatedAt": null,
+        "complete": false,
+        "fact": {
+          "check": "200000.00",
+          "fot": null,
+          "contractors": "0.00",
+          "team": null,
+          "teamConfirmed": null,
+          "teamPreliminary": null,
+          "tax": "6000.00",
+          "admin": "68750.00",
+          "cost": null,
+          "margin": null,
+          "marginPct": null
+        },
+        "plan": null,
+        "deviation": null,
+        "known": {
+          "fot": "0.00",
+          "contractors": "0.00"
+        },
+        "bonuses": null,
+        "lateAdjustments": null,
+        "byMonth": [],
+        "months": [
+          {
+            "month": "2026-12-01",
+            "status": "OPEN"
+          }
+        ],
+        "profileSource": "PARAMETERS",
+        "parameterSetId": "818b4632-5034-4449-a507-dc15e58e5035",
+        "profile": {
+          "taxRate": "0.03",
+          "plannedProjectsCount": "5",
+          "avgAgencyCheck": "2560000",
+          "adminExpensesTotal": "4400000.00"
+        },
+        "problems": [
+          {
+            "code": "LINES_NEED_REVIEW",
+            "article": "FOT",
+            "month": "2026-12-01",
+            "employeeId": "20302120-ae9b-5bd9-bbc2-166e0c7fd65b",
+            "assignmentId": "4a40defc-0d5b-555c-adad-3a14c743adf0",
+            "issue": "RATE_NOT_AGREED",
+            "employeeName": "Пример: сотрудник без ставки"
+          }
+        ]
+      }
+    },
+    "costs": {
+      "projectPeriodId": "a33f6e87-3047-5f54-b142-91c5aacf5473",
+      "projectId": "b3657de2-8ec6-51ab-b73a-0f4e44745546",
+      "version": "80df477fc69b5edffc30b5100a04996f",
+      "detailed": true,
+      "byMonth": [],
+      "lateAdjustments": null,
+      "roles": [],
+      "components": [],
+      "total": "0.00",
+      "items": [],
+      "meta": {
+        "total": 0,
+        "page": 1,
+        "limit": 5
+      }
+    },
+    "metric": {
+      "metric": "margin",
+      "value": null,
+      "included": 0,
+      "total": 1,
+      "items": [
+        {
+          "projectPeriodId": "a33f6e87-3047-5f54-b142-91c5aacf5473",
+          "projectId": "b3657de2-8ec6-51ab-b73a-0f4e44745546",
+          "projectName": "Пример ТЗ: проект В",
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31",
+          "included": false,
+          "value": null,
+          "reasons": [
+            {
+              "code": "LINES_NEED_REVIEW",
+              "article": "FOT",
+              "month": "2026-12-01",
+              "issue": "RATE_NOT_AGREED"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

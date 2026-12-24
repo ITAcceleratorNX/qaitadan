@@ -3889,6 +3889,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/production-finance/projects/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Экономика Production: итоги, охват, план и факт, версия */
+        get: operations["ProductionReportController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/production-finance/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Экономика Production: договорные периоды */
+        get: operations["ProductionReportController_rows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/production-finance/projects/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Выгрузить экономику Production в Excel */
+        get: operations["ProductionReportController_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/production-finance/projects/metrics/{metric}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Состав показателя: вошедшие и исключённые периоды с причинами */
+        get: operations["ProductionReportController_metric"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/invoices": {
         parameters: {
             query?: never;
@@ -4477,7 +4545,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Экономика периода; ФОТ по сотрудникам и оклады — с правом на основания начислений */
+        /** Экономика периода; сотрудники в причинах — с правом на основания начислений */
         get: operations["ProjectEconomicsController_get"];
         put?: never;
         post?: never;
@@ -4499,6 +4567,26 @@ export interface paths {
          * @description Сумма до и после изменения, дни, доля, источник ставки и ссылка на исходную часть переноса. Доступ «свои» — только собственные строки; чужой период — NOT_FOUND.
          */
         get: operations["ProjectEconomicsController_breakdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/project-economics/{periodId}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Расшифровка затрат периода Production до начисления 3.2
+         * @description Месяцы работы видны вместе с экономикой; роли, сотрудники, ставки и база оклада — только с правом на основания начислений. Чужой период — NOT_FOUND.
+         */
+        get: operations["ProjectEconomicsController_costs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9583,6 +9671,155 @@ export interface components {
             incomingLines: components["schemas"]["CarryLineResponse"][];
             futureLines: components["schemas"]["CarryLineResponse"][];
         };
+        ProductionTotalsResponse: {
+            check: components["schemas"]["MetricTotalResponse"];
+            fot: components["schemas"]["MetricTotalResponse"];
+            contractors: components["schemas"]["MetricTotalResponse"];
+            team: components["schemas"]["MetricTotalResponse"];
+            teamConfirmed: components["schemas"]["MetricTotalResponse"];
+            teamPreliminary: components["schemas"]["MetricTotalResponse"];
+            tax: components["schemas"]["MetricTotalResponse"];
+            admin: components["schemas"]["MetricTotalResponse"];
+            cost: components["schemas"]["MetricTotalResponse"];
+            margin: components["schemas"]["MetricTotalResponse"];
+            marginPct: components["schemas"]["MetricTotalResponse"];
+        };
+        ProductionComparisonResponse: {
+            check: components["schemas"]["MetricComparisonResponse"];
+            fot: components["schemas"]["MetricComparisonResponse"];
+            contractors: components["schemas"]["MetricComparisonResponse"];
+            team: components["schemas"]["MetricComparisonResponse"];
+            tax: components["schemas"]["MetricComparisonResponse"];
+            admin: components["schemas"]["MetricComparisonResponse"];
+            cost: components["schemas"]["MetricComparisonResponse"];
+            margin: components["schemas"]["MetricComparisonResponse"];
+            marginPct: components["schemas"]["MetricComparisonResponse"];
+        };
+        UnlinkedResponse: {
+            count: number;
+            amount: string;
+        };
+        ProductionReportSummaryResponse: {
+            /** @description Версия данных: передаётся в остальные запросы */
+            version: string;
+            directionId: string;
+            /** @enum {string} */
+            currency: "KZT";
+            /**
+             * @description UPDATING и OUTDATED — показана прежняя успешная версия, выгрузка закрыта
+             * @enum {string}
+             */
+            state: "CURRENT" | "UPDATING" | "OUTDATED" | "NO_DATA";
+            /**
+             * Format: date-time
+             * @description Последний успешный расчёт
+             */
+            updatedAt: string | null;
+            /** @description Есть право на выгрузку */
+            canExport: boolean;
+            /** @description Доступно строк до фильтров */
+            available: number;
+            directionName: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            periods: number;
+            incomplete: number;
+            totals: components["schemas"]["ProductionTotalsResponse"];
+            comparison: components["schemas"]["ProductionComparisonResponse"];
+            /** @description Начисления без проекта за месяцы отчёта; null — нет права на основания */
+            unlinked: components["schemas"]["UnlinkedResponse"] | null;
+            projects: components["schemas"]["ReportOptionResponse"][];
+            responsibles: components["schemas"]["ReportOptionResponse"][];
+        };
+        ProductionFactResponse: {
+            check: string | null;
+            /** @description В плане null — «Нет разбивки плана»: известна только команда */
+            fot: string | null;
+            contractors: string | null;
+            /** @description ФОТ и подряд вместе */
+            team: string | null;
+            tax: string | null;
+            admin: string | null;
+            cost: string | null;
+            margin: string | null;
+            /** @description Доля: 0,4129 — это 41,29 %; в отклонении — проц. пункты */
+            marginPct: string | null;
+            teamConfirmed: string | null;
+            teamPreliminary: string | null;
+        };
+        ProductionPlanResponse: {
+            check: string | null;
+            /** @description В плане null — «Нет разбивки плана»: известна только команда */
+            fot: string | null;
+            contractors: string | null;
+            /** @description ФОТ и подряд вместе */
+            team: string | null;
+            tax: string | null;
+            admin: string | null;
+            cost: string | null;
+            margin: string | null;
+            /** @description Доля: 0,4129 — это 41,29 %; в отклонении — проц. пункты */
+            marginPct: string | null;
+        };
+        ProductionKnownResponse: {
+            /** @description Известная часть ФОТ, когда посчитано не всё */
+            fot: string;
+            contractors: string;
+        };
+        ProductionReasonResponse: {
+            code: string;
+            /** @enum {string} */
+            article?: "FOT" | "CONTRACTORS";
+            /** Format: date */
+            month?: string;
+            /** @description Код блокера начисления */
+            issue?: string;
+        };
+        ProductionReportRowResponse: {
+            projectPeriodId: string;
+            projectId: string;
+            projectName: string;
+            seqNo: number;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            responsible: components["schemas"]["ReportOptionResponse"] | null;
+            fact: components["schemas"]["ProductionFactResponse"];
+            plan: components["schemas"]["ProductionPlanResponse"] | null;
+            deviation: components["schemas"]["ProductionPlanResponse"] | null;
+            complete: boolean;
+            /** @description Версия расчёта периода: та же, что в карточке */
+            version: string;
+            known: components["schemas"]["ProductionKnownResponse"];
+            /** @description Премии: в расходы не входят */
+            bonuses: string | null;
+            reasons: components["schemas"]["ProductionReasonResponse"][];
+        };
+        ProductionMetricPeriodResponse: {
+            projectPeriodId: string;
+            projectId: string;
+            projectName: string;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            included: boolean;
+            value: string | null;
+            reasons: components["schemas"]["ProductionReasonResponse"][];
+        };
+        ProductionMetricResponse: {
+            /** @description null — значения нет, а не 0 */
+            value: string | null;
+            /** @description Сколько периодов вошло в сумму */
+            included: number;
+            total: number;
+            /** @enum {string} */
+            metric: "check" | "fot" | "contractors" | "team" | "tax" | "admin" | "cost" | "margin" | "marginPct" | "teamConfirmed" | "teamPreliminary";
+            items: components["schemas"]["ProductionMetricPeriodResponse"][];
+        };
         InvoiceResponse: {
             id: string;
             projectId: string;
@@ -10187,6 +10424,7 @@ export interface components {
         };
         PlanResponse: {
             calculationId: string;
+            parameterSetId: string;
             checkAmount: string;
             fotTotal: string;
             taxAmount: string;
@@ -10202,7 +10440,7 @@ export interface components {
             /** @enum {string} */
             status: "CALCULATED" | "NOT_CALCULATED";
             /** @description Почему посчитано не всё */
-            reasons?: ("CHECK_MISSING" | "PARAMETERS_MISSING" | "SALARY_BASE_MISSING" | "LINES_NEED_REVIEW" | "MONTH_NOT_CALCULATED" | "SALARY_SPLIT_RULE_MISSING" | "ADJUSTMENT_PERIOD_AMBIGUOUS" | "ADMIN_BASE_MISSING")[];
+            reasons?: ("CHECK_MISSING" | "PARAMETERS_MISSING" | "SALARY_BASE_MISSING" | "LINES_NEED_REVIEW" | "MONTH_NOT_CALCULATED" | "SALARY_SPLIT_RULE_MISSING" | "ADJUSTMENT_PERIOD_AMBIGUOUS" | "ADMIN_BASE_MISSING" | "ADMIN_SALARY_SPLIT_MISSING" | "PERIOD_UNKNOWN" | "COSTS_MISSING")[];
             /** @description ФОТ по подтверждённым строкам */
             fotApproved?: string;
             /** @description ФОТ по предварительным строкам */
@@ -10270,6 +10508,71 @@ export interface components {
             /** @description Возврат клиенту, отдельно от ФОТ */
             refundKzt: string | null;
         };
+        LateAdjustmentsResponse: {
+            count: number;
+            amount: string;
+            marginEffect: string;
+            /** Format: date-time */
+            lastAt: string | null;
+        };
+        ProductionMonthResponse: {
+            /**
+             * Format: date
+             * @description Месяц работы
+             */
+            month: string;
+            fot: string;
+            contractors: string;
+            confirmed: string;
+            preliminary: string;
+        };
+        ProductionMonthStatusResponse: {
+            /** Format: date */
+            month: string;
+            /**
+             * @description null — месяц ещё не рассчитывался
+             * @enum {string|null}
+             */
+            status: "OPEN" | "CONFIRMED" | "CLOSED" | null;
+        };
+        ProductionProblemResponse: {
+            code: string;
+            /** @enum {string} */
+            article?: "FOT" | "CONTRACTORS";
+            /** Format: date */
+            month?: string;
+            /** @description Код блокера начисления */
+            issue?: string;
+            employeeId?: string;
+            employeeName?: string | null;
+            assignmentId?: string;
+        };
+        ProductionEconomicsResponse: {
+            /** @description Одинакова в карточке, сводке и Excel */
+            version: string;
+            /**
+             * @description STALE — условия или команда изменились после расчёта
+             * @enum {string}
+             */
+            freshness: "NOT_CALCULATED" | "CURRENT" | "UPDATING" | "STALE" | "FAILED" | "LOCKED";
+            /** Format: date-time */
+            updatedAt: string | null;
+            complete: boolean;
+            fact: components["schemas"]["ProductionFactResponse"];
+            plan: components["schemas"]["ProductionPlanResponse"] | null;
+            deviation: components["schemas"]["ProductionPlanResponse"] | null;
+            known: components["schemas"]["ProductionKnownResponse"];
+            /** @description Премии и комиссии: показаны отдельно, в расходы не входят */
+            bonuses: string | null;
+            lateAdjustments: components["schemas"]["LateAdjustmentsResponse"] | null;
+            byMonth: components["schemas"]["ProductionMonthResponse"][];
+            months: components["schemas"]["ProductionMonthStatusResponse"][];
+            /** @enum {string|null} */
+            profileSource: "PLAN" | "PARAMETERS" | null;
+            parameterSetId: string | null;
+            profile: components["schemas"]["PlanProfileResponse"] | null;
+            problems: components["schemas"]["ProductionProblemResponse"][];
+        };
         ProjectEconomicsResponse: {
             projectPeriodId: string;
             projectId: string;
@@ -10287,43 +10590,8 @@ export interface components {
             deviation: components["schemas"]["DeviationResponse"] | null;
             /** @description Только направление с оплатой AdWave */
             adwave: components["schemas"]["AdwaveEconomicsResponse"] | null;
-        };
-        FotGroupResponse: {
-            employeeId: string;
-            employeeName: string;
-            /** @enum {string} */
-            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
-            /** @enum {string} */
-            status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
-            count: number;
-            amountKzt: string;
-        };
-        SalaryShareResponse: {
-            employeeId: string;
-            employeeName: string;
-            month: string;
-            salaryKzt: string;
-            plannedProjects: number | null;
-        };
-        ProjectEconomicsDetailResponse: {
-            projectPeriodId: string;
-            projectId: string;
-            projectName: string;
-            directionId: string;
-            seqNo: number;
-            startsOn: string;
-            endsOn: string;
-            /** @enum {string} */
-            currency: "KZT";
-            plan: components["schemas"]["PlanResponse"] | null;
-            /** @description Договорный чек, KZT */
-            checkKzt: string | null;
-            actual: components["schemas"]["ActualResponse"];
-            deviation: components["schemas"]["DeviationResponse"] | null;
-            /** @description Только направление с оплатой AdWave */
-            adwave: components["schemas"]["AdwaveEconomicsResponse"] | null;
-            fot?: components["schemas"]["FotGroupResponse"][];
-            salaryShares?: components["schemas"]["SalaryShareResponse"][];
+            /** @description Статьи ТЗ 3.4; null — направление с оплатой AdWave */
+            production: components["schemas"]["ProductionEconomicsResponse"] | null;
         };
         BreakdownComponentResponse: {
             code: string;
@@ -10401,6 +10669,89 @@ export interface components {
             totalDelta: string;
             complete: boolean;
             items: components["schemas"]["BreakdownRowResponse"][];
+            meta: components["schemas"]["BreakdownMetaResponse"];
+        };
+        CostRoleResponse: {
+            roleId: string | null;
+            roleName: string | null;
+            plan: string | null;
+            fact: string;
+            deviation: string | null;
+        };
+        CostComponentResponse: {
+            /** @enum {string} */
+            article: "FOT" | "CONTRACTORS";
+            /** @enum {string} */
+            component: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "MANUAL" | "ADJUSTMENT" | "BONUS";
+            count: number;
+            confirmed: string;
+            preliminary: string;
+            amount: string;
+        };
+        CostSalaryResponse: {
+            /** @description Месячный оклад целиком */
+            amount: string;
+            /** @description Норматив проектов: делитель */
+            plannedProjects: number | null;
+        };
+        CostLineResponse: {
+            accrualId: string;
+            accrualVersion: number;
+            /** @enum {string} */
+            article: "FOT" | "CONTRACTORS";
+            /** @enum {string} */
+            component: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "MANUAL" | "ADJUSTMENT" | "BONUS";
+            employeeId: string;
+            employeeName: string;
+            roleName: string | null;
+            assignmentId: string | null;
+            /** @description Задача с принятой работой */
+            taskId: string | null;
+            quantity: string | null;
+            unitRate: string | null;
+            comment: string | null;
+            /**
+             * Format: date
+             * @description Месяц работы
+             */
+            month: string;
+            /**
+             * Format: date
+             * @description Месяц начисления
+             */
+            registeredMonth: string;
+            /** Format: date-time */
+            registeredAt: string;
+            /** @enum {string|null} */
+            monthStatus: "OPEN" | "CONFIRMED" | "CLOSED" | null;
+            /** @description Исходная часть поправки */
+            adjustsAccrualId: string | null;
+            /** @description Сумма периода со знаком */
+            amount: string;
+            /** @description Сумма исходной строки целиком */
+            sourceAmount: string;
+            marginEffect: string;
+            confirmed: boolean;
+            /**
+             * @description Почему строка не вошла в расходы; null — вошла
+             * @enum {string|null}
+             */
+            exclusion: "SHARED_MONTH" | "ADMIN_EXPENSES" | "ADMIN_SPLIT_MISSING" | "BONUS_RULE_MISSING" | "PERIOD_UNKNOWN" | null;
+            salary: components["schemas"]["CostSalaryResponse"] | null;
+        };
+        ProductionCostsResponse: {
+            projectPeriodId: string;
+            projectId: string;
+            version: string;
+            /** @description Есть право на основания: видны роли, люди и ставки */
+            detailed: boolean;
+            byMonth: components["schemas"]["ProductionMonthResponse"][];
+            lateAdjustments: components["schemas"]["LateAdjustmentsResponse"] | null;
+            roles: components["schemas"]["CostRoleResponse"][];
+            components: components["schemas"]["CostComponentResponse"][];
+            /** @description Сумма всей выборки; null — нет права на основания */
+            total: string | null;
+            items: components["schemas"]["CostLineResponse"][];
             meta: components["schemas"]["BreakdownMetaResponse"];
         };
         AccrualSummaryResponse: {
@@ -11152,7 +11503,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "ADWAVE_REPORT_CHANGED" | "ADWAVE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCE_REPORT_CHANGED" | "FINANCE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -11163,7 +11514,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "ADWAVE_SCHEME_INVALID" | "ADWAVE_TERMS_INVALID" | "ADWAVE_DIRECTION_UNAVAILABLE" | "ADWAVE_QUALITY_INVALID" | "ADWAVE_QUALITY_NOT_ASSIGNED" | "ADWAVE_ADJUSTMENT_INVALID" | "ADWAVE_PAYROLL_KEY_REUSED" | "ADWAVE_STATEMENT_REASON_REQUIRED" | "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_PERIOD_NOT_STARTED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_SHARE_INVALID" | "ASSIGNMENT_OUTSIDE_PERIOD" | "TRANSFER_INVALID" | "PERIOD_TERMINATION_OUTSIDE" | "PERIOD_FACTS_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "ANALYTICS_RANGE_INVALID" | "PROLONGATION_CALL_REQUIRED" | "PROLONGATION_CALL_INCOMPLETE" | "PROLONGATION_REPORT_URL_INVALID" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "ADWAVE_SCHEME_INVALID" | "ADWAVE_TERMS_INVALID" | "PRODUCTION_DIRECTION_UNAVAILABLE" | "ADWAVE_DIRECTION_UNAVAILABLE" | "ADWAVE_QUALITY_INVALID" | "ADWAVE_QUALITY_NOT_ASSIGNED" | "ADWAVE_ADJUSTMENT_INVALID" | "ADWAVE_PAYROLL_KEY_REUSED" | "ADWAVE_STATEMENT_REASON_REQUIRED" | "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_PERIOD_NOT_STARTED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_SHARE_INVALID" | "ASSIGNMENT_OUTSIDE_PERIOD" | "TRANSFER_INVALID" | "PERIOD_TERMINATION_OUTSIDE" | "PERIOD_FACTS_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "ANALYTICS_RANGE_INVALID" | "PROLONGATION_CALL_REQUIRED" | "PROLONGATION_CALL_INCOMPLETE" | "PROLONGATION_REPORT_URL_INVALID" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -11513,6 +11864,17 @@ export type AccrualReportSummaryResponse = components['schemas']['AccrualReportS
 export type AccrualReportRowResponse = components['schemas']['AccrualReportRowResponse'];
 export type CarryLineResponse = components['schemas']['CarryLineResponse'];
 export type AccrualReportEmployeeResponse = components['schemas']['AccrualReportEmployeeResponse'];
+export type ProductionTotalsResponse = components['schemas']['ProductionTotalsResponse'];
+export type ProductionComparisonResponse = components['schemas']['ProductionComparisonResponse'];
+export type UnlinkedResponse = components['schemas']['UnlinkedResponse'];
+export type ProductionReportSummaryResponse = components['schemas']['ProductionReportSummaryResponse'];
+export type ProductionFactResponse = components['schemas']['ProductionFactResponse'];
+export type ProductionPlanResponse = components['schemas']['ProductionPlanResponse'];
+export type ProductionKnownResponse = components['schemas']['ProductionKnownResponse'];
+export type ProductionReasonResponse = components['schemas']['ProductionReasonResponse'];
+export type ProductionReportRowResponse = components['schemas']['ProductionReportRowResponse'];
+export type ProductionMetricPeriodResponse = components['schemas']['ProductionMetricPeriodResponse'];
+export type ProductionMetricResponse = components['schemas']['ProductionMetricResponse'];
 export type InvoiceResponse = components['schemas']['InvoiceResponse'];
 export type PaymentResponse = components['schemas']['PaymentResponse'];
 export type ScheduleResponse = components['schemas']['ScheduleResponse'];
@@ -11562,10 +11924,12 @@ export type DeviationResponse = components['schemas']['DeviationResponse'];
 export type EconomicsRunResponse = components['schemas']['EconomicsRunResponse'];
 export type EconomicsProblemResponse = components['schemas']['EconomicsProblemResponse'];
 export type AdwaveEconomicsResponse = components['schemas']['AdwaveEconomicsResponse'];
+export type LateAdjustmentsResponse = components['schemas']['LateAdjustmentsResponse'];
+export type ProductionMonthResponse = components['schemas']['ProductionMonthResponse'];
+export type ProductionMonthStatusResponse = components['schemas']['ProductionMonthStatusResponse'];
+export type ProductionProblemResponse = components['schemas']['ProductionProblemResponse'];
+export type ProductionEconomicsResponse = components['schemas']['ProductionEconomicsResponse'];
 export type ProjectEconomicsResponse = components['schemas']['ProjectEconomicsResponse'];
-export type FotGroupResponse = components['schemas']['FotGroupResponse'];
-export type SalaryShareResponse = components['schemas']['SalaryShareResponse'];
-export type ProjectEconomicsDetailResponse = components['schemas']['ProjectEconomicsDetailResponse'];
 export type BreakdownComponentResponse = components['schemas']['BreakdownComponentResponse'];
 export type BreakdownSalaryResponse = components['schemas']['BreakdownSalaryResponse'];
 export type BreakdownAdjustmentResponse = components['schemas']['BreakdownAdjustmentResponse'];
@@ -11573,6 +11937,11 @@ export type BreakdownSourceResponse = components['schemas']['BreakdownSourceResp
 export type BreakdownRowResponse = components['schemas']['BreakdownRowResponse'];
 export type BreakdownMetaResponse = components['schemas']['BreakdownMetaResponse'];
 export type EconomicsBreakdownResponse = components['schemas']['EconomicsBreakdownResponse'];
+export type CostRoleResponse = components['schemas']['CostRoleResponse'];
+export type CostComponentResponse = components['schemas']['CostComponentResponse'];
+export type CostSalaryResponse = components['schemas']['CostSalaryResponse'];
+export type CostLineResponse = components['schemas']['CostLineResponse'];
+export type ProductionCostsResponse = components['schemas']['ProductionCostsResponse'];
 export type AccrualSummaryResponse = components['schemas']['AccrualSummaryResponse'];
 export type ReportingPeriodsResponse = components['schemas']['ReportingPeriodsResponse'];
 export type CountedResponse = components['schemas']['CountedResponse'];
@@ -33189,7 +33558,7 @@ export interface operations {
                 negativeMargin?: boolean;
                 /** @description Только маржа ниже плана */
                 belowPlan?: boolean;
-                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
                 version: string;
                 sort?: "project" | "startsOn" | "check" | "fot" | "cost" | "margin" | "marginPct" | "marginDeviation";
                 order?: "asc" | "desc";
@@ -33295,7 +33664,7 @@ export interface operations {
                 negativeMargin?: boolean;
                 /** @description Только маржа ниже плана */
                 belowPlan?: boolean;
-                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
                 version: string;
                 sort?: "project" | "startsOn" | "check" | "fot" | "cost" | "margin" | "marginPct" | "marginDeviation";
                 order?: "asc" | "desc";
@@ -33389,7 +33758,7 @@ export interface operations {
                 negativeMargin?: boolean;
                 /** @description Только маржа ниже плана */
                 belowPlan?: boolean;
-                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
                 version: string;
             };
             header?: never;
@@ -33486,7 +33855,7 @@ export interface operations {
                 negativeMargin?: boolean;
                 /** @description Только маржа ниже плана */
                 belowPlan?: boolean;
-                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
                 version: string;
             };
             header?: never;
@@ -33666,7 +34035,7 @@ export interface operations {
                 /** @description Только начисления проекта: общий оклад и выплата скрыты */
                 projectId?: string;
                 status?: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
-                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
                 version: string;
                 sort?: "employee" | "confirmed" | "preliminary" | "incoming" | "payable" | "future";
                 order?: "asc" | "desc";
@@ -33767,7 +34136,7 @@ export interface operations {
                 /** @description Только начисления проекта: общий оклад и выплата скрыты */
                 projectId?: string;
                 status?: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
-                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
                 version: string;
                 sort?: "employee" | "confirmed" | "preliminary" | "incoming" | "payable" | "future";
                 order?: "asc" | "desc";
@@ -33856,7 +34225,7 @@ export interface operations {
                 /** @description Только начисления проекта: общий оклад и выплата скрыты */
                 projectId?: string;
                 status?: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
-                /** @description Версия из сводки с теми же фильтрами; другая — ADWAVE_REPORT_CHANGED */
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
                 version: string;
             };
             header?: never;
@@ -33876,6 +34245,396 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["AccrualReportEmployeeResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionReportController_summary: {
+        parameters: {
+            query?: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Начало договорного периода с даты; по умолчанию — 1-е число */
+                from?: string;
+                /** @description По дату включительно; по умолчанию — конец месяца */
+                to?: string;
+                projectId?: string;
+                responsibleUserId?: string;
+                completeness?: "COMPLETE" | "INCOMPLETE";
+                /** @description Только отрицательная маржа */
+                negativeMargin?: boolean;
+                /** @description Только маржа ниже плана */
+                belowPlan?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProductionReportSummaryResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionReportController_rows: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Начало договорного периода с даты; по умолчанию — 1-е число */
+                from?: string;
+                /** @description По дату включительно; по умолчанию — конец месяца */
+                to?: string;
+                projectId?: string;
+                responsibleUserId?: string;
+                completeness?: "COMPLETE" | "INCOMPLETE";
+                /** @description Только отрицательная маржа */
+                negativeMargin?: boolean;
+                /** @description Только маржа ниже плана */
+                belowPlan?: boolean;
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
+                version: string;
+                sort?: "project" | "startsOn" | "check" | "fot" | "contractors" | "cost" | "margin" | "marginPct" | "costDeviation" | "marginDeviation" | "marginPctDeviation";
+                order?: "asc" | "desc";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProductionReportRowResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionReportController_export: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Начало договорного периода с даты; по умолчанию — 1-е число */
+                from?: string;
+                /** @description По дату включительно; по умолчанию — конец месяца */
+                to?: string;
+                projectId?: string;
+                responsibleUserId?: string;
+                completeness?: "COMPLETE" | "INCOMPLETE";
+                /** @description Только отрицательная маржа */
+                negativeMargin?: boolean;
+                /** @description Только маржа ниже плана */
+                belowPlan?: boolean;
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
+                version: string;
+                sort?: "project" | "startsOn" | "check" | "fot" | "contractors" | "cost" | "margin" | "marginPct" | "costDeviation" | "marginDeviation" | "marginPctDeviation";
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Файл XLSX */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionReportController_metric: {
+        parameters: {
+            query: {
+                /** @description Направление; по умолчанию — AdWave */
+                directionId?: string;
+                /** @description Начало договорного периода с даты; по умолчанию — 1-е число */
+                from?: string;
+                /** @description По дату включительно; по умолчанию — конец месяца */
+                to?: string;
+                projectId?: string;
+                responsibleUserId?: string;
+                completeness?: "COMPLETE" | "INCOMPLETE";
+                /** @description Только отрицательная маржа */
+                negativeMargin?: boolean;
+                /** @description Только маржа ниже плана */
+                belowPlan?: boolean;
+                /** @description Версия из сводки с теми же фильтрами; другая — FINANCE_REPORT_CHANGED */
+                version: string;
+            };
+            header?: never;
+            path: {
+                metric: "check" | "fot" | "contractors" | "team" | "tax" | "admin" | "cost" | "margin" | "marginPct" | "teamConfirmed" | "teamPreliminary";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProductionMetricResponse"];
                     };
                 };
             };
@@ -37155,7 +37914,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["ProjectEconomicsDetailResponse"];
+                        data: components["schemas"]["ProjectEconomicsResponse"];
                     };
                 };
             };
@@ -37244,6 +38003,94 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["EconomicsBreakdownResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProjectEconomicsController_costs: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                article?: "FOT" | "CONTRACTORS";
+                component?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "MANUAL" | "ADJUSTMENT" | "BONUS";
+                /** @description Версия карточки или строки отчёта; другая — FINANCE_REPORT_CHANGED */
+                version?: string;
+            };
+            header?: never;
+            path: {
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProductionCostsResponse"];
                     };
                 };
             };

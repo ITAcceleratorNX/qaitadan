@@ -1,9 +1,9 @@
 export const FINANCE_ERRORS = {
-  ADWAVE_REPORT_CHANGED: {
+  FINANCE_REPORT_CHANGED: {
     status: 409,
     message: 'Данные отчёта изменились. Обновите отчёт',
   },
-  ADWAVE_REPORT_OUTDATED: {
+  FINANCE_REPORT_OUTDATED: {
     status: 409,
     message:
       'Данные отчёта обновляются или устарели: выгрузка станет доступна после обновления',
@@ -24,6 +24,10 @@ export const FINANCE_ERRORS = {
     status: 409,
     message:
       'С этой даты у сотрудника уже есть условия для этой роли. Выберите другую дату начала',
+  },
+  PRODUCTION_DIRECTION_UNAVAILABLE: {
+    status: 422,
+    message: 'Выберите действующее направление Production',
   },
   ADWAVE_DIRECTION_UNAVAILABLE: {
     status: 422,

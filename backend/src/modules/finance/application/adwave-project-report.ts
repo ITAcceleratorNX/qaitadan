@@ -10,8 +10,6 @@ import {
 } from '../../../platform/http/page';
 import { MoneyDecimal } from '../../../platform/money/money';
 import {
-  addDays,
-  addMonths,
   businessDateToUtc,
   firstDayOfMonth,
   type BusinessDate,
@@ -39,6 +37,8 @@ import {
   assertReport,
   assertVersion,
   canExport,
+  reportOptions,
+  reportRange,
   reportState,
   reportVersion,
 } from './adwave-report-meta';
@@ -54,7 +54,6 @@ export interface ProjectReportOrder {
   readonly order: 'asc' | 'desc';
 }
 
-const MAX_RANGE_DAYS = 366;
 const SNAPSHOT = { isolationLevel: 'RepeatableRead' } as const;
 type AdwaveView =
   Awaited<ReturnType<AdwaveEconomics['views']>> extends Map<string, infer V>
@@ -177,11 +176,7 @@ export class AdwaveProjectReport {
       query.directionId,
     );
     assertReport(access, directionId, exporting);
-    const month = firstDayOfMonth(this.calendar.today());
-    const from = query.from ?? month;
-    const to = query.to ?? addDays(addMonths(firstDayOfMonth(from), 1), -1);
-    if (from > to || addDays(from, MAX_RANGE_DAYS) < to)
-      throw new DomainError('ANALYTICS_RANGE_INVALID');
+    const { from, to } = reportRange(query, this.calendar.today());
     const filter: ProjectReportFilter = {
       projectId: query.projectId,
       responsibleUserId: query.responsibleUserId,
@@ -213,10 +208,6 @@ export class AdwaveProjectReport {
       states,
       plans: periods.map((p) => p.source.plan?.calculationId ?? null),
     };
-    const unique = (items: readonly { id: string; name: string }[]) =>
-      [...new Map(items.map((i) => [i.id, i])).values()].sort((a, b) =>
-        a.name.localeCompare(b.name, 'ru'),
-      );
     return {
       rows,
       views,
@@ -236,10 +227,10 @@ export class AdwaveProjectReport {
         available: all.length,
         ...projectTotals(rows),
         // Списки фильтров — по всему диапазону, а не по отобранным строкам
-        projects: unique(
+        projects: reportOptions(
           all.map((r) => ({ id: r.projectId, name: r.projectName })),
         ),
-        responsibles: unique(all.flatMap((r) => r.responsible ?? [])),
+        responsibles: reportOptions(all.flatMap((r) => r.responsible ?? [])),
       },
     };
   }

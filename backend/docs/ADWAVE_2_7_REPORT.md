@@ -23,7 +23,7 @@
 | `GET /analytics/adwave-finance/accruals/:employeeId` | Проекты, роли, компоненты, поправки, остатки |
 | `GET …/projects/export`, `GET …/accruals/export` | Excel |
 
-Новые ошибки: `ADWAVE_REPORT_CHANGED` (409, данные изменились — обновить отчёт) и `ADWAVE_REPORT_OUTDATED` (409, выгрузка закрыта до обновления). Прежние маршруты не изменились.
+Новые ошибки: `FINANCE_REPORT_CHANGED` (409, данные изменились — обновить отчёт) и `FINANCE_REPORT_OUTDATED` (409, выгрузка закрыта до обновления). Прежние маршруты не изменились.
 
 Примеры без персональных данных: [полный и неполный ответ, начисления](examples/adwave-financial-report.json), [экономика](examples/AdWave_economics_2026-11-01_2027-01-31.xlsx), [начисления](examples/AdWave_accruals_2026-12.xlsx).
 

@@ -3,7 +3,8 @@ import { App } from '../../app/App';
 import type { Permission } from '../../shared/api/schema';
 import { page, renderWithProviders, sessionWith } from '../../test/render';
 import { API, http, ok, server } from '../../test/server';
-import type { Economics, EconomicsDetail } from './api';
+import type { Economics } from './api';
+import { COSTS, PRODUCTION } from '../../test/production';
 
 const ENUMS = {
   accrualKind: [{ code: 'PROJECT_RATE', labelRu: 'Проектная ставка' }],
@@ -12,6 +13,7 @@ const ENUMS = {
 
 const PLAN = {
   calculationId: 'calc-1',
+  parameterSetId: 'set-1',
   checkAmount: '1200000.00',
   fotTotal: '780000.00',
   taxAmount: '36000.00',
@@ -59,6 +61,7 @@ const CALCULATED: Economics = {
   },
   currency: 'KZT',
   adwave: null,
+  production: null,
 };
 
 const MISSING: Economics = {
@@ -70,33 +73,7 @@ const MISSING: Economics = {
   deviation: null,
 };
 
-const DETAIL: EconomicsDetail = {
-  ...CALCULATED,
-  fot: [
-    {
-      employeeId: 'emp-1',
-      employeeName: 'Сотрудник Первый',
-      kind: 'PROJECT_RATE',
-      status: 'APPROVED',
-      count: 1,
-      amountKzt: '702500.00',
-    },
-  ],
-  salaryShares: [
-    {
-      employeeId: 'emp-2',
-      employeeName: 'Сотрудник Второй',
-      month: '2026-10-01',
-      salaryKzt: '500000.00',
-      plannedProjects: 5,
-    },
-  ],
-};
-
-function setup(
-  permissions: Permission[],
-  detail: EconomicsDetail = CALCULATED,
-) {
+function setup(permissions: Permission[], detail: Economics = CALCULATED) {
   const lists: URLSearchParams[] = [];
   server.use(
     http.get(`${API}/references/directions`, () =>
@@ -115,6 +92,7 @@ function setup(
     http.get(`${API}/references/work-units`, () => ok(page([]))),
     http.get(`${API}/references/enums`, () => ok(ENUMS)),
     http.get(`${API}/finance/project-economics/:id`, () => ok(detail)),
+    http.get(`${API}/finance/project-economics/:id/costs`, () => ok(COSTS)),
     http.get(`${API}/finance/project-economics`, ({ request }) => {
       lists.push(new URL(request.url).searchParams);
       return ok(page([CALCULATED, MISSING]));
@@ -167,16 +145,17 @@ describe('экономика проектов', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('с правом на основания — ФОТ и доля окладов по людям', async () => {
-    const { user } = setup(['accrual.basis.read'], DETAIL);
+  it('Production: статьи и начисления по людям — в той же расшифровке', async () => {
+    const { user } = setup(['accrual.basis.read'], {
+      ...CALCULATED,
+      production: PRODUCTION,
+    });
     const row = await screen.findByRole('row', { name: /Проект Альфа/ });
     await user.click(within(row).getByRole('button', { name: 'Подробнее' }));
-    const fot = await screen.findByRole('region', {
-      name: 'ФОТ по сотрудникам',
+    const lines = await screen.findByRole('region', {
+      name: 'Начисления периода',
     });
-    expect(within(fot).getByText('Сотрудник Первый')).toBeVisible();
-    const shares = screen.getByRole('region', { name: 'Доля окладов' });
-    expect(within(shares).getByText('Сотрудник Второй')).toBeVisible();
-    expect(within(shares).getByText(/500\s000/)).toBeVisible();
+    expect(within(lines).getByText('Сотрудник Первый')).toBeVisible();
+    expect(within(lines).getByText(/300\s000/)).toBeVisible();
   });
 });

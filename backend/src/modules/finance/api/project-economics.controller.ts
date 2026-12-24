@@ -12,13 +12,15 @@ import {
 } from '../../../platform/http/api-data-response.decorator';
 import { AdwaveEconomicsBreakdown } from '../application/adwave-economics-breakdown';
 import { FinanceFacade } from '../application/finance-facade';
+import { ProductionCostsBreakdown } from '../application/production-costs';
 import { ProjectEconomicsService } from '../application/project-economics.service';
 import {
   AccrualSummaryQueryDto,
   AccrualSummaryResponse,
   BreakdownQueryDto,
   EconomicsBreakdownResponse,
-  ProjectEconomicsDetailResponse,
+  ProductionCostsQueryDto,
+  ProductionCostsResponse,
   ProjectEconomicsQueryDto,
   ProjectEconomicsResponse,
 } from './dto/project-economics.dto';
@@ -33,6 +35,7 @@ export class ProjectEconomicsController {
     private readonly economics: ProjectEconomicsService,
     private readonly facade: FinanceFacade,
     private readonly breakdowns: AdwaveEconomicsBreakdown,
+    private readonly production: ProductionCostsBreakdown,
   ) {}
 
   @Get('project-economics')
@@ -52,9 +55,9 @@ export class ProjectEconomicsController {
   @RequirePermission(P.PROJECT_FINANCE_READ)
   @ApiOperation({
     summary:
-      'Экономика периода; ФОТ по сотрудникам и оклады — с правом на основания начислений',
+      'Экономика периода; сотрудники в причинах — с правом на основания начислений',
   })
-  @ApiDataResponse(ProjectEconomicsDetailResponse)
+  @ApiDataResponse(ProjectEconomicsResponse)
   get(
     @CurrentAccess() access: AccessContext,
     @Param('periodId', ParseUUIDPipe) periodId: string,
@@ -76,6 +79,22 @@ export class ProjectEconomicsController {
     @Query() filter: BreakdownQueryDto,
   ) {
     return this.breakdowns.get(access, periodId, filter);
+  }
+
+  @Get('project-economics/:periodId/costs')
+  @RequirePermission(P.PROJECT_FINANCE_READ)
+  @ApiOperation({
+    summary: 'Расшифровка затрат периода Production до начисления 3.2',
+    description:
+      'Месяцы работы видны вместе с экономикой; роли, сотрудники, ставки и база оклада — только с правом на основания начислений. Чужой период — NOT_FOUND.',
+  })
+  @ApiDataResponse(ProductionCostsResponse)
+  costs(
+    @CurrentAccess() access: AccessContext,
+    @Param('periodId', ParseUUIDPipe) periodId: string,
+    @Query() filter: ProductionCostsQueryDto,
+  ) {
+    return this.production.get(access, periodId, filter);
   }
 
   @Get('accrual-summary')

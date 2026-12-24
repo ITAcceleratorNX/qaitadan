@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
+import {
+  addDays,
+  addMonths,
+  firstDayOfMonth,
+  type BusinessDate,
+} from '../../../platform/time/business-date';
 import type { RefreshState } from './adwave-payroll-refresh-query';
 
 /**
@@ -37,7 +43,7 @@ export function reportVersion(access: AccessContext, content: unknown) {
 
 export function assertVersion(expected: string, actual: string) {
   if (expected !== actual)
-    throw new DomainError('ADWAVE_REPORT_CHANGED', { currentVersion: actual });
+    throw new DomainError('FINANCE_REPORT_CHANGED', { currentVersion: actual });
 }
 
 export const canExport = (access: AccessContext, directionId: string) =>
@@ -58,5 +64,27 @@ export function assertReport(
 
 export function assertExportable(state: ReportState) {
   if (state === 'UPDATING' || state === 'OUTDATED')
-    throw new DomainError('ADWAVE_REPORT_OUTDATED');
+    throw new DomainError('FINANCE_REPORT_OUTDATED');
 }
+
+const MAX_RANGE_DAYS = 366;
+
+/** Начало договорного периода с … по … включительно; по умолчанию — текущий месяц CRM. */
+export function reportRange(
+  query: { readonly from?: BusinessDate; readonly to?: BusinessDate },
+  today: BusinessDate,
+) {
+  const from = query.from ?? firstDayOfMonth(today);
+  const to = query.to ?? addDays(addMonths(firstDayOfMonth(from), 1), -1);
+  if (from > to || addDays(from, MAX_RANGE_DAYS) < to)
+    throw new DomainError('ANALYTICS_RANGE_INVALID');
+  return { from, to };
+}
+
+/** Варианты фильтра без повторов, по имени. */
+export const reportOptions = (
+  items: readonly { readonly id: string; readonly name: string }[],
+) =>
+  [...new Map(items.map(({ id, name }) => [id, { id, name }])).values()].sort(
+    (a, b) => a.name.localeCompare(b.name, 'ru'),
+  );

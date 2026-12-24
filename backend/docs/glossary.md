@@ -167,3 +167,8 @@
 | Охват показателя | Сколько договорных периодов вошло в итог: «3 из 4». Остальные исключены, потому что значения нет; причины — в составе показателя | `MetricTotal` | — | `/analytics/adwave-finance/projects/metrics/:metric` |
 | Сумма договорных чеков | Сумма чеков периодов, начавшихся в выбранных датах. Каждый период — один раз и целиком; это не выручка месяца | `check` | — | `/analytics/adwave-finance/projects/summary` |
 | Начисления по проекту | Итог вкладки «Начисления» при выбранном проекте: без общего оклада и поправок без проекта. Сумма к выплате сотруднику в этом отборе скрыта | `projectAmount` | — | `/analytics/adwave-finance/accruals/summary` |
+| Отчёт Production | Финансовый отчёт Qaitadan Production только для чтения: договорные периоды по дате начала, план, расчётный факт и причины отклонений. Готовые начисления не пересчитывает | `ProductionReport`, `ProductionEconomics` | — | `/analytics/production-finance` |
+| Подряд | Начисления внешним исполнителям и студиям (категория «Фрилансер»). Отдельная статья, в ФОТ не входит | `CostArticle` | `employees.category` | `/finance/project-economics/:periodId/costs` |
+| Стоимость команды | ФОТ + подряд. Делится на подтверждённую и предварительную части | `team` | — | `/finance/project-economics` |
+| Нет разбивки плана | В калькуляторе не указан получатель хотя бы одной строки, поэтому плановые ФОТ и подряд отдельно неизвестны. Сравнивается стоимость команды | `productionPlan` | `economics_fot_lines.employee_id` | `/finance/project-economics` |
+| Поздняя поправка | Поправка, внесённая после месяца работы. Меняет расход и маржу исходного месяца | `lateAdjustments` | `accruals.adjusts_accrual_id` | `/finance/project-economics` |

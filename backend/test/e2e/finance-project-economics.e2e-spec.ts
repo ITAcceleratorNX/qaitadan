@@ -19,13 +19,6 @@ interface Economics {
   plan: { fotTotal: string; margin: string } | null;
   actual: Record<string, unknown> & { status: string };
   deviation: { fotTotal: string; margin: string } | null;
-  fot?: {
-    employeeId: string;
-    kind: string;
-    status: string;
-    amountKzt: string;
-  }[];
-  salaryShares?: { employeeId: string; month: string; salaryKzt: string }[];
 }
 interface Page<T> {
   items: T[];
@@ -232,28 +225,26 @@ describe('Финансы: экономика проекта', () => {
       },
       deviation: { fotTotal: '22500.00', margin: '-22500.00' },
     });
-    expect(page.items[0]).not.toHaveProperty('fot');
   });
 
   it('детализация: ФОТ по сотрудникам и оклады — только с правом на основания', async () => {
-    const full = dataOf<Economics>(
-      await ceo.get(`/finance/project-economics/${periodId}`).expect(200),
-    );
-    expect(full.salaryShares).toHaveLength(3);
+    interface Costs {
+      detailed: boolean;
+      components: { component: string; confirmed: string; amount: string }[];
+      items: { component: string; employeeName: string }[];
+    }
+    const path = `/finance/project-economics/${periodId}/costs`;
+    const full = dataOf<Costs>(await ceo.get(path).expect(200));
     expect(
-      full.fot?.map((g) => [g.kind, g.status, g.amountKzt]).sort(),
-    ).toEqual([
-      ['PROJECT_RATE', 'APPROVED', '100000.00'],
-      ['PROJECT_RATE', 'DRAFT', '52500.00'],
-    ]);
-    const margin = dataOf<Economics>(
-      await marginOnly
-        .get(`/finance/project-economics/${periodId}`)
-        .expect(200),
-    );
-    expect(margin.actual).toMatchObject({ margin: '324750.00' });
-    expect(margin).not.toHaveProperty('fot');
-    expect(margin).not.toHaveProperty('salaryShares');
+      full.components.find((c) => c.component === 'PROJECT_RATE'),
+    ).toMatchObject({ confirmed: '100000.00', amount: '152500.00' });
+    expect(full.items.filter((l) => l.component === 'SALARY')).toHaveLength(3);
+    const margin = dataOf<Costs>(await marginOnly.get(path).expect(200));
+    expect(margin).toMatchObject({
+      detailed: false,
+      components: [],
+      items: [],
+    });
   });
 
   it('сводка для аналитики: месяц × направление × вид × статус', async () => {

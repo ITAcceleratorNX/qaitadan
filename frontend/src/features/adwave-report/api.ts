@@ -39,13 +39,13 @@ type AccrualsSort = Pick<
 
 /** Данные изменились с момента загрузки: сводку и таблицу обновляют вместе. */
 export const isReportChanged = (error: unknown) =>
-  error instanceof ApiError && error.code === 'ADWAVE_REPORT_CHANGED';
+  error instanceof ApiError && error.code === 'FINANCE_REPORT_CHANGED';
 
 /**
  * Сводка и страница строк одной версии. Если между двумя запросами данные успели
  * измениться, загрузка повторяется целиком: старые итоги с новыми строками не смешиваются.
  */
-async function loadReport<S extends { version: string }, R>(
+export async function loadReport<S extends { version: string }, R>(
   summaryOf: () => Promise<S>,
   rowsOf: (version: string, page: PageRequest) => Promise<Page<R>>,
   page: PageRequest,
@@ -67,7 +67,7 @@ async function loadReport<S extends { version: string }, R>(
   }
 }
 
-const file = (data: Blob | undefined) => {
+export const file = (data: Blob | undefined) => {
   if (!data) throw new Error('Пустой ответ сервера');
   return data;
 };

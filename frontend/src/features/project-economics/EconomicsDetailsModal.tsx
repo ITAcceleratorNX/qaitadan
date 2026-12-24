@@ -1,93 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { formatDate } from '../../shared/lib/format';
-import { DataTable } from '../../shared/ui/DataTable';
 import { Modal } from '../../shared/ui/Modal';
 import { Loading, ProtectedError } from '../../shared/ui/QueryState';
-import { Detail, formatMonth } from '../accruals/format';
-import { useReferences } from '../references/ReferencesContext';
-import { economicsApi, type EconomicsDetail } from './api';
+import { Detail } from '../accruals/format';
+import { ProductionEconomics } from '../production-economics/ProductionEconomics';
+import { economicsApi } from './api';
 import { ActualState, money, NotCalculatedReasons } from './format';
 import { PlanFactTable } from './PlanFactTable';
 
-type Fot = NonNullable<EconomicsDetail['fot']>[number];
-type Share = NonNullable<EconomicsDetail['salaryShares']>[number];
-
-/** План, расчётный факт и отклонение периода; разбивка ФОТ — только с правом на основания. */
-function Breakdown({ economics }: { economics: EconomicsDetail }) {
-  const { label } = useReferences();
-  if (!economics.fot) return null;
-  return (
-    <>
-      <h3>ФОТ по сотрудникам</h3>
-      <DataTable<Fot>
-        label="ФОТ по сотрудникам"
-        rows={economics.fot}
-        rowKey={(row) => `${row.employeeId}:${row.kind}:${row.status}`}
-        empty={<p className="hint">Начислений по периоду ещё нет.</p>}
-        columns={[
-          {
-            key: 'employee',
-            header: 'Сотрудник',
-            render: (row) => row.employeeName,
-          },
-          {
-            key: 'kind',
-            header: 'Вид',
-            render: (row) => label('accrualKind', row.kind),
-          },
-          {
-            key: 'status',
-            header: 'Статус',
-            render: (row) => label('accrualStatus', row.status),
-          },
-          {
-            key: 'amount',
-            header: 'Сумма',
-            align: 'end',
-            render: (row) => money(row.amountKzt),
-          },
-        ]}
-      />
-      {economics.salaryShares && economics.salaryShares.length > 0 && (
-        <>
-          <h3>Доля окладов</h3>
-          <DataTable<Share>
-            label="Доля окладов"
-            rows={economics.salaryShares}
-            rowKey={(row) => `${row.employeeId}:${row.month}`}
-            empty={null}
-            columns={[
-              {
-                key: 'employee',
-                header: 'Сотрудник',
-                render: (row) => row.employeeName,
-              },
-              {
-                key: 'month',
-                header: 'Месяц',
-                render: (row) => formatMonth(row.month),
-              },
-              {
-                key: 'salary',
-                header: 'Оклад',
-                align: 'end',
-                render: (row) => money(row.salaryKzt),
-              },
-              {
-                key: 'projects',
-                header: 'Проектов в плане',
-                align: 'end',
-                render: (row) => row.plannedProjects ?? '—',
-              },
-            ]}
-          />
-        </>
-      )}
-    </>
-  );
-}
-
+/** План, расчётный факт и отклонение периода; у Production — со статьями и расшифровкой. */
 export function EconomicsDetailsModal({
   periodId,
   onClose,
@@ -121,22 +43,32 @@ export function EconomicsDetailsModal({
             Маржа модельная: ФОТ, налог и административная доля по финансовому
             профилю, а не бухгалтерская прибыль.
           </p>
-          <dl className="detail-grid" aria-label="Факт">
-            <Detail label="Чек по договору">{money(economics.checkKzt)}</Detail>
-            <Detail label="Факт">
-              <ActualState economics={economics} />{' '}
-              <NotCalculatedReasons actual={economics.actual} />
-            </Detail>
-            {economics.actual.fotApproved && (
-              <Detail label="Состав ФОТ">
-                подтверждено {money(economics.actual.fotApproved)},
-                предварительно {money(economics.actual.fotPreliminary)}, доля
-                окладов {money(economics.actual.salaryShare)}
-              </Detail>
-            )}
-          </dl>
-          <PlanFactTable economics={economics} />
-          <Breakdown economics={economics} />
+          {economics.production ? (
+            <ProductionEconomics
+              economics={economics}
+              production={economics.production}
+            />
+          ) : (
+            <>
+              <dl className="detail-grid" aria-label="Факт">
+                <Detail label="Чек по договору">
+                  {money(economics.checkKzt)}
+                </Detail>
+                <Detail label="Факт">
+                  <ActualState economics={economics} />{' '}
+                  <NotCalculatedReasons actual={economics.actual} />
+                </Detail>
+                {economics.actual.fotApproved && (
+                  <Detail label="Состав ФОТ">
+                    подтверждено {money(economics.actual.fotApproved)},
+                    предварительно {money(economics.actual.fotPreliminary)},
+                    доля окладов {money(economics.actual.salaryShare)}
+                  </Detail>
+                )}
+              </dl>
+              <PlanFactTable economics={economics} />
+            </>
+          )}
         </>
       )}
     </Modal>
