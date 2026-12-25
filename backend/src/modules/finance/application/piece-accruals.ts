@@ -1,13 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { DomainError } from '../../../platform/errors/domain-error';
-import {
-  firstDayOfMonth,
-  type BusinessDate,
-} from '../../../platform/time/business-date';
-import { ExchangeRateSnapshots } from '../../directory';
-import { inKzt, type FxRate } from '../domain/accruals/accrual-line';
+import { firstDayOfMonth } from '../../../platform/time/business-date';
+import { inKzt } from '../domain/accruals/accrual-line';
 import { pieceLines } from '../domain/accruals/piece-line';
+import { AccrualRates } from './accrual-rates';
 import { AccrualStore, type CalculatedAccrual } from './accrual-store';
 
 const RECALCULABLE = new Set(['DRAFT', 'NEEDS_REVIEW']);
@@ -21,7 +18,7 @@ const RECALCULABLE = new Set(['DRAFT', 'NEEDS_REVIEW']);
 export class PieceAccruals {
   constructor(
     private readonly store: AccrualStore,
-    private readonly rates: ExchangeRateSnapshots,
+    private readonly rates: AccrualRates,
     private readonly audit: AuditWriter,
   ) {}
 
@@ -40,7 +37,7 @@ export class PieceAccruals {
       term: source.term,
     });
     if (lines.length === 0) return;
-    const fx = await this.rate(
+    const fx = await this.rates.find(
       source.term?.currency ?? 'KZT',
       source.acceptedOn,
     );
@@ -74,24 +71,5 @@ export class PieceAccruals {
       before,
       after,
     });
-  }
-
-  /** Курс на дату приёмки; его нет — строка потребует уточнения (FX_RATE_MISSING). */
-  private async rate(
-    currency: string,
-    on: BusinessDate,
-  ): Promise<FxRate | null> {
-    if (currency === 'KZT') return null;
-    try {
-      const rate = await this.rates.get(currency, on);
-      return rate === null ? null : { rate, date: on };
-    } catch (error) {
-      if (
-        error instanceof DomainError &&
-        error.code === 'EXCHANGE_RATE_REQUIRED'
-      )
-        return null;
-      throw error;
-    }
   }
 }

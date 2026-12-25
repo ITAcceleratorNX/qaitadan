@@ -1,20 +1,10 @@
 import {
   addMonths,
   firstDayOfMonth,
-  type BusinessDate,
 } from '../../../../platform/time/business-date';
 import { payCalendar } from '../adwave-payroll/pay-calendar';
 import type { PayrollCalendar } from '../payroll-rules';
-import type { DateRange } from './types';
-
-/** Производственный календарь: исключения и подтверждённые месяцы. */
-export interface MonthCalendar {
-  readonly exceptions: readonly {
-    readonly day: BusinessDate;
-    readonly isWorking: boolean;
-  }[];
-  readonly confirmedMonths: ReadonlySet<BusinessDate>;
-}
+import type { DateRange, MonthCalendar } from './types';
 
 export type DayCount = number | 'CALENDAR_NOT_CONFIRMED';
 

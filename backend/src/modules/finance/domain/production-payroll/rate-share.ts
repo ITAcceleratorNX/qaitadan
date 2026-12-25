@@ -7,13 +7,8 @@ import {
 import { MoneyDecimal } from '../../../../platform/money/money';
 import { lastDayOfMonth } from '../accruals/work-calendar';
 import type { PayrollCalendar } from '../payroll-rules';
-import {
-  countDays,
-  type MonthCalendar,
-  overlap,
-  sameRange,
-} from './month-calendar';
-import type { DateRange } from './types';
+import { countDays, overlap, sameRange } from './month-calendar';
+import type { DateRange, MonthCalendar } from './types';
 
 export type ShareProblem = 'CALENDAR_NOT_CONFIRMED' | 'NO_WORKING_DAYS';
 

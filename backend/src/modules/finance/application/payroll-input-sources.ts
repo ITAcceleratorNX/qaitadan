@@ -2,16 +2,20 @@ import type { BusinessDate } from '../../../platform/time/business-date';
 import type { PieceInput } from '../domain/accruals/piece-line';
 import type { PercentChoice, PercentVolume } from '../domain/pay-percent';
 import type { PayrollTerm } from '../domain/payroll-components';
+import type { DateRange } from '../domain/production-payroll';
 import type { TermSegment } from '../domain/term-segments';
 
-/** Какие назначения нужны; незаданное поле не ограничивает. Период выбирает `periodId` или дата. */
+/**
+ * Какие назначения нужны; незаданное поле не ограничивает. Договорный период выбирает
+ * `periodId` или даты `during`, которые он пересекает.
+ */
 export interface PayrollInputFilter {
   readonly directionId?: string;
   readonly projectId?: string;
   readonly employeeIds?: readonly string[];
   readonly assignmentIds?: readonly string[];
   readonly periodId?: string;
-  readonly date?: BusinessDate;
+  readonly during?: DateRange;
 }
 
 /** Получатель оплаты: человек или организация из реестра; учётная запись CRM не нужна. */

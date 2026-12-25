@@ -38948,6 +38948,250 @@
         ]
       }
     },
+    "/api/v1/finance/production-payroll/runs": {
+      "post": {
+        "description": "Оклады, проектные ставки, сдельные работы, комиссии и поправки. Вместе с месяцем обновляются остальные открытые месяцы направления, у которых есть расчёт. Результат не изменился — возвращается прежняя версия с новым временем проверки. Подтверждённый или закрытый месяц — ACCRUAL_PERIOD_CLOSED.",
+        "operationId": "ProductionPayrollController_calculate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollRunRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionPayrollRunResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Рассчитать или пересчитать месяц направления",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/production-payroll/runs/{id}": {
+      "get": {
+        "operationId": "ProductionPayrollController_run",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionPayrollRunResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Версия расчёта",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -56570,6 +56814,50 @@
               }
             }
           },
+          "payrollRunStatus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "ACTIVE",
+                    "SUPERSEDED"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "payrollRunTrigger": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "MANUAL",
+                    "AUTO"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "payrollReadiness": {
             "type": "array",
             "items": {
@@ -56850,6 +57138,8 @@
           "payrollRuleStatus",
           "payrollComponent",
           "payrollLineState",
+          "payrollRunStatus",
+          "payrollRunTrigger",
           "payrollReadiness",
           "payrollCalendar",
           "partialMonthSalary",
@@ -68746,6 +69036,121 @@
           "readiness"
         ]
       },
+      "ProductionPayrollRunResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUPERSEDED"
+            ],
+            "description": "SUPERSEDED — версию заменил более новый расчёт"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "AUTO"
+            ]
+          },
+          "formulaVersion": {
+            "type": "string"
+          },
+          "rulesVersionId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Версия правил зарплаты; null — начальные правила"
+          },
+          "recipientCount": {
+            "type": "number",
+            "description": "Получателей в расчёте"
+          },
+          "issueCount": {
+            "type": "number",
+            "description": "Строк «Требует уточнения»"
+          },
+          "awaitingCount": {
+            "type": "number",
+            "description": "Строк «Ожидает события»"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "refreshedAt": {
+            "type": "string",
+            "description": "Последняя успешная проверка результата"
+          },
+          "supersededAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "directionId",
+          "month",
+          "versionNo",
+          "status",
+          "trigger",
+          "formulaVersion",
+          "rulesVersionId",
+          "recipientCount",
+          "issueCount",
+          "awaitingCount",
+          "actorName",
+          "createdAt",
+          "refreshedAt",
+          "supersededAt"
+        ]
+      },
+      "PayrollRunRequestDto": {
+        "type": "object",
+        "properties": {
+          "directionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "Первое число месяца"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "description": "Номер версии, которую видит пользователь; null — месяц ещё не считали. Другая действующая версия — 409 PAYROLL_RUN_OUTDATED"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "directionId",
+          "month",
+          "expectedVersion",
+          "idempotencyKey"
+        ]
+      },
       "InvoiceResponse": {
         "type": "object",
         "properties": {
@@ -75571,6 +75976,7 @@
                   "PAYROLL_RULES_DRAFT_EXISTS",
                   "PAYROLL_RULES_MONTH_LOCKED",
                   "PAYROLL_RULES_PUBLISHED",
+                  "PAYROLL_RUN_OUTDATED",
                   "IDEMPOTENCY_KEY_REUSED",
                   "EXCHANGE_RATE_EXISTS",
                   "ACCOUNT_ALREADY_LINKED",

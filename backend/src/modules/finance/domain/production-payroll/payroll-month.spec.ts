@@ -697,6 +697,7 @@ describe('ТЗ 3.2 §5: сдельная работа, оклад и комис�
       paymentTermId: 'rate',
       amount: '-5000.00',
       reason: 'Недоделка',
+      isApproved: false,
       source: { id: 'line', key: 'project:a1', cancelled: false },
     };
     const participations = [

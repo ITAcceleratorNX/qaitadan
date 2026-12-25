@@ -45,10 +45,13 @@ export class PrismaPayrollInputSources extends PayrollInputSources {
   }
 
   async participations(filter: PayrollInputFilter) {
-    const date = filter.date && businessDateToUtc(filter.date);
+    const { during } = filter;
     const period = {
       id: filter.periodId,
-      ...(date && { startsOn: { lte: date }, endsOn: { gte: date } }),
+      ...(during && {
+        startsOn: { lte: businessDateToUtc(during.to) },
+        endsOn: { gte: businessDateToUtc(during.from) },
+      }),
     };
     const rows = await this.txHost.tx.projectAssignment.findMany({
       where: {

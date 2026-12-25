@@ -208,18 +208,34 @@ export class PrismaAccrualStore extends AccrualStore {
     );
   }
 
-  async recalculate(id: string, row: CalculatedAccrual) {
+  async recalculate(
+    id: string,
+    row: CalculatedAccrual,
+    { keepBasis } = { keepBasis: false },
+  ) {
     return present(
       await this.txHost.tx.accrual.update({
         where: { id },
         data: {
           ...calculated(row),
           paymentTermId: row.paymentTermId,
-          // Пересчёт меняет сумму или основание: подтверждение основания нужно заново
-          basisConfirmedById: null,
-          basisConfirmedAt: null,
+          // Сумма или основание другие: подтверждение основания нужно заново
+          ...(!keepBasis && {
+            basisConfirmedById: null,
+            basisConfirmedAt: null,
+          }),
           version: { increment: 1 },
         },
+        select: STORED,
+      }),
+    );
+  }
+
+  async cancel(id: string) {
+    return present(
+      await this.txHost.tx.accrual.update({
+        where: { id },
+        data: { status: 'CANCELLED', version: { increment: 1 } },
         select: STORED,
       }),
     );

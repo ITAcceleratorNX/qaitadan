@@ -7,6 +7,7 @@ export class FinanceMetrics {
   private readonly calculations;
   private readonly exports;
   private readonly refreshes;
+  private readonly productionRuns;
 
   constructor(metrics: Metrics) {
     this.calculations = metrics.counter({
@@ -22,10 +23,22 @@ export class FinanceMetrics {
       help: 'Автоматические обновления открытых месяцев AdWave по результату',
       labelNames: ['result'],
     });
+    this.productionRuns = metrics.counter({
+      name: 'production_payroll_runs_total',
+      help: 'Запуски расчёта зарплаты Production по способу и результату',
+      labelNames: ['trigger', 'result'],
+    });
   }
 
   payrollRefreshed(result: 'succeeded' | 'failed'): void {
     this.refreshes.inc({ result });
+  }
+
+  productionPayroll(
+    trigger: 'MANUAL' | 'AUTO',
+    result: 'succeeded' | 'failed',
+  ): void {
+    this.productionRuns.inc({ trigger, result });
   }
 
   monthCalculated(): void {

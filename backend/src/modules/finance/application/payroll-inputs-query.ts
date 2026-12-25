@@ -16,7 +16,7 @@ import {
   salaryComponent,
 } from '../domain/payroll-components';
 import { PayrollInputSources } from './payroll-input-sources';
-import { activeOn, PayrollInputs, salaryOn } from './payroll-inputs';
+import { commissionsOn, PayrollInputs, salaryOn } from './payroll-inputs';
 import { payrollDirection } from './payroll-rules-query';
 
 export interface PayrollInputsFilter extends PageRequest {
@@ -52,7 +52,7 @@ export class PayrollInputsQuery {
       directionId,
       projectId,
       // Выбранный период важнее даты: его читают и после окончания
-      ...(periodId ? { periodId } : { date: asOf }),
+      ...(periodId ? { periodId } : { during: { from: asOf, to: asOf } }),
     });
     return page(
       rows.map((row) => ({ asOf, ...row })),
@@ -76,16 +76,7 @@ export class PayrollInputsQuery {
     const rows = people.map((recipient) => {
       const { employeeId } = recipient;
       const salary = salaryOn(terms, employeeId, asOf);
-      const commissions = terms.filter(
-        (row) =>
-          row.employeeId === employeeId &&
-          row.term.scheme === 'COMMISSION' &&
-          (row.directionId === null || row.directionId === directionId) &&
-          activeOn(asOf)(row),
-      );
-      // Условие для этого направления точнее общего
-      const own = commissions.filter((row) => row.directionId !== null);
-      const suitable = (own.length ? own : commissions).map((row) => row.term);
+      const suitable = commissionsOn(terms, employeeId, directionId, asOf);
       const components = [
         salaryComponent(salary),
         commissionComponent(suitable),

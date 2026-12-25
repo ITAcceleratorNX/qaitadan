@@ -11,8 +11,7 @@ import {
   reviewLine,
 } from '../accruals/accrual-line';
 import type { PayrollGap } from '../payroll-components';
-import type { MonthCalendar } from './month-calendar';
-import type { LineRefs, PayrollLine } from './types';
+import type { LineRefs, MonthCalendar, PayrollLine } from './types';
 
 const NO_REFS: Omit<LineRefs, 'employeeId'> = {
   projectId: null,

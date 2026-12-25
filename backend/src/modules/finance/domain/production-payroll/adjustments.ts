@@ -5,7 +5,7 @@ import type { AdjustmentSource, PayrollLine } from './types';
  * сняли, поправка ждёт решения: к чему её отнести, система не знает.
  */
 export function adjustmentLine(source: AdjustmentSource): PayrollLine {
-  const lost = source.source?.cancelled ?? false;
+  const lost = !source.isApproved && (source.source?.cancelled ?? false);
   return {
     employeeId: source.employeeId,
     projectId: source.projectId,

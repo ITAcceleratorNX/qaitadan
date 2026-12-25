@@ -24,8 +24,16 @@ const presentTerm = (term: PayrollTerm) => ({
   commissionOnProlongation: term.commissionOnProlongation,
 });
 
+/** Поля перечислены явно: внутренние данные расчёта в ответ не попадают. */
 export const presentInput = (row: Row<'assignments'>) => ({
-  ...row,
+  asOf: row.asOf,
+  rulesVersionId: row.rulesVersionId,
+  assignment: row.assignment,
+  recipient: row.recipient,
+  project: row.project,
+  period: row.period,
+  percentChoice: row.percentChoice,
+  readiness: row.readiness,
   scope: row.scope.map((item) => ({
     scopeItemId: item.scopeItemId,
     itemName: item.itemName,
@@ -38,7 +46,10 @@ export const presentInput = (row: Row<'assignments'>) => ({
     completionPercent: volumePercent(item.accepted, item.personalPlan),
   })),
   segments: row.segments.map((segment) => ({
-    ...segment,
+    id: segment.id,
+    from: segment.from,
+    to: segment.to,
+    components: segment.components,
     term: segment.term && presentTerm(segment.term),
     results: segment.results.map((result) => ({
       id: result.id,

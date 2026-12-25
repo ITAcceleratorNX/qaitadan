@@ -15,6 +15,11 @@ export const PAYROLL_ERRORS = {
     message:
       'Опубликованные правила не меняются. Создайте новую версию с нужного месяца',
   },
+  PAYROLL_RUN_OUTDATED: {
+    status: 409,
+    message:
+      'Расчёт уже обновили. Посмотрите новую версию и при необходимости пересчитайте',
+  },
   TIER_DURATION_UNIT_INVALID: {
     status: 422,
     message:

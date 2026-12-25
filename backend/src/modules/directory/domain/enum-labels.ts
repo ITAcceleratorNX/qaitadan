@@ -268,6 +268,14 @@ export const ENUM_LABELS = {
     AWAITING_EVENT: 'Ожидает события',
     NOT_APPLICABLE: 'Не применяется',
   },
+  payrollRunStatus: {
+    ACTIVE: 'Действующий расчёт',
+    SUPERSEDED: 'Заменён новым',
+  },
+  payrollRunTrigger: {
+    MANUAL: 'Вручную',
+    AUTO: 'Автоматически',
+  },
   payrollReadiness: {
     READY: 'Готово',
     NEEDS_CLARIFICATION: 'Требует уточнения',

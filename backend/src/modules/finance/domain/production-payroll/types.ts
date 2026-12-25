@@ -5,7 +5,6 @@ import type { PieceInput } from '../accruals/piece-line';
 import type { PercentChoice, PercentVolume } from '../pay-percent';
 import type { PayrollGap, PayrollTerm } from '../payroll-components';
 import type { PayrollRules } from '../payroll-rules';
-import type { MonthCalendar } from './month-calendar';
 
 /** Отрезок дат; обе границы включительно. */
 export interface DateRange {
@@ -108,12 +107,23 @@ export interface AdjustmentSource {
   readonly paymentTermId: string | null;
   readonly amount: string;
   readonly reason: string;
+  /** Утверждена вместе с месяцем: сумма уже не меняется. */
+  readonly isApproved: boolean;
   /** Исходная строка; null — общая поправка сотрудника. */
   readonly source: {
     readonly id: string;
     readonly key: string;
     readonly cancelled: boolean;
   } | null;
+}
+
+/** Производственный календарь: исключения и подтверждённые месяцы. */
+export interface MonthCalendar {
+  readonly exceptions: readonly {
+    readonly day: BusinessDate;
+    readonly isWorking: boolean;
+  }[];
+  readonly confirmedMonths: ReadonlySet<BusinessDate>;
 }
 
 /** Согласованный набор источников месяца: расчёт больше ничего не читает. */

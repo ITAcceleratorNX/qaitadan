@@ -4,6 +4,21 @@ import { PayrollInputs } from './application/payroll-inputs';
 import { PayrollInputsQuery } from './application/payroll-inputs-query';
 import { PayrollReadiness } from './application/payroll-readiness';
 import { PrismaPayrollInputSources } from './infrastructure/payroll-input.sources';
+import { AccrualRates } from './application/accrual-rates';
+import {
+  PayrollEntries,
+  PayrollEntryStore,
+} from './application/production-payroll/payroll-entries';
+import { PayrollMonthEngine } from './application/production-payroll/payroll-month-engine';
+import { PayrollMonthInputs } from './application/production-payroll/payroll-month-inputs';
+import { PayrollMonthSources } from './application/production-payroll/payroll-month-sources';
+import { PayrollRunStore } from './application/production-payroll/payroll-run-store';
+import { PayrollRunsQuery } from './application/production-payroll/payroll-runs-query';
+import { ProductionPayrollController } from './api/production-payroll.controller';
+import { PayrollRunsService } from './application/production-payroll/payroll-runs.service';
+import { PrismaPayrollEntryStore } from './infrastructure/production-payroll/payroll-entry.store';
+import { PrismaPayrollMonthSources } from './infrastructure/production-payroll/payroll-month.sources';
+import { PrismaPayrollRunStore } from './infrastructure/production-payroll/payroll-run.store';
 import { PayrollRulesController } from './api/payroll-rules.controller';
 import { PayrollRulesQuery } from './application/payroll-rules-query';
 import { PayrollRulesService } from './application/payroll-rules.service';
@@ -110,6 +125,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     ProductionReportController,
     PayrollRulesController,
     PayrollInputsController,
+    ProductionPayrollController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -135,6 +151,15 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollInputsQuery,
     PayrollReadiness,
     { provide: PayrollInputSources, useClass: PrismaPayrollInputSources },
+    PayrollMonthInputs,
+    PayrollMonthEngine,
+    PayrollEntries,
+    PayrollRunsService,
+    PayrollRunsQuery,
+    AccrualRates,
+    { provide: PayrollMonthSources, useClass: PrismaPayrollMonthSources },
+    { provide: PayrollEntryStore, useClass: PrismaPayrollEntryStore },
+    { provide: PayrollRunStore, useClass: PrismaPayrollRunStore },
     AdwaveSchemesService,
     AdwaveEmployeeTermsService,
     AdwaveRates,

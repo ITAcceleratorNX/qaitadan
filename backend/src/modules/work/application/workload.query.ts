@@ -46,7 +46,7 @@ export class WorkloadQuery {
       }),
     });
     const readiness = await this.readiness.find({
-      date,
+      during: { from: date, to: date },
       directionId: filter.directionId,
       employeeIds: page.items.map((e) => e.id),
     });
@@ -89,7 +89,7 @@ export class WorkloadQuery {
     const unitNorms = await this.unitNorms(access, employeeId, own, date);
     const projects = this.projectsOf(own);
     const readiness = await this.readiness.find({
-      date,
+      during: { from: date, to: date },
       employeeIds: [employeeId],
     });
     // Проекты сотрудника видны по праву на загрузку, но открыть можно не каждый
@@ -119,7 +119,10 @@ export class WorkloadQuery {
   }
   /** Условия и суммы не раскрываются: отбор только по самой неполноте. */
   private async unclear(directionId: string | undefined, date: BusinessDate) {
-    const rows = await this.readiness.find({ directionId, date });
+    const rows = await this.readiness.find({
+      directionId,
+      during: { from: date, to: date },
+    });
     return rows
       .filter((row) => row.readiness === 'NEEDS_CLARIFICATION')
       .map((row) => row.employeeId);

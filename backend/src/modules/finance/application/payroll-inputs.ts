@@ -18,7 +18,10 @@ import {
   type PayrollTerm,
   salaryComponent,
 } from '../domain/payroll-components';
-import type { ManualPercentNextPeriod } from '../domain/payroll-rules';
+import type {
+  ManualPercentNextPeriod,
+  PayrollRules,
+} from '../domain/payroll-rules';
 import {
   boundedSegments,
   type BoundedSegment,
@@ -33,15 +36,22 @@ import {
   type ScopeVolume,
   type StoredChoice,
 } from './payroll-input-sources';
-import { PayrollRulesQuery } from './payroll-rules-query';
+import {
+  type MonthPayrollRules,
+  PayrollRulesQuery,
+} from './payroll-rules-query';
 
 /** Отрезок условий внутри договорного периода и готовность его составляющих. */
 export interface PayrollSegment {
   readonly id: string | null;
+  /** Начало отрезка условий; `from` — его первый день в этом периоде. */
+  readonly validFrom: BusinessDate;
   readonly from: BusinessDate;
   /** Последний день отрезка в этом периоде. */
   readonly to: BusinessDate;
   readonly term: PayrollTerm | null;
+  /** Подходящие условия сотрудника, когда в назначении ничего не выбрано. */
+  readonly candidates: readonly string[];
   readonly components: readonly PayrollComponent[];
   /** Принятые работы — основание сдельной строки; у других схем список пуст. */
   readonly results: readonly AcceptedResult[];
@@ -49,6 +59,10 @@ export interface PayrollSegment {
 export interface PayrollInput extends Omit<ParticipationSource, 'terms'> {
   /** Версия правил зарплаты; null — действуют начальные. */
   readonly rulesVersionId: string | null;
+  /** Правила месяца, в котором начался период. */
+  readonly rules: PayrollRules;
+  /** Все работы, принятые по назначению за период. */
+  readonly accepted: readonly AcceptedResult[];
   readonly scope: readonly ScopeVolume[];
   readonly percentChoice: PercentChoice | null;
   readonly segments: readonly PayrollSegment[];
@@ -79,6 +93,46 @@ export const salaryOn = (
       ['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(row.term.scheme) &&
       activeOn(date)(row),
   )?.term ?? null;
+
+/** Условия комиссии на дату: для своего направления точнее общих, несколько — выбор не сделан. */
+export function commissionsOn(
+  terms: readonly BaseTerm[],
+  employeeId: string,
+  directionId: string,
+  date: BusinessDate,
+): PayrollTerm[] {
+  const own = terms
+    .filter(
+      (row) =>
+        row.employeeId === employeeId &&
+        row.term.scheme === 'COMMISSION' &&
+        activeOn(date)(row),
+    )
+    // Комиссия — за сделку: специализация в условиях её не ограничивает
+    .map((row) => ({ ...row, specializationId: null }));
+  return closestTerms(own, { specializationId: null, directionId }).map(
+    ({ term }) => term,
+  );
+}
+
+/** Условия сотрудника, которые подходят назначению на дату, но в нём не выбраны. */
+export function candidatesOn(
+  terms: readonly BaseTerm[],
+  target: {
+    readonly employeeId: string;
+    readonly specializationId: string | null;
+    readonly directionId: string;
+  },
+  date: BusinessDate,
+): string[] {
+  const suitable = terms.filter(
+    (row) =>
+      row.employeeId === target.employeeId &&
+      row.term.scheme !== 'COMMISSION' &&
+      activeOn(date)(row),
+  );
+  return closestTerms(suitable, target).map(({ term }) => term.id);
+}
 
 /**
  * Входные данные расчёта Production (ТЗ 3.1 §6): кто, на каких условиях и с каким объёмом
@@ -146,10 +200,7 @@ export class PayrollInputs {
     return (row: ParticipationSource) => {
       const month = loaded.get(keyOf(row));
       if (!month) throw new Error('Payroll rules are not loaded');
-      return {
-        versionId: month.versionId,
-        manualPercent: month.rules.manualPercentNextPeriod,
-      };
+      return month;
     };
   }
 }
@@ -157,12 +208,17 @@ export class PayrollInputs {
 function assemble(
   { terms, ...row }: ParticipationSource,
   data: Loaded,
-  rules: { versionId: string | null; manualPercent: ManualPercentNextPeriod },
+  { versionId, rules }: MonthPayrollRules,
 ): PayrollInput {
   const own = (item: { assignmentId: string; periodId: string }) =>
     item.assignmentId === row.assignment.id && item.periodId === row.period.id;
   const scope = data.scope.filter(own);
-  const percentChoice = choiceOf(row, data.choices, rules.manualPercent);
+  const accepted = data.results.filter(own);
+  const percentChoice = choiceOf(
+    row,
+    data.choices,
+    rules.manualPercentNextPeriod,
+  );
   const segments = segmentsWithin(
     boundedSegments(row.assignment, terms),
     row.period.startsOn,
@@ -171,12 +227,14 @@ function assemble(
     present(row, segment, data, {
       choice: percentChoice,
       volumes: scope,
-      results: data.results.filter(own),
+      results: accepted,
     }),
   );
   return {
     ...row,
-    rulesVersionId: rules.versionId,
+    rulesVersionId: versionId,
+    rules,
+    accepted,
     scope,
     percentChoice,
     segments,
@@ -218,14 +276,21 @@ function present(
             (segment.validTo === null || acceptedOn < segment.validTo),
         )
       : [];
-  const suitable = data.baseTerms.filter(
-    (row) =>
-      row.employeeId === recipient.employeeId &&
-      row.term.scheme !== 'COMMISSION' &&
-      activeOn(from)(row),
-  );
+  const candidates = term
+    ? []
+    : candidatesOn(
+        data.baseTerms,
+        {
+          employeeId: recipient.employeeId,
+          specializationId: assignment.specializationId,
+          directionId: project.directionId,
+        },
+        from,
+      );
   return {
     id: segment.id,
+    validFrom: segment.validFrom,
+    candidates,
     from,
     to,
     term,
@@ -241,10 +306,7 @@ function present(
         ...pay,
         term,
         results,
-        candidates: closestTerms(suitable, {
-          specializationId: assignment.specializationId,
-          directionId: project.directionId,
-        }).length,
+        candidates: candidates.length,
       }),
     ],
     results,

@@ -177,6 +177,8 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /capacity-norms': 'references.write',
   'GET /finance/payroll-inputs': 'accrual.basis.read',
   'GET /finance/payroll-inputs/employees': 'accrual.basis.read',
+  'POST /finance/production-payroll/runs': 'accrual.calculate',
+  'GET /finance/production-payroll/runs/:id': 'accrual.basis.read',
   'GET /finance/payroll-rules': 'finance.parameters.read',
   'GET /finance/payroll-rules/effective': 'finance.parameters.read',
   'POST /finance/payroll-rules': 'finance.parameters.write',

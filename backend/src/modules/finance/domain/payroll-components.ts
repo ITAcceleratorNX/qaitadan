@@ -114,7 +114,7 @@ export function assignmentComponents(pay: AssignmentPay): PayrollComponent[] {
 }
 
 /** Подсказывает, где исправить: в карточке сотрудника или в самом назначении. */
-function missingTerm(candidates: number): PayrollGap {
+export function missingTerm(candidates: number): PayrollGap {
   if (candidates === 0) return 'RATE_NOT_AGREED';
   return candidates === 1 ? 'TERM_NOT_SELECTED' : 'TERM_AMBIGUOUS';
 }

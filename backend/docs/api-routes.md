@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 360.
+Всего маршрутов: 362.
 
 ## analytics
 
@@ -273,6 +273,8 @@
 | `POST /finance/payroll-rules/:id/publish` | `finance.parameters.activate` | Опубликовать правила зарплаты с выбранного месяца |
 | `GET /finance/payroll-inputs` | `accrual.basis.read` | Участия в проектах направления: условия по отрезкам, объёмы, процент и готовность |
 | `GET /finance/payroll-inputs/employees` | `accrual.basis.read` | Оклад и комиссия сотрудников направления: один раз на человека |
+| `POST /finance/production-payroll/runs` | `accrual.calculate` | Рассчитать или пересчитать месяц направления |
+| `GET /finance/production-payroll/runs/:id` | `accrual.basis.read` | Версия расчёта |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -550,7 +552,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 275.
+Всего кодов: 276.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -711,6 +713,7 @@
 | `PAYROLL_RULES_DRAFT_EXISTS` | 409 | У направления уже есть черновик правил. Измените или опубликуйте его |
 | `PAYROLL_RULES_MONTH_LOCKED` | 409 | Этот или более поздний месяц уже подтверждён или закрыт. Выберите месяц после него |
 | `PAYROLL_RULES_PUBLISHED` | 409 | Опубликованные правила не меняются. Создайте новую версию с нужного месяца |
+| `PAYROLL_RUN_OUTDATED` | 409 | Расчёт уже обновили. Посмотрите новую версию и при необходимости пересчитайте |
 | `PERIOD_FACTS_INVALID` | 422 | Проверьте указанное поле данных периода |
 | `PERIOD_TERMINATION_OUTSIDE` | 422 | Дата расторжения должна быть внутри периода проекта. Исправьте дату |
 | `PRODUCTION_DIRECTION_UNAVAILABLE` | 422 | Выберите действующее направление Production |
