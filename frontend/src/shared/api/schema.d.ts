@@ -6238,7 +6238,7 @@ export interface components {
             id: string;
             name: string;
             /** @enum {string|null} */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | null;
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION" | null;
             /** @enum {string} */
             rateStatus: "OK" | "MISSING" | "AMBIGUOUS";
         };
@@ -6695,7 +6695,32 @@ export interface components {
             }[];
             paymentScheme: {
                 /** @enum {string} */
-                code: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+                code: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
+                labelRu: string;
+            }[];
+            paymentRateBasis: {
+                /** @enum {string} */
+                code: "CONTRACT_PERIOD" | "MONTH";
+                labelRu: string;
+            }[];
+            payPercentSource: {
+                /** @enum {string} */
+                code: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL";
+                labelRu: string;
+            }[];
+            overLimitRule: {
+                /** @enum {string} */
+                code: "CAP_AT_100" | "ACTUAL";
+                labelRu: string;
+            }[];
+            commissionBase: {
+                /** @enum {string} */
+                code: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT";
+                labelRu: string;
+            }[];
+            commissionEvent: {
+                /** @enum {string} */
+                code: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID";
                 labelRu: string;
             }[];
             accrualKind: {
@@ -6710,7 +6735,7 @@ export interface components {
             }[];
             accrualBlocker: {
                 /** @enum {string} */
-                code: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING";
+                code: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED";
                 labelRu: string;
             }[];
             accrualPeriodStatus: {
@@ -7431,16 +7456,47 @@ export interface components {
             rate: string;
         };
         RoleRateCardResponse: {
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            rateBasis: "CONTRACT_PERIOD" | "MONTH" | null;
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            payPercentSource: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
+            /**
+             * @description null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            overLimitRule: "CAP_AT_100" | "ACTUAL" | null;
+            /** @example 5.5 */
+            commissionPercent: string | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionBase: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT" | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionEvent: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID" | null;
+            /** @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить */
+            commissionOnProlongation: boolean | null;
             id: string;
             specialization: components["schemas"]["ReferenceRefResponse"] | null;
             projectRole: components["schemas"]["RateCardRoleResponse"] | null;
             direction: components["schemas"]["ReferenceRefResponse"] | null;
             /** @enum {string} */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             baseSalary: string | null;
             plannedProjectsPerPerson: string | null;
             ratePerProject: string | null;
             workUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            /** @enum {string} */
+            tierBasis: "VOLUME" | "ITEM_DURATION";
             tiers: components["schemas"]["RateCardTierResponse"][];
             /**
              * Format: date
@@ -7471,28 +7527,102 @@ export interface components {
             rate: string;
         };
         CreateRoleRateCardDto: {
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше
+             * @enum {string|null}
+             */
+            rateBasis?: "CONTRACT_PERIOD" | "MONTH" | null;
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED
+             * @enum {string|null}
+             */
+            payPercentSource?: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
+            /**
+             * @description Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            overLimitRule?: "CAP_AT_100" | "ACTUAL" | null;
+            /**
+             * @description Комиссия, % от 0 до 100. Обязательна для COMMISSION
+             * @example 5.5
+             */
+            commissionPercent?: string | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionBase?: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT" | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionEvent?: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID" | null;
+            /** @description Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить */
+            commissionOnProlongation?: boolean | null;
             specializationId: string;
             directionId?: string | null;
             /** @enum {string} */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             /** @example 400000.00 */
             baseSalary?: string | null;
             plannedProjectsPerPerson?: number | null;
             ratePerProject?: string | null;
             workUnitId?: string | null;
+            /**
+             * @default VOLUME
+             * @enum {string}
+             */
+            tierBasis?: "VOLUME" | "ITEM_DURATION";
             tiers?: components["schemas"]["RateTierDto"][];
             /** @example 2026-12-01 */
             validFrom: string;
             reason: string;
         };
         CreateRoleRateCardVersionDto: {
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше
+             * @enum {string|null}
+             */
+            rateBasis?: "CONTRACT_PERIOD" | "MONTH" | null;
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED
+             * @enum {string|null}
+             */
+            payPercentSource?: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
+            /**
+             * @description Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            overLimitRule?: "CAP_AT_100" | "ACTUAL" | null;
+            /**
+             * @description Комиссия, % от 0 до 100. Обязательна для COMMISSION
+             * @example 5.5
+             */
+            commissionPercent?: string | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionBase?: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT" | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionEvent?: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID" | null;
+            /** @description Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить */
+            commissionOnProlongation?: boolean | null;
             /** @enum {string} */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             /** @example 400000.00 */
             baseSalary?: string | null;
             plannedProjectsPerPerson?: number | null;
             ratePerProject?: string | null;
             workUnitId?: string | null;
+            /**
+             * @default VOLUME
+             * @enum {string}
+             */
+            tierBasis?: "VOLUME" | "ITEM_DURATION";
             tiers?: components["schemas"]["RateTierDto"][];
             /** @example 2026-12-01 */
             validFrom: string;
@@ -8018,7 +8148,7 @@ export interface components {
         PinnedPaymentTermResponse: {
             id: string;
             /** @enum {string} */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             fixedAmount: string | null;
             perProjectAmount: string | null;
             unitRate: string | null;
@@ -10069,6 +10199,35 @@ export interface components {
             rate: string;
         };
         PaymentTermResponse: {
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            rateBasis: "CONTRACT_PERIOD" | "MONTH" | null;
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            payPercentSource: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
+            /**
+             * @description null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            overLimitRule: "CAP_AT_100" | "ACTUAL" | null;
+            /** @example 5.5 */
+            commissionPercent: string | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionBase: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT" | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionEvent: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID" | null;
+            /** @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить */
+            commissionOnProlongation: boolean | null;
             id: string;
             employeeId: string;
             /** @description Назначение индивидуальной ставки; пусто — базовые условия */
@@ -10083,13 +10242,15 @@ export interface components {
             /** @description Имя автора версии; null — учётной записи уже нет */
             createdByName: string | null;
             /** @enum {string} */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             /** @example 400000.00 */
             fixedAmount: string | null;
             perProjectAmount: string | null;
             unitRate: string | null;
             workUnit: components["schemas"]["ReferenceRefResponse"] | null;
             tierUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            /** @enum {string} */
+            tierBasis: "VOLUME" | "ITEM_DURATION";
             tiers: components["schemas"]["PaymentTermTierResponse"][];
             /** @example KZT */
             currency: string;
@@ -10104,6 +10265,35 @@ export interface components {
             updatedAt: string;
         };
         ApplicablePaymentTermResponse: {
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            rateBasis: "CONTRACT_PERIOD" | "MONTH" | null;
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            payPercentSource: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
+            /**
+             * @description null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            overLimitRule: "CAP_AT_100" | "ACTUAL" | null;
+            /** @example 5.5 */
+            commissionPercent: string | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionBase: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT" | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionEvent: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID" | null;
+            /** @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить */
+            commissionOnProlongation: boolean | null;
             id: string;
             employeeId: string;
             /** @description Назначение индивидуальной ставки; пусто — базовые условия */
@@ -10118,13 +10308,15 @@ export interface components {
             /** @description Имя автора версии; null — учётной записи уже нет */
             createdByName: string | null;
             /** @enum {string} */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             /** @example 400000.00 */
             fixedAmount: string | null;
             perProjectAmount: string | null;
             unitRate: string | null;
             workUnit: components["schemas"]["ReferenceRefResponse"] | null;
             tierUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            /** @enum {string} */
+            tierBasis: "VOLUME" | "ITEM_DURATION";
             tiers: components["schemas"]["PaymentTermTierResponse"][];
             /** @example KZT */
             currency: string;
@@ -10146,6 +10338,35 @@ export interface components {
             missing: number;
         };
         SavedPaymentTermResponse: {
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            rateBasis: "CONTRACT_PERIOD" | "MONTH" | null;
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            payPercentSource: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
+            /**
+             * @description null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            overLimitRule: "CAP_AT_100" | "ACTUAL" | null;
+            /** @example 5.5 */
+            commissionPercent: string | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionBase: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT" | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionEvent: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID" | null;
+            /** @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить */
+            commissionOnProlongation: boolean | null;
             id: string;
             employeeId: string;
             /** @description Назначение индивидуальной ставки; пусто — базовые условия */
@@ -10160,13 +10381,15 @@ export interface components {
             /** @description Имя автора версии; null — учётной записи уже нет */
             createdByName: string | null;
             /** @enum {string} */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             /** @example 400000.00 */
             fixedAmount: string | null;
             perProjectAmount: string | null;
             unitRate: string | null;
             workUnit: components["schemas"]["ReferenceRefResponse"] | null;
             tierUnit: components["schemas"]["ReferenceRefResponse"] | null;
+            /** @enum {string} */
+            tierBasis: "VOLUME" | "ITEM_DURATION";
             tiers: components["schemas"]["PaymentTermTierResponse"][];
             /** @example KZT */
             currency: string;
@@ -10191,6 +10414,38 @@ export interface components {
             rate: string;
         };
         CreatePaymentTermDto: {
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше
+             * @enum {string|null}
+             */
+            rateBasis?: "CONTRACT_PERIOD" | "MONTH" | null;
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED
+             * @enum {string|null}
+             */
+            payPercentSource?: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
+            /**
+             * @description Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            overLimitRule?: "CAP_AT_100" | "ACTUAL" | null;
+            /**
+             * @description Комиссия, % от 0 до 100. Обязательна для COMMISSION
+             * @example 5.5
+             */
+            commissionPercent?: string | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionBase?: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT" | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionEvent?: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID" | null;
+            /** @description Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить */
+            commissionOnProlongation?: boolean | null;
             specializationId?: string | null;
             directionId?: string | null;
             baseRateCardId?: string | null;
@@ -10198,13 +10453,18 @@ export interface components {
             tiers?: components["schemas"]["PaymentTermTierDto"][];
             /** @description Единица измерения диапазона. По умолчанию — единица работы. */
             tierUnitId?: string | null;
+            /**
+             * @description Диапазоны по объёму или по длительности каждого ролика в целых секундах; без поля — прежнее основание, у новых условий VOLUME
+             * @enum {string}
+             */
+            tierBasis?: "VOLUME" | "ITEM_DURATION";
             reason: string;
             /**
-             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount
+             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount; COMMISSION — commissionPercent
              * @example FIXED_PLUS_PER_PROJECT
              * @enum {string}
              */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             /**
              * @description Оклад в месяц, строкой
              * @example 250000.00
@@ -10237,6 +10497,38 @@ export interface components {
             assignmentId?: string | null;
         };
         PaymentTermDto: {
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше
+             * @enum {string|null}
+             */
+            rateBasis?: "CONTRACT_PERIOD" | "MONTH" | null;
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED
+             * @enum {string|null}
+             */
+            payPercentSource?: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
+            /**
+             * @description Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            overLimitRule?: "CAP_AT_100" | "ACTUAL" | null;
+            /**
+             * @description Комиссия, % от 0 до 100. Обязательна для COMMISSION
+             * @example 5.5
+             */
+            commissionPercent?: string | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionBase?: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT" | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionEvent?: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID" | null;
+            /** @description Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить */
+            commissionOnProlongation?: boolean | null;
             specializationId?: string | null;
             directionId?: string | null;
             baseRateCardId?: string | null;
@@ -10244,13 +10536,18 @@ export interface components {
             tiers?: components["schemas"]["PaymentTermTierDto"][];
             /** @description Единица измерения диапазона. По умолчанию — единица работы. */
             tierUnitId?: string | null;
+            /**
+             * @description Диапазоны по объёму или по длительности каждого ролика в целых секундах; без поля — прежнее основание, у новых условий VOLUME
+             * @enum {string}
+             */
+            tierBasis?: "VOLUME" | "ITEM_DURATION";
             reason: string;
             /**
-             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount
+             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount; COMMISSION — commissionPercent
              * @example FIXED_PLUS_PER_PROJECT
              * @enum {string}
              */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             /**
              * @description Оклад в месяц, строкой
              * @example 250000.00
@@ -10276,18 +10573,55 @@ export interface components {
             comment?: string | null;
         };
         CreatePaymentTermVersionDto: {
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше
+             * @enum {string|null}
+             */
+            rateBasis?: "CONTRACT_PERIOD" | "MONTH" | null;
+            /**
+             * @description Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED
+             * @enum {string|null}
+             */
+            payPercentSource?: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
+            /**
+             * @description Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            overLimitRule?: "CAP_AT_100" | "ACTUAL" | null;
+            /**
+             * @description Комиссия, % от 0 до 100. Обязательна для COMMISSION
+             * @example 5.5
+             */
+            commissionPercent?: string | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionBase?: "CONFIRMED_AMOUNT" | "CONTRACT_AMOUNT" | null;
+            /**
+             * @description Только для COMMISSION. null — не выбрано, расчёт попросит уточнить
+             * @enum {string|null}
+             */
+            commissionEvent?: "CONTRACT_SIGNED" | "PROJECT_LAUNCHED" | "CLIENT_PAID" | null;
+            /** @description Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить */
+            commissionOnProlongation?: boolean | null;
             baseRateCardId?: string | null;
             plannedProjectsPerPerson?: number | null;
             tiers?: components["schemas"]["PaymentTermTierDto"][];
             /** @description Единица измерения диапазона. По умолчанию — единица работы. */
             tierUnitId?: string | null;
+            /**
+             * @description Диапазоны по объёму или по длительности каждого ролика в целых секундах; без поля — прежнее основание, у новых условий VOLUME
+             * @enum {string}
+             */
+            tierBasis?: "VOLUME" | "ITEM_DURATION";
             reason: string;
             /**
-             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount
+             * @description Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount; COMMISSION — commissionPercent
              * @example FIXED_PLUS_PER_PROJECT
              * @enum {string}
              */
-            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+            scheme: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
             /**
              * @description Оклад в месяц, строкой
              * @example 250000.00
@@ -10372,7 +10706,7 @@ export interface components {
             fxRateDate: string | null;
             amountKzt: string | null;
             /** @enum {string|null} */
-            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | null;
+            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | null;
             version: number;
             /** Format: date-time */
             createdAt: string;
@@ -10442,7 +10776,7 @@ export interface components {
             fxRateDate: string | null;
             amountKzt: string | null;
             /** @enum {string|null} */
-            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | null;
+            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | null;
             version: number;
             /** Format: date-time */
             createdAt: string;
@@ -10525,7 +10859,7 @@ export interface components {
         };
         PeriodBlockerResponse: {
             /** @enum {string} */
-            code: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING";
+            code: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED";
             count: number;
         };
         AccrualPeriodResponse: {
@@ -10571,8 +10905,8 @@ export interface components {
             amount: string | null;
             currency: string | null;
             /** @enum {string|null} */
-            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | null;
-            blockers: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING")[];
+            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | null;
+            blockers: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED")[];
             factor: string | null;
             workingDays: number | null;
             monthWorkingDays: number | null;
@@ -11761,7 +12095,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "ADWAVE_SCHEME_INVALID" | "ADWAVE_TERMS_INVALID" | "PRODUCTION_DIRECTION_UNAVAILABLE" | "ADWAVE_DIRECTION_UNAVAILABLE" | "ADWAVE_QUALITY_INVALID" | "ADWAVE_QUALITY_NOT_ASSIGNED" | "ADWAVE_ADJUSTMENT_INVALID" | "ADWAVE_PAYROLL_KEY_REUSED" | "ADWAVE_STATEMENT_REASON_REQUIRED" | "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_PERIOD_NOT_STARTED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_SHARE_INVALID" | "ASSIGNMENT_OUTSIDE_PERIOD" | "TRANSFER_INVALID" | "PERIOD_TERMINATION_OUTSIDE" | "PERIOD_FACTS_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "ANALYTICS_RANGE_INVALID" | "PROLONGATION_CALL_REQUIRED" | "PROLONGATION_CALL_INCOMPLETE" | "PROLONGATION_REPORT_URL_INVALID" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "ADWAVE_SCHEME_INVALID" | "ADWAVE_TERMS_INVALID" | "PRODUCTION_DIRECTION_UNAVAILABLE" | "ADWAVE_DIRECTION_UNAVAILABLE" | "ADWAVE_QUALITY_INVALID" | "ADWAVE_QUALITY_NOT_ASSIGNED" | "ADWAVE_ADJUSTMENT_INVALID" | "ADWAVE_PAYROLL_KEY_REUSED" | "ADWAVE_STATEMENT_REASON_REQUIRED" | "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_PERIOD_NOT_STARTED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_SHARE_INVALID" | "ASSIGNMENT_OUTSIDE_PERIOD" | "TRANSFER_INVALID" | "PERIOD_TERMINATION_OUTSIDE" | "PERIOD_FACTS_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "ANALYTICS_RANGE_INVALID" | "PROLONGATION_CALL_REQUIRED" | "PROLONGATION_CALL_INCOMPLETE" | "PROLONGATION_REPORT_URL_INVALID" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "TIER_DURATION_UNIT_INVALID" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -35657,7 +35991,7 @@ export interface operations {
                 assignmentId?: string;
                 specializationId?: string;
                 directionId?: string;
-                scheme?: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL";
+                scheme?: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
                 workUnitId?: string;
             };
             header?: never;

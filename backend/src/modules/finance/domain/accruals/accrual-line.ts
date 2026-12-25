@@ -18,7 +18,8 @@ export type AccrualBlockerCode =
   | 'SALARY_PARTIAL_MONTH'
   | 'ASSIGNMENT_ENDS_IN_MONTH'
   | 'TERMS_CHANGED_IN_MONTH'
-  | 'FX_RATE_MISSING';
+  | 'FX_RATE_MISSING'
+  | 'PRODUCTION_RUN_REQUIRED';
 
 export type CalculatedKind = 'SALARY' | 'PROJECT_RATE' | 'PER_UNIT';
 

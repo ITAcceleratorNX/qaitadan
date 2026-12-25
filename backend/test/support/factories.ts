@@ -8,6 +8,7 @@ import {
   type PrismaClient,
   ServiceType,
 } from '@prisma/client';
+import { resolvePayRules } from '../../src/modules/directory/domain/pay-rules';
 import { assign } from './access';
 import { Role } from './roles';
 
@@ -83,6 +84,7 @@ export function createPaymentTerm(
 ) {
   return db.paymentTerm.create({
     data: {
+      ...resolvePayRules(overrides.scheme ?? PaymentScheme.FIXED, {}),
       employeeId,
       scheme: PaymentScheme.FIXED,
       fixedAmount: '250000.00',

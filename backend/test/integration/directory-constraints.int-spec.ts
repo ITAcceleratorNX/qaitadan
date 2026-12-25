@@ -97,6 +97,29 @@ describe('Каталог, сотрудники и условия оплаты: �
       ['ck_payment_terms_currency', { currency: 'kzt' }],
       ['ck_payment_terms_amounts_non_negative', { fixedAmount: '-1' }],
       ['ck_payment_terms_valid_period', { validTo: new Date('2025-12-31') }],
+      ['ck_payment_terms_rate_rules', { rateBasis: 'MONTH' as const }],
+      ['ck_payment_terms_commission', { commissionPercent: '5' }],
+      [
+        'ck_payment_terms_commission',
+        {
+          scheme: 'COMMISSION' as const,
+          fixedAmount: null,
+          commissionPercent: '100.01',
+        },
+      ],
+      [
+        'ck_payment_terms_scheme_fields',
+        { scheme: 'COMMISSION' as const, commissionPercent: '5' },
+      ],
+      [
+        'ck_payment_terms_rate_rules',
+        {
+          scheme: 'PER_PROJECT' as const,
+          fixedAmount: null,
+          perProjectAmount: '1000',
+          overLimitRule: 'ACTUAL' as const,
+        },
+      ],
     ])('%s', async (constraint, data) => {
       const { id } = await createEmployee(prisma);
 

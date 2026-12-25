@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { page, renderWithProviders, sessionWith } from '../../test/render';
 import { API, http, ok, server } from '../../test/server';
+import { USUAL_RATE } from '../../test/paymentTerm';
 import { ReferencesProvider } from '../references/ReferencesContext';
 import RatesTab from './RatesTab';
 import { checkTiers, emptyTier } from './tiers';
@@ -23,6 +24,7 @@ const MOTION = {
   directionIds: [],
 };
 const CARD = {
+  ...USUAL_RATE,
   id: 'card-1',
   specialization: { id: MOTION.id, code: 'MOTION', name: 'Моушн' },
   projectRole: null,

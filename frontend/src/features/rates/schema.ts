@@ -7,9 +7,17 @@ import type {
 import { today } from '../../shared/lib/format';
 import { requiredText, toDecimal } from '../../shared/lib/schema';
 import {
+  checkPayRules,
+  initialPayRules,
+  payRulesBody,
+  payRulesShape,
+  savedPayRules,
+} from './payRules';
+import {
   checkMoney,
   checkTiers,
   emptyTier,
+  SECONDS,
   tierSchema,
   type Issue,
   type UnitRule,
@@ -25,6 +33,7 @@ const SCHEMES = [
   'FIXED_PLUS_PER_PROJECT',
   'PER_UNIT',
   'MANUAL',
+  'COMMISSION',
 ] as const satisfies readonly Scheme[];
 
 /** Какие суммы есть у схемы — как проверяет backend (BASE_RATE_FIELDS_INVALID). */
@@ -42,14 +51,17 @@ export const SCHEME_FIELDS: Record<
   },
   PER_UNIT: { salary: false, projectRate: false, plan: false, tiers: true },
   MANUAL: { salary: false, projectRate: false, plan: false, tiers: false },
+  COMMISSION: { salary: false, projectRate: false, plan: false, tiers: false },
 };
 
 const versionShape = {
+  ...payRulesShape,
   scheme: z.enum(SCHEMES),
   baseSalary: z.string(),
   ratePerProject: z.string(),
   plannedProjectsPerPerson: z.string(),
   workUnitId: z.string(),
+  tierBasis: z.enum(['VOLUME', 'ITEM_DURATION']),
   tiers: z.array(tierSchema),
   validFrom: z.string().min(1, 'Укажите дату'),
   reason: requiredText(1000),
@@ -83,9 +95,12 @@ function checkScheme(
     checkTiers(
       value.tiers,
       issue,
-      units.find(({ id }) => id === value.workUnitId),
+      value.tierBasis === 'ITEM_DURATION'
+        ? SECONDS
+        : units.find(({ id }) => id === value.workUnitId),
     );
   }
+  checkPayRules(value, issue);
 }
 
 const issuer =
@@ -112,6 +127,7 @@ export const versionSchemaFor = (
 
 export function rateValues(directionId: string | undefined): RateForm {
   return {
+    ...initialPayRules(),
     specializationId: '',
     directionId: directionId ?? '',
     scheme: 'FIXED',
@@ -119,6 +135,7 @@ export function rateValues(directionId: string | undefined): RateForm {
     ratePerProject: '',
     plannedProjectsPerPerson: '',
     workUnitId: '',
+    tierBasis: 'VOLUME',
     tiers: [emptyTier()],
     validFrom: today(),
     reason: '',
@@ -128,11 +145,13 @@ export function rateValues(directionId: string | undefined): RateForm {
 /** Новая версия начинается с текущих значений; основание — заново. */
 export function versionValues(card: RoleRateCardResponse): RateVersionForm {
   return {
+    ...savedPayRules(card),
     scheme: card.scheme,
     baseSalary: card.baseSalary ?? '',
     ratePerProject: card.ratePerProject ?? '',
     plannedProjectsPerPerson: card.plannedProjectsPerPerson ?? '',
     workUnitId: card.workUnit?.id ?? '',
+    tierBasis: card.tierBasis,
     tiers: card.tiers.length
       ? card.tiers.map((tier) => ({
           fromVolume: tier.fromVolume,
@@ -154,6 +173,7 @@ export function versionBody(
   const fields = SCHEME_FIELDS[values.scheme];
   const plan = values.plannedProjectsPerPerson.trim();
   return {
+    ...payRulesBody(values),
     scheme: values.scheme,
     baseSalary: fields.salary ? toDecimal(values.baseSalary.trim()) : null,
     ratePerProject: fields.projectRate
@@ -161,6 +181,7 @@ export function versionBody(
       : null,
     plannedProjectsPerPerson: fields.plan ? Number.parseInt(plan, 10) : null,
     workUnitId: fields.tiers ? values.workUnitId : null,
+    tierBasis: fields.tiers ? values.tierBasis : 'VOLUME',
     tiers: fields.tiers
       ? values.tiers.map((tier) => ({
           fromVolume: toDecimal(tier.fromVolume.trim()),

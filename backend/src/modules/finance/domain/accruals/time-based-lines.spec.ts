@@ -57,6 +57,8 @@ const SALARY_TERM: SalaryTerm = {
 };
 const RATE_TERM: ProjectRateTerm = {
   id: 't1',
+  rateBasis: 'CONTRACT_PERIOD',
+  payPercentSource: 'NOT_APPLIED',
   scheme: 'FIXED_PLUS_PER_PROJECT',
   currency: 'KZT',
   fixedAmount: '300000.00',
@@ -190,9 +192,26 @@ describe('Ставка за проект', () => {
           currency: 'KZT',
           fixedAmount: null,
           perProjectAmount: null,
+          rateBasis: 'CONTRACT_PERIOD',
+          payPercentSource: 'NOT_APPLIED',
         },
       },
       'RATE_NOT_AGREED',
+    ],
+    [
+      'ставка зависит от процента',
+      { term: { ...RATE_TERM, payPercentSource: 'PLAN_COMPLETION' } },
+      'PRODUCTION_RUN_REQUIRED',
+    ],
+    [
+      'ставка за месяц',
+      { term: { ...RATE_TERM, rateBasis: 'MONTH' } },
+      'PRODUCTION_RUN_REQUIRED',
+    ],
+    [
+      'период ставки не выбран',
+      { term: { ...RATE_TERM, rateBasis: null } },
+      'PRODUCTION_RUN_REQUIRED',
     ],
     [
       'остаток длинного периода короче месяца',

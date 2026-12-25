@@ -38822,7 +38822,8 @@
                 "PER_PROJECT",
                 "FIXED_PLUS_PER_PROJECT",
                 "PER_UNIT",
-                "MANUAL"
+                "MANUAL",
+                "COMMISSION"
               ]
             }
           },
@@ -53866,7 +53867,8 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ],
             "nullable": true
           },
@@ -55461,7 +55463,121 @@
                     "PER_PROJECT",
                     "FIXED_PLUS_PER_PROJECT",
                     "PER_UNIT",
+                    "MANUAL",
+                    "COMMISSION"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "paymentRateBasis": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "CONTRACT_PERIOD",
+                    "MONTH"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "payPercentSource": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "NOT_APPLIED",
+                    "PLAN_COMPLETION",
+                    "VOLUME_SHARE",
                     "MANUAL"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "overLimitRule": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "CAP_AT_100",
+                    "ACTUAL"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "commissionBase": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "CONFIRMED_AMOUNT",
+                    "CONTRACT_AMOUNT"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "commissionEvent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "CONTRACT_SIGNED",
+                    "PROJECT_LAUNCHED",
+                    "CLIENT_PAID"
                   ]
                 },
                 "labelRu": {
@@ -55542,7 +55658,8 @@
                     "SALARY_PARTIAL_MONTH",
                     "ASSIGNMENT_ENDS_IN_MONTH",
                     "TERMS_CHANGED_IN_MONTH",
-                    "FX_RATE_MISSING"
+                    "FX_RATE_MISSING",
+                    "PRODUCTION_RUN_REQUIRED"
                   ]
                 },
                 "labelRu": {
@@ -55885,6 +56002,11 @@
           "employeeCategory",
           "employeeConsentBasis",
           "paymentScheme",
+          "paymentRateBasis",
+          "payPercentSource",
+          "overLimitRule",
+          "commissionBase",
+          "commissionEvent",
           "accrualKind",
           "accrualStatus",
           "accrualBlocker",
@@ -57631,6 +57753,64 @@
       "RoleRateCardResponse": {
         "type": "object",
         "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
           "id": {
             "type": "string"
           },
@@ -57668,7 +57848,8 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ]
           },
           "baseSalary": {
@@ -57690,6 +57871,13 @@
               {
                 "$ref": "#/components/schemas/ReferenceRefResponse"
               }
+            ]
+          },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
             ]
           },
           "tiers": {
@@ -57733,6 +57921,13 @@
           }
         },
         "required": [
+          "rateBasis",
+          "payPercentSource",
+          "overLimitRule",
+          "commissionPercent",
+          "commissionBase",
+          "commissionEvent",
+          "commissionOnProlongation",
           "id",
           "specialization",
           "projectRole",
@@ -57742,6 +57937,7 @@
           "plannedProjectsPerPerson",
           "ratePerProject",
           "workUnit",
+          "tierBasis",
           "tiers",
           "validFrom",
           "validTo",
@@ -57785,6 +57981,65 @@
       "CreateRoleRateCardDto": {
         "type": "object",
         "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5",
+            "description": "Комиссия, % от 0 до 100. Обязательна для COMMISSION"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
           "specializationId": {
             "type": "string"
           },
@@ -57799,7 +58054,8 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ]
           },
           "baseSalary": {
@@ -57819,6 +58075,14 @@
           "workUnitId": {
             "type": "string",
             "nullable": true
+          },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
+            ],
+            "default": "VOLUME"
           },
           "tiers": {
             "type": "array",
@@ -57845,6 +58109,65 @@
       "CreateRoleRateCardVersionDto": {
         "type": "object",
         "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5",
+            "description": "Комиссия, % от 0 до 100. Обязательна для COMMISSION"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
           "scheme": {
             "type": "string",
             "enum": [
@@ -57852,7 +58175,8 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ]
           },
           "baseSalary": {
@@ -57872,6 +58196,14 @@
           "workUnitId": {
             "type": "string",
             "nullable": true
+          },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
+            ],
+            "default": "VOLUME"
           },
           "tiers": {
             "type": "array",
@@ -59525,7 +59857,8 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ]
           },
           "fixedAmount": {
@@ -66731,6 +67064,64 @@
       "PaymentTermResponse": {
         "type": "object",
         "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
           "id": {
             "type": "string"
           },
@@ -66790,7 +67181,8 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ]
           },
           "fixedAmount": {
@@ -66822,6 +67214,13 @@
               {
                 "$ref": "#/components/schemas/ReferenceRefResponse"
               }
+            ]
+          },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
             ]
           },
           "tiers": {
@@ -66857,6 +67256,13 @@
           }
         },
         "required": [
+          "rateBasis",
+          "payPercentSource",
+          "overLimitRule",
+          "commissionPercent",
+          "commissionBase",
+          "commissionEvent",
+          "commissionOnProlongation",
           "id",
           "employeeId",
           "assignmentId",
@@ -66874,6 +67280,7 @@
           "unitRate",
           "workUnit",
           "tierUnit",
+          "tierBasis",
           "tiers",
           "currency",
           "validFrom",
@@ -66886,6 +67293,64 @@
       "ApplicablePaymentTermResponse": {
         "type": "object",
         "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
           "id": {
             "type": "string"
           },
@@ -66945,7 +67410,8 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ]
           },
           "fixedAmount": {
@@ -66977,6 +67443,13 @@
               {
                 "$ref": "#/components/schemas/ReferenceRefResponse"
               }
+            ]
+          },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
             ]
           },
           "tiers": {
@@ -67021,6 +67494,13 @@
           }
         },
         "required": [
+          "rateBasis",
+          "payPercentSource",
+          "overLimitRule",
+          "commissionPercent",
+          "commissionBase",
+          "commissionEvent",
+          "commissionOnProlongation",
           "id",
           "employeeId",
           "assignmentId",
@@ -67038,6 +67518,7 @@
           "unitRate",
           "workUnit",
           "tierUnit",
+          "tierBasis",
           "tiers",
           "currency",
           "validFrom",
@@ -67068,6 +67549,64 @@
       "SavedPaymentTermResponse": {
         "type": "object",
         "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
           "id": {
             "type": "string"
           },
@@ -67127,7 +67666,8 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ]
           },
           "fixedAmount": {
@@ -67159,6 +67699,13 @@
               {
                 "$ref": "#/components/schemas/ReferenceRefResponse"
               }
+            ]
+          },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
             ]
           },
           "tiers": {
@@ -67197,6 +67744,13 @@
           }
         },
         "required": [
+          "rateBasis",
+          "payPercentSource",
+          "overLimitRule",
+          "commissionPercent",
+          "commissionBase",
+          "commissionEvent",
+          "commissionOnProlongation",
           "id",
           "employeeId",
           "assignmentId",
@@ -67214,6 +67768,7 @@
           "unitRate",
           "workUnit",
           "tierUnit",
+          "tierBasis",
           "tiers",
           "currency",
           "validFrom",
@@ -67256,6 +67811,65 @@
       "CreatePaymentTermDto": {
         "type": "object",
         "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5",
+            "description": "Комиссия, % от 0 до 100. Обязательна для COMMISSION"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
           "specializationId": {
             "type": "string",
             "nullable": true
@@ -67284,6 +67898,14 @@
             "nullable": true,
             "description": "Единица измерения диапазона. По умолчанию — единица работы."
           },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
+            ],
+            "description": "Диапазоны по объёму или по длительности каждого ролика в целых секундах; без поля — прежнее основание, у новых условий VOLUME"
+          },
           "reason": {
             "type": "string",
             "maxLength": 1000
@@ -67295,10 +67917,11 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ],
             "example": "FIXED_PLUS_PER_PROJECT",
-            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount"
+            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount; COMMISSION — commissionPercent"
           },
           "fixedAmount": {
             "type": "string",
@@ -67352,6 +67975,65 @@
       "PaymentTermDto": {
         "type": "object",
         "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5",
+            "description": "Комиссия, % от 0 до 100. Обязательна для COMMISSION"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
           "specializationId": {
             "type": "string",
             "nullable": true
@@ -67380,6 +68062,14 @@
             "nullable": true,
             "description": "Единица измерения диапазона. По умолчанию — единица работы."
           },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
+            ],
+            "description": "Диапазоны по объёму или по длительности каждого ролика в целых секундах; без поля — прежнее основание, у новых условий VOLUME"
+          },
           "reason": {
             "type": "string",
             "maxLength": 1000
@@ -67391,10 +68081,11 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ],
             "example": "FIXED_PLUS_PER_PROJECT",
-            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount"
+            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount; COMMISSION — commissionPercent"
           },
           "fixedAmount": {
             "type": "string",
@@ -67437,6 +68128,65 @@
       "CreatePaymentTermVersionDto": {
         "type": "object",
         "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — CONTRACT_PERIOD, как раньше"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить. Не передано — NOT_APPLIED"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "Только если ставка с процентом. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5",
+            "description": "Комиссия, % от 0 до 100. Обязательна для COMMISSION"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
           "baseRateCardId": {
             "type": "string",
             "nullable": true
@@ -67457,6 +68207,14 @@
             "nullable": true,
             "description": "Единица измерения диапазона. По умолчанию — единица работы."
           },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
+            ],
+            "description": "Диапазоны по объёму или по длительности каждого ролика в целых секундах; без поля — прежнее основание, у новых условий VOLUME"
+          },
           "reason": {
             "type": "string",
             "maxLength": 1000
@@ -67468,10 +68226,11 @@
               "PER_PROJECT",
               "FIXED_PLUS_PER_PROJECT",
               "PER_UNIT",
-              "MANUAL"
+              "MANUAL",
+              "COMMISSION"
             ],
             "example": "FIXED_PLUS_PER_PROJECT",
-            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount"
+            "description": "Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount; COMMISSION — commissionPercent"
           },
           "fixedAmount": {
             "type": "string",
@@ -67735,7 +68494,8 @@
               "SALARY_PARTIAL_MONTH",
               "ASSIGNMENT_ENDS_IN_MONTH",
               "TERMS_CHANGED_IN_MONTH",
-              "FX_RATE_MISSING"
+              "FX_RATE_MISSING",
+              "PRODUCTION_RUN_REQUIRED"
             ],
             "nullable": true
           },
@@ -68028,7 +68788,8 @@
               "SALARY_PARTIAL_MONTH",
               "ASSIGNMENT_ENDS_IN_MONTH",
               "TERMS_CHANGED_IN_MONTH",
-              "FX_RATE_MISSING"
+              "FX_RATE_MISSING",
+              "PRODUCTION_RUN_REQUIRED"
             ],
             "nullable": true
           },
@@ -68364,7 +69125,8 @@
               "SALARY_PARTIAL_MONTH",
               "ASSIGNMENT_ENDS_IN_MONTH",
               "TERMS_CHANGED_IN_MONTH",
-              "FX_RATE_MISSING"
+              "FX_RATE_MISSING",
+              "PRODUCTION_RUN_REQUIRED"
             ]
           },
           "count": {
@@ -68552,7 +69314,8 @@
               "SALARY_PARTIAL_MONTH",
               "ASSIGNMENT_ENDS_IN_MONTH",
               "TERMS_CHANGED_IN_MONTH",
-              "FX_RATE_MISSING"
+              "FX_RATE_MISSING",
+              "PRODUCTION_RUN_REQUIRED"
             ],
             "nullable": true
           },
@@ -68571,7 +69334,8 @@
                 "SALARY_PARTIAL_MONTH",
                 "ASSIGNMENT_ENDS_IN_MONTH",
                 "TERMS_CHANGED_IN_MONTH",
-                "FX_RATE_MISSING"
+                "FX_RATE_MISSING",
+                "PRODUCTION_RUN_REQUIRED"
               ]
             }
           },
@@ -72974,6 +73738,7 @@
                   "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED",
                   "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID",
                   "EMPLOYEE_SPECIALIZATION_DUPLICATE",
+                  "TIER_DURATION_UNIT_INVALID",
                   "CURRENT_PASSWORD_INVALID",
                   "PASSWORD_LENGTH_INVALID",
                   "PASSWORD_TOO_WEAK",

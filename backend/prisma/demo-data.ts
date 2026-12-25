@@ -14,6 +14,7 @@ import { ensureDemoNorms } from './demo-norms';
 import { ensureDemoSales } from './demo-sales';
 import { DEMO_SMM_TASKS, ensureDemoTasks } from './demo-tasks';
 import { DEMO_ACCOUNTS, DEMO_TEAM, type DemoTeamMember } from './demo-team';
+import { resolvePayRules } from '../src/modules/directory/domain/pay-rules';
 import { hashPassword } from '../src/platform/security/password';
 import {
   DEMO_EMAIL_DOMAIN,
@@ -95,7 +96,11 @@ async function ensureEmployee(
     data: {
       ...data,
       paymentTerms: {
-        create: { ...paymentTerm, validFrom: new Date('2026-01-01') },
+        create: {
+          ...resolvePayRules(paymentTerm.scheme, {}),
+          ...paymentTerm,
+          validFrom: new Date('2026-01-01'),
+        },
       },
       directions: {
         create: directions.map((code) => ({

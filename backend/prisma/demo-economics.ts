@@ -1,4 +1,5 @@
 import { PaymentScheme, type PrismaClient } from '@prisma/client';
+import { resolvePayRules } from '../src/modules/directory/domain/pay-rules';
 
 /**
  * Демо для калькулятора проекта: базовые ставки ролей и финансовый профиль из контрольного
@@ -90,6 +91,7 @@ export async function ensureDemoEconomics(
     if (!projectRole || projectRole.rateCards.length > 0) continue;
     await prisma.roleRateCard.create({
       data: {
+        ...resolvePayRules(rate.scheme, {}),
         ...rate,
         projectRoleId: projectRole.id,
         validFrom: FROM,

@@ -15,17 +15,23 @@ import {
 } from '../../../platform/time/business-date';
 import { startPeriod } from '../../../platform/time/validity-period';
 import { assertSelectable } from '../../../platform/records';
-import { assertWorkQuantities } from './work-quantities';
+import type { EnumCode } from '../domain/enum-labels';
+import {
+  type PayRules,
+  type PayRulesInput,
+  resolvePayRules,
+} from '../domain/pay-rules';
+import { assertTracksDuration, assertWorkQuantities } from './work-quantities';
 
-export interface BaseRateFields {
+export interface BaseRateFields extends PayRulesInput {
   readonly specializationId: string;
   readonly directionId?: string | null;
-  readonly scheme:
-    'FIXED' | 'PER_PROJECT' | 'FIXED_PLUS_PER_PROJECT' | 'PER_UNIT' | 'MANUAL';
+  readonly scheme: EnumCode<'paymentScheme'>;
   readonly baseSalary?: string | null;
   readonly plannedProjectsPerPerson?: number | null;
   readonly ratePerProject?: string | null;
   readonly workUnitId?: string | null;
+  readonly tierBasis?: EnumCode<'paymentTierBasis'>;
   readonly tiers?: readonly {
     fromVolume: string;
     toVolume?: string | null;
@@ -49,6 +55,14 @@ const SELECT = {
   baseSalary: true,
   plannedProjectsPerPerson: true,
   ratePerProject: true,
+  tierBasis: true,
+  rateBasis: true,
+  payPercentSource: true,
+  overLimitRule: true,
+  commissionPercent: true,
+  commissionBase: true,
+  commissionEvent: true,
+  commissionOnProlongation: true,
   workUnit: { select: { id: true, code: true, name: true } },
   tiers: { orderBy: { fromVolume: 'asc' as const } },
   validFrom: true,
@@ -70,7 +84,9 @@ export interface RateReference {
   readonly name: string;
 }
 
-interface RoleRateCardRecord {
+interface RoleRateCardRecord extends Omit<PayRules, 'commissionPercent'> {
+  readonly commissionPercent: DecimalValue | null;
+  readonly tierBasis: string;
   readonly id: string;
   readonly specialization: RateReference | null;
   readonly projectRole:
@@ -330,8 +346,17 @@ export class RoleRateCardsService {
           !hasProjectRate &&
           !hasPlan &&
           !!fields.workUnitId) ||
-        (fields.scheme === 'MANUAL' && !hasPlan && !fields.workUnitId);
-      if (!validFields) throw new DomainError('BASE_RATE_FIELDS_INVALID');
+        (fields.scheme === 'MANUAL' && !hasPlan && !fields.workUnitId) ||
+        (fields.scheme === 'COMMISSION' &&
+          !hasSalary &&
+          !hasProjectRate &&
+          !hasPlan &&
+          !fields.workUnitId);
+      const byDuration = fields.tierBasis === 'ITEM_DURATION';
+      const rules = resolvePayRules(fields.scheme, fields);
+      if (!validFields || !rules || (byDuration && !tiers.length))
+        throw new DomainError('BASE_RATE_FIELDS_INVALID');
+      if (byDuration) await assertTracksDuration(db, fields.workUnitId ?? null);
       await assertWorkQuantities(
         db,
         tiers.flatMap((tier) => [
@@ -375,7 +400,9 @@ export class RoleRateCardsService {
       const created = await db.roleRateCard.create({
         data: {
           ...scope,
+          ...rules,
           scheme: fields.scheme,
+          tierBasis: fields.tierBasis ?? 'VOLUME',
           baseSalary: fields.baseSalary,
           plannedProjectsPerPerson: fields.plannedProjectsPerPerson,
           ratePerProject: fields.ratePerProject,
@@ -412,6 +439,7 @@ export class RoleRateCardsService {
       createdByName: createdBy?.fullName ?? null,
       baseSalary: row.baseSalary?.toFixed(2) ?? null,
       ratePerProject: row.ratePerProject?.toFixed(2) ?? null,
+      commissionPercent: row.commissionPercent?.toFixed() ?? null,
       plannedProjectsPerPerson:
         row.plannedProjectsPerPerson?.toString() ?? null,
       tiers: row.tiers.map((tier) => ({

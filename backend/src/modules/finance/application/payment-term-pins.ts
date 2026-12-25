@@ -50,7 +50,8 @@ export class PaymentTermPins {
     const rows = await this.txHost.tx.paymentTerm.findMany({
       where: {
         AND: [
-          { employeeId, assignmentId: null },
+          // Комиссия не относится к участию в команде
+          { employeeId, assignmentId: null, scheme: { not: 'COMMISSION' } },
           active(businessDateToUtc(date)),
           {
             OR: specializationId
@@ -79,7 +80,7 @@ export class PaymentTermPins {
     const found = await this.txHost.tx.paymentTerm.count({
       where: {
         AND: [
-          { id: termId, employeeId },
+          { id: termId, employeeId, scheme: { not: 'COMMISSION' } },
           { OR: [{ assignmentId: null }, { assignmentId }] },
           active(businessDateToUtc(date)),
         ],

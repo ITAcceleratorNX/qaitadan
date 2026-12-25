@@ -1,3 +1,4 @@
+import type { EnumCode } from '../../../directory';
 import {
   addDays,
   firstDayOfMonth,
@@ -20,11 +21,12 @@ import { lastDayOfMonth } from './work-calendar';
 /** Условия, закреплённые в назначении: только то, что нужно ставке за проект. */
 export interface ProjectRateTerm {
   readonly id: string;
-  readonly scheme:
-    'FIXED' | 'PER_PROJECT' | 'FIXED_PLUS_PER_PROJECT' | 'PER_UNIT' | 'MANUAL';
+  readonly scheme: EnumCode<'paymentScheme'>;
   readonly currency: string;
   readonly fixedAmount: string | null;
   readonly perProjectAmount: string | null;
+  readonly rateBasis: EnumCode<'paymentRateBasis'> | null;
+  readonly payPercentSource: EnumCode<'payPercentSource'> | null;
 }
 export interface ProjectRateInput {
   readonly month: BusinessDate;
@@ -52,6 +54,14 @@ function ratePerSlice(term: ProjectRateTerm): string | null | undefined {
       return undefined;
   }
 }
+
+/**
+ * Этот расчёт умеет только ставку за договорный период без процента. Остальные правила
+ * считает запуск Production (3.2): без остановки вышла бы полная ставка вместо доли.
+ */
+const calculable = (term: ProjectRateTerm) =>
+  term.rateBasis === 'CONTRACT_PERIOD' &&
+  term.payPercentSource === 'NOT_APPLIED';
 
 /** Таблица учёта Qaitadan считает пн–пт и праздники не вычитает. */
 const CALENDAR = payCalendar('WEEKDAYS');
@@ -87,6 +97,7 @@ export function projectRateLine(input: ProjectRateInput): AccrualLine | null {
 
   const blockers: AccrualBlockerCode[] = [];
   if (rate === null) blockers.push('RATE_NOT_AGREED');
+  if (term && !calculable(term)) blockers.push('PRODUCTION_RUN_REQUIRED');
   // Сколько платить за остаток длинного договора короче месяца, не утверждено
   if (slices.some((slice) => slice.partial))
     blockers.push('ASSIGNMENT_ENDS_IN_MONTH');

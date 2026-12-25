@@ -29,6 +29,8 @@ const sources: MonthSources = {
       currency: 'KZT',
       fixedAmount: '300000.00',
       perProjectAmount: '70000.00',
+      rateBasis: 'CONTRACT_PERIOD' as const,
+      payPercentSource: 'NOT_APPLIED' as const,
     },
     periods: [
       { id: `${projectId}-1`, startsOn: '2027-02-01', endsOn: '2027-04-30' },

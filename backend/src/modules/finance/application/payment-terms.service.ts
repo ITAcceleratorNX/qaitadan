@@ -24,18 +24,22 @@ import {
 } from '../../../platform/time/business-date';
 import { startPeriod } from '../../../platform/time/validity-period';
 import {
+  assertTracksDuration,
   assertWorkQuantities,
+  continuePayRules,
   EmployeesFacade,
   type EnumCode,
+  type PayRulesInput,
+  resolvePayRules,
 } from '../../directory';
-
+import { assertSchemeFields } from '../domain/payment-term-fields';
 import { PaymentTermHook } from './payment-term-hook';
 
 /**
  * Какие поля нужны каждой схеме, проверяет БД: ck_payment_terms_scheme_fields.
  * Непереданное поле — пустое.
  */
-export interface PaymentTermFields {
+export interface PaymentTermFields extends PayRulesInput {
   readonly scheme: EnumCode<'paymentScheme'>;
   readonly specializationId?: string | null;
   readonly directionId?: string | null;
@@ -44,6 +48,8 @@ export interface PaymentTermFields {
   readonly tiers?: readonly PaymentTermTierInput[];
   readonly reason: string;
   readonly tierUnitId?: string | null;
+  /** Диапазоны по объёму или по длительности каждого ролика в секундах */
+  readonly tierBasis?: EnumCode<'paymentTierBasis'>;
   /** Суммы строкой, чтобы не терять точность. */
   readonly fixedAmount?: string | null;
   readonly perProjectAmount?: string | null;
@@ -105,6 +111,14 @@ const SELECT = {
   fixedAmount: true,
   perProjectAmount: true,
   unitRate: true,
+  rateBasis: true,
+  payPercentSource: true,
+  overLimitRule: true,
+  commissionPercent: true,
+  commissionBase: true,
+  commissionEvent: true,
+  commissionOnProlongation: true,
+  tierBasis: true,
   workUnit: { select: { id: true, code: true, name: true } },
   tierUnit: { select: { id: true, code: true, name: true } },
   tiers: {
@@ -402,7 +416,7 @@ export class PaymentTermsService {
     )
       throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
     return this.write(access, employeeId, {
-      ...fields,
+      ...continued(before, fields),
       assignmentId: before.assignmentId,
       specializationId: before.specialization?.id ?? null,
       directionId: before.direction?.id ?? null,
@@ -433,7 +447,7 @@ export class PaymentTermsService {
       access,
       employeeId,
       {
-        ...fields,
+        ...continued(before, fields),
         assignmentId: before.assignmentId,
         specializationId: before.specialization?.id ?? null,
         directionId: before.direction?.id ?? null,
@@ -578,6 +592,8 @@ export class PaymentTermsService {
     if (
       !row ||
       row.end_reason !== null ||
+      // Комиссию получает менеджер продаж, а не участник команды
+      fields.scheme === 'COMMISSION' ||
       day < row.valid_from ||
       (row.valid_to !== null && day > row.valid_to) ||
       fields.specializationId ||
@@ -616,7 +632,10 @@ export class PaymentTermsService {
     });
     if (
       !employee?.isActive ||
-      (variable && !employee.isProjectPerformer) ||
+      // Комиссию платят и тем, кто сам на проектах не работает
+      (variable &&
+        fields.scheme !== 'COMMISSION' &&
+        !employee.isProjectPerformer) ||
       (fields.specializationId &&
         !employee.specializations.some(
           ({ specializationId }) =>
@@ -683,53 +702,18 @@ export class PaymentTermsService {
     fields: PaymentTermFields,
     tiers: readonly PaymentTermTierInput[],
   ) {
-    const hasFixed = fields.fixedAmount != null;
-    const hasProject = fields.perProjectAmount != null;
-    const hasUnitRate = fields.unitRate != null;
-    const hasUnit = fields.workUnitId != null;
-    const hasPlan = fields.plannedProjectsPerPerson != null;
-    const valid =
-      (fields.scheme === 'FIXED' &&
-        hasFixed &&
-        !hasProject &&
-        !hasUnitRate &&
-        !hasUnit &&
-        !tiers.length) ||
-      (fields.scheme === 'PER_PROJECT' &&
-        !hasFixed &&
-        hasProject &&
-        !hasUnitRate &&
-        !hasUnit &&
-        !tiers.length) ||
-      (fields.scheme === 'FIXED_PLUS_PER_PROJECT' &&
-        hasFixed &&
-        hasProject &&
-        !hasUnitRate &&
-        !hasUnit &&
-        !tiers.length) ||
-      (fields.scheme === 'PER_UNIT' &&
-        !hasFixed &&
-        !hasProject &&
-        hasUnit &&
-        hasUnitRate !== tiers.length > 0) ||
-      (fields.scheme === 'MANUAL' &&
-        Boolean(fields.comment?.trim()) &&
-        !hasProject &&
-        !hasUnitRate &&
-        !hasUnit &&
-        !tiers.length);
-    if (
-      !valid ||
-      (fields.tierUnitId != null && !tiers.length) ||
-      (hasPlan &&
-        (!hasFixed ||
-          !['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(fields.scheme) ||
-          fields.plannedProjectsPerPerson <= 0))
-    )
-      throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    assertSchemeFields(fields, tiers);
+    const rules = resolvePayRules(fields.scheme, fields);
+    if (!rules) throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
     const db = this.txHost.tx;
-    const tierUnitId = fields.tierUnitId ?? fields.workUnitId;
-    if (tiers.length) {
+    const byDuration = fields.tierBasis === 'ITEM_DURATION';
+    if (byDuration) await assertTracksDuration(db, fields.workUnitId ?? null);
+    // У длительности единица одна — секунды, поэтому единицы диапазона нет
+    const tierUnitId =
+      tiers.length && !byDuration
+        ? (fields.tierUnitId ?? fields.workUnitId ?? null)
+        : null;
+    if (tierUnitId) {
       await assertSelectable(db.workUnit, 'WORK_UNIT_NOT_AVAILABLE', [
         tierUnitId,
       ]);
@@ -740,19 +724,14 @@ export class PaymentTermsService {
           { workUnitId: tierUnitId, volume: tier.toVolume },
         ]),
       );
-      for (const tier of tiers) {
-        const invalidEnd =
-          tier.toVolume == null
-            ? tier.toInclusive
-            : new Decimal(tier.fromVolume).gte(tier.toVolume);
-        if (invalidEnd) throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
-      }
     }
     return {
+      ...rules,
       baseRateCardId: fields.baseRateCardId ?? null,
       plannedProjectsPerPerson: fields.plannedProjectsPerPerson ?? null,
       reason: fields.reason,
-      tierUnitId: tiers.length ? tierUnitId : null,
+      tierUnitId,
+      tierBasis: fields.tierBasis ?? 'VOLUME',
       scheme: fields.scheme,
       fixedAmount: fields.fixedAmount ?? null,
       perProjectAmount: fields.perProjectAmount ?? null,
@@ -785,6 +764,7 @@ function toView({ createdBy, ...term }: TermRecord) {
     fixedAmount: term.fixedAmount?.toFixed(2) ?? null,
     perProjectAmount: term.perProjectAmount?.toFixed(2) ?? null,
     unitRate: term.unitRate?.toFixed(2) ?? null,
+    commissionPercent: term.commissionPercent?.toFixed() ?? null,
     tiers: term.tiers.map((tier) => ({
       ...tier,
       fromVolume: tier.fromVolume.toFixed(3),
@@ -797,6 +777,26 @@ function toView({ createdBy, ...term }: TermRecord) {
 }
 
 type TermView = ReturnType<typeof toView>;
+
+/** Правила оплаты и основание диапазонов, которых нет в запросе, остаются прежними. */
+function continued<T extends Omit<PaymentTermFields, 'reason'>>(
+  before: TermRecord,
+  fields: T,
+): T {
+  return {
+    ...fields,
+    ...continuePayRules(
+      {
+        ...before,
+        commissionPercent: before.commissionPercent?.toFixed() ?? null,
+      },
+      fields.scheme,
+      fields,
+    ),
+    tierBasis:
+      fields.tierBasis ?? (fields.tiers?.length ? before.tierBasis : undefined),
+  };
+}
 
 /** В журнале автор — только createdById (§12.4). */
 function withoutAuthorName(view: TermView) {

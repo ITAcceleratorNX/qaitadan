@@ -118,7 +118,7 @@
 
 | Термин | Что значит | В коде | Таблица | API |
 |---|---|---|---|---|
-| Условия оплаты | Как платят сотруднику: оклад, за проект, за единицу, вручную. Действуют с даты, не переписываются | `PaymentTerm`, `PaymentScheme` | `payment_terms`, `payment_term_tiers` | `/employees/:employeeId/payment-terms` |
+| Условия оплаты | Как платят сотруднику: оклад, за проект, за единицу, вручную, комиссия с продаж. Действуют с даты, не переписываются | `PaymentTerm`, `PaymentScheme` | `payment_terms`, `payment_term_tiers` | `/employees/:employeeId/payment-terms` |
 | Базовая ставка роли | Ставка роли в проекте по умолчанию на период | `RoleRateCard` | `role_rate_cards` | `/role-rate-cards` |
 | Финансовые параметры | Налоги, комиссии и доли для расчёта экономики. Активная версия не меняется | `FinancialParameterSet` | `financial_parameter_sets`, `admin_expense_items` | `/finance/parameter-sets` |
 | ФОТ, маржа, юнит-экономика | Плановый расчёт проекта: фонд оплаты труда, расходы и маржа, как в Excel агентства | `EconomicsCalculation`, `economics-formula.ts` | `economics_calculations`, `economics_fot_lines` | — |
@@ -179,3 +179,4 @@
 |---|---|---|---|---|
 | Ключ повтора | Метка запроса от клиента. Тот же ключ и то же тело возвращают прежний результат, другое тело — конфликт. Хранятся ссылки на записи, а не суммы | `IdempotentRequests` | `idempotent_requests` | `idempotencyKey` в теле запроса |
 | Правила зарплаты | Как считать спорные случаи в направлении: праздники, оклад за неполный месяц, перенос остатка, ручной процент, утверждение своей ведомости. Версия действует с начала месяца; опубликованная не меняется | `PayrollRules`, `INITIAL_PAYROLL_RULES` | `payroll_rule_sets` | `/finance/payroll-rules` |
+| Правила оплаты | За что ставка (месяц или договорный период), откуда процент для оплаты, что делать выше 100 %, условия комиссии. Пусто — «Требует уточнения», а не ноль | `PayRules`, `resolvePayRules` | `payment_terms.rate_basis`, `pay_percent_source`, `over_limit_rule`, `commission_*` | `/employees/:employeeId/payment-terms`, `/role-rate-cards` |

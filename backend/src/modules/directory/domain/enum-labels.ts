@@ -167,6 +167,30 @@ export const ENUM_LABELS = {
     FIXED_PLUS_PER_PROJECT: 'Оклад и доплата за проект',
     PER_UNIT: 'За единицу работы',
     MANUAL: 'Считается вручную',
+    COMMISSION: 'Комиссия с продаж',
+  },
+  paymentRateBasis: {
+    CONTRACT_PERIOD: 'За договорный период',
+    MONTH: 'За месяц',
+  },
+  payPercentSource: {
+    NOT_APPLIED: 'Без процента, полная ставка',
+    PLAN_COMPLETION: 'Выполнение личного плана',
+    VOLUME_SHARE: 'Доля работ в проекте',
+    MANUAL: 'Вводится вручную',
+  },
+  overLimitRule: {
+    CAP_AT_100: 'Не больше полной ставки',
+    ACTUAL: 'По фактическому проценту',
+  },
+  commissionBase: {
+    CONFIRMED_AMOUNT: 'Сумма, подтверждённая финансистом',
+    CONTRACT_AMOUNT: 'Сумма договора',
+  },
+  commissionEvent: {
+    CONTRACT_SIGNED: 'Договор подписан',
+    PROJECT_LAUNCHED: 'Проект запущен',
+    CLIENT_PAID: 'Клиент оплатил',
   },
   accrualKind: {
     SALARY: 'Оклад',
@@ -195,6 +219,7 @@ export const ENUM_LABELS = {
       'Остаток договора короче месяца: правило не утверждено',
     TERMS_CHANGED_IN_MONTH: 'Условия оплаты сменились внутри месяца',
     FX_RATE_MISSING: 'Нет курса валюты на дату',
+    PRODUCTION_RUN_REQUIRED: 'Правило оплаты считает расчёт Production',
   },
   accrualPeriodStatus: {
     OPEN: 'Открыт',

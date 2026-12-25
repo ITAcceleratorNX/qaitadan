@@ -1,4 +1,5 @@
 import type Decimal from 'decimal.js';
+import type { EnumCode } from '../../../directory';
 import { MoneyDecimal } from '../../../../platform/money/money';
 import {
   firstDayOfMonth,
@@ -17,8 +18,7 @@ import { pickTier, type PaymentTier } from './pick-tier';
 /** Сдельные условия, закреплённые в назначении. */
 export interface PieceTerm {
   readonly id: string;
-  readonly scheme:
-    'FIXED' | 'PER_PROJECT' | 'FIXED_PLUS_PER_PROJECT' | 'PER_UNIT' | 'MANUAL';
+  readonly scheme: EnumCode<'paymentScheme'>;
   readonly currency: string;
   readonly unitRate: string | null;
   readonly workUnitId: string | null;

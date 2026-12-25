@@ -14,14 +14,11 @@ import { Omittable } from '../../../../platform/http/omittable.decorator';
 import { StatusPageQueryDto } from '../../../../platform/http/page';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import type { BaseRateFields } from '../../application/role-rate-cards.service';
+import { type EnumCode, enumCodes } from '../../domain/enum-labels';
+import { PayRulesDto } from './pay-rules.dto';
 
-const SCHEMES = [
-  'FIXED',
-  'PER_PROJECT',
-  'FIXED_PLUS_PER_PROJECT',
-  'PER_UNIT',
-  'MANUAL',
-] as const;
+const SCHEMES = enumCodes('paymentScheme');
+const TIER_BASES = enumCodes('paymentTierBasis');
 
 export class RateTierDto {
   @ApiProperty({ example: '0' })
@@ -38,7 +35,10 @@ export class RateTierDto {
   rate!: string;
 }
 
-export class CreateRoleRateCardDto implements BaseRateFields {
+export class CreateRoleRateCardDto
+  extends PayRulesDto
+  implements BaseRateFields
+{
   @ApiProperty() @IsUUID() specializationId!: string;
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
@@ -65,6 +65,10 @@ export class CreateRoleRateCardDto implements BaseRateFields {
   @IsOptional()
   @IsUUID()
   workUnitId?: string | null;
+  @ApiPropertyOptional({ enum: TIER_BASES, default: 'VOLUME' })
+  @Omittable()
+  @IsIn(TIER_BASES)
+  tierBasis?: EnumCode<'paymentTierBasis'>;
   @ApiPropertyOptional({ type: [RateTierDto] })
   @IsOptional()
   tiers?: RateTierDto[];

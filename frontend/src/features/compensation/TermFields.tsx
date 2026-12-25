@@ -7,6 +7,8 @@ import {
   TextField,
 } from '../../shared/ui/form';
 import { selectable, useReferences } from '../references/ReferencesContext';
+import { PayRulesFields } from '../rates/PayRulesFields';
+import { TierBasisField } from '../rates/TierBasisField';
 import { TierFields } from '../rates/TierFields';
 import { TERM_FIELDS, type Scheme, type TermValuesForm } from './schema';
 
@@ -32,9 +34,9 @@ export function TermFields({
 }) {
   const { control } = useFormContext<TermValuesForm>();
   const { options, workUnits } = useReferences();
-  const [scheme, unitMode] = useWatch({
+  const [scheme, unitMode, tierBasis] = useWatch({
     control,
-    name: ['scheme', 'unitMode'],
+    name: ['scheme', 'unitMode', 'tierBasis'],
   });
   const fields = TERM_FIELDS[scheme];
   return (
@@ -79,6 +81,7 @@ export function TermFields({
           )}
         </FieldRow>
       )}
+      <PayRulesFields />
       {fields.plan && (
         <TextField
           control={control}
@@ -123,16 +126,19 @@ export function TermFields({
             />
           ) : (
             <>
-              <SelectField
-                control={control}
-                name="tierUnitId"
-                label="Единица диапазона"
-                options={selectable(
-                  workUnits,
-                  undefined,
-                  'Та же, что единица работы',
-                )}
-              />
+              <TierBasisField />
+              {tierBasis === 'VOLUME' && (
+                <SelectField
+                  control={control}
+                  name="tierUnitId"
+                  label="Единица диапазона"
+                  options={selectable(
+                    workUnits,
+                    undefined,
+                    'Та же, что единица работы',
+                  )}
+                />
+              )}
               <TierFields />
             </>
           )}

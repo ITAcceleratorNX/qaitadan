@@ -19,7 +19,7 @@ import { IsMoney } from '../../../../platform/money/is-money.decorator';
 import { BASE_CURRENCY } from '../../../../platform/money/money';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import { PageQueryDto } from '../../../../platform/http/page';
-import { type EnumCode, enumCodes } from '../../../directory';
+import { type EnumCode, enumCodes, PayRulesDto } from '../../../directory';
 import type {
   NewPaymentTerm,
   ApplicablePaymentTermQuery,
@@ -31,7 +31,7 @@ import type {
 const SCHEMES = enumCodes('paymentScheme');
 const MAX_COMMENT_LENGTH = 500;
 
-export class PaymentTermDto implements PaymentTermFields {
+export class PaymentTermDto extends PayRulesDto implements PaymentTermFields {
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsUUID()
@@ -70,6 +70,15 @@ export class PaymentTermDto implements PaymentTermFields {
   @IsUUID()
   tierUnitId?: string | null;
 
+  @ApiPropertyOptional({
+    enum: enumCodes('paymentTierBasis'),
+    description:
+      'Диапазоны по объёму или по длительности каждого ролика в целых секундах; без поля — прежнее основание, у новых условий VOLUME',
+  })
+  @Omittable()
+  @IsIn(enumCodes('paymentTierBasis'))
+  tierBasis?: EnumCode<'paymentTierBasis'>;
+
   @ApiProperty({ maxLength: 1000 })
   @Text(1000)
   reason!: string;
@@ -78,7 +87,7 @@ export class PaymentTermDto implements PaymentTermFields {
     enum: SCHEMES,
     example: 'FIXED_PLUS_PER_PROJECT',
     description:
-      'Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount',
+      'Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount; COMMISSION — commissionPercent',
   })
   @IsIn(SCHEMES)
   scheme!: EnumCode<'paymentScheme'>;

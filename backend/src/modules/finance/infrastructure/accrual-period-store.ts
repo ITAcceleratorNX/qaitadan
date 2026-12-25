@@ -124,6 +124,8 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
                   currency: row.paymentTerm.currency,
                   fixedAmount: decimal(row.paymentTerm.fixedAmount),
                   perProjectAmount: decimal(row.paymentTerm.perProjectAmount),
+                  rateBasis: row.paymentTerm.rateBasis,
+                  payPercentSource: row.paymentTerm.payPercentSource,
                 },
                 periods: (row.project?.periods ?? []).map((period) => ({
                   id: period.id,

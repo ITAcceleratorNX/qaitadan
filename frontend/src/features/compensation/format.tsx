@@ -1,7 +1,8 @@
 import type { PaymentTermResponse } from '../../shared/api/schema';
 import { formatMoney } from '../../shared/lib/format';
 import { NotSet } from '../../shared/ui/Versions';
-import { tierRange } from '../rates/format';
+import { formatPercent, tierRange, tierUnitName } from '../rates/format';
+import { PayRulesText } from '../rates/PayRulesText';
 import { isSalary } from './schema';
 
 /** Кому и где действуют условия: у оклада области нет, он один на сотрудника. */
@@ -29,6 +30,8 @@ function amountParts(term: PaymentTermResponse) {
       `За проект ${money(term.perProjectAmount)}`,
     term.unitRate !== null &&
       `${money(term.unitRate)} за единицу «${term.workUnit?.name ?? ''}»`,
+    term.commissionPercent !== null &&
+      `Комиссия ${formatPercent(term.commissionPercent)}`,
     term.plannedProjectsPerPerson !== null &&
       `Проектов в плане: ${term.plannedProjectsPerPerson}`,
   ].filter((part) => part !== false);
@@ -45,13 +48,13 @@ export function TermAmounts({ term }: { term: PaymentTermResponse }) {
         <ul className="plain-list">
           {term.tiers.map((tier) => (
             <li key={tier.id}>
-              {(term.tierUnit ?? term.workUnit)?.name}: {tierRange(tier)} —{' '}
-              {money(tier.rate)}
+              {tierUnitName(term)}: {tierRange(tier)} — {money(tier.rate)}
             </li>
           ))}
         </ul>
       )}
       {parts.length === 0 && term.tiers.length === 0 && <NotSet />}
+      <PayRulesText rules={term} />
     </>
   );
 }

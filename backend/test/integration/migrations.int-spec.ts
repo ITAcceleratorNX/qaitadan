@@ -1042,3 +1042,50 @@ describe('Миграция условий оплаты AdWave (ТЗ 2.1)', () =>
     }
   });
 });
+
+describe('Миграция правил оплаты Production (ТЗ 3.1)', () => {
+  it('прежние ставки остаются за договорный период и без процента, суммы не меняются', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'commission_scheme' });
+      const f = await createProjectWithoutTerms(prisma);
+      const [specialization] = await prisma.$queryRaw<[{ id: string }]>`
+        SELECT id FROM specializations WHERE code = 'VIDEO_EDITOR'`;
+      await prisma.$executeRaw`
+        INSERT INTO payment_terms (id, employee_id, scheme, fixed_amount, per_project_amount, comment, valid_from, updated_at)
+        VALUES
+          (gen_random_uuid(), ${f.employee.id}::uuid, 'FIXED', 300000, NULL, NULL, '2026-01-01', now()),
+          (gen_random_uuid(), ${f.employee.id}::uuid, 'PER_PROJECT', NULL, 80000, NULL, '2026-01-01', now()),
+          (gen_random_uuid(), ${f.employee.id}::uuid, 'MANUAL', NULL, NULL, 'По договорённости', '2026-01-01', now())`;
+      await prisma.$executeRaw`
+        INSERT INTO role_rate_cards (id, specialization_id, scheme, rate_per_project, valid_from, reason, updated_at)
+        VALUES (gen_random_uuid(), ${specialization.id}::uuid, 'PER_PROJECT', 80000, '2026-01-01', 'Прежняя', now())`;
+      applyMigrations(database.url);
+      const terms = await prisma.paymentTerm.findMany({
+        where: { employeeId: f.employee.id },
+        orderBy: { scheme: 'asc' },
+      });
+      const usual = {
+        rateBasis: 'CONTRACT_PERIOD',
+        payPercentSource: 'NOT_APPLIED',
+        overLimitRule: null,
+        commissionPercent: null,
+      };
+      expect(terms).toMatchObject([
+        { scheme: 'FIXED', rateBasis: null, payPercentSource: null },
+        { scheme: 'PER_PROJECT', ...usual },
+        { scheme: 'MANUAL', ...usual },
+      ]);
+      expect(terms[1]?.perProjectAmount?.toFixed(2)).toBe('80000.00');
+      expect(terms.map(({ version }) => version)).toEqual([1, 1, 1]);
+      expect(await prisma.roleRateCard.findFirstOrThrow()).toMatchObject({
+        ...usual,
+        tierBasis: 'VOLUME',
+      });
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

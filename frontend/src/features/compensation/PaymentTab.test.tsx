@@ -3,7 +3,7 @@ import { App } from '../../app/App';
 import type { Permission } from '../../shared/api/schema';
 import { ADWAVE, QAITADAN } from '../../test/capacityNorm';
 import { employeeFixture } from '../../test/employee';
-import { termFixture } from '../../test/paymentTerm';
+import { termFixture, USUAL_RATE } from '../../test/paymentTerm';
 import { page, renderWithProviders, sessionWith } from '../../test/render';
 import { API, fail, http, ok, server } from '../../test/server';
 
@@ -13,6 +13,7 @@ const employee = employeeFixture({
 });
 const SALARY = termFixture({ plannedProjectsPerPerson: 4 });
 const PER_PROJECT = termFixture({
+  ...USUAL_RATE,
   id: 'term-2',
   scheme: 'PER_PROJECT',
   fixedAmount: null,
@@ -22,6 +23,7 @@ const PER_PROJECT = termFixture({
   reason: 'Ставка Adwave',
 });
 const CARD = {
+  ...USUAL_RATE,
   id: 'card-1',
   specialization: { id: 's-1', code: 'MOTION', name: 'Моушн' },
   projectRole: null,
@@ -83,6 +85,28 @@ function setup(
           { code: 'FIXED_PLUS_PER_PROJECT', labelRu: 'Оклад + за проект' },
           { code: 'PER_UNIT', labelRu: 'Сдельная' },
           { code: 'MANUAL', labelRu: 'Ручная' },
+          { code: 'COMMISSION', labelRu: 'Комиссия с продаж' },
+        ],
+        paymentRateBasis: [
+          { code: 'CONTRACT_PERIOD', labelRu: 'За договорный период' },
+          { code: 'MONTH', labelRu: 'За месяц' },
+        ],
+        payPercentSource: [
+          { code: 'NOT_APPLIED', labelRu: 'Без процента, полная ставка' },
+          { code: 'PLAN_COMPLETION', labelRu: 'Выполнение личного плана' },
+        ],
+        overLimitRule: [
+          { code: 'CAP_AT_100', labelRu: 'Не больше полной ставки' },
+          { code: 'ACTUAL', labelRu: 'По фактическому проценту' },
+        ],
+        commissionBase: [
+          {
+            code: 'CONFIRMED_AMOUNT',
+            labelRu: 'Сумма, подтверждённая финансистом',
+          },
+        ],
+        commissionEvent: [
+          { code: 'PROJECT_LAUNCHED', labelRu: 'Проект запущен' },
         ],
       }),
     ),
@@ -294,6 +318,100 @@ describe('вкладка «Оплата»', () => {
         expect(field(dialog, /Специализация/)).toBeVisible();
       });
       expect(field(dialog, /Направление/)).toBeVisible();
+    });
+  });
+
+  describe('правила ставки Production', () => {
+    const openCreate = async () => {
+      const view = setup(['compensation.read', 'compensation.write'], {
+        ...employee,
+        directions: [QAITADAN],
+      });
+      await table();
+      await view.user.click(
+        screen.getByRole('button', { name: 'Новые условия' }),
+      );
+      const dialog = screen.getByRole('dialog', {
+        name: 'Новые условия оплаты',
+      });
+      const choose = async (field: RegExp, option: string) => {
+        await view.user.click(
+          within(dialog).getByRole('button', { name: field }),
+        );
+        await view.user.click(
+          await screen.findByRole('option', { name: option }),
+        );
+      };
+      const submit = async () => {
+        await view.user.type(
+          within(dialog).getByLabelText(/Основание/),
+          'Согласовано',
+        );
+        await view.user.click(
+          within(dialog).getByRole('button', { name: 'Сохранить' }),
+        );
+      };
+      return { ...view, dialog, choose, submit };
+    };
+
+    it('правило выше 100 % появляется вместе с процентом', async () => {
+      const { user, dialog, created, choose, submit } = await openCreate();
+      await choose(/Схема/, 'За проект');
+      await user.type(
+        within(dialog).getByLabelText(/Ставка за проект/),
+        '80000',
+      );
+      const overLimit = () =>
+        within(dialog).queryByRole('button', { name: /Если процент выше 100/ });
+      expect(overLimit()).toBeNull();
+      await choose(/Процент для оплаты/, 'Выполнение личного плана');
+      expect(overLimit()).toBeVisible();
+      await submit();
+      await vi.waitFor(() => {
+        expect(created).toMatchObject([
+          {
+            rateBasis: 'CONTRACT_PERIOD',
+            payPercentSource: 'PLAN_COMPLETION',
+            overLimitRule: 'CAP_AT_100',
+            commissionPercent: null,
+          },
+        ]);
+      });
+    });
+
+    it('комиссию можно сохранить без события: его уточнят позже', async () => {
+      const { user, dialog, created, choose, submit } = await openCreate();
+      await choose(/Схема/, 'Комиссия с продаж');
+      await submit();
+      expect(await within(dialog).findByText('Укажите процент')).toBeVisible();
+      expect(created).toHaveLength(0);
+      await user.type(within(dialog).getByLabelText(/Процент комиссии/), '5,5');
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Сохранить' }),
+      );
+      await vi.waitFor(() => {
+        expect(created).toMatchObject([
+          {
+            scheme: 'COMMISSION',
+            commissionPercent: '5.5',
+            commissionBase: 'CONFIRMED_AMOUNT',
+            commissionEvent: null,
+            commissionOnProlongation: false,
+            rateBasis: null,
+          },
+        ]);
+      });
+    });
+
+    it('показывает, чего не хватает для расчёта', async () => {
+      setup(['compensation.read'], employee, [
+        { ...PER_PROJECT, rateBasis: null, payPercentSource: null },
+      ]);
+      const rows = await table();
+      expect(await within(rows).findByText('Требует уточнения')).toBeVisible();
+      expect(
+        within(rows).getByText(/период ставки, источник процента/),
+      ).toBeVisible();
     });
   });
 
