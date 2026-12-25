@@ -55,12 +55,12 @@ export class CalculatedPercentResponse {
     description: `Процент, на который умножается ставка. ${POINTS}`,
   })
   payable?: string;
-  @ApiPropertyOptional({ enum: enumCodes('payrollGap') }) reason?: string;
+  @ApiPropertyOptional({ enum: enumCodes('accrualBlocker') }) reason?: string;
 }
 export class PayrollInputComponentResponse {
   @ApiProperty({ enum: enumCodes('payrollComponent') }) component!: string;
   @ApiProperty({ enum: enumCodes('payrollReadiness') }) readiness!: string;
-  @ApiProperty({ enum: enumCodes('payrollGap'), isArray: true })
+  @ApiProperty({ enum: enumCodes('accrualBlocker'), isArray: true })
   gaps!: string[];
   @ApiProperty({ ...NULLABLE, description: 'ID версии условий оплаты' })
   sourceId!: string | null;

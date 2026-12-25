@@ -57,6 +57,12 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   adwave_payroll_changes: ['SELECT', 'INSERT'],
   idempotent_requests: ['SELECT', 'INSERT'],
   payroll_rule_sets: ['SELECT', 'INSERT', 'UPDATE'],
+  // UPDATE — только статус запуска и отметки обработки изменений; проверяется ниже
+  payroll_runs: ['SELECT', 'INSERT'],
+  payroll_run_lines: ['SELECT', 'INSERT'],
+  payroll_changes: ['SELECT', 'INSERT'],
+  commission_confirmations: ['SELECT', 'INSERT'],
+  salary_month_amounts: ['SELECT', 'INSERT'],
   projects: ['SELECT', 'INSERT', 'UPDATE'],
   project_periods: ['SELECT', 'INSERT', 'UPDATE'],
   project_assignments: ['SELECT', 'INSERT', 'UPDATE'],
@@ -191,6 +197,11 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
     `UPDATE "project_assignment_terms" SET "valid_from" = '2026-01-01'`,
     `DELETE FROM "project_assignment_terms"`,
     `DELETE FROM "adwave_payroll_refreshes"`,
+    `UPDATE "payroll_runs" SET "result_hash" = 'x'`,
+    `UPDATE "payroll_run_lines" SET "amount" = 0`,
+    `UPDATE "payroll_changes" SET "source_id" = 'x'`,
+    `UPDATE "commission_confirmations" SET "base_amount" = 1`,
+    `DELETE FROM "salary_month_amounts"`,
     'SET ROLE app_migrator',
   ])('приложению запрещено: %s', async (statement) => {
     await expect(runtime.$executeRawUnsafe(statement)).rejects.toThrow(
@@ -213,6 +224,15 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
   it('у ведомости AdWave приложение меняет только статус, версию и отметки решений', async () => {
     await expect(
       runtime.$executeRaw`UPDATE "adwave_payroll_statements" SET "status" = 'CLOSED', "revision" = 2, "run_id" = "run_id", "approved_by_id" = NULL, "approved_at" = NULL, "closed_by_id" = NULL, "closed_at" = NULL, "version" = "version" + 1`,
+    ).resolves.toBe(0);
+  });
+
+  it('у запуска Production меняются только статус и время проверки, у изменения — отметки обработки', async () => {
+    await expect(
+      runtime.$executeRaw`UPDATE "payroll_runs" SET "status" = 'SUPERSEDED', "superseded_at" = now(), "refreshed_at" = now()`,
+    ).resolves.toBe(0);
+    await expect(
+      runtime.$executeRaw`UPDATE "payroll_changes" SET "handled_at" = now(), "attempts" = 1, "next_attempt_at" = now(), "error_code" = NULL`,
     ).resolves.toBe(0);
   });
 

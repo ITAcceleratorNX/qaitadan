@@ -42,10 +42,12 @@ function monthTerm(row: AssignmentWithTerms, month: string) {
     month,
     addDays(addMonths(month, 1), -1),
   );
-  const id = segments.at(-1)?.paymentTermId;
+  const last = segments.at(-1);
+  const id = last?.paymentTermId;
   const term = row.terms.find((segment) => segment.paymentTermId === id);
   return {
     term: term?.paymentTerm ? rateTerm(term.paymentTerm) : null,
+    segmentFrom: last?.validFrom ?? day(row.validFrom),
     termsChanged: new Set(segments.map((s) => s.paymentTermId)).size > 1,
   };
 }

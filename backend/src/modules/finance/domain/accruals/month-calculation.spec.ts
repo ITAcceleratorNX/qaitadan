@@ -33,6 +33,7 @@ const sources: MonthSources = {
       payPercentSource: 'NOT_APPLIED' as const,
     },
     termsChanged: false,
+    segmentFrom: '2027-02-01',
     periods: [
       { id: `${projectId}-1`, startsOn: '2027-02-01', endsOn: '2027-04-30' },
     ],

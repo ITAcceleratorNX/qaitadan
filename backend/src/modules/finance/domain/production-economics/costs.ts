@@ -27,6 +27,7 @@ export const COST_COMPONENTS = [
   'MANUAL',
   'ADJUSTMENT',
   'BONUS',
+  'COMMISSION',
 ] as const;
 export type CostComponent = (typeof COST_COMPONENTS)[number];
 
@@ -210,6 +211,9 @@ export function productionCosts(
     : { lines, problems };
 }
 
+const isBonus = (kind: CostComponent | undefined) =>
+  kind === 'BONUS' || kind === 'COMMISSION';
+
 function projectCost(
   period: CostSpan,
   cost: StoredCost,
@@ -248,7 +252,7 @@ function projectCost(
     plannedProjects: null,
   });
   // Премии и комиссии: как их учитывать, не утверждено — показываем, но не складываем
-  const bonus = cost.kind === 'BONUS' || cost.adjusts?.kind === 'BONUS';
+  const bonus = isBonus(cost.kind) || isBonus(cost.adjusts?.kind);
   if (share.size === 0) {
     if (!candidates(workMonth, data.periods).includes(period.id)) return none;
     return {

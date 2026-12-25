@@ -153,6 +153,7 @@ export class AccrualPeriodsService {
       assignmentId: calculated.assignmentId,
       paymentTermId: calculated.paymentTermId,
       taskAcceptanceId: null,
+      segmentFrom: calculated.segmentFrom,
       actorUserId: access.userId,
     };
     const before = stored

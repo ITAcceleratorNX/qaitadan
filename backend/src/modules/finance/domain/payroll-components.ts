@@ -12,7 +12,8 @@ import {
 } from './pay-percent';
 
 export type PayrollReadinessCode = EnumCode<'payrollReadiness'>;
-export type PayrollGap = EnumCode<'payrollGap'>;
+/** Причина пропуска одна и та же в команде проекта, расчёте и реестре (ADR-36). */
+export type PayrollGap = EnumCode<'accrualBlocker'>;
 
 /** Версия условий оплаты со всем, что нужно расчёту. */
 export interface PayrollTerm extends PieceTerm, PayRules {

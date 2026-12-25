@@ -6799,7 +6799,7 @@ export interface components {
             }[];
             accrualKind: {
                 /** @enum {string} */
-                code: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+                code: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
                 labelRu: string;
             }[];
             accrualStatus: {
@@ -6809,7 +6809,7 @@ export interface components {
             }[];
             accrualBlocker: {
                 /** @enum {string} */
-                code: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED";
+                code: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS";
                 labelRu: string;
             }[];
             accrualPeriodStatus: {
@@ -6837,14 +6837,14 @@ export interface components {
                 code: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "COMMISSION";
                 labelRu: string;
             }[];
+            payrollLineState: {
+                /** @enum {string} */
+                code: "CALCULATED" | "NEEDS_CLARIFICATION" | "AWAITING_EVENT" | "NOT_APPLICABLE";
+                labelRu: string;
+            }[];
             payrollReadiness: {
                 /** @enum {string} */
                 code: "READY" | "NEEDS_CLARIFICATION" | "NOT_APPLICABLE";
-                labelRu: string;
-            }[];
-            payrollGap: {
-                /** @enum {string} */
-                code: "RATE_NOT_AGREED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "UNIT_MISMATCH" | "TIER_MISSING" | "RATE_CONFLICT" | "DURATION_MISSING" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET";
                 labelRu: string;
             }[];
             payrollCalendar: {
@@ -8281,14 +8281,14 @@ export interface components {
             /** @description Процент, на который умножается ставка. В процентных пунктах: «60» — это 60 % */
             payable?: string;
             /** @enum {string} */
-            reason?: "RATE_NOT_AGREED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "UNIT_MISMATCH" | "TIER_MISSING" | "RATE_CONFLICT" | "DURATION_MISSING" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET";
+            reason?: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS";
         };
         AssignmentPayrollResponse: {
             periodId: string;
             /** @enum {string} */
             readiness: "READY" | "NEEDS_CLARIFICATION" | "NOT_APPLICABLE";
             /** @description Чего не хватает; только при compensation.read */
-            gaps?: ("RATE_NOT_AGREED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "UNIT_MISMATCH" | "TIER_MISSING" | "RATE_CONFLICT" | "DURATION_MISSING" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET")[];
+            gaps?: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS")[];
             /** @description Процент для оплаты; только при compensation.read. null — ставки за проект нет */
             payPercent?: components["schemas"]["CalculatedPercentResponse"] | null;
         };
@@ -10465,7 +10465,7 @@ export interface components {
             component: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "COMMISSION";
             /** @enum {string} */
             readiness: "READY" | "NEEDS_CLARIFICATION" | "NOT_APPLICABLE";
-            gaps: ("RATE_NOT_AGREED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "UNIT_MISMATCH" | "TIER_MISSING" | "RATE_CONFLICT" | "DURATION_MISSING" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET")[];
+            gaps: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS")[];
             /** @description ID версии условий оплаты */
             sourceId: string | null;
             /** @description Согласованный ноль — «0.00», нет суммы — null. Сумму оклада отдаёт /finance/payroll-inputs/employees */
@@ -11050,7 +11050,7 @@ export interface components {
             /** @description Разница: месяц минус месяц сравнения */
             deltaKzt: string;
             /** @enum {string} */
-            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
         };
         ComparisonAmountsResponse: {
             count: number;
@@ -11085,7 +11085,7 @@ export interface components {
             reportingPeriodId: string | null;
             projectPeriodId: string | null;
             /** @enum {string} */
-            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
             /** @enum {string} */
             status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
             accrualMonth: string;
@@ -11095,7 +11095,7 @@ export interface components {
             fxRateDate: string | null;
             amountKzt: string | null;
             /** @enum {string|null} */
-            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | null;
+            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS" | null;
             version: number;
             /** Format: date-time */
             createdAt: string;
@@ -11155,7 +11155,7 @@ export interface components {
             reportingPeriodId: string | null;
             projectPeriodId: string | null;
             /** @enum {string} */
-            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
             /** @enum {string} */
             status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
             accrualMonth: string;
@@ -11165,7 +11165,7 @@ export interface components {
             fxRateDate: string | null;
             amountKzt: string | null;
             /** @enum {string|null} */
-            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | null;
+            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS" | null;
             version: number;
             /** Format: date-time */
             createdAt: string;
@@ -11239,7 +11239,7 @@ export interface components {
         };
         PeriodLineTotalResponse: {
             /** @enum {string} */
-            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
             /** @enum {string} */
             status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
             count: number;
@@ -11248,7 +11248,7 @@ export interface components {
         };
         PeriodBlockerResponse: {
             /** @enum {string} */
-            code: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED";
+            code: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS";
             count: number;
         };
         AccrualPeriodResponse: {
@@ -11283,7 +11283,7 @@ export interface components {
             outcome: "NEW" | "CHANGED" | "UNCHANGED" | "DIVERGES" | "STALE";
             idempotencyKey: string;
             /** @enum {string} */
-            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
             employeeId: string | null;
             employeeName: string | null;
             projectId: string | null;
@@ -11294,8 +11294,8 @@ export interface components {
             amount: string | null;
             currency: string | null;
             /** @enum {string|null} */
-            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | null;
-            blockers: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED")[];
+            blockerCode: "RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS" | null;
+            blockers: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS")[];
             factor: string | null;
             workingDays: number | null;
             monthWorkingDays: number | null;
@@ -11380,7 +11380,7 @@ export interface components {
             projectId: string | null;
             projectName: string | null;
             /** @enum {string} */
-            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
             /** @enum {string} */
             status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
             count: number;
@@ -11652,7 +11652,7 @@ export interface components {
             /** @enum {string} */
             article: "FOT" | "CONTRACTORS";
             /** @enum {string} */
-            component: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "MANUAL" | "ADJUSTMENT" | "BONUS";
+            component: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "MANUAL" | "ADJUSTMENT" | "BONUS" | "COMMISSION";
             count: number;
             confirmed: string;
             preliminary: string;
@@ -11670,7 +11670,7 @@ export interface components {
             /** @enum {string} */
             article: "FOT" | "CONTRACTORS";
             /** @enum {string} */
-            component: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "MANUAL" | "ADJUSTMENT" | "BONUS";
+            component: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "MANUAL" | "ADJUSTMENT" | "BONUS" | "COMMISSION";
             employeeId: string;
             employeeName: string;
             roleName: string | null;
@@ -11728,7 +11728,7 @@ export interface components {
             accrualMonth: string;
             directionId: string | null;
             /** @enum {string} */
-            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
             /** @enum {string} */
             status: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
             count: number;
@@ -37395,7 +37395,7 @@ export interface operations {
                 projectPeriodId?: string;
                 /** @description Направление проекта строки */
                 directionId?: string;
-                kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+                kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
                 status?: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
                 /** @description ФИО сотрудника или название проекта */
                 q?: string;
@@ -37490,7 +37490,7 @@ export interface operations {
                 /** @description Направление проекта строки */
                 directionId?: string;
                 accrualMonth?: string;
-                kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+                kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
                 status?: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
                 /** @description ФИО сотрудника или название проекта */
                 q?: string;
@@ -37580,7 +37580,7 @@ export interface operations {
                 /** @description Направление проекта строки */
                 directionId?: string;
                 accrualMonth?: string;
-                kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+                kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
                 status?: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
                 /** @description ФИО сотрудника или название проекта */
                 q?: string;
@@ -37678,7 +37678,7 @@ export interface operations {
                 /** @description Направление проекта строки */
                 directionId?: string;
                 accrualMonth?: string;
-                kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT";
+                kind?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
                 status?: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED";
                 /** @description ФИО сотрудника или название проекта */
                 q?: string;
@@ -39873,7 +39873,7 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 article?: "FOT" | "CONTRACTORS";
-                component?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "MANUAL" | "ADJUSTMENT" | "BONUS";
+                component?: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "MANUAL" | "ADJUSTMENT" | "BONUS" | "COMMISSION";
                 /** @description Версия карточки или строки отчёта; другая — FINANCE_REPORT_CHANGED */
                 version?: string;
             };

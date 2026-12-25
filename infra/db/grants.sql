@@ -89,6 +89,14 @@ GRANT UPDATE (payment_term_id, updated_at) ON project_assignment_terms TO app_ru
 -- Процент для оплаты: новая версия вместо исправления (ADR-35).
 REVOKE UPDATE, DELETE ON assignment_pay_percents FROM app_runtime;
 
+-- Запуски расчёта Production (ADR-36): строки версии — снимок. У запуска меняются только статус
+-- и время проверки, у изменения источника — отметки обработки.
+REVOKE UPDATE, DELETE ON payroll_runs, payroll_run_lines, payroll_changes FROM app_runtime;
+GRANT UPDATE (status, superseded_at, refreshed_at) ON payroll_runs TO app_runtime;
+GRANT UPDATE (handled_at, attempts, next_attempt_at, error_code) ON payroll_changes TO app_runtime;
+-- Подтверждённые суммы — версии: исправление добавляет новую.
+REVOKE UPDATE, DELETE ON commission_confirmations, salary_month_amounts FROM app_runtime;
+
 -- Роли только архивируются: у их держателей и в журнале остаются ссылки (ADR-26).
 -- Системные роли не меняются и через UPDATE — это запрещает триггер trg_roles_protected.
 REVOKE DELETE ON roles FROM app_runtime;

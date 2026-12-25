@@ -42,7 +42,7 @@ export function PayrollCell({
     <>
       <ReadinessBadge readiness={readiness} />
       {gaps.map((gap) => {
-        const text = label('payrollGap', gap);
+        const text = label('accrualBlocker', gap);
         const fix = gapFix(gap, row, directionId, access);
         return (
           <div key={gap} className={fix ? undefined : 'muted-line'}>

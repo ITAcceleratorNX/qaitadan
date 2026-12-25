@@ -187,6 +187,7 @@ describe('Финансы: экономика проекта', () => {
             projectId,
             projectPeriodId: periodId,
             assignmentId: assignment.id,
+            segmentFrom: MONTH_DATE,
             accrualMonth: MONTH_DATE,
             currency: 'KZT',
             amount: member.rate,

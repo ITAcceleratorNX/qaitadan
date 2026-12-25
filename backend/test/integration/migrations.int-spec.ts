@@ -1124,3 +1124,45 @@ describe('Миграция правил оплаты Production (ТЗ 3.1)', () 
     }
   });
 });
+
+describe('Миграция запусков расчёта Production (ТЗ 3.2)', () => {
+  it('утверждённая ставка за проект получает новый ключ и остаётся одна, сумма не меняется', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'payroll_accrual_codes' });
+      const f = await createProjectWithoutTerms(prisma);
+      const author = f.project.createdById;
+      if (!author) throw new Error('No author');
+      const assignment = await prisma.projectAssignment.findFirstOrThrow({
+        where: { projectId: f.project.id },
+      });
+      const period = await prisma.projectPeriod.findFirstOrThrow({
+        where: { projectId: f.project.id },
+      });
+      await prisma.$executeRaw`
+        INSERT INTO accrual_periods (month, updated_at) VALUES ('2026-11-01', now())`;
+      await prisma.$executeRaw`
+        INSERT INTO accruals (id, employee_id, project_id, project_period_id, assignment_id, kind,
+          status, accrual_month, amount, currency, amount_kzt, idempotency_key, created_by_id,
+          approved_by_id, approved_at, basis_confirmed_by_id, basis_confirmed_at, updated_at)
+        VALUES (gen_random_uuid(), ${f.employee.id}::uuid, ${f.project.id}::uuid,
+          ${period.id}::uuid, ${assignment.id}::uuid, 'PROJECT_RATE', 'APPROVED', '2026-11-01',
+          70000, 'KZT', 70000, ${`project:${assignment.id}:2026-11`}, ${author}::uuid,
+          ${author}::uuid, now(), ${author}::uuid, now(), now())`;
+      applyMigrations(database.url);
+      const [row, ...others] = await prisma.accrual.findMany();
+      expect(others).toEqual([]);
+      const from = assignment.validFrom.toISOString().slice(0, 10);
+      expect(row).toMatchObject({
+        status: 'APPROVED',
+        segmentFrom: assignment.validFrom,
+        idempotencyKey: `project:${assignment.id}:${period.id}:${from}:2026-11`,
+      });
+      expect(row?.amount?.toFixed(2)).toBe('70000.00');
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});

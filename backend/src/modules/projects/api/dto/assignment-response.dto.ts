@@ -88,7 +88,7 @@ export class AssignmentPayrollResponse {
   @ApiProperty() periodId!: string;
   @ApiProperty({ enum: enumCodes('payrollReadiness') }) readiness!: string;
   @ApiPropertyOptional({
-    enum: enumCodes('payrollGap'),
+    enum: enumCodes('accrualBlocker'),
     isArray: true,
     description: 'Чего не хватает; только при compensation.read',
   })

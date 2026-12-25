@@ -40662,7 +40662,8 @@
                 "PER_UNIT",
                 "BONUS",
                 "MANUAL",
-                "ADJUSTMENT"
+                "ADJUSTMENT",
+                "COMMISSION"
               ]
             }
           },
@@ -40876,7 +40877,8 @@
                 "PER_UNIT",
                 "BONUS",
                 "MANUAL",
-                "ADJUSTMENT"
+                "ADJUSTMENT",
+                "COMMISSION"
               ]
             }
           },
@@ -41076,7 +41078,8 @@
                 "PER_UNIT",
                 "BONUS",
                 "MANUAL",
-                "ADJUSTMENT"
+                "ADJUSTMENT",
+                "COMMISSION"
               ]
             }
           },
@@ -41301,7 +41304,8 @@
                 "PER_UNIT",
                 "BONUS",
                 "MANUAL",
-                "ADJUSTMENT"
+                "ADJUSTMENT",
+                "COMMISSION"
               ]
             }
           },
@@ -44886,7 +44890,8 @@
                 "PER_UNIT",
                 "MANUAL",
                 "ADJUSTMENT",
-                "BONUS"
+                "BONUS",
+                "COMMISSION"
               ]
             }
           },
@@ -56345,7 +56350,8 @@
                     "PER_UNIT",
                     "BONUS",
                     "MANUAL",
-                    "ADJUSTMENT"
+                    "ADJUSTMENT",
+                    "COMMISSION"
                   ]
                 },
                 "labelRu": {
@@ -56401,7 +56407,22 @@
                     "ASSIGNMENT_ENDS_IN_MONTH",
                     "TERMS_CHANGED_IN_MONTH",
                     "FX_RATE_MISSING",
-                    "PRODUCTION_RUN_REQUIRED"
+                    "PRODUCTION_RUN_REQUIRED",
+                    "TERM_NOT_SELECTED",
+                    "TERM_AMBIGUOUS",
+                    "RATE_BASIS_NOT_SET",
+                    "PAY_PERCENT_SOURCE_NOT_SET",
+                    "PAY_PERCENT_NOT_SET",
+                    "PLAN_IS_ZERO",
+                    "PERCENT_UNITS_DIFFER",
+                    "OVER_LIMIT_RULE_NOT_SET",
+                    "COMMISSION_BASE_NOT_SET",
+                    "COMMISSION_EVENT_NOT_SET",
+                    "COMMISSION_PROLONGATION_NOT_SET",
+                    "COMMISSION_BASE_NOT_CONFIRMED",
+                    "SALARY_END_NOT_SET",
+                    "ADJUSTMENT_SOURCE_LOST",
+                    "NO_WORKING_DAYS"
                   ]
                 },
                 "labelRu": {
@@ -56525,6 +56546,30 @@
               }
             }
           },
+          "payrollLineState": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "CALCULATED",
+                    "NEEDS_CLARIFICATION",
+                    "AWAITING_EVENT",
+                    "NOT_APPLICABLE"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "payrollReadiness": {
             "type": "array",
             "items": {
@@ -56540,42 +56585,6 @@
                     "READY",
                     "NEEDS_CLARIFICATION",
                     "NOT_APPLICABLE"
-                  ]
-                },
-                "labelRu": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "payrollGap": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "code",
-                "labelRu"
-              ],
-              "properties": {
-                "code": {
-                  "type": "string",
-                  "enum": [
-                    "RATE_NOT_AGREED",
-                    "TERM_NOT_SELECTED",
-                    "TERM_AMBIGUOUS",
-                    "RATE_BASIS_NOT_SET",
-                    "PAY_PERCENT_SOURCE_NOT_SET",
-                    "PAY_PERCENT_NOT_SET",
-                    "PLAN_IS_ZERO",
-                    "PERCENT_UNITS_DIFFER",
-                    "OVER_LIMIT_RULE_NOT_SET",
-                    "UNIT_MISMATCH",
-                    "TIER_MISSING",
-                    "RATE_CONFLICT",
-                    "DURATION_MISSING",
-                    "COMMISSION_BASE_NOT_SET",
-                    "COMMISSION_EVENT_NOT_SET",
-                    "COMMISSION_PROLONGATION_NOT_SET"
                   ]
                 },
                 "labelRu": {
@@ -56840,8 +56849,8 @@
           "financialParameterStatus",
           "payrollRuleStatus",
           "payrollComponent",
+          "payrollLineState",
           "payrollReadiness",
-          "payrollGap",
           "payrollCalendar",
           "partialMonthSalary",
           "percentCarryover",
@@ -60842,6 +60851,17 @@
             "type": "string",
             "enum": [
               "RATE_NOT_AGREED",
+              "RATE_CONFLICT",
+              "DURATION_MISSING",
+              "TIER_MISSING",
+              "UNIT_MISMATCH",
+              "CALENDAR_NOT_CONFIRMED",
+              "START_DATE_MISSING",
+              "SALARY_PARTIAL_MONTH",
+              "ASSIGNMENT_ENDS_IN_MONTH",
+              "TERMS_CHANGED_IN_MONTH",
+              "FX_RATE_MISSING",
+              "PRODUCTION_RUN_REQUIRED",
               "TERM_NOT_SELECTED",
               "TERM_AMBIGUOUS",
               "RATE_BASIS_NOT_SET",
@@ -60850,13 +60870,13 @@
               "PLAN_IS_ZERO",
               "PERCENT_UNITS_DIFFER",
               "OVER_LIMIT_RULE_NOT_SET",
-              "UNIT_MISMATCH",
-              "TIER_MISSING",
-              "RATE_CONFLICT",
-              "DURATION_MISSING",
               "COMMISSION_BASE_NOT_SET",
               "COMMISSION_EVENT_NOT_SET",
-              "COMMISSION_PROLONGATION_NOT_SET"
+              "COMMISSION_PROLONGATION_NOT_SET",
+              "COMMISSION_BASE_NOT_CONFIRMED",
+              "SALARY_END_NOT_SET",
+              "ADJUSTMENT_SOURCE_LOST",
+              "NO_WORKING_DAYS"
             ]
           }
         },
@@ -60885,6 +60905,17 @@
               "type": "string",
               "enum": [
                 "RATE_NOT_AGREED",
+                "RATE_CONFLICT",
+                "DURATION_MISSING",
+                "TIER_MISSING",
+                "UNIT_MISMATCH",
+                "CALENDAR_NOT_CONFIRMED",
+                "START_DATE_MISSING",
+                "SALARY_PARTIAL_MONTH",
+                "ASSIGNMENT_ENDS_IN_MONTH",
+                "TERMS_CHANGED_IN_MONTH",
+                "FX_RATE_MISSING",
+                "PRODUCTION_RUN_REQUIRED",
                 "TERM_NOT_SELECTED",
                 "TERM_AMBIGUOUS",
                 "RATE_BASIS_NOT_SET",
@@ -60893,13 +60924,13 @@
                 "PLAN_IS_ZERO",
                 "PERCENT_UNITS_DIFFER",
                 "OVER_LIMIT_RULE_NOT_SET",
-                "UNIT_MISMATCH",
-                "TIER_MISSING",
-                "RATE_CONFLICT",
-                "DURATION_MISSING",
                 "COMMISSION_BASE_NOT_SET",
                 "COMMISSION_EVENT_NOT_SET",
-                "COMMISSION_PROLONGATION_NOT_SET"
+                "COMMISSION_PROLONGATION_NOT_SET",
+                "COMMISSION_BASE_NOT_CONFIRMED",
+                "SALARY_END_NOT_SET",
+                "ADJUSTMENT_SOURCE_LOST",
+                "NO_WORKING_DAYS"
               ]
             }
           },
@@ -68434,6 +68465,17 @@
               "type": "string",
               "enum": [
                 "RATE_NOT_AGREED",
+                "RATE_CONFLICT",
+                "DURATION_MISSING",
+                "TIER_MISSING",
+                "UNIT_MISMATCH",
+                "CALENDAR_NOT_CONFIRMED",
+                "START_DATE_MISSING",
+                "SALARY_PARTIAL_MONTH",
+                "ASSIGNMENT_ENDS_IN_MONTH",
+                "TERMS_CHANGED_IN_MONTH",
+                "FX_RATE_MISSING",
+                "PRODUCTION_RUN_REQUIRED",
                 "TERM_NOT_SELECTED",
                 "TERM_AMBIGUOUS",
                 "RATE_BASIS_NOT_SET",
@@ -68442,13 +68484,13 @@
                 "PLAN_IS_ZERO",
                 "PERCENT_UNITS_DIFFER",
                 "OVER_LIMIT_RULE_NOT_SET",
-                "UNIT_MISMATCH",
-                "TIER_MISSING",
-                "RATE_CONFLICT",
-                "DURATION_MISSING",
                 "COMMISSION_BASE_NOT_SET",
                 "COMMISSION_EVENT_NOT_SET",
-                "COMMISSION_PROLONGATION_NOT_SET"
+                "COMMISSION_PROLONGATION_NOT_SET",
+                "COMMISSION_BASE_NOT_CONFIRMED",
+                "SALARY_END_NOT_SET",
+                "ADJUSTMENT_SOURCE_LOST",
+                "NO_WORKING_DAYS"
               ]
             }
           },
@@ -70135,7 +70177,8 @@
               "PER_UNIT",
               "BONUS",
               "MANUAL",
-              "ADJUSTMENT"
+              "ADJUSTMENT",
+              "COMMISSION"
             ]
           }
         },
@@ -70277,7 +70320,8 @@
               "PER_UNIT",
               "BONUS",
               "MANUAL",
-              "ADJUSTMENT"
+              "ADJUSTMENT",
+              "COMMISSION"
             ]
           },
           "status": {
@@ -70325,7 +70369,22 @@
               "ASSIGNMENT_ENDS_IN_MONTH",
               "TERMS_CHANGED_IN_MONTH",
               "FX_RATE_MISSING",
-              "PRODUCTION_RUN_REQUIRED"
+              "PRODUCTION_RUN_REQUIRED",
+              "TERM_NOT_SELECTED",
+              "TERM_AMBIGUOUS",
+              "RATE_BASIS_NOT_SET",
+              "PAY_PERCENT_SOURCE_NOT_SET",
+              "PAY_PERCENT_NOT_SET",
+              "PLAN_IS_ZERO",
+              "PERCENT_UNITS_DIFFER",
+              "OVER_LIMIT_RULE_NOT_SET",
+              "COMMISSION_BASE_NOT_SET",
+              "COMMISSION_EVENT_NOT_SET",
+              "COMMISSION_PROLONGATION_NOT_SET",
+              "COMMISSION_BASE_NOT_CONFIRMED",
+              "SALARY_END_NOT_SET",
+              "ADJUSTMENT_SOURCE_LOST",
+              "NO_WORKING_DAYS"
             ],
             "nullable": true
           },
@@ -70571,7 +70630,8 @@
               "PER_UNIT",
               "BONUS",
               "MANUAL",
-              "ADJUSTMENT"
+              "ADJUSTMENT",
+              "COMMISSION"
             ]
           },
           "status": {
@@ -70619,7 +70679,22 @@
               "ASSIGNMENT_ENDS_IN_MONTH",
               "TERMS_CHANGED_IN_MONTH",
               "FX_RATE_MISSING",
-              "PRODUCTION_RUN_REQUIRED"
+              "PRODUCTION_RUN_REQUIRED",
+              "TERM_NOT_SELECTED",
+              "TERM_AMBIGUOUS",
+              "RATE_BASIS_NOT_SET",
+              "PAY_PERCENT_SOURCE_NOT_SET",
+              "PAY_PERCENT_NOT_SET",
+              "PLAN_IS_ZERO",
+              "PERCENT_UNITS_DIFFER",
+              "OVER_LIMIT_RULE_NOT_SET",
+              "COMMISSION_BASE_NOT_SET",
+              "COMMISSION_EVENT_NOT_SET",
+              "COMMISSION_PROLONGATION_NOT_SET",
+              "COMMISSION_BASE_NOT_CONFIRMED",
+              "SALARY_END_NOT_SET",
+              "ADJUSTMENT_SOURCE_LOST",
+              "NO_WORKING_DAYS"
             ],
             "nullable": true
           },
@@ -70912,7 +70987,8 @@
               "PER_UNIT",
               "BONUS",
               "MANUAL",
-              "ADJUSTMENT"
+              "ADJUSTMENT",
+              "COMMISSION"
             ]
           },
           "status": {
@@ -70956,7 +71032,22 @@
               "ASSIGNMENT_ENDS_IN_MONTH",
               "TERMS_CHANGED_IN_MONTH",
               "FX_RATE_MISSING",
-              "PRODUCTION_RUN_REQUIRED"
+              "PRODUCTION_RUN_REQUIRED",
+              "TERM_NOT_SELECTED",
+              "TERM_AMBIGUOUS",
+              "RATE_BASIS_NOT_SET",
+              "PAY_PERCENT_SOURCE_NOT_SET",
+              "PAY_PERCENT_NOT_SET",
+              "PLAN_IS_ZERO",
+              "PERCENT_UNITS_DIFFER",
+              "OVER_LIMIT_RULE_NOT_SET",
+              "COMMISSION_BASE_NOT_SET",
+              "COMMISSION_EVENT_NOT_SET",
+              "COMMISSION_PROLONGATION_NOT_SET",
+              "COMMISSION_BASE_NOT_CONFIRMED",
+              "SALARY_END_NOT_SET",
+              "ADJUSTMENT_SOURCE_LOST",
+              "NO_WORKING_DAYS"
             ]
           },
           "count": {
@@ -71090,7 +71181,8 @@
               "PER_UNIT",
               "BONUS",
               "MANUAL",
-              "ADJUSTMENT"
+              "ADJUSTMENT",
+              "COMMISSION"
             ]
           },
           "employeeId": {
@@ -71145,7 +71237,22 @@
               "ASSIGNMENT_ENDS_IN_MONTH",
               "TERMS_CHANGED_IN_MONTH",
               "FX_RATE_MISSING",
-              "PRODUCTION_RUN_REQUIRED"
+              "PRODUCTION_RUN_REQUIRED",
+              "TERM_NOT_SELECTED",
+              "TERM_AMBIGUOUS",
+              "RATE_BASIS_NOT_SET",
+              "PAY_PERCENT_SOURCE_NOT_SET",
+              "PAY_PERCENT_NOT_SET",
+              "PLAN_IS_ZERO",
+              "PERCENT_UNITS_DIFFER",
+              "OVER_LIMIT_RULE_NOT_SET",
+              "COMMISSION_BASE_NOT_SET",
+              "COMMISSION_EVENT_NOT_SET",
+              "COMMISSION_PROLONGATION_NOT_SET",
+              "COMMISSION_BASE_NOT_CONFIRMED",
+              "SALARY_END_NOT_SET",
+              "ADJUSTMENT_SOURCE_LOST",
+              "NO_WORKING_DAYS"
             ],
             "nullable": true
           },
@@ -71165,7 +71272,22 @@
                 "ASSIGNMENT_ENDS_IN_MONTH",
                 "TERMS_CHANGED_IN_MONTH",
                 "FX_RATE_MISSING",
-                "PRODUCTION_RUN_REQUIRED"
+                "PRODUCTION_RUN_REQUIRED",
+                "TERM_NOT_SELECTED",
+                "TERM_AMBIGUOUS",
+                "RATE_BASIS_NOT_SET",
+                "PAY_PERCENT_SOURCE_NOT_SET",
+                "PAY_PERCENT_NOT_SET",
+                "PLAN_IS_ZERO",
+                "PERCENT_UNITS_DIFFER",
+                "OVER_LIMIT_RULE_NOT_SET",
+                "COMMISSION_BASE_NOT_SET",
+                "COMMISSION_EVENT_NOT_SET",
+                "COMMISSION_PROLONGATION_NOT_SET",
+                "COMMISSION_BASE_NOT_CONFIRMED",
+                "SALARY_END_NOT_SET",
+                "ADJUSTMENT_SOURCE_LOST",
+                "NO_WORKING_DAYS"
               ]
             }
           },
@@ -71468,7 +71590,8 @@
               "PER_UNIT",
               "BONUS",
               "MANUAL",
-              "ADJUSTMENT"
+              "ADJUSTMENT",
+              "COMMISSION"
             ]
           },
           "status": {
@@ -72534,7 +72657,8 @@
               "PER_UNIT",
               "MANUAL",
               "ADJUSTMENT",
-              "BONUS"
+              "BONUS",
+              "COMMISSION"
             ]
           },
           "count": {
@@ -72601,7 +72725,8 @@
               "PER_UNIT",
               "MANUAL",
               "ADJUSTMENT",
-              "BONUS"
+              "BONUS",
+              "COMMISSION"
             ]
           },
           "employeeId": {
@@ -72815,7 +72940,8 @@
               "PER_UNIT",
               "BONUS",
               "MANUAL",
-              "ADJUSTMENT"
+              "ADJUSTMENT",
+              "COMMISSION"
             ]
           },
           "status": {

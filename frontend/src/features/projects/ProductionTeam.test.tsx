@@ -137,7 +137,7 @@ beforeEach(() => {
           { code: 'READY', labelRu: 'Готово' },
           { code: 'NEEDS_CLARIFICATION', labelRu: 'Требует уточнения' },
         ],
-        payrollGap: [
+        accrualBlocker: [
           {
             code: 'PAY_PERCENT_SOURCE_NOT_SET',
             labelRu: 'Не выбран источник процента',

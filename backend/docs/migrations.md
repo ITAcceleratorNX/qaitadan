@@ -372,3 +372,37 @@ SELECT assignment_id FROM project_assignment_terms WHERE valid_from > current_da
 `UPDATE` и `DELETE` приложению закрыты в `infra/db/grants.sql`.
 
 Откат: выкатить предыдущий образ, он таблицу не читает; схему не трогать.
+
+## Production 3.2: запуски расчёта
+
+`20261226100000_payroll_accrual_codes` добавляет вид начисления `COMMISSION` и причины пропусков 3.1 в
+действующие перечисления. Она отдельная: новое значение нельзя использовать в той же транзакции.
+
+`20261226110000_payroll_runs` (ADR-36) создаёт пустые таблицы `payroll_runs`, `payroll_run_lines`,
+`payroll_changes`, `commission_confirmations`, `salary_month_amounts` и меняет общую таблицу `accruals`:
+
+- `segment_from` и `unit_no` входят в ключ строки. Прежние ставки за проект, в том числе утверждённые,
+  получают новый `idempotency_key`; на время обновления триггер `trg_accruals_locked` отключается.
+  Суммы и статусы не меняются.
+- Неутверждённые строки за всю приёмку роликов отменяются: следующий расчёт создаст строку на каждый
+  ролик. Если такая строка уже утверждена, миграция останавливается до изменений.
+- Поправка может не иметь исходной строки или относиться к черновику того же месяца.
+
+Откат. До первого запуска расчёта: выкатить предыдущий образ и вернуть прежние ограничения, иначе он не
+сохранит ставку за проект без `segment_from`.
+
+```sql
+ALTER TABLE accruals DROP CONSTRAINT ck_accruals_project_rate;
+ALTER TABLE accruals ADD CONSTRAINT ck_accruals_project_rate
+  CHECK (kind <> 'PROJECT_RATE' OR (project_id IS NOT NULL AND assignment_id IS NOT NULL));
+```
+
+После запусков прежний образ создал бы вторую строку рядом с новой, потому что ключи другие. Поэтому
+сначала отменить черновики 3.2 в открытых месяцах, утверждённые строки проверить вручную:
+
+```sql
+UPDATE accruals SET status = 'CANCELLED', version = version + 1, updated_at = now()
+WHERE status IN ('DRAFT', 'NEEDS_REVIEW') AND kind IN ('PROJECT_RATE', 'PER_UNIT', 'COMMISSION');
+```
+
+Новые таблицы прежний образ не читает, удалять их не нужно.

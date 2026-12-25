@@ -28,6 +28,7 @@ export interface CalculatedAccrual extends LineInKzt {
   readonly assignmentId: string | null;
   readonly paymentTermId: string | null;
   readonly taskAcceptanceId: string | null;
+  readonly segmentFrom: BusinessDate | null;
   readonly actorUserId: string;
 }
 

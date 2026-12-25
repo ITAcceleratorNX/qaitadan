@@ -12,11 +12,7 @@ import { type TestDatabase, createTestDatabase } from '../support/database';
 
 type LabelName = keyof typeof ENUM_LABELS;
 /** Готовность к расчёту вычисляется при чтении: в БД этих значений нет (ADR-35 п. 8). */
-const COMPUTED: readonly LabelName[] = [
-  'payrollComponent',
-  'payrollReadiness',
-  'payrollGap',
-];
+const COMPUTED: readonly LabelName[] = ['payrollComponent', 'payrollReadiness'];
 const databaseEnum = (name: LabelName) =>
   Reflect.get(
     $Enums,

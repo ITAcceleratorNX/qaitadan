@@ -31,6 +31,8 @@ export interface MonthSources {
     readonly validTo: BusinessDate | null;
     readonly term: ProjectRateTerm | null;
     readonly termsChanged: boolean;
+    /** Начало отрезка условий, по которому считается ставка. */
+    readonly segmentFrom: BusinessDate;
     /** Договорные периоды проекта, пересекающие месяц. */
     readonly periods: readonly ContractPeriod[];
   }[];
@@ -44,6 +46,8 @@ export interface MonthLine {
   readonly projectPeriodId: string | null;
   readonly assignmentId: string | null;
   readonly paymentTermId: string | null;
+  /** Начало отрезка условий — только у ставки за проект (ADR-36). */
+  readonly segmentFrom: BusinessDate | null;
 }
 
 /**
@@ -64,6 +68,7 @@ export function calculateMonth(sources: MonthSources): MonthLine[] {
         projectPeriodId: null,
         assignmentId: null,
         paymentTermId: terms[0]?.id ?? null,
+        segmentFrom: null,
       });
   }
   for (const assignment of sources.assignments) {
@@ -88,6 +93,7 @@ export function calculateMonth(sources: MonthSources): MonthLine[] {
         projectPeriodId: latest.id,
         assignmentId: assignment.id,
         paymentTermId: assignment.term?.id ?? null,
+        segmentFrom: assignment.segmentFrom,
       });
   }
   return lines;

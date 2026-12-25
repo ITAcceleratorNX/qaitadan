@@ -8,7 +8,8 @@ export type Gap = NonNullable<AssignmentPayrollResponse['gaps']>[number];
 /** Где исправляют: в условиях сотрудника, в этом назначении, в объёмах или в задачах. */
 type Source = 'employee' | 'rate' | 'percent' | 'scope' | 'tasks';
 
-const SOURCE: Record<Gap, Source> = {
+/** Остальные причины возникают только в расчёте месяца: у участия их не бывает. */
+const SOURCE: Partial<Record<Gap, Source>> = {
   RATE_NOT_AGREED: 'employee',
   TERM_NOT_SELECTED: 'rate',
   TERM_AMBIGUOUS: 'rate',
@@ -67,5 +68,7 @@ export function gapFix(
       return can('task.read')
         ? { to: projectLink(projectId, 'tasks', periodId) }
         : undefined;
+    default:
+      return undefined;
   }
 }

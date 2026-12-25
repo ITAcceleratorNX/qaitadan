@@ -177,6 +177,7 @@ export class PrismaAccrualStore extends AccrualStore {
           assignmentId: row.assignmentId,
           paymentTermId: row.paymentTermId,
           taskAcceptanceId: row.taskAcceptanceId,
+          segmentFrom: row.segmentFrom && businessDateToUtc(row.segmentFrom),
           createdById: row.actorUserId,
         },
         select: STORED,

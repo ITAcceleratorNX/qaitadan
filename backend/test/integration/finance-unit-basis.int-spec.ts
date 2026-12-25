@@ -118,4 +118,23 @@ describe('Начисление за единицу: тариф и приёмка
       }),
     ).toBe(1);
   });
+  it('у каждого ролика приёмки своя строка, второй раз тот же ролик не начисляется', async () => {
+    const f = await fixture();
+    await db.paymentTerm.update({
+      where: { id: f.term.id },
+      data: { workUnitId: f.unit.id },
+    });
+    const unit = (unitNo: number, key = `unit-${unitNo}`) =>
+      db.accrual.create({
+        data: {
+          ...f.data,
+          unitNo,
+          idempotencyKey: `${f.data.idempotencyKey}:${key}`,
+        },
+      });
+    await unit(1);
+    await unit(2);
+    await expect(unit(2, 'again')).rejects.toThrow();
+    await expect(unit(0)).rejects.toThrow('ck_accruals_unit_no');
+  });
 });

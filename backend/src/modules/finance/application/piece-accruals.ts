@@ -53,6 +53,7 @@ export class PieceAccruals {
       assignmentId: source.assignmentId,
       paymentTermId: source.term?.id ?? null,
       taskAcceptanceId: source.acceptanceId,
+      segmentFrom: null,
       actorUserId,
     };
     const after = before
