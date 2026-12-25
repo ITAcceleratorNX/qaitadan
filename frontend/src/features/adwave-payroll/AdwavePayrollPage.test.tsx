@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../app/App';
+import type { Permission } from '../auth/AuthContext';
 import { page, renderWithProviders, sessionWith } from '../../test/render';
 import { API, http, ok, server } from '../../test/server';
 
@@ -30,7 +31,7 @@ const RUN = {
   },
 };
 
-function open(month: { current: typeof RUN | null }) {
+function open(month: { current: typeof RUN | null }, extra: Permission[] = []) {
   server.use(
     http.get(`${API}/references/directions`, () => ok(page([]))),
     http.get(`${API}/references/enums`, () => ok({})),
@@ -65,6 +66,7 @@ function open(month: { current: typeof RUN | null }) {
       'accrual.read',
       'accrual.basis.read',
       'accrual.calculate',
+      ...extra,
     ]),
   });
 }
@@ -102,6 +104,59 @@ describe('Зарплата AdWave', () => {
       .setup()
       .click(screen.getByRole('button', { name: 'Пересчитать' }));
     expect(body).toMatchObject({ expectedVersion: 2 });
+  });
+
+  it('роль вне расчёта: сотрудник назван, поправка уходит с его проектом', async () => {
+    let body: unknown;
+    open({ current: RUN }, ['accrual.adjust']);
+    server.use(
+      http.get(`${API}/adwave-payroll/months/:month`, () =>
+        ok({
+          current: RUN,
+          history: [RUN],
+          uncovered: [
+            {
+              code: 'ROLE_NOT_CALCULATED',
+              status: 'NEEDS_CLARIFICATION',
+              action: 'ADD_ADJUSTMENT',
+              periodId: 'period-1',
+              assignmentId: 'a-1',
+              employeeId: 'e-2',
+              employeeName: 'Дизайнер Проекта',
+              projectId: 'p-1',
+              projectName: 'Клиника',
+            },
+          ],
+        }),
+      ),
+      http.post(`${API}/adwave-payroll/adjustments`, async ({ request }) => {
+        body = await request.json();
+        return ok({ ids: ['adj'], transferId: null, affectedMonths: [] }, 201);
+      }),
+    );
+    const section = await screen.findByRole('region', {
+      name: 'Без начисления',
+    });
+    expect(
+      within(section).getByText(/Дизайнер Проекта — Клиника/),
+    ).toBeVisible();
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole('button', { name: 'Поправка или штраф' }),
+    );
+    const dialog = screen.getByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: /^Сотрудник/ }),
+    );
+    await user.click(
+      await screen.findByRole('option', { name: 'Дизайнер Проекта — Клиника' }),
+    );
+    await user.type(within(dialog).getByLabelText(/Сумма/), '180000');
+    await user.type(within(dialog).getByLabelText(/Основание/), 'Дизайн');
+    await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    await vi.waitFor(() => {
+      expect(body).toMatchObject({ employeeId: 'e-2', projectId: 'p-1' });
+    });
   });
 
   it('сбой обновления: прежний результат помечен, «Повторить» запускает снова', async () => {

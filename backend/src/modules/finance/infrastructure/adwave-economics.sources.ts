@@ -19,7 +19,8 @@ import {
   type FallbackProfile,
 } from '../application/adwave-economics-source';
 import { freshnessOf } from '../application/adwave-payroll-refresh-query';
-import type { CostRun } from '../domain/adwave-economics';
+import type { CostData, CostRun } from '../domain/adwave-economics';
+import { ADWAVE_ROLES } from '../domain/adwave-scheme';
 
 const day = utcToBusinessDate;
 const RUN_SELECT = {
@@ -95,51 +96,60 @@ export class PrismaAdwaveEconomicsSources extends AdwaveEconomicsSources {
         refs[0]?.startsOn ?? '9999-12-01',
       ),
     );
-    const [active, statements, jobs, carryovers, adjustments, leads, periods] =
-      await Promise.all([
-        db.adwavePayrollRun.findMany({
-          // Поздняя поправка бывает в месяце после окончания периода
-          where: {
-            directionId,
-            status: { not: 'SUPERSEDED' },
-            month: { gte: businessDateToUtc(from) },
-          },
-          select: RUN_SELECT,
-          orderBy: { month: 'asc' },
-        }),
-        db.adwavePayrollStatement.findMany({
-          where: { directionId, month: { gte: businessDateToUtc(from) } },
-          select: { id: true, month: true, status: true, runId: true },
-        }),
-        db.adwavePayrollRefresh.findMany({
-          where: { directionId, month: { gte: businessDateToUtc(from) } },
-          select: { month: true, state: true },
-        }),
-        db.adwavePayrollCarryover.findMany({
-          where: { periodId: { in: periodIds } },
-        }),
-        db.adwavePayAdjustment.findMany({
-          where: { directionId, projectId: { in: projectIds } },
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        }),
-        db.projectAssignment.findMany({
-          where: {
-            projectId: { in: projectIds },
-            stage: 'CONFIRMED',
-            projectRole: { code: 'TEAM_LEAD' },
-          },
-          select: {
-            projectId: true,
-            employeeId: true,
-            validFrom: true,
-            validTo: true,
-          },
-        }),
-        db.projectPeriod.findMany({
-          where: { projectId: { in: projectIds } },
-          select: { id: true, projectId: true, startsOn: true, endsOn: true },
-        }),
-      ]);
+    const [
+      active,
+      statements,
+      jobs,
+      carryovers,
+      adjustments,
+      leads,
+      periods,
+      outsiders,
+    ] = await Promise.all([
+      db.adwavePayrollRun.findMany({
+        // Поздняя поправка бывает в месяце после окончания периода
+        where: {
+          directionId,
+          status: { not: 'SUPERSEDED' },
+          month: { gte: businessDateToUtc(from) },
+        },
+        select: RUN_SELECT,
+        orderBy: { month: 'asc' },
+      }),
+      db.adwavePayrollStatement.findMany({
+        where: { directionId, month: { gte: businessDateToUtc(from) } },
+        select: { id: true, month: true, status: true, runId: true },
+      }),
+      db.adwavePayrollRefresh.findMany({
+        where: { directionId, month: { gte: businessDateToUtc(from) } },
+        select: { month: true, state: true },
+      }),
+      db.adwavePayrollCarryover.findMany({
+        where: { periodId: { in: periodIds } },
+      }),
+      db.adwavePayAdjustment.findMany({
+        where: { directionId, projectId: { in: projectIds } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+      db.projectAssignment.findMany({
+        where: {
+          projectId: { in: projectIds },
+          stage: 'CONFIRMED',
+          projectRole: { code: 'TEAM_LEAD' },
+        },
+        select: {
+          projectId: true,
+          employeeId: true,
+          validFrom: true,
+          validTo: true,
+        },
+      }),
+      db.projectPeriod.findMany({
+        where: { projectId: { in: projectIds } },
+        select: { id: true, projectId: true, startsOn: true, endsOn: true },
+      }),
+      this.outsiders(projectIds),
+    ]);
     const runs =
       version === 'PREVIOUS'
         ? await this.previous(directionId, active)
@@ -229,6 +239,7 @@ export class PrismaAdwaveEconomicsSources extends AdwaveEconomicsSources {
           validFrom: day(l.validFrom),
           lastDay: l.validTo && addDays(day(l.validTo), -1),
         })),
+        outsiders,
         plannedProjects: planned,
         periods: periods.map((p) => ({
           ...p,
@@ -266,6 +277,57 @@ export class PrismaAdwaveEconomicsSources extends AdwaveEconomicsSources {
         }),
       ),
     };
+  }
+
+  /**
+   * Подтверждённые участники, которых не считает ни 2.2 (роль вне ADWAVE_ROLES), ни
+   * приёмка (нет сдельных условий), и периоды, где строка общего реестра уже есть.
+   */
+  private async outsiders(
+    projectIds: string[],
+  ): Promise<CostData['outsiders']> {
+    const db = this.txHost.tx;
+    const rows = await db.projectAssignment.findMany({
+      where: {
+        projectId: { in: projectIds },
+        stage: 'CONFIRMED',
+        projectRole: { code: { notIn: [...ADWAVE_ROLES] } },
+        terms: { none: { paymentTerm: { scheme: 'PER_UNIT' } } },
+      },
+      select: {
+        id: true,
+        projectId: true,
+        employeeId: true,
+        validFrom: true,
+        validTo: true,
+      },
+      orderBy: [{ validFrom: 'asc' }, { id: 'asc' }],
+    });
+    if (rows.length === 0) return [];
+    const accruals = await db.accrual.findMany({
+      where: {
+        projectId: { in: projectIds },
+        employeeId: { in: rows.map((r) => r.employeeId) },
+        kind: { in: ['PER_UNIT', 'ADJUSTMENT'] },
+        status: { not: 'CANCELLED' },
+        projectPeriodId: { not: null },
+      },
+      select: { projectId: true, employeeId: true, projectPeriodId: true },
+    });
+    return rows.map((r) => ({
+      projectId: r.projectId ?? '',
+      employeeId: r.employeeId,
+      assignmentId: r.id,
+      validFrom: day(r.validFrom),
+      lastDay: r.validTo && addDays(day(r.validTo), -1),
+      coveredPeriodIds: accruals.flatMap((a) =>
+        a.projectId === r.projectId &&
+        a.employeeId === r.employeeId &&
+        a.projectPeriodId
+          ? [a.projectPeriodId]
+          : [],
+      ),
+    }));
   }
 
   /** Последний прежний расчёт месяца, результат которого отличался от действующего. */

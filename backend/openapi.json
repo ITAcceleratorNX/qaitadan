@@ -71963,11 +71963,19 @@
             "items": {
               "$ref": "#/components/schemas/PayrollRunResponse"
             }
+          },
+          "uncovered": {
+            "description": "Участники проектов, которым расчёт ничего не начисляет: роли нет в расчёте AdWave, сдельных условий и поправки по проекту нет. Ведомость это не блокирует",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollIssueResponse"
+            }
           }
         },
         "required": [
           "current",
-          "history"
+          "history",
+          "uncovered"
         ]
       },
       "PayrollChangeResponse": {
@@ -84467,6 +84475,7 @@
                 "MONTH_NOT_CALCULATED",
                 "SALARY_SPLIT_RULE_MISSING",
                 "ADJUSTMENT_PERIOD_AMBIGUOUS",
+                "ROLE_NOT_CALCULATED",
                 "ADMIN_BASE_MISSING",
                 "ADMIN_SALARY_SPLIT_MISSING",
                 "PERIOD_UNKNOWN",
@@ -88546,6 +88555,7 @@
                   "DEAL_NOTE_EXTERNAL_STAGE",
                   "DEAL_LOSS_NOT_ALLOWED",
                   "DEAL_LOSS_REASON_REQUIRED",
+                  "SENT_PROPOSAL_REQUIRED",
                   "FINAL_PROPOSAL_REQUIRED",
                   "DEAL_AMOUNT_FROM_PROPOSAL",
                   "PROPOSAL_LOCKED",

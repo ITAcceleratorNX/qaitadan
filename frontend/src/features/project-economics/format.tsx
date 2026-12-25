@@ -17,6 +17,8 @@ export const NOT_CALCULATED: Record<
   SALARY_SPLIT_RULE_MISSING:
     'нет правила, как делить оклад между двумя периодами месяца',
   ADJUSTMENT_PERIOD_AMBIGUOUS: 'неясно, к какому периоду отнести поправку',
+  ROLE_NOT_CALCULATED:
+    'участнику не начислена оплата: его роли нет в расчёте AdWave',
   ADMIN_BASE_MISSING: 'в финансовом профиле нет плановой выручки',
   ADMIN_SALARY_SPLIT_MISSING:
     'оклад частично в административных расходах, а разбивка не задана',
@@ -32,6 +34,7 @@ export const FIX: Partial<Record<string, string>> = {
   SALARY_BASE_MISSING: 'условия оплаты AdWave в карточке тимлида',
   LINES_NEED_REVIEW: 'вкладка «Команда» и данные периода',
   MONTH_NOT_CALCULATED: 'Финансы → Зарплата → AdWave → «Рассчитать»',
+  ROLE_NOT_CALCULATED: 'Финансы → Зарплата → AdWave → «Поправка или штраф»',
 };
 
 export const money = (value: string | null | undefined) =>

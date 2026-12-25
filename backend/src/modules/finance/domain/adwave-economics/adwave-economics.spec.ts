@@ -44,6 +44,7 @@ const data = (over: Partial<CostData> = {}): CostData => ({
   carryovers: [],
   adjustments: [],
   leads: [],
+  outsiders: [],
   plannedProjects: () => 10,
   periods: [zub],
   ...over,
@@ -249,6 +250,73 @@ describe('Расходы периода AdWave (ТЗ 2.6 §4)', () => {
       lines: [],
       problems: [{ code: 'SALARY_SPLIT_RULE_MISSING', month: DEC }],
     });
+  });
+});
+
+describe('Участник с ролью вне расчёта 2.2', () => {
+  const designer = {
+    projectId: 'zub',
+    employeeId: 'designer',
+    assignmentId: 'a-designer',
+    validFrom: '2026-11-02',
+    lastDay: null,
+    coveredPeriodIds: [] as string[],
+  };
+  const codes = (over: Partial<CostData>) =>
+    periodCosts(zub, data(over)).problems.map((p) => p.code);
+
+  it('без начисления за проект ФОТ неполный: названы причина и сотрудник', () => {
+    expect(periodCosts(zub, data({ outsiders: [designer] })).problems).toEqual([
+      {
+        code: 'ROLE_NOT_CALCULATED',
+        employeeId: 'designer',
+        assignmentId: 'a-designer',
+      },
+    ]);
+  });
+  it('строка общего реестра за период закрывает пропуск', () => {
+    expect(
+      codes({ outsiders: [{ ...designer, coveredPeriodIds: ['zub-1'] }] }),
+    ).toEqual([]);
+  });
+  it('поправка проекта закрывает пропуск этого сотрудника, но не чужой', () => {
+    const adjustment = (employeeId: string) => ({
+      id: 'adj',
+      projectId: 'zub',
+      employeeId,
+      month: NOV,
+      kind: 'ADJUSTMENT' as const,
+      amount: '180000',
+    });
+    const runs = [run(NOV, { adjustmentIds: new Set(['adj']) })];
+    expect(
+      codes({
+        runs,
+        outsiders: [designer],
+        adjustments: [adjustment('designer')],
+      }),
+    ).toEqual([]);
+    expect(
+      codes({ runs, outsiders: [designer], adjustments: [adjustment('e1')] }),
+    ).toEqual(['ROLE_NOT_CALCULATED']);
+    // Штраф — не оплата работы
+    expect(
+      codes({
+        runs,
+        outsiders: [designer],
+        adjustments: [{ ...adjustment('designer'), kind: 'PENALTY' }],
+      }),
+    ).toEqual(['ROLE_NOT_CALCULATED']);
+  });
+  it('участие вне срока периода и чужой проект не учитываются', () => {
+    expect(
+      codes({
+        outsiders: [
+          { ...designer, validFrom: '2026-10-01', lastDay: '2026-11-01' },
+          { ...designer, projectId: 'other' },
+        ],
+      }),
+    ).toEqual([]);
   });
 });
 

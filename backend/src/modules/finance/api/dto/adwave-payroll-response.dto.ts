@@ -142,6 +142,12 @@ export class PayrollMonthResponse {
   @ApiProperty({ type: PayrollRunResponse, nullable: true })
   current!: PayrollRunResponse | null;
   @ApiProperty({ type: [PayrollRunResponse] }) history!: PayrollRunResponse[];
+  @ApiProperty({
+    type: [PayrollIssueResponse],
+    description:
+      'Участники проектов, которым расчёт ничего не начисляет: роли нет в расчёте AdWave, сдельных условий и поправки по проекту нет. Ведомость это не блокирует',
+  })
+  uncovered!: PayrollIssueResponse[];
 }
 
 export class PayrollEmployeeRowResponse {

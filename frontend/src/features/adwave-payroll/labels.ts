@@ -38,6 +38,7 @@ export const ISSUE: Record<string, string> = {
   SUSPENSION_RULE_MISSING: 'Нет правила для приостановки проекта',
   SALARY_SCALE_MISSING: 'Нет шкалы оклада тимлида',
   OPENING_BALANCE_UNKNOWN: 'Не внесён входящий остаток прежнего реестра',
+  ROLE_NOT_CALCULATED: 'Роли нет в расчёте AdWave',
 };
 
 export const ACTION: Record<string, string> = {
@@ -49,6 +50,7 @@ export const ACTION: Record<string, string> = {
   EDIT_TEAM: 'Доли участников в команде проекта',
   EDIT_CALENDAR: 'Производственный календарь',
   ENTER_OPENING_BALANCE: 'Входящий остаток',
+  ADD_ADJUSTMENT: 'Поправка по проекту',
 };
 
 export const RUN_STATUS: Record<string, string> = {

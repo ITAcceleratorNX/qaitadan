@@ -17,7 +17,7 @@ import { monthOf, monthOptions } from '../accruals/format';
 import { payrollApi } from './api';
 
 const schema = z.object({
-  employeeId: z.string().min(1, 'Выберите сотрудника'),
+  target: z.string().min(1, 'Выберите сотрудника'),
   kind: z.enum(['ADJUSTMENT', 'PENALTY']),
   direction: z.enum(['PLUS', 'MINUS']),
   amount: z
@@ -36,6 +36,16 @@ export interface AdjustmentPreset {
 }
 type Values = z.infer<typeof schema>;
 
+/** Кому поправка. С проектом — участник, которому расчёт за проект не начисляет. */
+export interface AdjustmentTarget {
+  id: string;
+  name: string;
+  preliminary?: string;
+  project?: { id: string; name: string };
+}
+const targetKey = (t: AdjustmentTarget) =>
+  t.project ? `${t.id}/${t.project.id}` : t.id;
+
 /**
  * Поправка или штраф (ТЗ 2.2 §6): целевой месяц, основание и сумма; показывается результат
  * до и после. Запись не редактируется — отмена встречной поправкой.
@@ -48,7 +58,7 @@ export function AdjustmentModal({
   onSaved,
 }: {
   month: string;
-  employees: { id: string; name: string; preliminary?: string }[];
+  employees: AdjustmentTarget[];
   /** Позднее исправление защищённой ведомости: месяц учёта — открытый */
   preset?: AdjustmentPreset;
   onClose: () => void;
@@ -58,7 +68,7 @@ export function AdjustmentModal({
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
-      employeeId: preset?.employeeId ?? '',
+      target: preset?.employeeId ?? '',
       kind: preset ? 'ADJUSTMENT' : 'PENALTY',
       direction: preset && !preset.amount.startsWith('-') ? 'PLUS' : 'MINUS',
       amount: preset?.amount.replace('-', '') ?? '',
@@ -66,11 +76,12 @@ export function AdjustmentModal({
       reason: preset?.reason ?? '',
     },
   });
-  const [employeeId, kind, direction, amount] = useWatch({
+  const [target, kind, direction, amount] = useWatch({
     control: form.control,
-    name: ['employeeId', 'kind', 'direction', 'amount'],
+    name: ['target', 'kind', 'direction', 'amount'],
   });
-  const before = employees.find((e) => e.id === employeeId)?.preliminary;
+  const find = (key: string) => employees.find((e) => targetKey(e) === key);
+  const before = find(target)?.preliminary;
   const signed =
     kind === 'PENALTY' || direction === 'MINUS' ? `-${amount}` : amount;
   const after =
@@ -78,7 +89,8 @@ export function AdjustmentModal({
   const save = useMutation({
     mutationFn: (v: Values) =>
       payrollApi.adjust({
-        employeeId: v.employeeId,
+        employeeId: find(v.target)?.id ?? v.target,
+        projectId: find(v.target)?.project?.id,
         kind: v.kind,
         amount:
           v.kind === 'PENALTY' || v.direction === 'PLUS'
@@ -102,10 +114,13 @@ export function AdjustmentModal({
       <Form form={form} onSubmit={save.mutateAsync}>
         <SelectField
           control={form.control}
-          name="employeeId"
+          name="target"
           label="Сотрудник"
           required
-          options={employees.map((e) => ({ value: e.id, label: e.name }))}
+          options={employees.map((e) => ({
+            value: targetKey(e),
+            label: e.project ? `${e.name} — ${e.project.name}` : e.name,
+          }))}
         />
         <SelectField
           control={form.control}
