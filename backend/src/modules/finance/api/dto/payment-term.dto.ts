@@ -14,6 +14,7 @@ import {
 } from 'class-validator';
 import { IdempotencyKey } from '../../../../platform/idempotency';
 import { Omittable } from '../../../../platform/http/omittable.decorator';
+import { QueryBoolean } from '../../../../platform/http/query-boolean.decorator';
 import { NullableText, Text } from '../../../../platform/http/text.decorator';
 import { IsCurrency } from '../../../../platform/money/is-currency.decorator';
 import { IsMoney } from '../../../../platform/money/is-money.decorator';
@@ -221,6 +222,14 @@ export class PaymentTermQueryDto
   @Omittable()
   @IsUUID()
   directionId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Вместе с условиями выбранной специализации и направления вернуть общие: они действуют там, где нет более точных',
+  })
+  @Omittable()
+  @QueryBoolean()
+  includeCommon?: boolean;
 
   @ApiPropertyOptional({ enum: SCHEMES })
   @Omittable()

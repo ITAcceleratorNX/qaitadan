@@ -39536,6 +39536,15 @@
             }
           },
           {
+            "name": "includeCommon",
+            "required": false,
+            "in": "query",
+            "description": "Вместе с условиями выбранной специализации и направления вернуть общие: они действуют там, где нет более точных",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "scheme",
             "required": false,
             "in": "query",

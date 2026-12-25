@@ -88,6 +88,8 @@ export interface PaymentTermFilter extends PageRequest {
   readonly assignmentId?: string;
   readonly specializationId?: string;
   readonly directionId?: string;
+  /** Вместе с точной областью вернуть общие условия, которые её покрывают */
+  readonly includeCommon?: boolean;
   readonly scheme?: EnumCode<'paymentScheme'>;
   readonly workUnitId?: string;
 }
@@ -154,6 +156,10 @@ const owner = (employeeId: string, assignmentId: string | null = null) => ({
   employeeId,
   assignmentId,
 });
+
+/** Точная область; с общими — и условия без неё: они действуют, где нет более точных. */
+const coveringScope = (id: string, includeCommon: boolean) =>
+  includeCommon ? [id, null] : [id];
 
 type TermScope = Pick<
   PaymentTermFields,
@@ -231,6 +237,7 @@ export class PaymentTermsService {
       date,
       specializationId,
       directionId,
+      includeCommon = false,
       scheme,
       workUnitId,
       assignmentId,
@@ -242,7 +249,21 @@ export class PaymentTermsService {
     const where = {
       AND: [
         owner(employeeId, assignmentId?.toLowerCase()),
-        { specializationId, directionId, scheme, workUnitId },
+        { scheme, workUnitId },
+        specializationId
+          ? {
+              OR: coveringScope(specializationId, includeCommon).map((id) => ({
+                specializationId: id,
+              })),
+            }
+          : {},
+        directionId
+          ? {
+              OR: coveringScope(directionId, includeCommon).map((id) => ({
+                directionId: id,
+              })),
+            }
+          : {},
         day
           ? {
               validFrom: { lte: day },

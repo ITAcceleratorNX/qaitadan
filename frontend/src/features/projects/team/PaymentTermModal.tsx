@@ -78,7 +78,7 @@ export function PaymentTermModal({
         queryFn: ({ signal }: { signal: AbortSignal }) =>
           paymentTermsApi.list(
             row.employeeId,
-            day,
+            { date: day },
             { page: 1, limit: 100 },
             signal,
           ),

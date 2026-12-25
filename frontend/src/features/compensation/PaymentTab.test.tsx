@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { App } from '../../app/App';
 import type { Permission } from '../../shared/api/schema';
-import { ADWAVE, QAITADAN } from '../../test/capacityNorm';
+import { ADWAVE, normFixture, QAITADAN } from '../../test/capacityNorm';
 import { employeeFixture } from '../../test/employee';
 import { termFixture, USUAL_RATE } from '../../test/paymentTerm';
 import { page, renderWithProviders, sessionWith } from '../../test/render';
@@ -64,10 +64,19 @@ const OTHER_ROLE = roleCard('designer', 'Дизайнер', 's-2');
 const OWN_ROLE = roleCard('motion', 'Моушн-дизайнер', 's-1');
 const LEAD_ROLE = roleCard('lead', 'Тимлид', null);
 
+const PROJECTS_NORM = normFixture({
+  metric: 'MAX_ACTIVE_PROJECTS',
+  workUnit: null,
+  value: null,
+  minValue: '2',
+  maxValue: '3',
+});
+
 function setup(
   permissions: Permission[],
   who = employee,
   terms = [SALARY, PER_PROJECT],
+  query = '',
 ) {
   const lists: URLSearchParams[] = [];
   const created: unknown[] = [];
@@ -108,8 +117,21 @@ function setup(
         commissionEvent: [
           { code: 'PROJECT_LAUNCHED', labelRu: 'Проект запущен' },
         ],
+        capacityMetric: [
+          { code: 'MAX_ACTIVE_PROJECTS', labelRu: 'Проектов одновременно' },
+        ],
       }),
     ),
+    http.get(`${API}/capacity-norms`, ({ request }) =>
+      ok(
+        page(
+          new URL(request.url).searchParams.get('kind') === 'BASE'
+            ? [PROJECTS_NORM]
+            : [],
+        ),
+      ),
+    ),
+    http.get(`${API}/capacity-norms/applicable`, () => ok(PROJECTS_NORM)),
     http.get(`${API}/employees/${employee.id}`, () => ok(who)),
     http.get(`${API}/users/assignees`, () => ok({ items: [] })),
     http.get(`${API}/specializations`, () => ok(page([]))),
@@ -140,7 +162,7 @@ function setup(
     ),
   );
   const view = renderWithProviders(<App />, {
-    route: `/team/employees/${employee.id}?tab=payment`,
+    route: `/team/employees/${employee.id}?tab=payment${query}`,
     session: sessionWith(['references.read', 'employees.read', ...permissions]),
   });
   return { ...view, lists, created, versions };
@@ -172,6 +194,53 @@ describe('вкладка «Оплата»', () => {
     await vi.waitFor(() => {
       expect(lists.at(-1)?.get('date')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
+  });
+
+  it('отбор по направлению берётся из ссылки и показывает общие условия', async () => {
+    const { user, lists } = setup(
+      ['compensation.read'],
+      employee,
+      undefined,
+      `&direction=${QAITADAN.id}`,
+    );
+    await table();
+    expect(Object.fromEntries(lists.at(-1) ?? [])).toMatchObject({
+      directionId: QAITADAN.id,
+      includeCommon: 'true',
+    });
+    expect(screen.getByText(/Показаны и общие условия/)).toBeVisible();
+
+    const section = screen.getByRole('region', { name: 'Условия оплаты' });
+    await user.click(
+      within(section).getByRole('button', { name: 'Направление' }),
+    );
+    await user.click(
+      await screen.findByRole('option', { name: 'Все направления' }),
+    );
+    await vi.waitFor(() => {
+      expect(lists.at(-1)?.has('directionId')).toBe(false);
+    });
+    expect(lists.at(-1)?.has('includeCommon')).toBe(false);
+  });
+
+  it('рядом с условиями — норматив и переход к назначениям', async () => {
+    setup(['compensation.read', 'workload.read']);
+    const norms = await screen.findByRole('group', { name: 'Нормативы' });
+    expect(
+      await within(norms).findAllByText(/Проектов одновременно — 2–3/),
+    ).toHaveLength(2);
+    expect(
+      screen.getByRole('link', { name: 'Открыть назначения' }),
+    ).toHaveAttribute('href', expect.stringContaining('tab=workload'));
+  });
+
+  it('без права на загрузку нормативов и назначений нет', async () => {
+    setup(['compensation.read']);
+    await table();
+    expect(screen.queryByRole('group', { name: 'Нормативы' })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Открыть назначения' }),
+    ).toBeNull();
   });
 
   it('без права на оплату вкладки нет', async () => {

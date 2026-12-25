@@ -36775,6 +36775,8 @@ export interface operations {
                 assignmentId?: string;
                 specializationId?: string;
                 directionId?: string;
+                /** @description Вместе с условиями выбранной специализации и направления вернуть общие: они действуют там, где нет более точных */
+                includeCommon?: boolean;
                 scheme?: "FIXED" | "PER_PROJECT" | "FIXED_PLUS_PER_PROJECT" | "PER_UNIT" | "MANUAL" | "COMMISSION";
                 workUnitId?: string;
             };

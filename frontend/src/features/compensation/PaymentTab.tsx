@@ -1,13 +1,13 @@
 import { isAccessDenied } from '../../shared/api/errors';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type {
   EmployeeResponse,
   PaymentTermResponse,
 } from '../../shared/api/schema';
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
 import { today } from '../../shared/lib/format';
-import { AsOfDate } from '../../shared/ui/AsOfDate';
-import { Button } from '../../shared/ui/Button';
+import { Button, buttonClass } from '../../shared/ui/Button';
 import {
   DataTable,
   RowActions,
@@ -18,13 +18,16 @@ import { EmptyState } from '../../shared/ui/Feedback';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { ErrorBanner, ProtectedError } from '../../shared/ui/QueryState';
 import { OrNotSet, periodText, VersionBadge } from '../../shared/ui/Versions';
-import { useCanEditPayment } from '../employees/access';
+import { NormSummary } from '../capacity/NormSummary';
+import { useCanEditPayment, useCanSeeNorms } from '../employees/access';
 import { useReferences } from '../references/ReferencesContext';
 import { paymentTermsApi } from './api';
 import { scopeText, TermAmounts } from './format';
+import { TermFilters } from './TermFilters';
 import { TermHistoryModal } from './TermHistoryModal';
 import { TermModal } from './TermModal';
 import { TermVersionModal } from './TermVersionModal';
+import { useTermFilter } from './useTermFilter';
 import { AdwaveTermsSection } from '../finance/adwave/AdwaveTermsSection';
 
 type Dialog =
@@ -42,16 +45,26 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
     useCanEditPayment()(employee) &&
     employee.isActive &&
     !employee.anonymizedAt;
-  /** Пусто — все версии, иначе только действующие в этот день */
-  const [date, setDate] = useState('');
+  const canSeeNorms = useCanSeeNorms()(employee);
+  const filter = useTermFilter();
+  const { date, specializationId, directionId } = filter;
   const [dialog, setDialog] = useState<Dialog>();
   const close = () => {
     setDialog(undefined);
   };
   const { items, total, isPending, error, loadMore } = usePagedQuery(
-    [...paymentTermsApi.key(employee.id), 'list', date],
+    [
+      ...paymentTermsApi.key(employee.id),
+      'list',
+      { date, specializationId, directionId },
+    ],
     (page, signal) =>
-      paymentTermsApi.list(employee.id, date || undefined, page, signal),
+      paymentTermsApi.list(
+        employee.id,
+        { date, specializationId, directionId },
+        page,
+        signal,
+      ),
     { sensitive: true },
   );
 
@@ -125,48 +138,41 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
       <section className="card-section" aria-labelledby="payment-terms">
         <div className="card-section-head">
           <h3 id="payment-terms">Условия оплаты</h3>
-          {canWrite && (
-            <Button
-              size="sm"
-              icon="plus"
-              onClick={() => {
-                setDialog({ kind: 'create' });
-              }}
-            >
-              Новые условия
-            </Button>
-          )}
+          <div className="button-row">
+            {canSeeNorms && (
+              <Link
+                className={buttonClass({ variant: 'secondary', size: 'sm' })}
+                to="?tab=workload"
+              >
+                Открыть назначения
+              </Link>
+            )}
+            {canWrite && (
+              <Button
+                size="sm"
+                icon="plus"
+                onClick={() => {
+                  setDialog({ kind: 'create' });
+                }}
+              >
+                Новые условия
+              </Button>
+            )}
+          </div>
         </div>
         <p className="hint">
           Суммы в тенге. Каждое изменение — новая версия: прежние условия
           остаются в истории.
         </p>
-        <div className="button-row">
-          {date ? (
-            <AsOfDate value={date} onChange={setDate} />
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setDate(today());
-              }}
-            >
-              Действующие на дату
-            </Button>
-          )}
-          {date && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setDate('');
-              }}
-            >
-              Все версии
-            </Button>
-          )}
-        </div>
+        <TermFilters employee={employee} filter={filter} />
+        {canSeeNorms && (
+          <NormSummary
+            employee={employee}
+            date={date || today()}
+            specializationId={specializationId}
+            directionId={directionId}
+          />
+        )}
         {isAccessDenied(error) ? (
           <ProtectedError error={error} />
         ) : (
@@ -182,7 +188,11 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
               empty={
                 <EmptyState
                   title={
-                    date ? 'На эту дату условий нет' : 'Условия ещё не указаны'
+                    date
+                      ? 'На эту дату условий нет'
+                      : specializationId || directionId
+                        ? 'Подходящих условий нет'
+                        : 'Условия ещё не указаны'
                   }
                 />
               }
