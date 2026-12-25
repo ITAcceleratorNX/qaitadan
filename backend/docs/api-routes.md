@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 396.
+Всего маршрутов: 405.
 
 ## analytics
 
@@ -23,6 +23,15 @@
 | `GET /analytics/production-finance/projects` | `analytics.read` | Экономика Production: договорные периоды |
 | `GET /analytics/production-finance/projects/export` | `accrual.export` | Выгрузить экономику Production в Excel |
 | `GET /analytics/production-finance/projects/metrics/:metric` | `analytics.read` | Состав показателя: вошедшие и исключённые периоды с причинами |
+| `GET /analytics/consolidated-finance/projects/summary` | `analytics.read` | Сводная экономика: итоги вместе и по направлениям, охват, версия |
+| `GET /analytics/consolidated-finance/projects` | `analytics.read` | Сводная экономика: договорные периоды |
+| `GET /analytics/consolidated-finance/projects/export` | `accrual.export` | Выгрузить сводную экономику в Excel |
+| `GET /analytics/consolidated-finance/projects/metrics/:metric` | `analytics.read` | Состав показателя: вошедшие и исключённые периоды с причинами |
+| `GET /analytics/consolidated-finance/projects/:periodId/metrics/:metric` | `analytics.read` | Состав суммы периода: статьи и основания до округления |
+| `GET /analytics/consolidated-finance/accruals/summary` | `analytics.read` | Сводные начисления месяца: итоги, ведомости и версия |
+| `GET /analytics/consolidated-finance/accruals` | `analytics.read` | Сводные начисления месяца: сотрудники или партнёры |
+| `GET /analytics/consolidated-finance/accruals/export` | `accrual.export` | Выгрузить сводные начисления в Excel |
+| `GET /analytics/consolidated-finance/accruals/:employeeId` | `analytics.read` | Получатель за месяц: части начислений со ссылками на источник |
 | `GET /analytics/overview` | `analytics.read` | Управленческий обзор: продажи, проекты, команда, финансы и пролонгация в области прав |
 
 ## audit
@@ -586,7 +595,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 294.
+Всего кодов: 295.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -723,6 +732,7 @@
 | `FINANCE_INPUT_INVALID` | 422 | Проверьте суммы, плановую выручку и ставку налога |
 | `FINANCE_REPORT_CHANGED` | 409 | Данные отчёта изменились. Обновите отчёт |
 | `FINANCE_REPORT_OUTDATED` | 409 | Данные отчёта обновляются или устарели: выгрузка станет доступна после обновления |
+| `FINANCE_REPORT_SOURCE_UNAVAILABLE` | 409 | Одно из направлений сейчас не отвечает: полный сводный файл не выдаётся. Повторите позже |
 | `FINANCIAL_RECORD_IMMUTABLE` | 409 | Зафиксированную финансовую запись нельзя изменить; оформите новую версию или корректировку |
 | `FORBIDDEN` | 403 | Недостаточно прав для этого действия |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | Этот ключ повтора уже использован для другого запроса. Обновите страницу и повторите действие |

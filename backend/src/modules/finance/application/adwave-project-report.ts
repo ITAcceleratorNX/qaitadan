@@ -77,7 +77,7 @@ export class AdwaveProjectReport {
 
   @Transactional<TransactionalAdapterPrisma>(SNAPSHOT)
   async summary(access: AccessContext, query: ProjectReportQuery) {
-    const report = await this.load(access, query);
+    const report = await this.collect(access, query);
     return report.head;
   }
 
@@ -87,7 +87,7 @@ export class AdwaveProjectReport {
     query: ProjectReportQuery & ProjectReportOrder & { version: string },
     page: PageRequest,
   ) {
-    const { head, rows } = await this.load(access, query);
+    const { head, rows } = await this.collect(access, query);
     assertVersion(query.version, head.version);
     const sorted = sortProjects(rows, query.sort, query.order);
     const { skip, take } = pageWindow(page);
@@ -101,7 +101,7 @@ export class AdwaveProjectReport {
     query: ProjectReportQuery & { version: string },
     metric: ProjectMetric,
   ) {
-    const { head, rows } = await this.load(access, query);
+    const { head, rows } = await this.collect(access, query);
     assertVersion(query.version, head.version);
     const sorted = sortProjects(rows, 'project', 'asc');
     return {
@@ -127,7 +127,7 @@ export class AdwaveProjectReport {
     query: ProjectReportQuery & { version: string },
     periodId: string,
   ) {
-    const { head, rows, views } = await this.load(access, query);
+    const { head, rows, views } = await this.collect(access, query);
     assertVersion(query.version, head.version);
     const row = rows.find((r) => r.projectPeriodId === periodId);
     const state = views.get(periodId)?.state;
@@ -147,7 +147,7 @@ export class AdwaveProjectReport {
     access: AccessContext,
     query: ProjectReportQuery & ProjectReportOrder & { version: string },
   ) {
-    const { head, rows, views } = await this.load(access, query, true);
+    const { head, rows, views } = await this.collect(access, query, true);
     assertVersion(query.version, head.version);
     assertExportable(head.state);
     const sorted = sortProjects(rows, query.sort, query.order);
@@ -165,7 +165,8 @@ export class AdwaveProjectReport {
     return { head, rows: sorted, details, names };
   }
 
-  private async load(
+  /** Отчёт целиком: сводный отчёт двух направлений (ТЗ 4.1) читает его в своей транзакции. */
+  async collect(
     access: AccessContext,
     query: ProjectReportQuery,
     exporting = false,

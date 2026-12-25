@@ -277,6 +277,17 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /role-rate-cards/:id/restore': 'base_rates.write',
   'GET /reporting/periods': 'project.read',
   'GET /analytics/overview': 'analytics.read',
+  'GET /analytics/consolidated-finance/projects/summary': 'analytics.read',
+  'GET /analytics/consolidated-finance/projects': 'analytics.read',
+  'GET /analytics/consolidated-finance/projects/export': 'accrual.export',
+  'GET /analytics/consolidated-finance/projects/metrics/:metric':
+    'analytics.read',
+  'GET /analytics/consolidated-finance/projects/:periodId/metrics/:metric':
+    'analytics.read',
+  'GET /analytics/consolidated-finance/accruals/summary': 'analytics.read',
+  'GET /analytics/consolidated-finance/accruals': 'analytics.read',
+  'GET /analytics/consolidated-finance/accruals/export': 'accrual.export',
+  'GET /analytics/consolidated-finance/accruals/:employeeId': 'analytics.read',
   'GET /analytics/production-finance/projects/summary': 'analytics.read',
   'GET /analytics/production-finance/projects': 'analytics.read',
   'GET /analytics/production-finance/projects/export': 'accrual.export',

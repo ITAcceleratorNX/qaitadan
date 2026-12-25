@@ -8,6 +8,11 @@ export const FINANCE_ERRORS = {
     message:
       'Данные отчёта обновляются или устарели: выгрузка станет доступна после обновления',
   },
+  FINANCE_REPORT_SOURCE_UNAVAILABLE: {
+    status: 409,
+    message:
+      'Одно из направлений сейчас не отвечает: полный сводный файл не выдаётся. Повторите позже',
+  },
   ADWAVE_SCHEME_INVALID: {
     status: 422,
     message: 'Проверьте указанное поле схемы AdWave',
