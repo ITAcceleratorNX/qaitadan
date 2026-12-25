@@ -38,6 +38,7 @@ import { AssignmentPayPercentsService } from './application/assignment-pay-perce
 import { PayPercentStore } from './application/pay-percent.store';
 import { PrismaPayPercentStore } from './infrastructure/pay-percent.store';
 import { AssignmentPayPercentsController } from './api/assignment-pay-percents.controller';
+import { TeamRequestsService } from './application/team-requests.service';
 import { AssignmentsService } from './application/assignments.service';
 import { AssignmentShares } from './application/assignment-shares';
 import { PeriodFactsService } from './application/period-facts.service';
@@ -106,6 +107,7 @@ import { ProlongationsController } from './api/prolongations.controller';
     ProjectPeriodsService,
     ProlongationSource,
     AssignmentsService,
+    TeamRequestsService,
     AssignmentShares,
     PeriodFactsService,
     QualityEvaluationsService,

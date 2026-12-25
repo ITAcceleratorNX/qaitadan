@@ -104,6 +104,11 @@ export const PROJECT_ERRORS = {
     message:
       'Дата смены условий — не раньше последней смены и до конца участия в проекте',
   },
+  ASSIGNMENT_HANDOVER_OVER_REMAINDER: {
+    status: 422,
+    message:
+      'Передать можно только остаток плана: без принятых работ и незакрытых задач прежнего исполнителя',
+  },
   ASSIGNMENT_PAY_PERCENT_INVALID: {
     status: 422,
     message:

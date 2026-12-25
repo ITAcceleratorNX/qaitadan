@@ -199,6 +199,11 @@ export interface EmployeeLoad {
 export interface ReplacementFields extends AssignmentFields {
   readonly comment: string;
 }
+/** Часть плана позиции, которую получает новый исполнитель при замене. */
+export interface ScopeHandover {
+  readonly scopeItemId: string;
+  readonly plannedVolume: string;
+}
 /** Выбор условий назначения; без даты исправляется последний отрезок. */
 export interface TermChoice {
   readonly paymentTermId: string | null;

@@ -107,9 +107,9 @@ export class PaymentTermsController {
   create(
     @CurrentAccess() access: AccessContext,
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
-    @Body() dto: CreatePaymentTermDto,
+    @Body() { idempotencyKey, ...fields }: CreatePaymentTermDto,
   ) {
-    return this.paymentTerms.create(access, employeeId, dto);
+    return this.paymentTerms.create(access, employeeId, fields, idempotencyKey);
   }
 
   @Put(':id')
@@ -124,9 +124,15 @@ export class PaymentTermsController {
     @CurrentAccess() access: AccessContext,
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: PaymentTermDto,
+    @Body() { idempotencyKey, ...fields }: PaymentTermDto,
   ) {
-    return this.paymentTerms.correct(access, employeeId, id, dto);
+    return this.paymentTerms.correct(
+      access,
+      employeeId,
+      id,
+      fields,
+      idempotencyKey,
+    );
   }
 
   @Post(':id/versions')
@@ -141,8 +147,14 @@ export class PaymentTermsController {
     @CurrentAccess() access: AccessContext,
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CreatePaymentTermVersionDto,
+    @Body() { idempotencyKey, ...fields }: CreatePaymentTermVersionDto,
   ) {
-    return this.paymentTerms.newVersion(access, employeeId, id, dto);
+    return this.paymentTerms.newVersion(
+      access,
+      employeeId,
+      id,
+      fields,
+      idempotencyKey,
+    );
   }
 }

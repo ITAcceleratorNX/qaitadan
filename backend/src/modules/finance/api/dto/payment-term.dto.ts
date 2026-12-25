@@ -12,6 +12,7 @@ import {
   Matches,
   ValidateNested,
 } from 'class-validator';
+import { IdempotencyKey } from '../../../../platform/idempotency';
 import { Omittable } from '../../../../platform/http/omittable.decorator';
 import { NullableText, Text } from '../../../../platform/http/text.decorator';
 import { IsCurrency } from '../../../../platform/money/is-currency.decorator';
@@ -32,6 +33,8 @@ const SCHEMES = enumCodes('paymentScheme');
 const MAX_COMMENT_LENGTH = 500;
 
 export class PaymentTermDto extends PayRulesDto implements PaymentTermFields {
+  @IdempotencyKey({ optional: true }) idempotencyKey?: string;
+
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsUUID()

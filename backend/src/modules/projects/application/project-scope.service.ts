@@ -8,9 +8,12 @@ import {
 import { ProjectLocks } from './project-locks';
 import { ProjectRepository } from './project.repository';
 import { ScopeAllocationRepository } from './scope-allocation.repository';
-import type { ScopeLink } from './project.types';
+import type { ScopeHandover, ScopeLink } from './project.types';
 import { TaskVolumeReader } from './task-volume.reader';
-import { assertAllocationCovers } from '../domain/volume-balance';
+import {
+  assertAllocationCovers,
+  planAfterHandover,
+} from '../domain/volume-balance';
 @Injectable()
 export class ProjectScopeService {
   constructor(
@@ -55,15 +58,51 @@ export class ProjectScopeService {
           await this.volumes.figures(link.scopeItemId, link.assignmentId),
           link.plannedVolume ?? null,
         );
-        const result = await this.allocation.execute(id, link);
-        await this.audit.recordChange({
-          entityType: 'ProjectScopeItemAssignment',
-          entityId: `${link.scopeItemId}:${link.assignmentId}`,
-          before: result.before,
-          after: result.after,
-        });
-        return result.after;
+        return this.link(id, link);
       },
     );
+  }
+
+  /**
+   * Замена исполнителя: выбранный остаток плана переходит новому участнику. Принятое и
+   * незакрытые задачи остаются у прежнего. Вызывается в транзакции замены, под её
+   * блокировкой проекта: задачи и приёмки проекта сейчас не меняются.
+   */
+  async handOver(
+    projectId: string,
+    fromId: string,
+    toId: string,
+    items: readonly ScopeHandover[],
+  ) {
+    for (const { scopeItemId, plannedVolume } of items) {
+      const figures = await this.volumes.figures(scopeItemId, fromId);
+      const own = { scopeItemId, assignmentId: fromId };
+      const rest = {
+        ...own,
+        plannedVolume: planAfterHandover(figures, plannedVolume),
+      };
+      await this.allocation.release(rest);
+      await this.record({ ...own, plannedVolume: figures.allocated }, rest);
+      await this.link(projectId, {
+        scopeItemId,
+        assignmentId: toId,
+        plannedVolume,
+      });
+    }
+  }
+
+  private async link(projectId: string, link: ScopeLink) {
+    const { before, after } = await this.allocation.execute(projectId, link);
+    await this.record(before, after);
+    return after;
+  }
+
+  private record(before: ScopeLink | null, after: ScopeLink) {
+    return this.audit.recordChange({
+      entityType: 'ProjectScopeItemAssignment',
+      entityId: `${after.scopeItemId}:${after.assignmentId}`,
+      before,
+      after,
+    });
   }
 }

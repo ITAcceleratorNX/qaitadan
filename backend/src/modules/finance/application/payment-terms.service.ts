@@ -10,6 +10,7 @@ import {
   pageWindow,
   toPage,
 } from '../../../platform/http/page';
+import { IdempotentRequests } from '../../../platform/idempotency';
 import { BASE_CURRENCY } from '../../../platform/money/money';
 import {
   type DatabaseClient,
@@ -75,6 +76,11 @@ export interface NewPaymentTerm extends PaymentTermFields {
    */
   readonly assignmentId?: string | null;
 }
+
+type NewVersionFields = Omit<
+  NewPaymentTerm,
+  'specializationId' | 'directionId'
+>;
 
 export interface PaymentTermFilter extends PageRequest {
   readonly date?: BusinessDate;
@@ -215,6 +221,7 @@ export class PaymentTermsService {
     private readonly employees: EmployeesFacade,
     private readonly audit: AuditWriter,
     private readonly hook: PaymentTermHook,
+    private readonly requests: IdempotentRequests,
   ) {}
 
   async findAll(
@@ -379,21 +386,89 @@ export class PaymentTermsService {
     return applicableTier ? { ...term, applicableTier } : null;
   }
 
-  create(access: AccessContext, employeeId: string, fields: NewPaymentTerm) {
-    return this.write(access, employeeId, fields);
+  create(
+    access: AccessContext,
+    employeeId: string,
+    fields: NewPaymentTerm,
+    key?: string,
+  ) {
+    return this.once(
+      access,
+      employeeId,
+      {
+        operation: 'payment-term.create',
+        key,
+        body: { employeeId, ...fields },
+      },
+      () => this.write(access, employeeId, fields),
+    );
   }
 
-  async newVersion(
+  newVersion(
     access: AccessContext,
     employeeId: string,
     id: string,
-    fields: Omit<NewPaymentTerm, 'specializationId' | 'directionId'>,
+    fields: NewVersionFields,
+    key?: string,
+  ) {
+    return this.once(
+      access,
+      employeeId,
+      { operation: 'payment-term.version', key, body: { id, ...fields } },
+      () => this.append(access, employeeId, id, fields),
+    );
+  }
+
+  correct(
+    access: AccessContext,
+    employeeId: string,
+    id: string,
+    fields: PaymentTermFields,
+    key?: string,
+  ) {
+    return this.once(
+      access,
+      employeeId,
+      { operation: 'payment-term.correct', key, body: { id, ...fields } },
+      () => this.fix(access, employeeId, id, fields),
+    );
+  }
+
+  /**
+   * Повтор с тем же ключом не создаёт ещё одну версию (ТЗ Production 3.1 §6). Доступ
+   * проверяется и при повторе, суммы читаются заново: в журнале ключей их нет.
+   */
+  private async once(
+    access: AccessContext,
+    employeeId: string,
+    request: { operation: string; key?: string; body: unknown },
+    action: () => ReturnType<PaymentTermsService['write']>,
   ) {
     await this.employees.assertInScope(
       access,
       P.COMPENSATION_WRITE,
       employeeId,
     );
+    const { id, filled, missing } = await this.requests.run(
+      { actorId: access.userId, ...request },
+      async () => {
+        const { id, projectRates } = await action();
+        return { id, ...projectRates };
+      },
+    );
+    const saved = await this.txHost.tx.paymentTerm.findUniqueOrThrow({
+      where: { id },
+      select: SELECT,
+    });
+    return { ...toView(saved), projectRates: { filled, missing } };
+  }
+
+  private async append(
+    access: AccessContext,
+    employeeId: string,
+    id: string,
+    fields: NewVersionFields,
+  ) {
     const before = await this.txHost.tx.paymentTerm.findFirst({
       where: { id, employeeId },
       select: SELECT,
@@ -424,17 +499,12 @@ export class PaymentTermsService {
     });
   }
 
-  async correct(
+  private async fix(
     access: AccessContext,
     employeeId: string,
     id: string,
     fields: PaymentTermFields,
   ) {
-    await this.employees.assertInScope(
-      access,
-      P.COMPENSATION_WRITE,
-      employeeId,
-    );
     const before = await this.txHost.tx.paymentTerm.findFirst({
       where: { id, employeeId },
       select: SELECT,

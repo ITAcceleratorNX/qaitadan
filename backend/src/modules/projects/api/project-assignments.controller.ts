@@ -21,10 +21,10 @@ import {
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
 import { PageQueryDto } from '../../../platform/http/page';
-import { AssignmentTermsService } from '../application/assignment-terms.service';
 import { AssignmentsService } from '../application/assignments.service';
 import { ProjectQueries } from '../application/project-queries';
 import { TeamCandidates } from '../application/team-candidates';
+import { TeamRequestsService } from '../application/team-requests.service';
 import { TeamCandidatesQueryDto } from './dto/project.dto';
 import {
   AssignmentDto,
@@ -51,7 +51,7 @@ import {
 export class ProjectAssignmentsController {
   constructor(
     private readonly assignments: AssignmentsService,
-    private readonly terms: AssignmentTermsService,
+    private readonly requests: TeamRequestsService,
     private readonly queries: ProjectQueries,
     private readonly candidates: TeamCandidates,
   ) {}
@@ -114,7 +114,7 @@ export class ProjectAssignmentsController {
   ) {
     const { version, ...choice } = dto;
     return presentAssignment(
-      await this.terms.choose(access, id, version, {
+      await this.requests.chooseTerm(access, id, version, {
         ...choice,
         paymentTermId: choice.paymentTermId ?? null,
       }),
@@ -133,7 +133,7 @@ export class ProjectAssignmentsController {
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
-      await this.assignments.create(access, id, version, fields),
+      await this.requests.create(access, id, version, fields),
     );
   }
   @Post('projects/:id/target-assignments')
@@ -149,7 +149,7 @@ export class ProjectAssignmentsController {
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
-      await this.assignments.create(access, id, version, fields, true),
+      await this.requests.create(access, id, version, fields, true),
     );
   }
   @Post('project-assignments/:id/replace')
@@ -166,7 +166,7 @@ export class ProjectAssignmentsController {
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
-      await this.assignments.replace(
+      await this.requests.replace(
         access,
         id,
         version,
@@ -187,7 +187,7 @@ export class ProjectAssignmentsController {
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
-      await this.assignments.replace(
+      await this.requests.replace(
         access,
         id,
         version,

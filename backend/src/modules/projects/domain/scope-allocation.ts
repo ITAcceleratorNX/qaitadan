@@ -5,6 +5,8 @@ export interface Allocation {
   readonly validFrom: string;
   readonly validTo: string | null;
   readonly volume: string | null;
+  /** Принято по этому назначению: остаётся за исполнителем и после его ухода. */
+  readonly accepted?: string;
 }
 interface Period {
   readonly startsOn: string;
@@ -12,23 +14,26 @@ interface Period {
 }
 /**
  * Максимум одновременно распределённого объёма в периоде, включая будущие назначения.
- * Замена не удваивает объём: прежнее назначение закрывается в день начала нового.
+ * Замена не удваивает объём: прежнее назначение закрывается в день начала нового. Принятое
+ * прежним исполнителем остаётся занятым, новому доступен только остаток (ТЗ Production 3.1 §4).
  */
 export function peakAllocation(
   period: Period,
   allocations: readonly Allocation[],
 ): InstanceType<typeof MoneyDecimal> {
   const events = new Map<string, InstanceType<typeof MoneyDecimal>>();
+  const occupy = (from: string, until: string, volume: string) => {
+    if (from >= until) return;
+    const amount = new MoneyDecimal(volume);
+    events.set(from, (events.get(from) ?? new MoneyDecimal(0)).add(amount));
+    events.set(until, (events.get(until) ?? new MoneyDecimal(0)).sub(amount));
+  };
+  const until = addDays(period.endsOn, 1);
   for (const row of allocations) {
-    if (row.volume === null) continue;
-    const volume = new MoneyDecimal(row.volume);
-    const start =
-      row.validFrom > period.startsOn ? row.validFrom : period.startsOn;
-    const until = addDays(period.endsOn, 1);
+    const start = later(row.validFrom, period.startsOn);
     const end = row.validTo && row.validTo < until ? row.validTo : until;
-    if (start >= end) continue;
-    events.set(start, (events.get(start) ?? new MoneyDecimal(0)).add(volume));
-    events.set(end, (events.get(end) ?? new MoneyDecimal(0)).sub(volume));
+    if (row.volume !== null) occupy(start, end, row.volume);
+    occupy(later(end, period.startsOn), until, row.accepted ?? '0');
   }
   let running = new MoneyDecimal(0);
   let peak = new MoneyDecimal(0);
@@ -40,6 +45,7 @@ export function peakAllocation(
   }
   return peak;
 }
+const later = (a: string, b: string) => (a > b ? a : b);
 /** Распределённый и нераспределённый объём позиции (ТЗ проектов §5). */
 export function scopeRemainder(
   planned: string | null,

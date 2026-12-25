@@ -60536,6 +60536,11 @@
           "reason": {
             "type": "string",
             "description": "Основание изменения"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
           }
         },
         "required": [
@@ -60569,12 +60574,35 @@
             "type": "string",
             "description": "Доля участия, %: больше 0 и не выше 100, до 4 знаков",
             "default": "100"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
           }
         },
         "required": [
           "version",
           "employeeId",
           "projectRoleId"
+        ]
+      },
+      "ScopeHandoverDto": {
+        "type": "object",
+        "properties": {
+          "scopeItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plannedVolume": {
+            "type": "string",
+            "example": "3",
+            "description": "Сколько единиц плана получает новый исполнитель: не больше остатка без принятого и незакрытых задач"
+          }
+        },
+        "required": [
+          "scopeItemId",
+          "plannedVolume"
         ]
       },
       "ReplaceAssignmentDto": {
@@ -60603,9 +60631,21 @@
             "description": "Доля участия, %: больше 0 и не выше 100, до 4 знаков",
             "default": "100"
           },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          },
           "comment": {
             "type": "string",
             "description": "Причина замены, видна в истории команды"
+          },
+          "handover": {
+            "description": "Остаток плана, который переходит новому исполнителю. Принятое и незакрытые задачи остаются у прежнего",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScopeHandoverDto"
+            }
           }
         },
         "required": [
@@ -68355,6 +68395,11 @@
             "nullable": true,
             "description": "Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
           },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          },
           "specializationId": {
             "type": "string",
             "nullable": true
@@ -68519,6 +68564,11 @@
             "nullable": true,
             "description": "Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
           },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          },
           "specializationId": {
             "type": "string",
             "nullable": true
@@ -68671,6 +68721,11 @@
             "type": "boolean",
             "nullable": true,
             "description": "Начислять за продление. Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
           },
           "baseRateCardId": {
             "type": "string",
@@ -74165,6 +74220,7 @@
                   "PROJECT_RESPONSIBLE_INVALID",
                   "ASSIGNMENT_PAYMENT_TERM_INVALID",
                   "ASSIGNMENT_TERM_DATE_INVALID",
+                  "ASSIGNMENT_HANDOVER_OVER_REMAINDER",
                   "ASSIGNMENT_PAY_PERCENT_INVALID",
                   "ASSIGNMENT_PAY_PERCENT_PERIOD_INVALID",
                   "ASSIGNMENT_PAY_PERCENT_NOT_USED",

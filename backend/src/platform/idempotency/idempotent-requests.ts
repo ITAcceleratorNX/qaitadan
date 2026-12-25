@@ -8,7 +8,8 @@ export interface IdempotentRequest {
   readonly actorId: string;
   /** Действие и его объект: один ключ в разных действиях — разные запросы. */
   readonly operation: string;
-  readonly key: string;
+  /** Без ключа действие выполняется обычной транзакцией. */
+  readonly key?: string;
   /** Тело запроса без самого ключа. */
   readonly body: unknown;
 }
@@ -18,7 +19,7 @@ export interface IdempotentRequest {
  * по текущим правам, поэтому повтор не покажет того, к чему доступ уже отозван.
  */
 export type RequestResult = Readonly<
-  Record<string, string | readonly string[]>
+  Record<string, string | number | readonly string[]>
 >;
 
 /**
@@ -36,6 +37,7 @@ export class IdempotentRequests {
     { actorId, operation, key, body }: IdempotentRequest,
     action: () => Promise<T>,
   ): Promise<T> {
+    if (key === undefined) return this.txHost.withTransaction(action);
     const requestHash = requestFingerprint(body);
     return this.txHost.withTransaction(async () => {
       const db = this.txHost.tx;
