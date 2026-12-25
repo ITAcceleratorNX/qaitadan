@@ -4,16 +4,16 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 113.
+Таблиц с ограничениями: 120.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 264 |
+| CHECK | 279 |
 | EXCLUDE | 14 |
 | UNIQUE | 2 |
-| UNIQUE (индекс) | 89 |
-| FK | 361 |
-| Триггер | 41 |
+| UNIQUE (индекс) | 93 |
+| FK | 385 |
+| Триггер | 42 |
 
 ## accrual_periods
 
@@ -31,7 +31,7 @@
 
 | Имя | Вид | Определение |
 |---|---|---|
-| `ck_accruals_adjustment` | CHECK | `CHECK ((((kind = 'ADJUSTMENT'::"AccrualKind") AND (amount IS NOT NULL) AND (amount <> (0)::numeric) AND (comment IS NOT NULL) AND (btrim((comment)::text) <> ''::text) AND ((adjusts_accrual_id IS NOT NULL) OR ((project_id IS NULL) AND (project_period_id IS NULL) AND (assignment_id IS NULL) AND (payment_term_id IS NULL) AND (task_acceptance_id IS NULL)))) OR ((kind <> 'ADJUSTMENT'::"AccrualKind") AND (adjusts_accrual_id IS NULL) AND ((amount IS NULL) OR (amount >= (0)::numeric)))))` |
+| `ck_accruals_adjustment` | CHECK | `CHECK ((((kind = 'ADJUSTMENT'::"AccrualKind") AND (amount IS NOT NULL) AND (amount <> (0)::numeric) AND (comment IS NOT NULL) AND (btrim((comment)::text) <> ''::text) AND ((adjusts_accrual_id IS NOT NULL) OR ((payment_term_id IS NULL) AND (task_acceptance_id IS NULL) AND ((project_id IS NOT NULL) OR ((project_period_id IS NULL) AND (assignment_id IS NULL)))))) OR ((kind <> 'ADJUSTMENT'::"AccrualKind") AND (adjusts_accrual_id IS NULL) AND ((amount IS NULL) OR (amount >= (0)::numeric)))))` |
 | `ck_accruals_amount_kzt` | CHECK | `CHECK (((amount_kzt = round((amount * COALESCE(fx_rate, (1)::numeric)), 2)) AND (amount <> 'NaN'::numeric)))` |
 | `ck_accruals_approval` | CHECK | `CHECK ((((approved_by_id IS NULL) = (approved_at IS NULL)) AND ((status <> 'APPROVED'::"AccrualStatus") OR (approved_at IS NOT NULL))))` |
 | `ck_accruals_basis` | CHECK | `CHECK ((((basis_confirmed_by_id IS NULL) = (basis_confirmed_at IS NULL)) AND ((basis_confirmed_at IS NULL) OR (kind = 'PROJECT_RATE'::"AccrualKind")) AND ((kind <> 'PROJECT_RATE'::"AccrualKind") OR (status <> 'APPROVED'::"AccrualStatus") OR (basis_confirmed_at IS NOT NULL))))` |
@@ -45,6 +45,7 @@
 | `ck_accruals_project_rate` | CHECK | `CHECK ((((kind = 'PROJECT_RATE'::"AccrualKind") = (segment_from IS NOT NULL)) AND ((kind <> 'PROJECT_RATE'::"AccrualKind") OR ((project_id IS NOT NULL) AND (project_period_id IS NOT NULL) AND (assignment_id IS NOT NULL)))))` |
 | `ck_accruals_review` | CHECK | `CHECK ((((amount IS NULL) = (amount_kzt IS NULL)) AND ((amount IS NOT NULL) OR (status = ANY (ARRAY['NEEDS_REVIEW'::"AccrualStatus", 'CANCELLED'::"AccrualStatus"]))) AND ((status <> 'NEEDS_REVIEW'::"AccrualStatus") OR ((amount IS NULL) AND (blocker_code IS NOT NULL))) AND ((blocker_code IS NULL) OR (status = ANY (ARRAY['NEEDS_REVIEW'::"AccrualStatus", 'CANCELLED'::"AccrualStatus"])))))` |
 | `ck_accruals_salary_not_project` | CHECK | `CHECK (((kind <> 'SALARY'::"AccrualKind") OR ((project_id IS NULL) AND (project_period_id IS NULL) AND (reporting_period_id IS NULL) AND (task_acceptance_id IS NULL) AND (assignment_id IS NULL))))` |
+| `ck_accruals_statement` | CHECK | `CHECK (((statement_id IS NULL) OR (status = 'APPROVED'::"AccrualStatus")))` |
 | `ck_accruals_unit_acceptance` | CHECK | `CHECK (((kind <> 'PER_UNIT'::"AccrualKind") OR ((task_acceptance_id IS NOT NULL) AND (project_id IS NOT NULL))))` |
 | `ck_accruals_unit_no` | CHECK | `CHECK (((unit_no IS NULL) OR ((unit_no >= 1) AND (kind = 'PER_UNIT'::"AccrualKind"))))` |
 | `ck_accruals_version` | CHECK | `CHECK ((version > 0))` |
@@ -65,6 +66,7 @@
 | `fk_accruals_period_month` | FK | `FOREIGN KEY (accrual_month) REFERENCES accrual_periods(month) ON DELETE RESTRICT` |
 | `fk_accruals_period_project` | FK | `FOREIGN KEY (project_period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
 | `fk_accruals_reporting_project` | FK | `FOREIGN KEY (reporting_period_id, project_id) REFERENCES reporting_periods(id, project_id) ON DELETE RESTRICT` |
+| `fk_accruals_statement` | FK | `FOREIGN KEY (statement_id) REFERENCES payroll_statements(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_accruals_term_employee` | FK | `FOREIGN KEY (payment_term_id, employee_id) REFERENCES payment_terms(id, employee_id) ON DELETE RESTRICT` |
 | `trg_accruals_locked` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_accrual()` |
 
@@ -812,6 +814,15 @@
 | `payments_period_id_fkey` | FK | `FOREIGN KEY (period_id) REFERENCES reporting_periods(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `payments_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
+## payroll_carryovers
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payroll_carryovers_amount` | CHECK | `CHECK ((amount >= (0)::numeric))` |
+| `ck_payroll_carryovers_months` | CHECK | `CHECK (((source_month = (date_trunc('month'::text, (source_month)::timestamp with time zone))::date) AND (target_month = (date_trunc('month'::text, (target_month)::timestamp with time zone))::date) AND (target_month > source_month) AND ("right"((line_key)::text, 8) = (':'::text \|\| to_char((target_month)::timestamp without time zone, 'YYYY-MM'::text)))))` |
+| `uq_payroll_carryovers_line_key` | UNIQUE (индекс) | `(line_key)` |
+| `fk_payroll_carryovers_line` | FK | `FOREIGN KEY (statement_id, revision, line_key) REFERENCES payroll_statement_lines(statement_id, revision, line_key) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
 ## payroll_changes
 
 | Имя | Вид | Определение |
@@ -865,6 +876,62 @@
 | `fk_payroll_runs_actor` | FK | `FOREIGN KEY (actor_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_payroll_runs_direction` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_payroll_runs_rules` | FK | `FOREIGN KEY (rules_version_id) REFERENCES payroll_rule_sets(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## payroll_statement_corrections
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payroll_statement_corrections_amount` | CHECK | `CHECK ((amount <> (0)::numeric))` |
+| `uq_payroll_statement_corrections_accrual` | UNIQUE (индекс) | `(accrual_id)` |
+| `fk_payroll_statement_corrections_accrual` | FK | `FOREIGN KEY (accrual_id) REFERENCES accruals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_corrections_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_corrections_statement` | FK | `FOREIGN KEY (statement_id) REFERENCES payroll_statements(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## payroll_statement_events
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payroll_statement_events_reason` | CHECK | `CHECK (((action <> ALL (ARRAY['RETURNED'::"PayrollStatementAction", 'OUTDATED'::"PayrollStatementAction"])) OR ((reason IS NOT NULL) AND (btrim((reason)::text) <> ''::text))))` |
+| `fk_payroll_statement_events_actor` | FK | `FOREIGN KEY (actor_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_events_version` | FK | `FOREIGN KEY (statement_id, revision) REFERENCES payroll_statement_versions(statement_id, revision) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## payroll_statement_lines
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payroll_statement_lines_month` | CHECK | `CHECK ((work_month = (date_trunc('month'::text, (work_month)::timestamp with time zone))::date))` |
+| `ck_payroll_statement_lines_section` | CHECK | `CHECK ((((section <> ALL (ARRAY['INCOMING'::"PayrollStatementSection", 'FUTURE'::"PayrollStatementSection"])) OR (kind = 'PROJECT_RATE'::"AccrualKind")) AND ((section <> 'FUTURE'::"PayrollStatementSection") OR ((state = 'CALCULATED'::"PayrollLineState") AND (accrual_id IS NULL))) AND ((section <> ALL (ARRAY['SEPARATE'::"PayrollStatementSection", 'UNDECIDED'::"PayrollStatementSection"])) OR (project_id IS NULL)) AND ((section = 'SEPARATE'::"PayrollStatementSection") = (salary_direction_id IS NOT NULL))))` |
+| `ck_payroll_statement_lines_state` | CHECK | `CHECK ((((state = 'CALCULATED'::"PayrollLineState") = (amount IS NOT NULL)) AND ((state = 'NEEDS_CLARIFICATION'::"PayrollLineState") = (COALESCE(cardinality(gaps), 0) > 0))))` |
+| `fk_payroll_statement_lines_accrual` | FK | `FOREIGN KEY (accrual_id) REFERENCES accruals(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_lines_assignment` | FK | `FOREIGN KEY (assignment_id) REFERENCES project_assignments(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_lines_employee` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_lines_period` | FK | `FOREIGN KEY (project_period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
+| `fk_payroll_statement_lines_project` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_lines_salary_direction` | FK | `FOREIGN KEY (salary_direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_lines_term` | FK | `FOREIGN KEY (payment_term_id) REFERENCES payment_terms(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_lines_version` | FK | `FOREIGN KEY (statement_id, revision) REFERENCES payroll_statement_versions(statement_id, revision) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## payroll_statement_versions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payroll_statement_versions_revision` | CHECK | `CHECK ((revision >= 1))` |
+| `fk_payroll_statement_versions_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_versions_run` | FK | `FOREIGN KEY (run_id) REFERENCES payroll_runs(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statement_versions_statement` | FK | `FOREIGN KEY (statement_id) REFERENCES payroll_statements(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## payroll_statements
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payroll_statements_decisions` | CHECK | `CHECK ((((status = ANY (ARRAY['APPROVED'::"PayrollStatementStatus", 'CLOSED'::"PayrollStatementStatus"])) = (approved_at IS NOT NULL)) AND ((approved_at IS NULL) = (approved_by_id IS NULL)) AND ((status = 'CLOSED'::"PayrollStatementStatus") = (closed_at IS NOT NULL)) AND ((closed_at IS NULL) = (closed_by_id IS NULL))))` |
+| `ck_payroll_statements_month` | CHECK | `CHECK ((month = (date_trunc('month'::text, (month)::timestamp with time zone))::date))` |
+| `ck_payroll_statements_revision` | CHECK | `CHECK ((revision >= 1))` |
+| `uq_payroll_statements_month` | UNIQUE (индекс) | `(direction_id, month)` |
+| `fk_payroll_statements_approved_by` | FK | `FOREIGN KEY (approved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statements_closed_by` | FK | `FOREIGN KEY (closed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_statements_direction` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_payroll_statements_locked` | Триггер | `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION protect_payroll_statement()` |
 
 ## period_prolongations
 
@@ -1160,6 +1227,18 @@
 | `uq_salary_month_amounts_version_no` | UNIQUE (индекс) | `(employee_id, month, version_no)` |
 | `fk_salary_month_amounts_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_salary_month_amounts_employee` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## salary_statement_directions
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_salary_directions_month` | CHECK | `CHECK ((effective_month = (date_trunc('month'::text, (effective_month)::timestamp with time zone))::date))` |
+| `ck_salary_directions_reason` | CHECK | `CHECK ((btrim((reason)::text) <> ''::text))` |
+| `ck_salary_directions_version` | CHECK | `CHECK ((version_no >= 1))` |
+| `uq_salary_directions_version_no` | UNIQUE (индекс) | `(employee_id, version_no)` |
+| `fk_salary_directions_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_salary_directions_direction` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_salary_directions_employee` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## service_specializations
 

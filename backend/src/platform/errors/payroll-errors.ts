@@ -24,6 +24,20 @@ export const PAYROLL_ERRORS = {
     status: 422,
     message: 'Этот человек не относится к выбранному направлению',
   },
+  PAYROLL_STATEMENT_LOCKED: {
+    status: 409,
+    message:
+      'Ведомость за этот месяц утверждена: суммы в ней не меняются. Оформите поправку в открытом месяце',
+  },
+  PAYROLL_PART_ALREADY_COUNTED: {
+    status: 409,
+    message:
+      'Часть начислений уже учтена в другой ведомости. Обновите ведомость и проверьте, где учтён оклад',
+  },
+  PAYROLL_CORRECTION_USED: {
+    status: 409,
+    message: 'Эта поправка уже закрыла другое расхождение. Выберите другую',
+  },
   COMMISSION_PAID_IN_FUTURE: {
     status: 422,
     message: 'Оплату клиента отмечают, когда она уже поступила',

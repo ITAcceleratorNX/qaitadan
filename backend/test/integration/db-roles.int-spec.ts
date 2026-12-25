@@ -63,6 +63,14 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   payroll_changes: ['SELECT', 'INSERT'],
   commission_confirmations: ['SELECT', 'INSERT'],
   salary_month_amounts: ['SELECT', 'INSERT'],
+  salary_statement_directions: ['SELECT', 'INSERT'],
+  // UPDATE — только статус, версия и отметки решений; проверяется ниже
+  payroll_statements: ['SELECT', 'INSERT'],
+  payroll_statement_versions: ['SELECT', 'INSERT'],
+  payroll_statement_lines: ['SELECT', 'INSERT'],
+  payroll_statement_events: ['SELECT', 'INSERT'],
+  payroll_carryovers: ['SELECT', 'INSERT'],
+  payroll_statement_corrections: ['SELECT', 'INSERT'],
   projects: ['SELECT', 'INSERT', 'UPDATE'],
   project_periods: ['SELECT', 'INSERT', 'UPDATE'],
   project_assignments: ['SELECT', 'INSERT', 'UPDATE'],
@@ -202,6 +210,13 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
     `UPDATE "payroll_changes" SET "source_id" = 'x'`,
     `UPDATE "commission_confirmations" SET "base_amount" = 1`,
     `DELETE FROM "salary_month_amounts"`,
+    `UPDATE "salary_statement_directions" SET "reason" = 'x'`,
+    `UPDATE "payroll_statements" SET "month" = '2026-01-01'`,
+    `UPDATE "payroll_statement_versions" SET "totals" = '{}'`,
+    `UPDATE "payroll_statement_lines" SET "amount" = 0`,
+    `DELETE FROM "payroll_statement_events"`,
+    `UPDATE "payroll_carryovers" SET "amount" = 0`,
+    `DELETE FROM "payroll_statement_corrections"`,
     'SET ROLE app_migrator',
   ])('приложению запрещено: %s', async (statement) => {
     await expect(runtime.$executeRawUnsafe(statement)).rejects.toThrow(
@@ -233,6 +248,12 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
     ).resolves.toBe(0);
     await expect(
       runtime.$executeRaw`UPDATE "payroll_changes" SET "handled_at" = now(), "attempts" = 1, "next_attempt_at" = now(), "error_code" = NULL`,
+    ).resolves.toBe(0);
+  });
+
+  it('у ведомости Production меняются только статус, версия и отметки решений', async () => {
+    await expect(
+      runtime.$executeRaw`UPDATE "payroll_statements" SET "status" = 'ON_REVIEW', "revision" = 2, "approved_by_id" = NULL, "approved_at" = NULL, "closed_by_id" = NULL, "closed_at" = NULL, "version" = "version" + 1, "updated_at" = now()`,
     ).resolves.toBe(0);
   });
 

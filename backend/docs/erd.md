@@ -409,6 +409,18 @@ erDiagram
   Direction ||--o{ PayrollChange : change_queue
   ProjectPeriod ||--o{ CommissionConfirmation : commission_facts
   Employee ||--o{ SalaryMonthAmount : partial_month_salary
+  Employee ||--o{ SalaryStatementDirection : salary_home
+  Direction ||--o{ SalaryStatementDirection : counts_salary
+  Direction ||--o{ PayrollStatement : payroll_statements
+  PayrollStatement ||--o{ PayrollStatementVersion : versions
+  PayrollRun ||--o{ PayrollStatementVersion : built_from
+  PayrollStatementVersion ||--o{ PayrollStatementLine : snapshot
+  PayrollStatementVersion ||--o{ PayrollStatementEvent : decisions
+  Accrual |o--o{ PayrollStatementLine : explains
+  PayrollStatement |o--o{ Accrual : approves
+  PayrollStatementLine ||--o{ PayrollCarryover : remainder
+  PayrollStatement ||--o{ PayrollStatementCorrection : corrected_by
+  Accrual ||--o| PayrollStatementCorrection : adjustment
   Employee |o--o{ AdminExpenseItem : optional_employee
   FinancialParameterSet ||--o{ EconomicsCalculation : input_source
   Proposal |o--o| EconomicsCalculation : proposal_snapshot
@@ -490,6 +502,9 @@ erDiagram
 | Правила зарплаты | `payroll_rule_sets` | Версии правил направления с начала месяца: один черновик, одна опубликованная на месяц, опубликованная неизменяема ([ADR-35](adr/0035-production-payroll-terms-and-rules.md)) |
 | Запуски расчёта | `payroll_runs`, `payroll_run_lines`, `payroll_changes` | Версии расчёта месяца по направлению со снимком строк и очередь изменений источников; сумма к выплате хранится в `accruals` ([ADR-36](adr/0036-production-payroll-runs.md)) |
 | Подтверждённые суммы | `commission_confirmations`, `salary_month_amounts` | Оплата клиента и база комиссии по договорному периоду, оклад за неполный месяц: версии с причиной, последняя действует ([ADR-36](adr/0036-production-payroll-runs.md)) |
+| Ведомости Production | `payroll_statements`, `payroll_statement_versions`, `payroll_statement_lines`, `payroll_statement_events` | Одна ведомость на направление и месяц: версии со снимком строк и история решений; утверждённую можно только закрыть ([ADR-37](adr/0037-production-payroll-statements.md)) |
+| Переносы и поправки ведомости | `payroll_carryovers`, `payroll_statement_corrections` | Ссылка закрытого месяца на часть ставки в следующем и поправка, которая закрыла расхождение; начисление остаётся одно ([ADR-37](adr/0037-production-payroll-statements.md)) |
+| Направление оклада | `salary_statement_directions` | В чью ведомость входит общий оклад сотрудника нескольких направлений: версии с месяца и причиной ([ADR-37](adr/0037-production-payroll-statements.md)) |
 | Отчётность | `reporting_periods`, `reports`, `report_confirmations` | Каркас: месяц отчёта связан с периодом сотрудничества (`reporting_periods.project_period_id`). Отчёты и их подтверждение — следующее ТЗ |
 
 ## Инварианты справочников

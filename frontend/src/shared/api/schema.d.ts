@@ -5651,7 +5651,7 @@ export interface components {
             directionIds: string[] | null;
         };
         /** @enum {string} */
-        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "document_templates.read" | "document_templates.write" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.quality.read" | "project.quality.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "analytics.read" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "base_rates.read" | "base_rates.write" | "accrual.read" | "accrual.basis.read" | "accrual.calculate" | "accrual.approve" | "accrual.period.close" | "accrual.adjust" | "accrual.export" | "finance.calendar.read" | "finance.calendar.write" | "finance.parameters.read" | "finance.parameters.write" | "finance.parameters.activate" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "roles.read" | "roles.manage" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
+        Permission: "client.minimal.read" | "client.requisites.read" | "client.read" | "client.write" | "deal.read" | "deal.amount.read" | "deal.finance.read" | "deal.write" | "deal.reassign" | "deal.task.read" | "contract.scope.read" | "contract.read" | "document_templates.read" | "document_templates.write" | "contract.write" | "contract.number.write" | "contract.sign" | "contract.approve" | "project.read" | "project.link.read" | "project.distribution.read" | "project.scope.read" | "project.scope.all.read" | "project.create" | "project.write" | "project.period.write" | "project.quality.read" | "project.quality.write" | "project.team.write" | "project.handover" | "project.target.assign" | "project.scope.assign" | "preliminary_team.read" | "preliminary_team.write" | "prolongation.read" | "prolongation.write" | "analytics.read" | "project.finance.read" | "task.read" | "task.create" | "task.assign.members" | "task.assign.marketing" | "task.assign.by_project_role" | "task.execute" | "task.review" | "task.cancel" | "task.delete" | "task.reassign" | "event.read" | "strategy_session.write" | "team.read" | "workload.read" | "compensation.read" | "compensation.write" | "base_rates.read" | "base_rates.write" | "accrual.read" | "accrual.basis.read" | "accrual.calculate" | "accrual.approve" | "accrual.period.close" | "accrual.statement.submit" | "accrual.statement.return" | "accrual.adjust" | "accrual.export" | "finance.calendar.read" | "finance.calendar.write" | "finance.parameters.read" | "finance.parameters.write" | "finance.parameters.activate" | "invoice.read" | "catalog.read" | "catalog.write" | "employees.read" | "employees.contacts.read" | "employees.notes.read" | "employees.write" | "references.read" | "references.write" | "directions.manage" | "users.manage" | "users.manage.standard" | "users.manage.management" | "roles.read" | "roles.manage" | "audit.read" | "access_log.read" | "personal_data.export" | "personal_data.erase";
         /** @enum {string} */
         Scope: "ALL" | "RESPONSIBLE" | "TEAM" | "ASSIGNED" | "PARTICIPANT" | "SELF";
         GrantResponse: {
@@ -7062,7 +7062,22 @@ export interface components {
             }[];
             payrollChangeSource: {
                 /** @enum {string} */
-                code: "PROJECT" | "ASSIGNMENT" | "PAY_PERCENT" | "PAYMENT_TERM" | "ACCEPTANCE" | "WORK_CALENDAR" | "PAYROLL_RULES" | "COMMISSION" | "SALARY_AMOUNT" | "ADJUSTMENT";
+                code: "PROJECT" | "ASSIGNMENT" | "PAY_PERCENT" | "PAYMENT_TERM" | "ACCEPTANCE" | "WORK_CALENDAR" | "PAYROLL_RULES" | "COMMISSION" | "SALARY_AMOUNT" | "ADJUSTMENT" | "SALARY_DIRECTION" | "CARRYOVER";
+                labelRu: string;
+            }[];
+            payrollStatementStatus: {
+                /** @enum {string} */
+                code: "DRAFT" | "ON_REVIEW" | "APPROVED" | "CLOSED";
+                labelRu: string;
+            }[];
+            payrollStatementSection: {
+                /** @enum {string} */
+                code: "CURRENT" | "INCOMING" | "FUTURE" | "SEPARATE" | "UNDECIDED";
+                labelRu: string;
+            }[];
+            payrollStatementAction: {
+                /** @enum {string} */
+                code: "FORMED" | "REFRESHED" | "SUBMITTED" | "RETURNED" | "OUTDATED" | "APPROVED" | "CLOSED";
                 labelRu: string;
             }[];
             payrollReadiness: {
@@ -10792,7 +10807,7 @@ export interface components {
         ProductionPayrollChangeResponse: {
             id: string;
             /** @enum {string} */
-            source: "PROJECT" | "ASSIGNMENT" | "PAY_PERCENT" | "PAYMENT_TERM" | "ACCEPTANCE" | "WORK_CALENDAR" | "PAYROLL_RULES" | "COMMISSION" | "SALARY_AMOUNT" | "ADJUSTMENT";
+            source: "PROJECT" | "ASSIGNMENT" | "PAY_PERCENT" | "PAYMENT_TERM" | "ACCEPTANCE" | "WORK_CALENDAR" | "PAYROLL_RULES" | "COMMISSION" | "SALARY_AMOUNT" | "ADJUSTMENT" | "SALARY_DIRECTION" | "CARRYOVER";
             projectId: string | null;
             projectName: string | null;
             employeeId: string | null;
@@ -13143,7 +13158,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCE_REPORT_CHANGED" | "FINANCE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "PAYROLL_RULES_DRAFT_EXISTS" | "PAYROLL_RULES_MONTH_LOCKED" | "PAYROLL_RULES_PUBLISHED" | "PAYROLL_RUN_OUTDATED" | "IDEMPOTENCY_KEY_REUSED" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCE_REPORT_CHANGED" | "FINANCE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "PAYROLL_RULES_DRAFT_EXISTS" | "PAYROLL_RULES_MONTH_LOCKED" | "PAYROLL_RULES_PUBLISHED" | "PAYROLL_RUN_OUTDATED" | "PAYROLL_STATEMENT_LOCKED" | "PAYROLL_PART_ALREADY_COUNTED" | "PAYROLL_CORRECTION_USED" | "IDEMPOTENCY_KEY_REUSED" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;

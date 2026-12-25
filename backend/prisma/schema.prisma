@@ -100,66 +100,72 @@ model User {
   adwaveRatesFixed            AdwaveAssignmentRate[]
   adwaveTransfers             AdwaveTransfer[]
   idempotentRequests          IdempotentRequest[]
-  payrollRulesCreated         PayrollRuleSet[]          @relation("PayrollRulesCreated")
-  payPercentsCreated          AssignmentPayPercent[]    @relation("PayPercentCreatedBy")
-  payrollRuns                 PayrollRun[]              @relation("PayrollRunActor")
-  payrollChanges              PayrollChange[]           @relation("PayrollChangeActor")
-  commissionConfirmations     CommissionConfirmation[]  @relation("CommissionConfirmedBy")
-  salaryAmountsCreated        SalaryMonthAmount[]       @relation("SalaryAmountCreatedBy")
-  payrollRulesPublished       PayrollRuleSet[]          @relation("PayrollRulesPublished")
+  payrollRulesCreated         PayrollRuleSet[]             @relation("PayrollRulesCreated")
+  payPercentsCreated          AssignmentPayPercent[]       @relation("PayPercentCreatedBy")
+  payrollRuns                 PayrollRun[]                 @relation("PayrollRunActor")
+  payrollChanges              PayrollChange[]              @relation("PayrollChangeActor")
+  commissionConfirmations     CommissionConfirmation[]     @relation("CommissionConfirmedBy")
+  salaryAmountsCreated        SalaryMonthAmount[]          @relation("SalaryAmountCreatedBy")
+  salaryDirectionsCreated     SalaryStatementDirection[]   @relation("SalaryDirectionCreatedBy")
+  payrollStatementsApproved   PayrollStatement[]           @relation("PayrollStatementApprovedBy")
+  payrollStatementsClosed     PayrollStatement[]           @relation("PayrollStatementClosedBy")
+  payrollVersionsCreated      PayrollStatementVersion[]    @relation("PayrollStatementVersionCreatedBy")
+  payrollStatementEvents      PayrollStatementEvent[]      @relation("PayrollStatementEventActor")
+  payrollCorrectionsCreated   PayrollStatementCorrection[] @relation("PayrollCorrectionCreatedBy")
+  payrollRulesPublished       PayrollRuleSet[]             @relation("PayrollRulesPublished")
   adwavePeriodFacts           AdwavePeriodFacts[]
   adwaveSchemes               AdwavePayScheme[]
-  adwaveQualityCreated        AdwaveQualityEvaluation[] @relation("AdwaveQualityCreated")
-  adwaveQualityUpdated        AdwaveQualityEvaluation[] @relation("AdwaveQualityUpdated")
+  adwaveQualityCreated        AdwaveQualityEvaluation[]    @relation("AdwaveQualityCreated")
+  adwaveQualityUpdated        AdwaveQualityEvaluation[]    @relation("AdwaveQualityUpdated")
   adwaveAdjustments           AdwavePayAdjustment[]
   adwaveOpeningBalances       AdwaveOpeningBalance[]
   adwavePayrollRuns           AdwavePayrollRun[]
-  prolongationsCreated        PeriodProlongation[]      @relation("PeriodProlongationCreatedBy")
-  prolongationsUpdated        PeriodProlongation[]      @relation("PeriodProlongationUpdatedBy")
-  ownedStrategySessions       ProjectStrategySession[]  @relation("StrategySessionOwner")
-  heldStrategySessions        ProjectStrategySession[]  @relation("StrategySessionHeldBy")
-  createdFinancialParameters  FinancialParameterSet[]   @relation("FinancialParametersCreated")
-  approvedFinancialParameters FinancialParameterSet[]   @relation("FinancialParametersApproved")
+  prolongationsCreated        PeriodProlongation[]         @relation("PeriodProlongationCreatedBy")
+  prolongationsUpdated        PeriodProlongation[]         @relation("PeriodProlongationUpdatedBy")
+  ownedStrategySessions       ProjectStrategySession[]     @relation("StrategySessionOwner")
+  heldStrategySessions        ProjectStrategySession[]     @relation("StrategySessionHeldBy")
+  createdFinancialParameters  FinancialParameterSet[]      @relation("FinancialParametersCreated")
+  approvedFinancialParameters FinancialParameterSet[]      @relation("FinancialParametersApproved")
   calculatedEconomics         EconomicsCalculation[]
-  createdAccruals             Accrual[]                 @relation("AccrualCreated")
-  approvedAccruals            Accrual[]                 @relation("AccrualApproved")
-  confirmedAccrualBases       Accrual[]                 @relation("AccrualBasisConfirmed")
-  confirmedAccrualPeriods     AccrualPeriod[]           @relation("AccrualPeriodConfirmed")
-  closedAccrualPeriods        AccrualPeriod[]           @relation("AccrualPeriodClosed")
+  createdAccruals             Accrual[]                    @relation("AccrualCreated")
+  approvedAccruals            Accrual[]                    @relation("AccrualApproved")
+  confirmedAccrualBases       Accrual[]                    @relation("AccrualBasisConfirmed")
+  confirmedAccrualPeriods     AccrualPeriod[]              @relation("AccrualPeriodConfirmed")
+  closedAccrualPeriods        AccrualPeriod[]              @relation("AccrualPeriodClosed")
   createdCalendarDays         WorkCalendarDay[]
   confirmedCalendarMonths     WorkCalendarMonth[]
   createdExpenses             Expense[]
-  approvedWorkEvents          Event[]                   @relation("EventApprovedBy")
-  approvingEvents             Event[]                   @relation("EventApprover")
-  assignedWorkTasks           Task[]                    @relation("TaskAssigner")
-  createdWorkTasks            Task[]                    @relation("TaskCreatedBy")
-  updatedWorkTasks            Task[]                    @relation("TaskUpdatedBy")
-  deletedWorkTasks            Task[]                    @relation("TaskDeletedBy")
+  approvedWorkEvents          Event[]                      @relation("EventApprovedBy")
+  approvingEvents             Event[]                      @relation("EventApprover")
+  assignedWorkTasks           Task[]                       @relation("TaskAssigner")
+  createdWorkTasks            Task[]                       @relation("TaskCreatedBy")
+  updatedWorkTasks            Task[]                       @relation("TaskUpdatedBy")
+  deletedWorkTasks            Task[]                       @relation("TaskDeletedBy")
   workTaskHistory             TaskStatusHistory[]
   workAcceptances             TaskAcceptance[]
   workSubmissions             TaskSubmission[]
   workTaskComments            TaskComment[]
-  createdWorkEvents           Event[]                   @relation("EventCreatedBy")
-  updatedWorkEvents           Event[]                   @relation("EventUpdatedBy")
+  createdWorkEvents           Event[]                      @relation("EventCreatedBy")
+  updatedWorkEvents           Event[]                      @relation("EventUpdatedBy")
   workEventParticipants       EventParticipant[]
-  createdChannels             CommunicationChannel[]    @relation("ChannelCreatedBy")
-  updatedChannels             CommunicationChannel[]    @relation("ChannelUpdatedBy")
-  responsibleProjects         Project[]                 @relation("ProjectResponsible")
-  updatedProjects             Project[]                 @relation("ProjectUpdatedBy")
-  teamConfirmedProjects       Project[]                 @relation("ProjectTeamConfirmedBy")
-  complexityAssessedProjects  Project[]                 @relation("ProjectComplexityAssessedBy")
-  projectAssignments          ProjectAssignment[]       @relation("AssignmentAssignedBy")
-  decidedProjectPeriods       ProjectPeriod[]           @relation("PeriodDecidedBy")
-  createdProjectPeriods       ProjectPeriod[]           @relation("PeriodCreatedBy")
-  updatedProjectPeriods       ProjectPeriod[]           @relation("PeriodUpdatedBy")
-  id                          String                    @id @default(uuid()) @db.Uuid
+  createdChannels             CommunicationChannel[]       @relation("ChannelCreatedBy")
+  updatedChannels             CommunicationChannel[]       @relation("ChannelUpdatedBy")
+  responsibleProjects         Project[]                    @relation("ProjectResponsible")
+  updatedProjects             Project[]                    @relation("ProjectUpdatedBy")
+  teamConfirmedProjects       Project[]                    @relation("ProjectTeamConfirmedBy")
+  complexityAssessedProjects  Project[]                    @relation("ProjectComplexityAssessedBy")
+  projectAssignments          ProjectAssignment[]          @relation("AssignmentAssignedBy")
+  decidedProjectPeriods       ProjectPeriod[]              @relation("PeriodDecidedBy")
+  createdProjectPeriods       ProjectPeriod[]              @relation("PeriodCreatedBy")
+  updatedProjectPeriods       ProjectPeriod[]              @relation("PeriodUpdatedBy")
+  id                          String                       @id @default(uuid()) @db.Uuid
   /// Хранится в нижнем регистре: CHECK ck_users_email_normalized + UNIQUE = уникальность без учёта регистра
-  email                       String                    @unique
-  passwordHash                String                    @map("password_hash")
-  fullName                    String                    @map("full_name")
-  isActive                    Boolean                   @default(true) @map("is_active")
-  createdAt                   DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                   DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  email                       String                       @unique
+  passwordHash                String                       @map("password_hash")
+  fullName                    String                       @map("full_name")
+  isActive                    Boolean                      @default(true) @map("is_active")
+  createdAt                   DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                   DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   /// Не NULL — действует одноразовый пароль, до этого момента его нужно сменить
   temporaryPasswordExpiresAt DateTime? @map("temporary_password_expires_at") @db.Timestamptz(3)
@@ -718,6 +724,7 @@ model Project {
   adwavePayrollChanges   AdwavePayrollChange[]
   payrollLines           PayrollRunLine[]
   payrollChanges         PayrollChange[]
+  payrollStatementLines  PayrollStatementLine[]
 
   @@unique([id, clientId], map: "uq_projects_id_client")
   @@unique([id, dealId], map: "uq_projects_id_deal_id")
@@ -1194,7 +1201,7 @@ model Direction {
   createdAt               DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt               DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  prolongationOwnerRole    ProjectRole               @relation(fields: [prolongationOwnerRoleId], references: [id], onDelete: Restrict, map: "fk_directions_prolongation_owner_project_role_id")
+  prolongationOwnerRole    ProjectRole                @relation(fields: [prolongationOwnerRoleId], references: [id], onDelete: Restrict, map: "fk_directions_prolongation_owner_project_role_id")
   complexityLevels         ProjectComplexityLevel[]
   roleDirections           UserRoleDirection[]
   fixedRoles               RoleDirection[]
@@ -1213,6 +1220,9 @@ model Direction {
   payrollRules             PayrollRuleSet[]
   payrollRuns              PayrollRun[]
   payrollChanges           PayrollChange[]
+  payrollStatements        PayrollStatement[]
+  salaryDirections         SalaryStatementDirection[]
+  payrollSeparateLines     PayrollStatementLine[]
 
   @@index([prolongationOwnerRoleId], map: "ix_directions_prolongation_owner_project_role_id")
   @@map("directions")
@@ -1438,21 +1448,23 @@ model Employee {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user                User?                    @relation("EmployeeAccount", fields: [userId], references: [id], onDelete: SetNull, map: "fk_employees_user_id")
-  managerUser         User?                    @relation("EmployeeManager", fields: [managerUserId], references: [id], onDelete: SetNull)
-  anonymizedBy        User?                    @relation("EmployeeAnonymizedBy", fields: [anonymizedById], references: [id], onDelete: SetNull, map: "fk_employees_anonymized_by_id")
-  specializations     EmployeeSpecialization[]
-  directions          EmployeeDirection[]
-  assignments         ProjectAssignment[]
-  accruals            Accrual[]
-  paymentTerms        PaymentTerm[]
-  capacityNorms       CapacityNorm[]
-  responsibleServices Service[]                @relation("ServiceResponsible")
-  responsiblePackages Package[]                @relation("PackageResponsible")
-  adwaveCarryovers    AdwavePayrollCarryover[]
-  payrollLines        PayrollRunLine[]
-  payrollChanges      PayrollChange[]
-  salaryMonthAmounts  SalaryMonthAmount[]
+  user                  User?                      @relation("EmployeeAccount", fields: [userId], references: [id], onDelete: SetNull, map: "fk_employees_user_id")
+  managerUser           User?                      @relation("EmployeeManager", fields: [managerUserId], references: [id], onDelete: SetNull)
+  anonymizedBy          User?                      @relation("EmployeeAnonymizedBy", fields: [anonymizedById], references: [id], onDelete: SetNull, map: "fk_employees_anonymized_by_id")
+  specializations       EmployeeSpecialization[]
+  directions            EmployeeDirection[]
+  assignments           ProjectAssignment[]
+  accruals              Accrual[]
+  paymentTerms          PaymentTerm[]
+  capacityNorms         CapacityNorm[]
+  responsibleServices   Service[]                  @relation("ServiceResponsible")
+  responsiblePackages   Package[]                  @relation("PackageResponsible")
+  adwaveCarryovers      AdwavePayrollCarryover[]
+  payrollLines          PayrollRunLine[]
+  payrollChanges        PayrollChange[]
+  salaryMonthAmounts    SalaryMonthAmount[]
+  salaryDirections      SalaryStatementDirection[]
+  payrollStatementLines PayrollStatementLine[]
 
   @@index([isActive])
   @@index([category])
@@ -1584,19 +1596,20 @@ model PaymentTerm {
   createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  employee          Employee                @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_payment_terms_employee_id")
-  assignment        ProjectAssignment?      @relation("PaymentTermAssignment", fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, map: "fk_payment_terms_assignment_employee")
+  employee              Employee                @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_payment_terms_employee_id")
+  assignment            ProjectAssignment?      @relation("PaymentTermAssignment", fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, map: "fk_payment_terms_assignment_employee")
   /// Назначения, в которых закреплены эти условия
-  pinnedAssignments ProjectAssignment[]     @relation("AssignmentPaymentTerm")
-  assignmentTerms   ProjectAssignmentTerm[]
-  specialization    Specialization?         @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_payment_terms_specialization_id")
-  direction         Direction?              @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_payment_terms_direction_id")
-  tierUnit          WorkUnit?               @relation("PaymentTierUnit", fields: [tierUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_tier_unit_id")
-  baseRateCard      RoleRateCard?           @relation(fields: [baseRateCardId], references: [id], onDelete: Restrict, map: "fk_payment_terms_base_rate_card_id")
-  workUnit          WorkUnit?               @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_work_unit_id")
-  createdBy         User?                   @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_payment_terms_created_by_id")
-  tiers             PaymentTermTier[]
-  payrollLines      PayrollRunLine[]
+  pinnedAssignments     ProjectAssignment[]     @relation("AssignmentPaymentTerm")
+  assignmentTerms       ProjectAssignmentTerm[]
+  specialization        Specialization?         @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_payment_terms_specialization_id")
+  direction             Direction?              @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_payment_terms_direction_id")
+  tierUnit              WorkUnit?               @relation("PaymentTierUnit", fields: [tierUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_tier_unit_id")
+  baseRateCard          RoleRateCard?           @relation(fields: [baseRateCardId], references: [id], onDelete: Restrict, map: "fk_payment_terms_base_rate_card_id")
+  workUnit              WorkUnit?               @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_work_unit_id")
+  createdBy             User?                   @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_payment_terms_created_by_id")
+  tiers                 PaymentTermTier[]
+  payrollLines          PayrollRunLine[]
+  payrollStatementLines PayrollStatementLine[]
 
   @@unique([id, employeeId], map: "uq_payment_terms_id_employee")
   @@index([employeeId, validFrom], map: "ix_payment_terms_employee_id_valid_from")
@@ -1805,6 +1818,7 @@ model ProjectAssignment {
   terms                  ProjectAssignmentTerm[]
   payPercents            AssignmentPayPercent[]
   payrollLines           PayrollRunLine[]
+  payrollStatementLines  PayrollStatementLine[]
 
   @@unique([id, employeeId], map: "uq_project_assignments_id_employee_id")
   @@unique([id, projectId], map: "uq_assignments_id_project_id")
@@ -2122,30 +2136,31 @@ enum PayrollLineState {
 /// Версия расчёта месяца по направлению (ADR-36). Сумма к выплате хранится в accruals,
 /// запуск хранит, из чего она получилась. Действующая версия у месяца одна.
 model PayrollRun {
-  id             String            @id @default(uuid()) @db.Uuid
-  directionId    String            @map("direction_id") @db.Uuid
+  id             String                    @id @default(uuid()) @db.Uuid
+  directionId    String                    @map("direction_id") @db.Uuid
   /// Первое число месяца
-  month          DateTime          @db.Date
-  versionNo      Int               @map("version_no")
-  status         PayrollRunStatus  @default(ACTIVE)
+  month          DateTime                  @db.Date
+  versionNo      Int                       @map("version_no")
+  status         PayrollRunStatus          @default(ACTIVE)
   trigger        PayrollRunTrigger
   /// NULL — действуют начальные правила
-  rulesVersionId String?           @map("rules_version_id") @db.Uuid
-  formulaVersion String            @map("formula_version") @db.VarChar(50)
+  rulesVersionId String?                   @map("rules_version_id") @db.Uuid
+  formulaVersion String                    @map("formula_version") @db.VarChar(50)
   /// Отпечаток всех строк: тот же результат новой версии не создаёт
-  resultHash     String            @map("result_hash") @db.VarChar(64)
-  recipientCount Int               @map("recipient_count")
-  issueCount     Int               @map("issue_count")
-  awaitingCount  Int               @map("awaiting_count")
-  actorId        String            @map("actor_id") @db.Uuid
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  resultHash     String                    @map("result_hash") @db.VarChar(64)
+  recipientCount Int                       @map("recipient_count")
+  issueCount     Int                       @map("issue_count")
+  awaitingCount  Int                       @map("awaiting_count")
+  actorId        String                    @map("actor_id") @db.Uuid
+  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
   /// Последняя успешная проверка: результат подтверждён, даже если не изменился
-  refreshedAt    DateTime          @default(now()) @map("refreshed_at") @db.Timestamptz(3)
-  supersededAt   DateTime?         @map("superseded_at") @db.Timestamptz(3)
-  direction      Direction         @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_payroll_runs_direction")
-  rulesVersion   PayrollRuleSet?   @relation(fields: [rulesVersionId], references: [id], onDelete: Restrict, map: "fk_payroll_runs_rules")
-  actor          User              @relation("PayrollRunActor", fields: [actorId], references: [id], onDelete: Restrict, map: "fk_payroll_runs_actor")
+  refreshedAt    DateTime                  @default(now()) @map("refreshed_at") @db.Timestamptz(3)
+  supersededAt   DateTime?                 @map("superseded_at") @db.Timestamptz(3)
+  direction      Direction                 @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_payroll_runs_direction")
+  rulesVersion   PayrollRuleSet?           @relation(fields: [rulesVersionId], references: [id], onDelete: Restrict, map: "fk_payroll_runs_rules")
+  actor          User                      @relation("PayrollRunActor", fields: [actorId], references: [id], onDelete: Restrict, map: "fk_payroll_runs_actor")
   lines          PayrollRunLine[]
+  statements     PayrollStatementVersion[]
 
   // Частичный UNIQUE — в миграции: uq_payroll_runs_active
   @@unique([directionId, month, versionNo], map: "uq_payroll_runs_version_no")
@@ -2208,6 +2223,9 @@ enum PayrollChangeSource {
   COMMISSION
   SALARY_AMOUNT
   ADJUSTMENT
+  SALARY_DIRECTION
+  /// Закрыли ведомость: в следующих месяцах появились зафиксированные остатки
+  CARRYOVER
 }
 
 /// Очередь изменений источников (ADR-36 п. 9). Запись добавляет сама правка в своей
@@ -2282,6 +2300,220 @@ model SalaryMonthAmount {
   @@map("salary_month_amounts")
 }
 
+/// Направление, в чью ведомость входит общий оклад (ADR-37 п. 3). Записи только добавляются:
+/// для месяца действует последняя начатая, при равном начале — с большим номером.
+model SalaryStatementDirection {
+  id             String    @id @default(uuid()) @db.Uuid
+  employeeId     String    @map("employee_id") @db.Uuid
+  directionId    String    @map("direction_id") @db.Uuid
+  /// Первое число месяца
+  effectiveMonth DateTime  @map("effective_month") @db.Date
+  versionNo      Int       @map("version_no")
+  reason         String    @db.VarChar(1000)
+  createdById    String    @map("created_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_salary_directions_employee")
+  direction      Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_salary_directions_direction")
+  createdBy      User      @relation("SalaryDirectionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_salary_directions_created_by")
+
+  @@unique([employeeId, versionNo], map: "uq_salary_directions_version_no")
+  @@index([directionId], map: "ix_salary_directions_direction")
+  @@index([createdById], map: "ix_salary_directions_created_by")
+  @@map("salary_statement_directions")
+}
+
+enum PayrollStatementStatus {
+  DRAFT
+  ON_REVIEW
+  APPROVED
+  CLOSED
+}
+
+/// Раздел ведомости: в выплату входят CURRENT и INCOMING (ADR-37 п. 2)
+enum PayrollStatementSection {
+  CURRENT
+  /// Часть ставки за период, начатый в прошлых месяцах
+  INCOMING
+  /// Часть ставки, которая относится к следующим месяцам
+  FUTURE
+  /// Оклад и общие поправки учитывает другое направление
+  SEPARATE
+  /// Не выбрано, какое направление учитывает оклад
+  UNDECIDED
+}
+
+enum PayrollStatementAction {
+  FORMED
+  REFRESHED
+  SUBMITTED
+  RETURNED
+  /// Источник изменился на проверке: ведомость вернулась в черновик сама
+  OUTDATED
+  APPROVED
+  CLOSED
+}
+
+/// Ведомость Production: одна на направление и месяц (ADR-37). Порядок статусов держит
+/// trg_payroll_statements_locked: утверждённую можно только закрыть.
+model PayrollStatement {
+  id           String                       @id @default(uuid()) @db.Uuid
+  directionId  String                       @map("direction_id") @db.Uuid
+  /// Первое число месяца
+  month        DateTime                     @db.Date
+  status       PayrollStatementStatus       @default(DRAFT)
+  /// Действующая версия содержания
+  revision     Int                          @default(1)
+  approvedById String?                      @map("approved_by_id") @db.Uuid
+  approvedAt   DateTime?                    @map("approved_at") @db.Timestamptz(3)
+  closedById   String?                      @map("closed_by_id") @db.Uuid
+  closedAt     DateTime?                    @map("closed_at") @db.Timestamptz(3)
+  /// Номер изменения записи: защищает от одновременных решений
+  version      Int                          @default(1)
+  createdAt    DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  direction    Direction                    @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_payroll_statements_direction")
+  approvedBy   User?                        @relation("PayrollStatementApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict, map: "fk_payroll_statements_approved_by")
+  closedBy     User?                        @relation("PayrollStatementClosedBy", fields: [closedById], references: [id], onDelete: Restrict, map: "fk_payroll_statements_closed_by")
+  versions     PayrollStatementVersion[]
+  corrections  PayrollStatementCorrection[]
+  accruals     Accrual[]
+
+  @@unique([directionId, month], map: "uq_payroll_statements_month")
+  @@index([approvedById], map: "ix_payroll_statements_approved_by")
+  @@index([closedById], map: "ix_payroll_statements_closed_by")
+  @@map("payroll_statements")
+}
+
+/// Версия ведомости: из какого расчёта собрана и что в неё вошло. После записи не меняется.
+model PayrollStatementVersion {
+  statementId String                  @map("statement_id") @db.Uuid
+  revision    Int
+  runId       String                  @map("run_id") @db.Uuid
+  /// Отпечаток содержания: то же содержание новой версии не создаёт
+  contentHash String                  @map("content_hash") @db.VarChar(64)
+  totals      Json                    @db.JsonB
+  createdById String                  @map("created_by_id") @db.Uuid
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  statement   PayrollStatement        @relation(fields: [statementId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_versions_statement")
+  run         PayrollRun              @relation(fields: [runId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_versions_run")
+  createdBy   User                    @relation("PayrollStatementVersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_payroll_statement_versions_created_by")
+  lines       PayrollStatementLine[]
+  events      PayrollStatementEvent[]
+
+  @@id([statementId, revision], map: "pk_payroll_statement_versions")
+  @@index([runId], map: "ix_payroll_statement_versions_run")
+  @@index([createdById], map: "ix_payroll_statement_versions_created_by")
+  @@map("payroll_statement_versions")
+}
+
+/// Строка версии. Имён здесь нет, только ссылки: обезличивание действует и на историю.
+model PayrollStatementLine {
+  statementId       String                  @map("statement_id") @db.Uuid
+  revision          Int
+  /// Ключ основания из расчёта (ADR-36 п. 2); у будущей части — ключ её месяца
+  lineKey           String                  @map("line_key") @db.VarChar(300)
+  section           PayrollStatementSection
+  kind              AccrualKind
+  state             PayrollLineState
+  employeeId        String                  @map("employee_id") @db.Uuid
+  /// Внешний исполнитель на момент версии: его сумма не входит в итог сотрудников
+  isPartner         Boolean                 @map("is_partner")
+  projectId         String?                 @map("project_id") @db.Uuid
+  projectPeriodId   String?                 @map("project_period_id") @db.Uuid
+  assignmentId      String?                 @map("assignment_id") @db.Uuid
+  paymentTermId     String?                 @map("payment_term_id") @db.Uuid
+  /// NULL у будущей части: начисление создаст расчёт её месяца
+  accrualId         String?                 @map("accrual_id") @db.Uuid
+  /// Направление, которое учитывает оклад, — у раздела SEPARATE
+  salaryDirectionId String?                 @map("salary_direction_id") @db.Uuid
+  /// Месяц, за который начислено: у поздней поправки он раньше месяца ведомости
+  workMonth         DateTime                @map("work_month") @db.Date
+  amount            Decimal?                @db.Decimal(14, 2)
+  gaps              AccrualBlocker[]
+  details           Json                    @db.JsonB
+  lineHash          String                  @map("line_hash") @db.VarChar(64)
+  statementVersion  PayrollStatementVersion @relation(fields: [statementId, revision], references: [statementId, revision], onDelete: Restrict, map: "fk_payroll_statement_lines_version")
+  employee          Employee                @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_lines_employee")
+  project           Project?                @relation(fields: [projectId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_lines_project")
+  projectPeriod     ProjectPeriod?          @relation(fields: [projectPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_payroll_statement_lines_period")
+  assignment        ProjectAssignment?      @relation(fields: [assignmentId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_lines_assignment")
+  paymentTerm       PaymentTerm?            @relation(fields: [paymentTermId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_lines_term")
+  accrual           Accrual?                @relation(fields: [accrualId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_lines_accrual")
+  salaryDirection   Direction?              @relation(fields: [salaryDirectionId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_lines_salary_direction")
+  carryovers        PayrollCarryover[]
+
+  @@id([statementId, revision, lineKey], map: "pk_payroll_statement_lines")
+  @@index([employeeId], map: "ix_payroll_statement_lines_employee")
+  @@index([projectId], map: "ix_payroll_statement_lines_project")
+  @@index([projectPeriodId, projectId], map: "ix_payroll_statement_lines_period")
+  @@index([assignmentId], map: "ix_payroll_statement_lines_assignment")
+  @@index([paymentTermId], map: "ix_payroll_statement_lines_term")
+  @@index([accrualId], map: "ix_payroll_statement_lines_accrual")
+  @@index([salaryDirectionId], map: "ix_payroll_statement_lines_salary_direction")
+  @@map("payroll_statement_lines")
+}
+
+/// История решений по ведомости: одна запись на переход.
+model PayrollStatementEvent {
+  id               String                  @id @default(uuid()) @db.Uuid
+  statementId      String                  @map("statement_id") @db.Uuid
+  revision         Int
+  action           PayrollStatementAction
+  fromStatus       PayrollStatementStatus? @map("from_status")
+  toStatus         PayrollStatementStatus  @map("to_status")
+  reason           String?                 @db.VarChar(1000)
+  actorId          String                  @map("actor_id") @db.Uuid
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  statementVersion PayrollStatementVersion @relation(fields: [statementId, revision], references: [statementId, revision], onDelete: Restrict, map: "fk_payroll_statement_events_version")
+  actor            User                    @relation("PayrollStatementEventActor", fields: [actorId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_events_actor")
+
+  @@index([statementId, revision], map: "ix_payroll_statement_events_version")
+  @@index([actorId], map: "ix_payroll_statement_events_actor")
+  @@map("payroll_statement_events")
+}
+
+/// Перенос остатка: ссылка закрытой ведомости на часть ставки в следующем месяце (ADR-37 п. 6).
+/// Начисление создаёт расчёт целевого месяца с тем же ключом, поэтому расход не удваивается.
+model PayrollCarryover {
+  id            String               @id @default(uuid()) @db.Uuid
+  statementId   String               @map("statement_id") @db.Uuid
+  revision      Int
+  /// Ключ части вместе с целевым месяцем: перенос у неё один
+  lineKey       String               @unique(map: "uq_payroll_carryovers_line_key") @map("line_key") @db.VarChar(300)
+  sourceMonth   DateTime             @map("source_month") @db.Date
+  targetMonth   DateTime             @map("target_month") @db.Date
+  /// Сумма на момент закрытия
+  amount        Decimal              @db.Decimal(14, 2)
+  /// false — сумма зависит от процента, её посчитает целевой месяц
+  isAmountFixed Boolean              @map("is_amount_fixed")
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  line          PayrollStatementLine @relation(fields: [statementId, revision, lineKey], references: [statementId, revision, lineKey], onDelete: Restrict, map: "fk_payroll_carryovers_line")
+
+  @@index([statementId, revision, lineKey], map: "ix_payroll_carryovers_line")
+  @@index([targetMonth], map: "ix_payroll_carryovers_target_month")
+  @@map("payroll_carryovers")
+}
+
+/// Поправка, которая закрыла расхождение утверждённой ведомости. Одну поправку дважды
+/// использовать нельзя.
+model PayrollStatementCorrection {
+  id          String           @id @default(uuid()) @db.Uuid
+  /// Ведомость, с суммой которой разошёлся расчёт или перенос
+  statementId String           @map("statement_id") @db.Uuid
+  lineKey     String           @map("line_key") @db.VarChar(300)
+  accrualId   String           @unique(map: "uq_payroll_statement_corrections_accrual") @map("accrual_id") @db.Uuid
+  amount      Decimal          @db.Decimal(14, 2)
+  createdById String           @map("created_by_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  statement   PayrollStatement @relation(fields: [statementId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_corrections_statement")
+  accrual     Accrual          @relation(fields: [accrualId], references: [id], onDelete: Restrict, map: "fk_payroll_statement_corrections_accrual")
+  createdBy   User             @relation("PayrollCorrectionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_payroll_statement_corrections_created_by")
+
+  @@index([statementId, lineKey], map: "ix_payroll_statement_corrections_line")
+  @@index([createdById], map: "ix_payroll_statement_corrections_created_by")
+  @@map("payroll_statement_corrections")
+}
+
 /// Исключение производственного календаря: праздник в будний день или рабочий выходной.
 /// Обычные дни не хранятся: пн–пт рабочие. Месяц после подтверждения не меняется.
 model WorkCalendarDay {
@@ -2314,68 +2546,73 @@ model WorkCalendarMonth {
 /// NEEDS_REVIEW без суммы и с блокером; корректировка ссылается на утверждённую строку.
 /// После APPROVED содержимое неизменно; в подтверждённом и закрытом месяце строки не меняются.
 model Accrual {
-  id                  String             @id @default(uuid()) @db.Uuid
-  employeeId          String             @map("employee_id") @db.Uuid
-  projectId           String?            @map("project_id") @db.Uuid
-  reportingPeriodId   String?            @map("reporting_period_id") @db.Uuid
-  projectPeriodId     String?            @map("project_period_id") @db.Uuid
-  paymentTermId       String?            @map("payment_term_id") @db.Uuid
-  taskAcceptanceId    String?            @map("task_acceptance_id") @db.Uuid
+  id                  String                      @id @default(uuid()) @db.Uuid
+  employeeId          String                      @map("employee_id") @db.Uuid
+  projectId           String?                     @map("project_id") @db.Uuid
+  reportingPeriodId   String?                     @map("reporting_period_id") @db.Uuid
+  projectPeriodId     String?                     @map("project_period_id") @db.Uuid
+  paymentTermId       String?                     @map("payment_term_id") @db.Uuid
+  taskAcceptanceId    String?                     @map("task_acceptance_id") @db.Uuid
   /// Назначение проектной ставки: строка на договорный период, отрезок условий и месяц (uq_accruals_project_part)
-  assignmentId        String?            @map("assignment_id") @db.Uuid
+  assignmentId        String?                     @map("assignment_id") @db.Uuid
   /// Первый день отрезка условий, по которому посчитана ставка за проект
-  segmentFrom         DateTime?          @map("segment_from") @db.Date
+  segmentFrom         DateTime?                   @map("segment_from") @db.Date
   /// Номер ролика в результате; NULL — строка за всю приёмку (uq_accruals_accepted_unit)
-  unitNo              Int?               @map("unit_no")
+  unitNo              Int?                        @map("unit_no")
   /// Строка, к которой относится поправка; NULL — общая поправка сотрудника за месяц
-  adjustsAccrualId    String?            @map("adjusts_accrual_id") @db.Uuid
-  paymentTermSnapshot Json?              @map("payment_term_snapshot") @db.JsonB
+  adjustsAccrualId    String?                     @map("adjusts_accrual_id") @db.Uuid
+  /// Ведомость Production, которая утвердила строку (ADR-37 п. 4)
+  statementId         String?                     @map("statement_id") @db.Uuid
+  paymentTermSnapshot Json?                       @map("payment_term_snapshot") @db.JsonB
   kind                AccrualKind
-  status              AccrualStatus      @default(DRAFT)
-  blockerCode         AccrualBlocker?    @map("blocker_code")
-  accrualMonth        DateTime           @map("accrual_month") @db.Date
+  status              AccrualStatus               @default(DRAFT)
+  blockerCode         AccrualBlocker?             @map("blocker_code")
+  accrualMonth        DateTime                    @map("accrual_month") @db.Date
   /// NULL только у строки «Требует уточнения» (и отменённой из неё)
-  amount              Decimal?           @db.Decimal(14, 2)
+  amount              Decimal?                    @db.Decimal(14, 2)
   /// Количество принятых единиц сдельной строки
-  quantity            Decimal?           @db.Decimal(14, 3)
+  quantity            Decimal?                    @db.Decimal(14, 3)
   /// Тариф за единицу или ставка за отрезок договора
-  unitRate            Decimal?           @map("unit_rate") @db.Decimal(14, 2)
+  unitRate            Decimal?                    @map("unit_rate") @db.Decimal(14, 2)
   /// Доля отрезка договора в месяце; 1 — весь отрезок, NULL — отрезков два (breakdown.slices)
-  factor              Decimal?           @db.Decimal(12, 10)
-  workingDays         Int?               @map("working_days")
-  monthWorkingDays    Int?               @map("month_working_days")
+  factor              Decimal?                    @db.Decimal(12, 10)
+  workingDays         Int?                        @map("working_days")
+  monthWorkingDays    Int?                        @map("month_working_days")
   /// Разбивка расчёта: штуки и тарифы, формула, даты (ADR-29)
-  breakdown           Json?              @db.JsonB
-  formulaVersion      String?            @map("formula_version") @db.VarChar(50)
-  basisConfirmedById  String?            @map("basis_confirmed_by_id") @db.Uuid
-  basisConfirmedAt    DateTime?          @map("basis_confirmed_at") @db.Timestamptz(3)
-  currency            String             @db.VarChar(3)
-  fxRate              Decimal?           @map("fx_rate") @db.Decimal(18, 6)
-  fxRateDate          DateTime?          @map("fx_rate_date") @db.Date
-  amountKzt           Decimal?           @map("amount_kzt") @db.Decimal(14, 2)
-  idempotencyKey      String             @unique(map: "uq_accruals_idempotency_key") @map("idempotency_key") @db.VarChar(300)
-  comment             String?            @db.VarChar(2000)
-  createdById         String             @map("created_by_id") @db.Uuid
-  approvedById        String?            @map("approved_by_id") @db.Uuid
-  approvedAt          DateTime?          @map("approved_at") @db.Timestamptz(3)
-  version             Int                @default(1)
-  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  employee            Employee           @relation(fields: [employeeId], references: [id], onDelete: Restrict)
-  project             Project?           @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  reportingPeriod     ReportingPeriod?   @relation(fields: [reportingPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_reporting_project")
-  projectPeriod       ProjectPeriod?     @relation(fields: [projectPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_period_project")
-  paymentTerm         PaymentTerm?       @relation(fields: [paymentTermId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_term_employee")
-  taskAcceptance      TaskAcceptance?    @relation(fields: [taskAcceptanceId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_acceptance_employee")
-  assignment          ProjectAssignment? @relation("AccrualAssignment", fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_assignment_employee")
-  projectAssignment   ProjectAssignment? @relation("AccrualAssignmentProject", fields: [assignmentId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_assignment_project")
-  adjusts             Accrual?           @relation("AccrualAdjustment", fields: [adjustsAccrualId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_adjusts")
-  adjustments         Accrual[]          @relation("AccrualAdjustment")
-  period              AccrualPeriod      @relation(fields: [accrualMonth], references: [month], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_period_month")
-  createdBy           User               @relation("AccrualCreated", fields: [createdById], references: [id], onDelete: Restrict)
-  approvedBy          User?              @relation("AccrualApproved", fields: [approvedById], references: [id], onDelete: Restrict)
-  basisConfirmedBy    User?              @relation("AccrualBasisConfirmed", fields: [basisConfirmedById], references: [id], onDelete: Restrict, map: "fk_accruals_basis_confirmed_by")
+  breakdown           Json?                       @db.JsonB
+  formulaVersion      String?                     @map("formula_version") @db.VarChar(50)
+  basisConfirmedById  String?                     @map("basis_confirmed_by_id") @db.Uuid
+  basisConfirmedAt    DateTime?                   @map("basis_confirmed_at") @db.Timestamptz(3)
+  currency            String                      @db.VarChar(3)
+  fxRate              Decimal?                    @map("fx_rate") @db.Decimal(18, 6)
+  fxRateDate          DateTime?                   @map("fx_rate_date") @db.Date
+  amountKzt           Decimal?                    @map("amount_kzt") @db.Decimal(14, 2)
+  idempotencyKey      String                      @unique(map: "uq_accruals_idempotency_key") @map("idempotency_key") @db.VarChar(300)
+  comment             String?                     @db.VarChar(2000)
+  createdById         String                      @map("created_by_id") @db.Uuid
+  approvedById        String?                     @map("approved_by_id") @db.Uuid
+  approvedAt          DateTime?                   @map("approved_at") @db.Timestamptz(3)
+  version             Int                         @default(1)
+  createdAt           DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  employee            Employee                    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  project             Project?                    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  reportingPeriod     ReportingPeriod?            @relation(fields: [reportingPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_reporting_project")
+  projectPeriod       ProjectPeriod?              @relation(fields: [projectPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_period_project")
+  paymentTerm         PaymentTerm?                @relation(fields: [paymentTermId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_term_employee")
+  taskAcceptance      TaskAcceptance?             @relation(fields: [taskAcceptanceId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_acceptance_employee")
+  assignment          ProjectAssignment?          @relation("AccrualAssignment", fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_assignment_employee")
+  projectAssignment   ProjectAssignment?          @relation("AccrualAssignmentProject", fields: [assignmentId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_assignment_project")
+  adjusts             Accrual?                    @relation("AccrualAdjustment", fields: [adjustsAccrualId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_adjusts")
+  adjustments         Accrual[]                   @relation("AccrualAdjustment")
+  period              AccrualPeriod               @relation(fields: [accrualMonth], references: [month], onDelete: Restrict, onUpdate: NoAction, map: "fk_accruals_period_month")
+  createdBy           User                        @relation("AccrualCreated", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy          User?                       @relation("AccrualApproved", fields: [approvedById], references: [id], onDelete: Restrict)
+  basisConfirmedBy    User?                       @relation("AccrualBasisConfirmed", fields: [basisConfirmedById], references: [id], onDelete: Restrict, map: "fk_accruals_basis_confirmed_by")
   payrollLines        PayrollRunLine[]
+  statement           PayrollStatement?           @relation(fields: [statementId], references: [id], onDelete: Restrict, map: "fk_accruals_statement")
+  statementLines      PayrollStatementLine[]
+  correction          PayrollStatementCorrection?
 
   @@index([employeeId, accrualMonth], map: "ix_accruals_employee_month")
   @@index([projectId, accrualMonth], map: "ix_accruals_project_month")
@@ -2388,6 +2625,7 @@ model Accrual {
   @@index([assignmentId, employeeId], map: "ix_accruals_assignment_employee")
   @@index([assignmentId, projectId], map: "ix_accruals_assignment_project")
   @@index([adjustsAccrualId], map: "ix_accruals_adjusts")
+  @@index([statementId], map: "ix_accruals_statement")
   @@index([accrualMonth, status], map: "ix_accruals_month_status")
   @@index([basisConfirmedById], map: "ix_accruals_basis_confirmed_by")
   @@map("accruals")
@@ -2550,6 +2788,7 @@ model ProjectPeriod {
   adwaveCarryovers      AdwavePayrollCarryover[]
   payPercents           AssignmentPayPercent[]
   payrollLines          PayrollRunLine[]
+  payrollStatementLines PayrollStatementLine[]
   commissionFacts       CommissionConfirmation[]
 
   @@unique([projectId, seqNo], map: "uq_periods_project_seq")

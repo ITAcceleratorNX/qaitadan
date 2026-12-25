@@ -96,6 +96,9 @@ export const P = {
   /** Подтверждение основания проектной ставки, начислений и расчётного месяца. */
   ACCRUAL_APPROVE: 'accrual.approve',
   ACCRUAL_PERIOD_CLOSE: 'accrual.period.close',
+  /** Ведомость Production: передать на проверку и вернуть на доработку (ADR-37 п. 10). */
+  ACCRUAL_STATEMENT_SUBMIT: 'accrual.statement.submit',
+  ACCRUAL_STATEMENT_RETURN: 'accrual.statement.return',
   /** Корректировка подтверждённого начисления с причиной. */
   ACCRUAL_ADJUST: 'accrual.adjust',
   /** Выгрузка реестра начислений в CSV по разрешённым полям (P1). */

@@ -53585,6 +53585,8 @@
           "accrual.calculate",
           "accrual.approve",
           "accrual.period.close",
+          "accrual.statement.submit",
+          "accrual.statement.return",
           "accrual.adjust",
           "accrual.export",
           "finance.calendar.read",
@@ -58753,7 +58755,85 @@
                     "PAYROLL_RULES",
                     "COMMISSION",
                     "SALARY_AMOUNT",
-                    "ADJUSTMENT"
+                    "ADJUSTMENT",
+                    "SALARY_DIRECTION",
+                    "CARRYOVER"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "payrollStatementStatus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "DRAFT",
+                    "ON_REVIEW",
+                    "APPROVED",
+                    "CLOSED"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "payrollStatementSection": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "CURRENT",
+                    "INCOMING",
+                    "FUTURE",
+                    "SEPARATE",
+                    "UNDECIDED"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "payrollStatementAction": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "FORMED",
+                    "REFRESHED",
+                    "SUBMITTED",
+                    "RETURNED",
+                    "OUTDATED",
+                    "APPROVED",
+                    "CLOSED"
                   ]
                 },
                 "labelRu": {
@@ -59045,6 +59125,9 @@
           "payrollRunStatus",
           "payrollRunTrigger",
           "payrollChangeSource",
+          "payrollStatementStatus",
+          "payrollStatementSection",
+          "payrollStatementAction",
           "payrollReadiness",
           "payrollCalendar",
           "partialMonthSalary",
@@ -71043,7 +71126,9 @@
               "PAYROLL_RULES",
               "COMMISSION",
               "SALARY_AMOUNT",
-              "ADJUSTMENT"
+              "ADJUSTMENT",
+              "SALARY_DIRECTION",
+              "CARRYOVER"
             ]
           },
           "projectId": {
@@ -79452,6 +79537,9 @@
                   "PAYROLL_RULES_MONTH_LOCKED",
                   "PAYROLL_RULES_PUBLISHED",
                   "PAYROLL_RUN_OUTDATED",
+                  "PAYROLL_STATEMENT_LOCKED",
+                  "PAYROLL_PART_ALREADY_COUNTED",
+                  "PAYROLL_CORRECTION_USED",
                   "IDEMPOTENCY_KEY_REUSED",
                   "EXCHANGE_RATE_EXISTS",
                   "ACCOUNT_ALREADY_LINKED",

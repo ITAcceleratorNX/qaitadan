@@ -184,11 +184,25 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
     [needs('accruals', 'BASIS')],
   ),
   single(
+    'payroll_statement_submit',
+    'MONEY',
+    'Отправка ведомости Production на проверку',
+    { adds: [P.ACCRUAL_STATEMENT_SUBMIT], scopes: ['ALL'], sensitive: true },
+    [needs('accruals', 'BASIS')],
+  ),
+  single(
+    'payroll_statement_return',
+    'MONEY',
+    'Возврат ведомости Production на доработку',
+    { adds: [P.ACCRUAL_STATEMENT_RETURN], scopes: ['ALL'], sensitive: true },
+    [needs('accruals', 'BASIS')],
+  ),
+  single(
     'accrual_approval',
     'MONEY',
     'Подтверждение начислений',
     {
-      name: 'Подтверждение оснований, начислений и расчётного месяца',
+      name: 'Подтверждение оснований, начислений, ведомости и расчётного месяца',
       adds: [P.ACCRUAL_APPROVE],
       scopes: ['ALL'],
       sensitive: true,

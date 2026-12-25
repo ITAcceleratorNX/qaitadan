@@ -95,7 +95,7 @@ describe('Запуски расчёта Production: ограничения Postg
     });
   });
 
-  it('общая поправка — без проекта; к черновику — только в его месяце и с любым итогом', async () => {
+  it('поправка без исходной строки — общая или к проекту, без условий оплаты; к черновику — только в его месяце и с любым итогом', async () => {
     const draft = await db.accrual.create({
       data: accrualData(f.employee.id, f.actorId, {
         amount: '100',
@@ -108,15 +108,18 @@ describe('Запуски расчёта Production: ограничения Postg
       amountKzt: '-150',
     });
     await db.accrual.create({ data: adjustment });
+    const toProject = {
+      ...adjustment,
+      idempotencyKey: 'with-project',
+      projectId: f.project.id,
+    };
+    const { id: paymentTermId } = await db.paymentTerm.findFirstOrThrow({
+      where: { employeeId: f.employee.id },
+    });
     await expect(
-      db.accrual.create({
-        data: {
-          ...adjustment,
-          idempotencyKey: 'with-project',
-          projectId: f.project.id,
-        },
-      }),
+      db.accrual.create({ data: { ...toProject, paymentTermId } }),
     ).rejects.toThrow('ck_accruals_adjustment');
+    await db.accrual.create({ data: toProject });
     const linked = {
       ...adjustment,
       idempotencyKey: 'linked',

@@ -97,6 +97,11 @@ GRANT UPDATE (handled_at, attempts, next_attempt_at, error_code) ON payroll_chan
 -- Подтверждённые суммы — версии: исправление добавляет новую.
 REVOKE UPDATE, DELETE ON commission_confirmations, salary_month_amounts FROM app_runtime;
 
+-- Ведомости Production (ADR-37): версии, строки, история, переносы и связи поправок пишутся один
+-- раз; у ведомости меняются статус, действующая версия и отметки решений.
+REVOKE UPDATE, DELETE ON salary_statement_directions, payroll_statements, payroll_statement_versions, payroll_statement_lines, payroll_statement_events, payroll_carryovers, payroll_statement_corrections FROM app_runtime;
+GRANT UPDATE (status, revision, approved_by_id, approved_at, closed_by_id, closed_at, version, updated_at) ON payroll_statements TO app_runtime;
+
 -- Роли только архивируются: у их держателей и в журнале остаются ссылки (ADR-26).
 -- Системные роли не меняются и через UPDATE — это запрещает триггер trg_roles_protected.
 REVOKE DELETE ON roles FROM app_runtime;
