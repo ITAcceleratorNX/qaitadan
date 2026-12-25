@@ -30,8 +30,12 @@ import { PrismaPayrollEntryStore } from './infrastructure/production-payroll/pay
 import { PrismaPayrollMonthSources } from './infrastructure/production-payroll/payroll-month.sources';
 import { PrismaPayrollRegistry } from './infrastructure/production-payroll/payroll-registry';
 import { PrismaPayrollRunStore } from './infrastructure/production-payroll/payroll-run.store';
+import { ProductionStatementSettlementController } from './api/production-statement-settlement.controller';
 import { ProductionStatementsController } from './api/production-statements.controller';
 import { PayrollStatementsService } from './application/payroll-statement/payroll-statements.service';
+import { CarryoverStore } from './application/payroll-statement/carryover-store';
+import { StatementCarryoversQuery } from './application/payroll-statement/statement-carryovers-query';
+import { StatementClosing } from './application/payroll-statement/statement-closing';
 import { StatementContents } from './application/payroll-statement/statement-content';
 import { StatementDecisions } from './application/payroll-statement/statement-decisions';
 import { StatementLinesQuery } from './application/payroll-statement/statement-lines-query';
@@ -43,6 +47,7 @@ import { SelfApproval } from './application/payroll-statement/statement-self-app
 import { StatementSources } from './application/payroll-statement/statement-sources';
 import { StatementStore } from './application/payroll-statement/statement-store';
 import { StatementWatch } from './application/payroll-statement/statement-watch';
+import { PrismaCarryoverStore } from './infrastructure/payroll-statement/carryover.store';
 import { PrismaStatementRegistry } from './infrastructure/payroll-statement/statement.registry';
 import { PrismaStatementSources } from './infrastructure/payroll-statement/statement.sources';
 import { PrismaStatementStore } from './infrastructure/payroll-statement/statement.store';
@@ -160,6 +165,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     ProductionPayrollSourcesController,
     SalaryDirectionsController,
     ProductionStatementsController,
+    ProductionStatementSettlementController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -204,10 +210,13 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollStatementsService,
     StatementMovesService,
     StatementDecisions,
+    StatementClosing,
+    StatementCarryoversQuery,
     StatementWatch,
     StatementLocks,
     SelfApproval,
     { provide: StatementSources, useClass: PrismaStatementSources },
+    { provide: CarryoverStore, useClass: PrismaCarryoverStore },
     { provide: StatementStore, useClass: PrismaStatementStore },
     { provide: StatementRegistry, useClass: PrismaStatementRegistry },
     CommissionFactsService,

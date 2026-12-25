@@ -83,6 +83,10 @@ class PayrollBasisAdjustmentResponse {
   })
   sourceKey!: string | null;
 }
+class PayrollBasisCarryoverResponse {
+  @ApiProperty() amount!: string;
+  @ApiProperty() calculatedAmount!: string;
+}
 export class PayrollLineBasisResponse implements LineBasis {
   @ApiProperty({ example: 'rate × workingDays / wholeDays × percent / 100' })
   formula!: string;
@@ -117,6 +121,13 @@ export class PayrollLineBasisResponse implements LineBasis {
     description: 'Ставка за договорный период по месяцам',
   })
   months!: PayrollBasisMonthResponse[];
+  @ApiProperty({
+    type: PayrollBasisCarryoverResponse,
+    nullable: true,
+    description:
+      'Сумму закрепило закрытие прошлого месяца, новый расчёт дал бы другую; null — совпадают',
+  })
+  carryover!: PayrollBasisCarryoverResponse | null;
   @ApiProperty({ type: PayrollBasisPercentResponse, nullable: true })
   percent!: PayrollBasisPercentResponse | null;
   @ApiProperty({ type: [PayrollBasisVolumeResponse] })

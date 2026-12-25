@@ -138,6 +138,8 @@ export interface PayrollMonthInput {
   readonly salaries: readonly SalarySource[];
   readonly commissions: readonly CommissionSource[];
   readonly adjustments: readonly AdjustmentSource[];
+  /** Суммы частей этого месяца, которые закрепило закрытие прошлых: ключ строки → сумма. */
+  readonly carried: ReadonlyMap<string, string>;
 }
 
 export interface LineRefs {

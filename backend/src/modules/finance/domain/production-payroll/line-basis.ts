@@ -3,6 +3,7 @@ import type { BusinessDate } from '../../../../platform/time/business-date';
 import type { BreakdownDetails } from '../accruals/accrual-line';
 import type { PayPercent, PercentChoice } from '../pay-percent';
 import type { PayrollGap } from '../payroll-components';
+import type { BasisCarryover } from './carried';
 import type { DivergenceReason } from './run-lines';
 import type { AdjustmentSource, CommissionSource, DateRange } from './types';
 
@@ -74,6 +75,8 @@ export interface LineBasis {
   readonly wholeDays: number | null;
   /** Ставка за договорный период по месяцам; у остальных строк пусто. */
   readonly months: readonly RateMonth[];
+  /** Сумму закрепило закрытие прошлого месяца, новый расчёт дал бы другую; null — совпадают. */
+  readonly carryover: BasisCarryover | null;
   readonly percent: BasisPercent | null;
   readonly volumes: readonly BasisVolume[];
   readonly acceptedOn: BusinessDate | null;
@@ -114,6 +117,7 @@ type Snapshot = Partial<{
   quantity: string | null;
   period: DateRange;
   months: readonly RateMonth[];
+  carryover: BasisCarryover;
   part: DateRange;
   workingDays: number | null;
   wholeDays: number | null;
@@ -170,6 +174,7 @@ export function lineBasis(
     workingDays: d.workingDays ?? null,
     wholeDays: d.wholeDays ?? null,
     months: d.months ?? [],
+    carryover: d.carryover ?? null,
     percent: percentOf(d),
     volumes: (d.volumes ?? []).map((volume) => ({
       itemName: volume.itemName,

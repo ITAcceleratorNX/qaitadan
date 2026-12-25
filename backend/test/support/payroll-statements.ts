@@ -6,6 +6,7 @@ import { createRole, loginWithRole } from './role-settings';
 import { Role } from './roles';
 import { salesActor } from './sales';
 
+export const NOVEMBER = '2026-11-01';
 export const STATEMENTS = '/finance/production-payroll/statements';
 
 interface GroupView {
@@ -86,6 +87,18 @@ export interface StatementLineView {
     readonly isAmountFixed: boolean;
   } | null;
 }
+export interface StatementRemainderView {
+  readonly key: string;
+  readonly state: string;
+  readonly targetMonth: string;
+  readonly amount: string;
+  readonly isAmountFixed: boolean;
+  readonly difference: string;
+  readonly target: {
+    readonly statementId: string;
+    readonly status: string;
+  } | null;
+}
 export interface PageView<T> {
   readonly items: T[];
   readonly meta: { readonly total: number };
@@ -112,6 +125,7 @@ export async function secondProduction(t: TestApp) {
 export async function statementStand(t: TestApp) {
   const payroll = await payrollStand(t);
   const { directionId, financier } = payroll;
+  const ceo = (await salesActor(t, [Role.CEO])).api;
 
   const month = async (of = DECEMBER, api: ApiClient = financier.api) =>
     dataOf<StatementMonthView>(
@@ -163,7 +177,6 @@ export async function statementStand(t: TestApp) {
 
   /** Роль с решениями по ведомости: по умолчанию утверждение никому не выдано. */
   const decider = async (...resources: string[]) => {
-    const ceo = (await salesActor(t, [Role.CEO])).api;
     const { id } = await createRole(ceo, {
       grants: [
         { resource: 'accruals', level: 'BASIS', scope: 'ALL' },
@@ -212,13 +225,47 @@ export async function statementStand(t: TestApp) {
 
   const events = async (id: string) =>
     (await read<PageView<StatementEventView>>(id, '/events')).items;
+  const remainders = async (id: string) =>
+    (await read<PageView<StatementRemainderView>>(id, '/carryovers')).items;
+
+  /** Доли периода считаются только по подтверждённым месяцам. */
+  const confirmCalendar = async () => {
+    for (const day of [NOVEMBER, DECEMBER])
+      await ceo.post(`/finance/calendar/months/${day}/confirm`).expect(200);
+  };
+  /**
+   * Пример ТЗ 3.3 §4: 90 000 ₸ за договорный период с 13 ноября по 10 декабря — 12 и 8 рабочих
+   * дней, то есть 54 000 и 36 000 ₸.
+   */
+  const twoMonthRate = async (fields: object = {}) => {
+    const [project, worker] = [await payroll.project(), await payroll.person()];
+    await payroll.movePeriod(project, '2026-11-13', '2026-12-10');
+    await payroll.term(worker, {
+      scheme: 'PER_PROJECT',
+      perProjectAmount: '90000.00',
+      rateBasis: 'CONTRACT_PERIOD',
+      validFrom: '2026-11-13',
+      ...fields,
+    });
+    const assignment = await payroll.join(
+      project,
+      worker,
+      undefined,
+      '2026-11-13',
+    );
+    return { project, worker, assignment };
+  };
 
   return {
     ...payroll,
+    ceo,
     /** Строки версии расчёта 3.2 по получателю. */
     runLines: payroll.lines,
     month,
     events,
+    remainders,
+    confirmCalendar,
+    twoMonthRate,
     request,
     form,
     compose,

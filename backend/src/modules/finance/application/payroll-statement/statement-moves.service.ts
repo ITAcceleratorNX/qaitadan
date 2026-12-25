@@ -21,6 +21,7 @@ import {
   RUN_TRANSACTION,
 } from '../production-payroll/payroll-runs.service';
 import { accessibleStatement, MOVE_PERMISSION } from './statement-access';
+import { StatementClosing } from './statement-closing';
 import { StatementContents } from './statement-content';
 import { StatementDecisions } from './statement-decisions';
 import { SelfApproval } from './statement-self-approval';
@@ -34,7 +35,7 @@ export interface StatementMoveRequest {
 }
 
 /**
- * Решения по ведомости целиком (ТЗ 3.3 §3): отправить, вернуть, утвердить. Отправка и
+ * Решения по ведомости целиком (ТЗ 3.3 §3): отправить, вернуть, утвердить, закрыть. Отправка и
  * утверждение сначала обновляют расчёт, поэтому устаревшая сумма не пройдёт, даже если очередь
  * правок ещё не разобрана.
  */
@@ -49,6 +50,7 @@ export class StatementMovesService {
     private readonly store: StatementStore,
     private readonly decisions: StatementDecisions,
     private readonly selfApproval: SelfApproval,
+    private readonly closing: StatementClosing,
     private readonly audit: AuditWriter,
     private readonly clock: Clock,
     private readonly metrics: FinanceMetrics,
@@ -107,10 +109,12 @@ export class StatementMovesService {
       // Начисления — раньше статуса: утверждённая ведомость закрывает их месяц
       if (move === 'APPROVE') await this.approve(access, statement, lines);
     }
+    const carried =
+      move === 'CLOSE' ? await this.closing.close(statement) : null;
     await this.decisions.record(statement, {
       action: event,
       to,
-      reason: comment ?? null,
+      reason: comment ?? carried,
       actorId: access.userId,
     });
     return true;

@@ -203,6 +203,10 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /finance/production-payroll/statements/:id/return':
     'accrual.statement.return',
   'POST /finance/production-payroll/statements/:id/approve': 'accrual.approve',
+  'POST /finance/production-payroll/statements/:id/close':
+    'accrual.period.close',
+  'GET /finance/production-payroll/statements/:id/carryovers':
+    'accrual.basis.read',
   'GET /finance/production-payroll/statements/:id/versions': 'accrual.read',
   'GET /finance/production-payroll/statements/:id/events': 'accrual.read',
   'GET /finance/production-payroll/statements/:id/recipients': 'accrual.read',

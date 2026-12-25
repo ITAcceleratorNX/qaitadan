@@ -1,5 +1,6 @@
 import { MoneyDecimal } from '../../../../platform/money/money';
 import type { LineChange } from './changes';
+import { moneyText } from './money-text';
 
 /** На сколько изменится выплата, если принять эти изменения. */
 export const changesDifference = (changes: readonly LineChange[]) =>
@@ -14,12 +15,6 @@ export function outdatedReason(changes: readonly LineChange[]): string {
   const difference = new MoneyDecimal(changesDifference(changes));
   const payout = difference.isZero()
     ? 'сумма к выплате прежняя'
-    : `к выплате ${signed(difference)} ₸`;
+    : `к выплате ${difference.isNegative() ? '−' : '+'}${moneyText(difference)}`;
   return `Изменились исходные данные: строк — ${String(changes.length)}, ${payout}`;
-}
-
-function signed(value: InstanceType<typeof MoneyDecimal>): string {
-  const [whole = '', cents = ''] = value.abs().toFixed(2).split('.');
-  const grouped = whole.replace(/\B(?=(?:\d{3})+$)/g, '\u00a0');
-  return `${value.isNegative() ? '−' : '+'}${grouped},${cents}`;
 }

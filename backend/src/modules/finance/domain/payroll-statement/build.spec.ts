@@ -86,6 +86,7 @@ const runOf = (
     salaries: [],
     commissions: [],
     adjustments,
+    carried: new Map(),
   });
   return runLines(lines, planEntries(lines, []), {
     locked: false,

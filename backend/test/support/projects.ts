@@ -169,6 +169,8 @@ export async function assignProject(
   ops: ApiClient,
   projectId: string,
   actor: Awaited<ReturnType<typeof projectActor>>,
+  /** Начало участия; по умолчанию — сегодня. */
+  validFrom?: string,
 ) {
   const project = dataOf<ProjectView>(
     await ops.get(`/projects/${projectId}`).expect(200),
@@ -179,6 +181,7 @@ export async function assignProject(
         version: project.version,
         employeeId: actor.employee.id,
         projectRoleId: actor.projectRole.id,
+        validFrom,
       })
       .expect(201),
   );

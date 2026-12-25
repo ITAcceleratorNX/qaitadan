@@ -4,6 +4,7 @@ export {
   partKey,
   type StatementInput,
 } from './build';
+export * from './carryover';
 export {
   type ComparedLine,
   type LineChange,
@@ -13,6 +14,7 @@ export {
   statementChanges,
 } from './changes';
 export * from './lifecycle';
+export { moneyText } from './money-text';
 export { changesDifference, outdatedReason } from './outdated-reason';
 export {
   choiceFor,

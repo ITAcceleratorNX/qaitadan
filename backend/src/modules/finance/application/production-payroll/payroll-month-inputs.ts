@@ -89,6 +89,7 @@ export class PayrollMonthInputs {
           to: period.endsOn,
         })),
       ),
+      carried: await this.sources.carried(directionId, month),
       adjustments: directionId
         ? await this.sources.adjustments(directionId, month, people(input))
         : [],

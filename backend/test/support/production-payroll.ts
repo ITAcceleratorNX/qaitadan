@@ -75,8 +75,13 @@ export async function payrollStand(t: TestApp) {
   };
   type Project = Awaited<ReturnType<typeof project>>;
 
-  const join = async (to: Project, worker: Actor, plan?: string) => {
-    const assignment = await assignProject(ops, to.id, worker);
+  const join = async (
+    to: Project,
+    worker: Actor,
+    plan?: string,
+    validFrom?: string,
+  ) => {
+    const assignment = await assignProject(ops, to.id, worker, validFrom);
     if (plan)
       expect(
         (await allocate(ops, to.id, to.item.id, assignment.id, plan)).status,

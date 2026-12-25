@@ -1,6 +1,7 @@
 import type { FxRate } from '../accruals/accrual-line';
 import { lastDayOfMonth } from '../accruals/work-calendar';
 import { adjustmentLine } from './adjustments';
+import { carriedLine } from './carried';
 import { commissionLine } from './commission';
 import type { MonthScope } from './payroll-line';
 import { pieceWorkLines } from './pieces';
@@ -43,7 +44,9 @@ export function payrollMonth(
       ),
     ),
     ...input.commissions.map((source) => commissionLine(source, scope)),
-  ].filter((line) => line !== null);
+  ]
+    .filter((line) => line !== null)
+    .map((line) => carriedLine(line, input.carried.get(line.key)));
   const keys = new Set(lines.flatMap(({ key, entry }) => (entry ? [key] : [])));
   return [
     ...lines,

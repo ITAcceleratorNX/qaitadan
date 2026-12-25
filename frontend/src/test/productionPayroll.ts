@@ -135,6 +135,7 @@ const BASIS: Line['basis'] = {
   workingDays: 23,
   wholeDays: 23,
   months: [],
+  carryover: null,
   percent: null,
   volumes: [],
   acceptedOn: null,

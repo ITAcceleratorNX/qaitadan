@@ -245,6 +245,23 @@ export class ProductionStatementsController {
     return this.move(access, id, 'APPROVE', body);
   }
 
+  @Post(':id/close')
+  @HttpCode(200)
+  @RequirePermission(P.ACCRUAL_PERIOD_CLOSE)
+  @ApiOperation({
+    summary: 'Закрыть месяц и передать остатки',
+    description:
+      'Переносы и статус записываются вместе. Следующий месяц уже утверждён с другой суммой части — 409 PAYROLL_CARRYOVER_TARGET_LOCKED, статус не меняется.',
+  })
+  @ApiDataResponse(ProductionStatementResponse)
+  close(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ProductionStatementMoveDto,
+  ) {
+    return this.move(access, id, 'CLOSE', body);
+  }
+
   private async move(
     access: AccessContext,
     id: string,

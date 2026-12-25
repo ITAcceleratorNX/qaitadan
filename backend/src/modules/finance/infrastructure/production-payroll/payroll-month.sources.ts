@@ -305,6 +305,18 @@ export class PrismaPayrollMonthSources extends PayrollMonthSources {
     return checkKzt(period?.contractVersion ?? null);
   }
 
+  async carried(directionId: string | undefined, month: string) {
+    const rows = await this.txHost.tx.payrollCarryover.findMany({
+      where: {
+        targetMonth: businessDateToUtc(month),
+        isAmountFixed: true,
+        line: { statementVersion: { statement: { directionId } } },
+      },
+      select: { lineKey: true, amount: true },
+    });
+    return new Map(rows.map((row) => [row.lineKey, row.amount.toFixed(2)]));
+  }
+
   async adjustments(
     directionId: string,
     month: string,

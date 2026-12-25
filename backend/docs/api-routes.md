@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 389.
+Всего маршрутов: 391.
 
 ## analytics
 
@@ -302,6 +302,8 @@
 | `POST /finance/production-payroll/statements/:id/submit` | `accrual.statement.submit` | Отправить ведомость на проверку |
 | `POST /finance/production-payroll/statements/:id/return` | `accrual.statement.return` | Вернуть ведомость в черновик с комментарием |
 | `POST /finance/production-payroll/statements/:id/approve` | `accrual.approve` | Утвердить ведомость и её начисления |
+| `POST /finance/production-payroll/statements/:id/close` | `accrual.period.close` | Закрыть месяц и передать остатки |
+| `GET /finance/production-payroll/statements/:id/carryovers` | `accrual.basis.read` | Остатки следующих месяцев и что с ними сделает закрытие |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -579,7 +581,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 290.
+Всего кодов: 291.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -739,6 +741,7 @@
 | `PAYMENT_TERMS_ASSIGNMENT_INVALID` | 422 | Индивидуальную ставку можно задать только действующему назначению этого сотрудника, с даты в пределах назначения и без области |
 | `PAYMENT_TERMS_EXIST` | 409 | Оклад или тариф этой области уже действует в указанном периоде. Выберите другую дату или область |
 | `PAYMENT_TERMS_FIELDS_INVALID` | 422 | Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий |
+| `PAYROLL_CARRYOVER_TARGET_LOCKED` | 409 | Следующий месяц уже утверждён с другой суммой остатка. Оформите поправку на разницу и закройте месяц снова |
 | `PAYROLL_CORRECTION_USED` | 409 | Эта поправка уже закрыла другое расхождение. Выберите другую |
 | `PAYROLL_PART_ALREADY_COUNTED` | 409 | Часть начислений уже учтена в другой ведомости. Обновите ведомость и проверьте, где учтён оклад |
 | `PAYROLL_RECIPIENT_UNAVAILABLE` | 422 | Этот человек не относится к выбранному направлению |

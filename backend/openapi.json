@@ -43448,6 +43448,325 @@
         ]
       }
     },
+    "/api/v1/finance/production-payroll/statements/{id}/close": {
+      "post": {
+        "description": "Переносы и статус записываются вместе. Следующий месяц уже утверждён с другой суммой части — 409 PAYROLL_CARRYOVER_TARGET_LOCKED, статус не меняется.",
+        "operationId": "ProductionStatementsController_close",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionStatementMoveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionStatementResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Закрыть месяц и передать остатки",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/production-payroll/statements/{id}/carryovers": {
+      "get": {
+        "operationId": "ProductionStatementSettlementController_carryovers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECORDED",
+                "NEW",
+                "COUNTED",
+                "MISMATCH"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProductionStatementRemainderResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Остатки следующих месяцев и что с ними сделает закрытие",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -74134,6 +74453,21 @@
           "amount"
         ]
       },
+      "PayrollBasisCarryoverResponse": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "calculatedAmount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "calculatedAmount"
+        ]
+      },
       "PayrollBasisPercentResponse": {
         "type": "object",
         "properties": {
@@ -74402,6 +74736,16 @@
               "$ref": "#/components/schemas/PayrollBasisMonthResponse"
             }
           },
+          "carryover": {
+            "nullable": true,
+            "description": "Сумму закрепило закрытие прошлого месяца, новый расчёт дал бы другую; null — совпадают",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayrollBasisCarryoverResponse"
+              }
+            ]
+          },
           "percent": {
             "nullable": true,
             "type": "object",
@@ -74482,6 +74826,7 @@
           "workingDays",
           "wholeDays",
           "months",
+          "carryover",
           "percent",
           "volumes",
           "acceptedOn",
@@ -76337,6 +76682,93 @@
           "version",
           "idempotencyKey",
           "comment"
+        ]
+      },
+      "ProductionStatementRemainderTargetResponse": {
+        "type": "object",
+        "properties": {
+          "statementId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ON_REVIEW",
+              "APPROVED",
+              "CLOSED"
+            ]
+          }
+        },
+        "required": [
+          "statementId",
+          "status"
+        ]
+      },
+      "ProductionStatementRemainderResponse": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/PayrollLineRecipientResponse"
+          },
+          "project": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayrollLineProjectResponse"
+              }
+            ]
+          },
+          "targetMonth": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "isAmountFixed": {
+            "type": "boolean",
+            "description": "false — сумма зависит от процента, её считает целевой месяц"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "NEW",
+              "COUNTED",
+              "MISMATCH"
+            ],
+            "description": "RECORDED — передан; NEW — передаст закрытие; COUNTED — утверждённый целевой месяц учёл верно; MISMATCH — в нём другая сумма, закрытие остановится"
+          },
+          "target": {
+            "nullable": true,
+            "description": "Ведомость целевого месяца; null — её ещё нет",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductionStatementRemainderTargetResponse"
+              }
+            ]
+          },
+          "difference": {
+            "type": "string",
+            "description": "На какую сумму нужна поправка; ноль — не нужна"
+          }
+        },
+        "required": [
+          "key",
+          "recipient",
+          "project",
+          "targetMonth",
+          "amount",
+          "isAmountFixed",
+          "state",
+          "target",
+          "difference"
         ]
       },
       "InvoiceResponse": {
@@ -83175,6 +83607,7 @@
                   "PAYROLL_STATEMENT_BLOCKED",
                   "PAYROLL_STATEMENT_SELF_APPROVAL",
                   "PAYROLL_PART_ALREADY_COUNTED",
+                  "PAYROLL_CARRYOVER_TARGET_LOCKED",
                   "PAYROLL_CORRECTION_USED",
                   "IDEMPOTENCY_KEY_REUSED",
                   "EXCHANGE_RATE_EXISTS",

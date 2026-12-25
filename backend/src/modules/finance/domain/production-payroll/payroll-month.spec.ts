@@ -101,6 +101,7 @@ const calculate = (fields: Partial<PayrollMonthInput> = {}) =>
     salaries: [],
     commissions: [],
     adjustments: [],
+    carried: new Map(),
     ...fields,
   });
 const total = (lines: readonly PayrollLine[]) =>
