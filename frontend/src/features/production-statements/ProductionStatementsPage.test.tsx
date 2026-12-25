@@ -358,6 +358,31 @@ describe('Ведомости Production', () => {
     expect(keysOf(sent)[1]).toBe(keysOf(sent)[0]);
   });
 
+  it('прерванная проверка напоминает о себе, пока ведомость не обновили', async () => {
+    const { revision } = statementOf();
+    const interrupted = eventOf({
+      action: 'OUTDATED',
+      reason: 'Изменились исходные данные',
+      revision,
+    });
+    backend({ events: [interrupted] });
+    const { unmount } = open();
+    expect(await screen.findByText('Проверка прервана')).toBeVisible();
+    unmount();
+
+    backend({
+      month: statementMonthOf(statementOf({ revision: revision + 1 })),
+      events: [
+        eventOf({ id: 'ev-2', action: 'REFRESHED', revision: revision + 1 }),
+        interrupted,
+      ],
+    });
+    const { user } = open();
+    await user.click(await screen.findByText('История решений'));
+    expect(await screen.findByText(/^Версия 1 · Финансист/)).toBeVisible();
+    expect(screen.queryByText('Проверка прервана')).not.toBeInTheDocument();
+  });
+
   it('возврат без комментария не отправляется, причина видна в черновике', async () => {
     const { current, sent } = backend({
       month: statementMonthOf(

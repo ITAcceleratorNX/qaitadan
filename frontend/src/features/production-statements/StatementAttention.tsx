@@ -134,6 +134,9 @@ function ReturnNotice({ statement }: { statement: Statement }) {
   );
   if (statement.status !== 'DRAFT' || !last || last.action === 'SUBMITTED')
     return null;
+  // Новую версию собрали уже с изменившимися данными: сообщение своё отслужило
+  if (last.action === 'OUTDATED' && last.revision !== statement.revision)
+    return null;
   return (
     <p className="hint is-warning">
       <strong>
