@@ -162,6 +162,8 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'PUT /employees/:employeeId/payment-terms/:id': 'compensation.write',
   'POST /employees/:employeeId/payment-terms/:id/versions':
     'compensation.write',
+  'GET /employees/:employeeId/salary-directions': 'compensation.read',
+  'POST /employees/:employeeId/salary-directions': 'compensation.write',
   'GET /specializations': 'employees.read',
   'POST /specializations': 'references.write',
   'PATCH /specializations/:id': 'references.write',

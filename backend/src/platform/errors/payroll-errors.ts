@@ -24,6 +24,15 @@ export const PAYROLL_ERRORS = {
     status: 422,
     message: 'Этот человек не относится к выбранному направлению',
   },
+  SALARY_DIRECTION_INVALID: {
+    status: 422,
+    message: 'Оклад учитывает одно из направлений сотрудника. Выберите его',
+  },
+  SALARY_DIRECTION_MONTH_LOCKED: {
+    status: 409,
+    message:
+      'Оклад за этот месяц уже в утверждённой ведомости. Выберите более поздний месяц',
+  },
   PAYROLL_STATEMENT_TRANSITION: {
     status: 409,
     message:

@@ -4308,6 +4308,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employees/{employeeId}/salary-directions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Направление, в чьей ведомости учитывается общий оклад */
+        get: operations["SalaryDirectionsController_view"];
+        put?: never;
+        /**
+         * Выбрать направление для общего оклада с начала месяца
+         * @description Прежние записи остаются. За месяц, где оклад уже в утверждённой ведомости, выбор не меняется: 409 SALARY_DIRECTION_MONTH_LOCKED.
+         */
+        post: operations["SalaryDirectionsController_choose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/invoices": {
         parameters: {
             query?: never;
@@ -11225,6 +11246,53 @@ export interface components {
              */
             amount: string | null;
         };
+        SalaryDirectionOptionResponse: {
+            id: string;
+            name: string;
+            /** @description Зарплату считает AdWave: его ведомость пока учитывает только оклад по шкале проектов */
+            adwavePay: boolean;
+        };
+        SalaryDirectionVersionResponse: {
+            versionNo: number;
+            directionId: string;
+            directionName: string;
+            /** @example 2027-01-01 */
+            effectiveMonth: string;
+            reason: string;
+            createdByName: string;
+            createdAt: string;
+        };
+        SalaryDirectionsResponse: {
+            employeeId: string;
+            /**
+             * @description Текущий месяц, к которому относится currentDirectionId
+             * @example 2027-01-01
+             */
+            month: string;
+            directions: components["schemas"]["SalaryDirectionOptionResponse"][];
+            /** @description false — направление одно, выбирать не нужно */
+            isRequired: boolean;
+            /** @description Чья ведомость учитывает оклад; null — не выбрано, ведомость утвердить нельзя */
+            currentDirectionId: string | null;
+            /** @description Все записи, последняя сверху */
+            versions: components["schemas"]["SalaryDirectionVersionResponse"][];
+        };
+        SalaryDirectionDto: {
+            /** @description versionNo последней записи; null — записей ещё нет */
+            expectedVersion: number | null;
+            /**
+             * Format: uuid
+             * @description Одно из направлений сотрудника
+             */
+            directionId: string;
+            /**
+             * @description С какого месяца оклад учитывает это направление
+             * @example 2027-01-01
+             */
+            effectiveMonth: string;
+            /** @description Основание */
+            reason: string;
+        };
         InvoiceResponse: {
             id: string;
             projectId: string;
@@ -13170,7 +13238,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCE_REPORT_CHANGED" | "FINANCE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "PAYROLL_RULES_DRAFT_EXISTS" | "PAYROLL_RULES_MONTH_LOCKED" | "PAYROLL_RULES_PUBLISHED" | "PAYROLL_RUN_OUTDATED" | "PAYROLL_STATEMENT_TRANSITION" | "PAYROLL_STATEMENT_LOCKED" | "PAYROLL_PART_ALREADY_COUNTED" | "PAYROLL_CORRECTION_USED" | "IDEMPOTENCY_KEY_REUSED" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCE_REPORT_CHANGED" | "FINANCE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "PAYROLL_RULES_DRAFT_EXISTS" | "PAYROLL_RULES_MONTH_LOCKED" | "PAYROLL_RULES_PUBLISHED" | "PAYROLL_RUN_OUTDATED" | "SALARY_DIRECTION_MONTH_LOCKED" | "PAYROLL_STATEMENT_TRANSITION" | "PAYROLL_STATEMENT_LOCKED" | "PAYROLL_PART_ALREADY_COUNTED" | "PAYROLL_CORRECTION_USED" | "IDEMPOTENCY_KEY_REUSED" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -13181,7 +13249,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "ADWAVE_SCHEME_INVALID" | "ADWAVE_TERMS_INVALID" | "PRODUCTION_DIRECTION_UNAVAILABLE" | "ADWAVE_DIRECTION_UNAVAILABLE" | "ADWAVE_QUALITY_INVALID" | "ADWAVE_QUALITY_NOT_ASSIGNED" | "ADWAVE_ADJUSTMENT_INVALID" | "ADWAVE_PAYROLL_KEY_REUSED" | "ADWAVE_STATEMENT_REASON_REQUIRED" | "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_PERIOD_NOT_STARTED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_TERM_DATE_INVALID" | "ASSIGNMENT_HANDOVER_OVER_REMAINDER" | "ASSIGNMENT_PAY_PERCENT_INVALID" | "ASSIGNMENT_PAY_PERCENT_PERIOD_INVALID" | "ASSIGNMENT_PAY_PERCENT_NOT_USED" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_SHARE_INVALID" | "ASSIGNMENT_OUTSIDE_PERIOD" | "TRANSFER_INVALID" | "PERIOD_TERMINATION_OUTSIDE" | "PERIOD_FACTS_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "ANALYTICS_RANGE_INVALID" | "PROLONGATION_CALL_REQUIRED" | "PROLONGATION_CALL_INCOMPLETE" | "PROLONGATION_REPORT_URL_INVALID" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "PAYROLL_RECIPIENT_UNAVAILABLE" | "COMMISSION_PAID_IN_FUTURE" | "TIER_DURATION_UNIT_INVALID" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
+                code: "ADWAVE_SCHEME_INVALID" | "ADWAVE_TERMS_INVALID" | "PRODUCTION_DIRECTION_UNAVAILABLE" | "ADWAVE_DIRECTION_UNAVAILABLE" | "ADWAVE_QUALITY_INVALID" | "ADWAVE_QUALITY_NOT_ASSIGNED" | "ADWAVE_ADJUSTMENT_INVALID" | "ADWAVE_PAYROLL_KEY_REUSED" | "ADWAVE_STATEMENT_REASON_REQUIRED" | "ACCRUAL_EXPORT_TOO_LARGE" | "FINANCE_INPUT_INVALID" | "PAYMENT_SCHEME_NOT_SUPPORTED" | "ACCRUAL_BASIS_INVALID" | "ACCRUAL_ADJUSTMENT_INVALID" | "CALENDAR_DAY_INVALID" | "PROJECT_SIGNED_CONTRACT_REQUIRED" | "PROJECT_LAUNCH_BLOCKED" | "PROJECT_LAUNCH_START_MISSING" | "PROJECT_LAUNCH_SCOPE_EMPTY" | "PROJECT_LAUNCH_UNIT_MISSING" | "PROJECT_DIRECTION_MISMATCH" | "PROJECT_PERIOD_INVALID" | "PROJECT_PERIOD_REQUIRED" | "PROJECT_PERIOD_DECIDED" | "PROJECT_PERIOD_NOT_STARTED" | "PROJECT_CLOSED" | "PROJECT_STATUS_INVALID" | "PROJECT_RESPONSIBLE_REQUIRED" | "PROJECT_TEAM_NOT_CONFIRMED" | "PROJECT_TEAM_UNDECIDED" | "PROJECT_TEAM_EMPTY" | "PROJECT_COMPLEXITY_INVALID" | "PROJECT_STRATEGY_SESSION_REQUIRED" | "PROJECT_RESPONSIBLE_INVALID" | "ASSIGNMENT_PAYMENT_TERM_INVALID" | "ASSIGNMENT_TERM_DATE_INVALID" | "ASSIGNMENT_HANDOVER_OVER_REMAINDER" | "ASSIGNMENT_PAY_PERCENT_INVALID" | "ASSIGNMENT_PAY_PERCENT_PERIOD_INVALID" | "ASSIGNMENT_PAY_PERCENT_NOT_USED" | "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED" | "STRATEGY_SESSION_STATE_INVALID" | "STRATEGY_SESSION_OWNER_REQUIRED" | "ASSIGNMENT_EMPLOYEE_INVALID" | "ASSIGNMENT_PERIOD_INVALID" | "ASSIGNMENT_SHARE_INVALID" | "ASSIGNMENT_OUTSIDE_PERIOD" | "TRANSFER_INVALID" | "PERIOD_TERMINATION_OUTSIDE" | "PERIOD_FACTS_INVALID" | "ASSIGNMENT_CLOSED" | "PROJECT_SCOPE_INVALID" | "PROJECT_SCOPE_VOLUME_INVALID" | "PROJECT_SCOPE_BELOW_COMMITTED" | "PROLONGATION_REASON_REQUIRED" | "ANALYTICS_RANGE_INVALID" | "PROLONGATION_CALL_REQUIRED" | "PROLONGATION_CALL_INCOMPLETE" | "PROLONGATION_REPORT_URL_INVALID" | "WORK_SOURCE_CLOSED" | "WORK_BINDING_INVALID" | "TASK_TRANSITION_INVALID" | "TASK_DELETE_FORBIDDEN" | "TASK_CLOSED" | "TASK_REASON_REQUIRED" | "TASK_VOLUME_INVALID" | "TASK_SOURCE_INVALID" | "TASK_ASSIGNER_AVAILABLE" | "TASK_ALLOCATION_REQUIRED" | "TASK_ASSIGNMENT_INVALID" | "TASK_ASSIGNMENT_INACTIVE" | "TASK_PERIOD_INVALID" | "TASK_VOLUME_OVER_ALLOCATION" | "TASK_VOLUME_OVER_CONTRACT" | "TASK_VOLUME_OVER_PLAN" | "TASK_RESULT_REQUIRED" | "TASK_DURATIONS_REQUIRED" | "TASK_SUBMISSION_REQUIRED" | "EVENT_DATES_INVALID" | "STRATEGY_SESSION_NOT_REQUIRED" | "EVENT_CLOSED" | "EVENT_APPROVAL_REQUIRED" | "EVENT_PARTICIPANT_INVALID" | "TASK_SYSTEM_MANAGED" | "SHOOT_PROJECT_REQUIRED" | "SHOOT_APPROVER_REQUIRED" | "CHANNEL_ADDRESS_REQUIRED" | "ROLE_NOT_FOUND" | "ROLE_ARCHIVED" | "ROLE_SYSTEM_READONLY" | "ROLE_RESOURCE_UNKNOWN" | "ROLE_SCOPE_NOT_ALLOWED" | "ROLE_REQUIRES_RESOURCE" | "ROLE_DIRECTIONS_INVALID" | "ROLE_LEVEL_RAISE_HAS_HOLDERS" | "ROLE_DIRECTION_MODE_HAS_HOLDERS" | "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED" | "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID" | "EMPLOYEE_SPECIALIZATION_DUPLICATE" | "PAYROLL_RECIPIENT_UNAVAILABLE" | "SALARY_DIRECTION_INVALID" | "COMMISSION_PAID_IN_FUTURE" | "TIER_DURATION_UNIT_INVALID" | "CURRENT_PASSWORD_INVALID" | "PASSWORD_LENGTH_INVALID" | "PASSWORD_TOO_WEAK" | "PASSWORD_REUSED" | "OWN_ACCOUNT_CHANGE_FORBIDDEN" | "OWN_ROLES_CHANGE_FORBIDDEN" | "ROLE_DIRECTIONS_REQUIRED" | "ROLE_DIRECTIONS_NOT_ALLOWED" | "DIRECTION_NOT_AVAILABLE" | "PROJECT_ROLE_NOT_AVAILABLE" | "WORK_UNIT_NOT_AVAILABLE" | "WORK_QUANTITY_PRECISION_INVALID" | "SERVICE_NOT_AVAILABLE" | "EMPLOYEE_NOT_AVAILABLE" | "USER_NOT_AVAILABLE" | "SPECIALIZATION_NOT_AVAILABLE" | "VALID_PERIOD_INVALID" | "VOLUME_UNIT_REQUIRED" | "PACKAGE_ITEM_SERVICE_INVALID" | "SYSTEM_REFERENCE_PROTECTED" | "SYSTEM_SPECIALIZATION_PROTECTED" | "EXTERNAL_EMPLOYEE_ACCOUNT_FORBIDDEN" | "ORGANIZATION_MUST_BE_EXTERNAL" | "EMPLOYEE_ACTIVE" | "EMPLOYEE_ANONYMIZED" | "PAYMENT_TERMS_FIELDS_INVALID" | "PAYMENT_TERMS_ASSIGNMENT_INVALID" | "CAPACITY_NORM_SUBJECT_REQUIRED" | "CAPACITY_NORM_UNIT_INVALID" | "CAPACITY_NORM_SCOPE_INVALID" | "CAPACITY_NORM_CONTEXT_INVALID" | "CAPACITY_NORM_VALUE_INVALID" | "BASE_RATE_SCOPE_INVALID" | "BASE_RATE_TIERS_REQUIRED" | "BASE_RATE_TIERS_INVALID" | "BASE_RATE_FIELDS_INVALID" | "PROPOSAL_CONFIRMATION_REQUIRED" | "PROPOSAL_CONFIRMATION_INVALID" | "PROPOSAL_CALCULATION_IMMUTABLE" | "PROPOSAL_CALCULATION_REPLACED" | "PACKAGE_NOT_AVAILABLE" | "CLIENT_IDENTIFIER_INVALID" | "CALCULATION_INCOMPLETE" | "CALCULATION_REQUIRED" | "CALCULATION_STAGE_INVALID" | "CALCULATION_RESOURCE_INVALID" | "CLIENT_NOT_AVAILABLE" | "CONTACT_NOT_AVAILABLE" | "CONTACT_ANONYMIZED" | "CONTACT_ACTIVE" | "DEAL_DIRECTION_REQUIRED" | "DEAL_RESPONSIBLE_INVALID" | "DEAL_STAGE_INVALID" | "DEAL_CLOSED" | "DEAL_NOTE_EXTERNAL_STAGE" | "DEAL_LOSS_NOT_ALLOWED" | "DEAL_LOSS_REASON_REQUIRED" | "FINAL_PROPOSAL_REQUIRED" | "DEAL_AMOUNT_FROM_PROPOSAL" | "PROPOSAL_LOCKED" | "PROPOSAL_STATE_INVALID" | "PROPOSAL_ITEMS_REQUIRED" | "PROPOSAL_ITEM_INVALID" | "PROPOSAL_DISCOUNT_INVALID" | "PROPOSAL_AMOUNT_TOO_LARGE" | "EXCHANGE_RATE_REQUIRED" | "CATALOG_DIRECTION_MISMATCH" | "DOCUMENT_FILE_INVALID" | "DOCUMENT_BINDING_INVALID" | "DOCUMENT_FILES_REQUIRED" | "CONTRACT_SIGNING_INCOMPLETE" | "CONTRACT_TEMPLATE_INVALID" | "DOCUMENT_RETURN_NOT_APPROVED" | "CONTRACT_COMMERCIAL_MISMATCH" | "CONTRACT_STATE_INVALID" | "CONTRACT_DEAL_STAGE_INVALID" | "CONTRACT_PARENT_INVALID" | "CONTRACT_VERSION_LOCKED" | "CONTRACT_VERSION_STATE_INVALID" | "CONTRACT_APPROVAL_REQUIRED" | "CONTRACT_REJECTION_REASON_REQUIRED" | "CONTRACT_PERIOD_INVALID" | "CONTRACT_ITEMS_REQUIRED" | "CONTRACT_ITEM_INVALID" | "CONTRACT_DISCOUNT_INVALID" | "CONTRACT_AMOUNT_TOO_LARGE" | "CONTRACT_NUMBER_TOO_LONG" | "CONTRACT_SIGNED" | "DOCUMENT_BINDING_REQUIRED" | "CHECK_VIOLATION" | "BUSINESS_RULE_VIOLATION" | "CURRENCY_MISMATCH";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -13605,6 +13673,10 @@ export type CommissionFactsDto = components['schemas']['CommissionFactsDto'];
 export type SalaryAmountVersionResponse = components['schemas']['SalaryAmountVersionResponse'];
 export type SalaryAmountResponse = components['schemas']['SalaryAmountResponse'];
 export type SalaryAmountDto = components['schemas']['SalaryAmountDto'];
+export type SalaryDirectionOptionResponse = components['schemas']['SalaryDirectionOptionResponse'];
+export type SalaryDirectionVersionResponse = components['schemas']['SalaryDirectionVersionResponse'];
+export type SalaryDirectionsResponse = components['schemas']['SalaryDirectionsResponse'];
+export type SalaryDirectionDto = components['schemas']['SalaryDirectionDto'];
 export type InvoiceResponse = components['schemas']['InvoiceResponse'];
 export type PaymentResponse = components['schemas']['PaymentResponse'];
 export type ScheduleResponse = components['schemas']['ScheduleResponse'];
@@ -38377,6 +38449,172 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["SalaryAmountResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    SalaryDirectionsController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["SalaryDirectionsResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    SalaryDirectionsController_choose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalaryDirectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["SalaryDirectionsResponse"];
                     };
                 };
             };

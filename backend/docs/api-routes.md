@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 374.
+Всего маршрутов: 376.
 
 ## analytics
 
@@ -209,6 +209,8 @@
 | `GET /employees/:employeeId/adwave-terms` | `compensation.read` | Условия оплаты AdWave сотрудника: все версии по ролям |
 | `POST /employees/:employeeId/adwave-terms` | `compensation.write` | Сохранить условия: новая версия с даты, прежняя закрывается |
 | `GET /employees/:employeeId/adwave-terms/proposal` | `compensation.read` | Предложенные значения: шаблон роли и грейда на дату |
+| `GET /employees/:employeeId/salary-directions` | `compensation.read` | Направление, в чьей ведомости учитывается общий оклад |
+| `POST /employees/:employeeId/salary-directions` | `compensation.write` | Выбрать направление для общего оклада с начала месяца |
 | `GET /employees/:employeeId/payment-terms` | `compensation.read` | List payment terms of an employee |
 | `POST /employees/:employeeId/payment-terms` | `compensation.write` | Set payment terms from a date |
 | `GET /employees/:employeeId/payment-terms/applicable` | `compensation.read` | Resolve the applicable variable payment term |
@@ -564,7 +566,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 282.
+Всего кодов: 284.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -790,6 +792,8 @@
 | `ROLE_RESOURCE_UNKNOWN` | 422 | Такого права нет в каталоге доступа. Обновите страницу и выберите право из списка |
 | `ROLE_SCOPE_NOT_ALLOWED` | 422 | Это право нельзя выдать с такими записями. Выберите записи из предложенных |
 | `ROLE_SYSTEM_READONLY` | 422 | Системные роли (администратор, CEO, операционный директор) не меняются. Создайте новую роль |
+| `SALARY_DIRECTION_INVALID` | 422 | Оклад учитывает одно из направлений сотрудника. Выберите его |
+| `SALARY_DIRECTION_MONTH_LOCKED` | 409 | Оклад за этот месяц уже в утверждённой ведомости. Выберите более поздний месяц |
 | `SERVER_ACCOUNT_FORBIDDEN` | 403 | Учётными записями администратора, CEO и операционного директора управляют только командой на сервере |
 | `SERVICE_NOT_AVAILABLE` | 422 | Такой услуги нет или она в архиве. Выберите действующую услугу |
 | `SERVICE_UNAVAILABLE` | 503 | Сервис временно недоступен. Повторите позже |

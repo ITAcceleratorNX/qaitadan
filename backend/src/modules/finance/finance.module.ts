@@ -30,6 +30,9 @@ import { PrismaPayrollEntryStore } from './infrastructure/production-payroll/pay
 import { PrismaPayrollMonthSources } from './infrastructure/production-payroll/payroll-month.sources';
 import { PrismaPayrollRegistry } from './infrastructure/production-payroll/payroll-registry';
 import { PrismaPayrollRunStore } from './infrastructure/production-payroll/payroll-run.store';
+import { SalaryDirectionsController } from './api/salary-directions.controller';
+import { EmployeeHomes } from './application/payroll-statement/employee-homes';
+import { SalaryDirectionsService } from './application/payroll-statement/salary-directions.service';
 import { PayrollRulesController } from './api/payroll-rules.controller';
 import { PayrollRulesQuery } from './application/payroll-rules-query';
 import { PayrollRulesService } from './application/payroll-rules.service';
@@ -139,6 +142,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     ProductionPayrollController,
     ProductionPayrollRegistryController,
     ProductionPayrollSourcesController,
+    SalaryDirectionsController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -175,6 +179,8 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollChanges,
     PayrollRefresher,
     PayrollAdjustmentsService,
+    EmployeeHomes,
+    SalaryDirectionsService,
     CommissionFactsService,
     SalaryAmountsService,
     AccrualRates,

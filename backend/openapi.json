@@ -41066,6 +41066,257 @@
         ]
       }
     },
+    "/api/v1/employees/{employeeId}/salary-directions": {
+      "get": {
+        "operationId": "SalaryDirectionsController_view",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryDirectionsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Направление, в чьей ведомости учитывается общий оклад",
+        "tags": [
+          "employees"
+        ]
+      },
+      "post": {
+        "description": "Прежние записи остаются. За месяц, где оклад уже в утверждённой ведомости, выбор не меняется: 409 SALARY_DIRECTION_MONTH_LOCKED.",
+        "operationId": "SalaryDirectionsController_choose",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryDirectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryDirectionsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Выбрать направление для общего оклада с начала месяца",
+        "tags": [
+          "employees"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -72750,6 +73001,137 @@
           "amount"
         ]
       },
+      "SalaryDirectionOptionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "adwavePay": {
+            "type": "boolean",
+            "description": "Зарплату считает AdWave: его ведомость пока учитывает только оклад по шкале проектов"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "adwavePay"
+        ]
+      },
+      "SalaryDirectionVersionResponse": {
+        "type": "object",
+        "properties": {
+          "versionNo": {
+            "type": "number"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "directionName": {
+            "type": "string"
+          },
+          "effectiveMonth": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "versionNo",
+          "directionId",
+          "directionName",
+          "effectiveMonth",
+          "reason",
+          "createdByName",
+          "createdAt"
+        ]
+      },
+      "SalaryDirectionsResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "Текущий месяц, к которому относится currentDirectionId"
+          },
+          "directions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryDirectionOptionResponse"
+            }
+          },
+          "isRequired": {
+            "type": "boolean",
+            "description": "false — направление одно, выбирать не нужно"
+          },
+          "currentDirectionId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Чья ведомость учитывает оклад; null — не выбрано, ведомость утвердить нельзя"
+          },
+          "versions": {
+            "description": "Все записи, последняя сверху",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryDirectionVersionResponse"
+            }
+          }
+        },
+        "required": [
+          "employeeId",
+          "month",
+          "directions",
+          "isRequired",
+          "currentDirectionId",
+          "versions"
+        ]
+      },
+      "SalaryDirectionDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "description": "versionNo последней записи; null — записей ещё нет"
+          },
+          "directionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Одно из направлений сотрудника"
+          },
+          "effectiveMonth": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "С какого месяца оклад учитывает это направление"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Основание"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "directionId",
+          "effectiveMonth",
+          "reason"
+        ]
+      },
       "InvoiceResponse": {
         "type": "object",
         "properties": {
@@ -79576,6 +79958,7 @@
                   "PAYROLL_RULES_MONTH_LOCKED",
                   "PAYROLL_RULES_PUBLISHED",
                   "PAYROLL_RUN_OUTDATED",
+                  "SALARY_DIRECTION_MONTH_LOCKED",
                   "PAYROLL_STATEMENT_TRANSITION",
                   "PAYROLL_STATEMENT_LOCKED",
                   "PAYROLL_PART_ALREADY_COUNTED",
@@ -79731,6 +80114,7 @@
                   "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID",
                   "EMPLOYEE_SPECIALIZATION_DUPLICATE",
                   "PAYROLL_RECIPIENT_UNAVAILABLE",
+                  "SALARY_DIRECTION_INVALID",
                   "COMMISSION_PAID_IN_FUTURE",
                   "TIER_DURATION_UNIT_INVALID",
                   "CURRENT_PASSWORD_INVALID",

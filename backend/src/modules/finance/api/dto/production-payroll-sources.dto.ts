@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsUUID, Matches, Min, ValidateIf } from 'class-validator';
+import { IsInt, IsUUID, Matches, Min } from 'class-validator';
+import { Nullable } from '../../../../platform/http/nullable.decorator';
 import { Text } from '../../../../platform/http/text.decorator';
 import { VersionDto } from '../../../../platform/http/version.dto';
 import { IdempotencyKey } from '../../../../platform/idempotency';
@@ -11,8 +12,6 @@ import type { PayrollAdjustmentInput } from '../../application/production-payrol
 import type { SalaryAmountInput } from '../../application/production-payroll/salary-amounts.service';
 
 const FIRST_DAY = /^\d{4}-\d{2}-01$/;
-/** Поле обязательно, но может быть null: пропуск и «нет значения» — разные ответы. */
-const Nullable = () => ValidateIf((_, value) => value !== null);
 
 export class PayrollAdjustmentDto implements PayrollAdjustmentInput {
   @ApiProperty({ format: 'uuid' }) @IsUUID() directionId!: string;
