@@ -149,12 +149,12 @@ export class PayrollLineBasisResponse implements LineBasis {
   candidateTermIds!: string[];
 }
 
-class PayrollLineRecipientResponse {
+export class PayrollLineRecipientResponse {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
   @ApiProperty({ enum: RECIPIENT_TYPES }) type!: RecipientType;
 }
-class PayrollLineProjectResponse {
+export class PayrollLineProjectResponse {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
 }
@@ -207,7 +207,8 @@ class PayrollLineLinksResponse {
   termsEmployeeId!: string | null;
 }
 
-export class ProductionPayrollLineResponse {
+/** Основание, сумма и ссылки: одинаковы у строки расчёта и у строки ведомости. */
+export class PayrollLineCommonResponse {
   @ApiProperty({
     description: 'Ключ основания: один и тот же во всех версиях расчёта',
   })
@@ -233,17 +234,6 @@ export class ProductionPayrollLineResponse {
     description: 'Версия начисления: нужна, чтобы снять поправку',
   })
   accrualVersion!: number | null;
-  @ApiProperty({ description: 'Сумма утверждена, расчёт её не меняет' })
-  isProtected!: boolean;
-  @ApiProperty() diverges!: boolean;
-  @ApiProperty({
-    type: String,
-    nullable: true,
-    description: 'Сумма нового расчёта, если она разошлась с утверждённой',
-  })
-  calculatedAmount!: string | null;
-  @ApiProperty({ type: PayrollLineDivergenceResponse, nullable: true })
-  divergence!: PayrollLineDivergenceResponse | null;
   @ApiProperty({ type: PayrollLineRecipientResponse })
   recipient!: PayrollLineRecipientResponse;
   @ApiProperty({ type: PayrollLineProjectResponse, nullable: true })
@@ -258,6 +248,22 @@ export class ProductionPayrollLineResponse {
   task!: PayrollLineTaskResponse | null;
   @ApiProperty({ type: PayrollLineBasisResponse })
   basis!: PayrollLineBasisResponse;
+  @ApiProperty({ type: PayrollLineLinksResponse })
+  links!: PayrollLineLinksResponse;
+}
+
+export class ProductionPayrollLineResponse extends PayrollLineCommonResponse {
+  @ApiProperty({ description: 'Сумма утверждена, расчёт её не меняет' })
+  isProtected!: boolean;
+  @ApiProperty() diverges!: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Сумма нового расчёта, если она разошлась с утверждённой',
+  })
+  calculatedAmount!: string | null;
+  @ApiProperty({ type: PayrollLineDivergenceResponse, nullable: true })
+  divergence!: PayrollLineDivergenceResponse | null;
   @ApiProperty({
     type: PayrollLinePreviousResponse,
     nullable: true,
@@ -270,6 +276,4 @@ export class ProductionPayrollLineResponse {
     description: 'Разница с прежней суммой',
   })
   change!: string | null;
-  @ApiProperty({ type: PayrollLineLinksResponse })
-  links!: PayrollLineLinksResponse;
 }

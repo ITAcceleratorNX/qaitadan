@@ -33,6 +33,14 @@ export const PAYROLL_ERRORS = {
     message:
       'Оклад за этот месяц уже в утверждённой ведомости. Выберите более поздний месяц',
   },
+  PAYROLL_STATEMENT_NO_RUN: {
+    status: 409,
+    message: 'Месяц ещё не рассчитан. Сначала рассчитайте его в «Начислениях»',
+  },
+  PAYROLL_STATEMENT_EMPTY: {
+    status: 409,
+    message: 'В расчёте месяца нет ни одной строки: формировать нечего',
+  },
   PAYROLL_STATEMENT_TRANSITION: {
     status: 409,
     message:

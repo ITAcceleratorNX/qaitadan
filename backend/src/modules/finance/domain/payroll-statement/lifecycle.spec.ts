@@ -82,23 +82,20 @@ describe('ТЗ 3.3 §3: статусы ведомости', () => {
   it('препятствия: устарела, пропуски, оклад не распределён, реестр не сходится', () => {
     const ready = {
       isCurrent: true,
-      totals: { issueCount: 0 },
-      undecidedCount: 0,
+      totals: { issueCount: 0, undecidedCount: 0 },
       mismatchCount: 0,
     };
     expect(statementBlockers(ready)).toEqual([]);
     expect(
       statementBlockers({
         ...ready,
-        totals: { issueCount: 1 },
-        undecidedCount: 1,
+        totals: { issueCount: 2, undecidedCount: 2 },
       }),
     ).toEqual(['SALARY_DIRECTION_NOT_SET']);
     expect(
       statementBlockers({
         isCurrent: false,
-        totals: { issueCount: 3 },
-        undecidedCount: 1,
+        totals: { issueCount: 3, undecidedCount: 1 },
         mismatchCount: 2,
       }),
     ).toEqual([

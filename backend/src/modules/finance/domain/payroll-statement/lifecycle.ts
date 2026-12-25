@@ -54,21 +54,18 @@ export type StatementBlocker = (typeof STATEMENT_BLOCKERS)[number];
 
 export interface StatementReadiness {
   readonly isCurrent: boolean;
-  readonly totals: Pick<StatementTotals, 'issueCount'>;
-  /** Сотрудников нескольких направлений, у которых не выбрано, где учесть оклад. */
-  readonly undecidedCount: number;
+  readonly totals: Pick<StatementTotals, 'issueCount' | 'undecidedCount'>;
   readonly mismatchCount: number;
 }
 
 export function statementBlockers({
   isCurrent,
-  totals,
-  undecidedCount,
+  totals: { issueCount, undecidedCount },
   mismatchCount,
 }: StatementReadiness): StatementBlocker[] {
   const found: [StatementBlocker, boolean][] = [
     ['OUTDATED', !isCurrent],
-    ['HAS_GAPS', totals.issueCount > undecidedCount],
+    ['HAS_GAPS', issueCount > undecidedCount],
     ['SALARY_DIRECTION_NOT_SET', undecidedCount > 0],
     ['TOTALS_MISMATCH', mismatchCount > 0],
   ];

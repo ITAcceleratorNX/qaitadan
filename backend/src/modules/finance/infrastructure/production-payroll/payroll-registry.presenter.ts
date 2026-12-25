@@ -107,12 +107,41 @@ export const presentRecipient = (row: RecipientSqlRow): RecipientRow => ({
     : null,
 });
 
+/** Кому, за какой проект и по каким условиям: одинаково в расчёте и в ведомости. */
+export const presentRefs = ({
+  employee,
+  project,
+  projectPeriod,
+  assignment,
+  paymentTerm,
+  accrual,
+}: Pick<LineRow, keyof typeof LINE_INCLUDE>) => ({
+  recipient: presentPerson(employee),
+  project,
+  period: projectPeriod && {
+    id: projectPeriod.id,
+    startsOn: day(projectPeriod.startsOn),
+    endsOn: day(projectPeriod.endsOn),
+  },
+  assignment: assignment && {
+    id: assignment.id,
+    roleName: assignment.projectRole.name,
+    validFrom: day(assignment.validFrom),
+    validTo: assignment.validTo && day(assignment.validTo),
+  },
+  term: paymentTerm && {
+    ...paymentTerm,
+    validFrom: day(paymentTerm.validFrom),
+  },
+  accrualStatus: accrual?.status ?? null,
+  accrualVersion: accrual?.version ?? null,
+});
+
 export function presentLine(
   row: LineRow,
   task: Task | undefined,
   previous: PreviousRow | undefined,
 ): RegistryLine {
-  const { project, projectPeriod, assignment, paymentTerm } = row;
   return {
     key: row.lineKey,
     kind: row.kind,
@@ -124,25 +153,7 @@ export function presentLine(
     isProtected: row.isProtected,
     diverges: row.diverges,
     calculatedAmount: row.calculatedAmount?.toFixed(2) ?? null,
-    recipient: presentPerson(row.employee),
-    project,
-    period: projectPeriod && {
-      id: projectPeriod.id,
-      startsOn: day(projectPeriod.startsOn),
-      endsOn: day(projectPeriod.endsOn),
-    },
-    assignment: assignment && {
-      id: assignment.id,
-      roleName: assignment.projectRole.name,
-      validFrom: day(assignment.validFrom),
-      validTo: assignment.validTo && day(assignment.validTo),
-    },
-    term: paymentTerm && {
-      ...paymentTerm,
-      validFrom: day(paymentTerm.validFrom),
-    },
-    accrualStatus: row.accrual?.status ?? null,
-    accrualVersion: row.accrual?.version ?? null,
+    ...presentRefs(row),
     task: task ?? null,
     previous: previous
       ? {

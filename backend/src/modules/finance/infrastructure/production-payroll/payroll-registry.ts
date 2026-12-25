@@ -9,6 +9,7 @@ import {
   searchFilter,
   toPage,
 } from '../../../../platform/http/page';
+import type { DatabaseClient } from '../../../../platform/records';
 import { businessDateToUtc } from '../../../../platform/time/business-date';
 import {
   PayrollRegistry,
@@ -167,34 +168,16 @@ export class PrismaPayrollRegistry extends PayrollRegistry {
       payrollRunLine.count({ where }),
     ]);
     const [tasks, previous] = await Promise.all([
-      this.tasks(rows),
+      acceptedTasks(this.txHost.tx, rows),
       run ? this.previous(run, rows) : new Map<string, PreviousRow>(),
     ]);
     return toPage(
       rows.map((row) =>
-        presentLine(
-          row,
-          tasks.get(acceptanceId(row.details as unknown as BreakdownDetails)),
-          previous.get(row.lineKey),
-        ),
+        presentLine(row, tasks(row), previous.get(row.lineKey)),
       ),
       total,
       page,
     );
-  }
-
-  private async tasks(rows: readonly LineRow[]) {
-    const ids = rows.flatMap(
-      ({ details }) =>
-        acceptanceId(details as unknown as BreakdownDetails) ?? [],
-    );
-    const found = ids.length
-      ? await this.txHost.tx.taskAcceptance.findMany({
-          where: { id: { in: ids } },
-          select: { id: true, task: { select: { id: true, title: true } } },
-        })
-      : [];
-    return new Map<string | null, Task>(found.map((a) => [a.id, a.task]));
   }
 
   private async previous(run: RegistryRun, rows: readonly LineRow[]) {
@@ -223,6 +206,24 @@ export class PrismaPayrollRegistry extends PayrollRegistry {
     });
     return row?.id ?? null;
   }
+}
+
+/** Задачи, по которым приняты сдельные строки; функция находит задачу строки. */
+export async function acceptedTasks(
+  db: DatabaseClient,
+  rows: readonly Pick<LineRow, 'details'>[],
+): Promise<(row: Pick<LineRow, 'details'>) => Task | undefined> {
+  const accepted = ({ details }: Pick<LineRow, 'details'>) =>
+    acceptanceId(details as unknown as BreakdownDetails);
+  const ids = rows.flatMap((row) => accepted(row) ?? []);
+  const found = ids.length
+    ? await db.taskAcceptance.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, task: { select: { id: true, title: true } } },
+      })
+    : [];
+  const tasks = new Map<string | null, Task>(found.map((a) => [a.id, a.task]));
+  return (row) => tasks.get(accepted(row));
 }
 
 function lineWhere(

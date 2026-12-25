@@ -4329,6 +4329,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/production-payroll/statements/months/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ведомость месяца и расчёт, из которого её формируют */
+        get: operations["ProductionStatementsController_month"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Сформировать ведомость или обновить черновик
+         * @description Собирает версию из выбранного расчёта 3.2. Если содержание прежнее, новая версия не создаётся. Утверждённую ведомость не меняет: 409 PAYROLL_STATEMENT_LOCKED.
+         */
+        post: operations["ProductionStatementsController_form"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/statements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Статус, актуальность, итоги и доступные действия */
+        get: operations["ProductionStatementsController_view"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/statements/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Версии ведомости, новые сверху */
+        get: operations["ProductionStatementsController_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/statements/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** История решений: кто, когда, какая версия, причина */
+        get: operations["ProductionStatementsController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/statements/{id}/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Одна строка на получателя */
+        get: operations["ProductionStatementsController_recipients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/statements/{id}/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Итоги выборки по тем же фильтрам, что у списка */
+        get: operations["ProductionStatementsController_totals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/statements/{id}/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Проекты и получатели версии для фильтров */
+        get: operations["ProductionStatementsController_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/statements/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Расшифровка: строки версии с основаниями и переносами */
+        get: operations["ProductionStatementsController_lines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/statements/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Построчная разница с прежней версией или действующим расчётом */
+        get: operations["ProductionStatementsController_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/invoices": {
         parameters: {
             query?: never;
@@ -10954,14 +11127,6 @@ export interface components {
             projects: components["schemas"]["PayrollNamedResponse"][];
             recipients: components["schemas"]["PayrollPersonResponse"][];
         };
-        PayrollLineDivergenceResponse: {
-            /**
-             * @description AMOUNT_CHANGED — новый расчёт другой; NO_BASIS — основания больше нет; MONTH_LOCKED — основание появилось после подтверждения месяца
-             * @enum {string}
-             */
-            reason: "AMOUNT_CHANGED" | "NO_BASIS" | "MONTH_LOCKED";
-            gaps: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS")[];
-        };
         PayrollLineRecipientResponse: {
             id: string;
             name: string;
@@ -11092,17 +11257,25 @@ export interface components {
             /** @description Подходящие версии условий, между которыми выбирает человек */
             candidateTermIds: string[];
         };
-        PayrollLinePreviousResponse: {
-            versionNo: number;
-            /** @enum {string} */
-            state: "CALCULATED" | "NEEDS_CLARIFICATION" | "AWAITING_EVENT" | "NOT_APPLICABLE";
-            amount: string | null;
-        };
         PayrollLineLinksResponse: {
             projectId: string | null;
             taskId: string | null;
             /** @description Сотрудник, чьи условия оплаты открыть */
             termsEmployeeId: string | null;
+        };
+        PayrollLineDivergenceResponse: {
+            /**
+             * @description AMOUNT_CHANGED — новый расчёт другой; NO_BASIS — основания больше нет; MONTH_LOCKED — основание появилось после подтверждения месяца
+             * @enum {string}
+             */
+            reason: "AMOUNT_CHANGED" | "NO_BASIS" | "MONTH_LOCKED";
+            gaps: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS")[];
+        };
+        PayrollLinePreviousResponse: {
+            versionNo: number;
+            /** @enum {string} */
+            state: "CALCULATED" | "NEEDS_CLARIFICATION" | "AWAITING_EVENT" | "NOT_APPLICABLE";
+            amount: string | null;
         };
         ProductionPayrollLineResponse: {
             /** @description Ключ основания: один и тот же во всех версиях расчёта */
@@ -11119,12 +11292,6 @@ export interface components {
             accrualStatus: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED" | null;
             /** @description Версия начисления: нужна, чтобы снять поправку */
             accrualVersion: number | null;
-            /** @description Сумма утверждена, расчёт её не меняет */
-            isProtected: boolean;
-            diverges: boolean;
-            /** @description Сумма нового расчёта, если она разошлась с утверждённой */
-            calculatedAmount: string | null;
-            divergence: components["schemas"]["PayrollLineDivergenceResponse"] | null;
             recipient: components["schemas"]["PayrollLineRecipientResponse"];
             project: components["schemas"]["PayrollLineProjectResponse"] | null;
             period: components["schemas"]["PayrollLinePeriodResponse"] | null;
@@ -11132,11 +11299,17 @@ export interface components {
             term: components["schemas"]["PayrollLineTermResponse"] | null;
             task: components["schemas"]["PayrollLineTaskResponse"] | null;
             basis: components["schemas"]["PayrollLineBasisResponse"];
+            links: components["schemas"]["PayrollLineLinksResponse"];
+            /** @description Сумма утверждена, расчёт её не меняет */
+            isProtected: boolean;
+            diverges: boolean;
+            /** @description Сумма нового расчёта, если она разошлась с утверждённой */
+            calculatedAmount: string | null;
+            divergence: components["schemas"]["PayrollLineDivergenceResponse"] | null;
             /** @description Последняя версия, в которой строка была другой */
             previous: components["schemas"]["PayrollLinePreviousResponse"] | null;
             /** @description Разница с прежней суммой */
             change: string | null;
-            links: components["schemas"]["PayrollLineLinksResponse"];
         };
         ProductionAdjustmentResponse: {
             id: string;
@@ -11292,6 +11465,260 @@ export interface components {
             effectiveMonth: string;
             /** @description Основание */
             reason: string;
+        };
+        ProductionStatementRunResponse: {
+            id: string;
+            versionNo: number;
+        };
+        ProductionStatementGroupTotalsResponse: {
+            /** @description Начисления месяца без входящего остатка */
+            accrued: string;
+            /** @description Остаток ставок за период, начатый в прошлых месяцах */
+            incoming: string;
+            /** @description К выплате: начисления месяца и входящий остаток */
+            payable: string;
+            /** @description Остаток следующих месяцев: в выплату не входит */
+            future: string;
+            recipientCount: number;
+        };
+        ProductionStatementTotalsResponse: {
+            employees: components["schemas"]["ProductionStatementGroupTotalsResponse"];
+            /** @description Внешние исполнители: в итог сотрудников не входят */
+            partners: components["schemas"]["ProductionStatementGroupTotalsResponse"];
+            /** @description Строк, которые не дают утвердить ведомость */
+            issueCount: number;
+            /** @description Из них — без направления, которое учитывает оклад */
+            undecidedCount: number;
+            /** @description Строк «Ожидает события»: в сумму не входят */
+            awaitingCount: number;
+            /** @description Строк, которые учитывает ведомость другого направления */
+            separateCount: number;
+        };
+        ProductionStatementUpdateResponse: {
+            /** @description Действующий расчёт: его передают в «Обновить» */
+            runId: string;
+            runVersionNo: number;
+            changedCount: number;
+            /** @description На сколько изменится сумма к выплате */
+            difference: string;
+        };
+        ProductionStatementMismatchResponse: {
+            key: string;
+            /**
+             * @description MISSING — начисления нет, DUPLICATE — оно уже в другой строке, AMOUNT — другая сумма
+             * @enum {string}
+             */
+            reason: "MISSING" | "DUPLICATE" | "AMOUNT";
+        };
+        ProductionStatementResponse: {
+            id: string;
+            directionId: string;
+            directionName: string;
+            /** @example 2027-01-01 */
+            month: string;
+            /** @enum {string} */
+            status: "DRAFT" | "ON_REVIEW" | "APPROVED" | "CLOSED";
+            /** @description Действующая версия содержания */
+            revision: number;
+            /** @description Номер изменения: его передают с решением */
+            version: number;
+            /** @description Расчёт, из которого собрана версия */
+            run: components["schemas"]["ProductionStatementRunResponse"];
+            composedAt: string;
+            composedByName: string;
+            /** @description Итоги всей ведомости: фильтры списка их не меняют */
+            totals: components["schemas"]["ProductionStatementTotalsResponse"];
+            /** @description false — данные изменились после того, как собрали версию */
+            isCurrent: boolean;
+            /** @description Что даст обновление; null — обновлять нечего */
+            update: components["schemas"]["ProductionStatementUpdateResponse"] | null;
+            /** @description Почему ведомость нельзя отправить или утвердить */
+            blockers: ("OUTDATED" | "HAS_GAPS" | "SALARY_DIRECTION_NOT_SET" | "TOTALS_MISMATCH")[];
+            mismatches: components["schemas"]["ProductionStatementMismatchResponse"][];
+            /** @description false — месяц ещё идёт: поздние работы станут расхождениями */
+            isMonthOver: boolean;
+            /** @description Что этот пользователь может сделать сейчас */
+            allowedActions: ("FORM" | "REFRESH" | "SUBMIT" | "RETURN" | "APPROVE" | "CLOSE" | "EXPORT")[];
+            approvedByName: string | null;
+            approvedAt: string | null;
+            closedByName: string | null;
+            closedAt: string | null;
+            updatedAt: string;
+        };
+        ProductionStatementMonthResponse: {
+            directionId: string;
+            /** @example 2027-01-01 */
+            month: string;
+            /**
+             * @description Прежнее подтверждение месяца по всей компании: с ним ведомость не формируют
+             * @enum {string}
+             */
+            periodStatus: "OPEN" | "CONFIRMED" | "CLOSED";
+            /** @description Действующий расчёт месяца; null — месяц ещё не считали */
+            run: components["schemas"]["ProductionPayrollRunResponse"] | null;
+            /** @description Можно сформировать первую версию */
+            canForm: boolean;
+            statement: components["schemas"]["ProductionStatementResponse"] | null;
+        };
+        ProductionStatementFormDto: {
+            /** Format: uuid */
+            directionId: string;
+            /**
+             * @description Первое число месяца
+             * @example 2027-01-01
+             */
+            month: string;
+            /**
+             * Format: uuid
+             * @description Версия расчёта 3.2 на экране. Если действует уже другая — 409 PAYROLL_RUN_OUTDATED
+             */
+            runId: string;
+            /** @description Версия ведомости на экране; null — ведомости ещё нет. Другая — 409 CONCURRENT_MODIFICATION */
+            expectedRevision: number | null;
+            /** @description Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED */
+            idempotencyKey: string;
+        };
+        ProductionStatementVersionResponse: {
+            revision: number;
+            run: components["schemas"]["ProductionStatementRunResponse"];
+            totals: components["schemas"]["ProductionStatementTotalsResponse"];
+            composedByName: string;
+            composedAt: string;
+        };
+        ProductionStatementEventResponse: {
+            id: string;
+            revision: number;
+            /** @enum {string} */
+            action: "FORMED" | "REFRESHED" | "SUBMITTED" | "RETURNED" | "OUTDATED" | "APPROVED" | "CLOSED";
+            /** @enum {string|null} */
+            fromStatus: "DRAFT" | "ON_REVIEW" | "APPROVED" | "CLOSED" | null;
+            /** @enum {string} */
+            toStatus: "DRAFT" | "ON_REVIEW" | "APPROVED" | "CLOSED";
+            reason: string | null;
+            actorName: string;
+            createdAt: string;
+        };
+        ProductionStatementRecipientResponse: {
+            /** @description Начисления месяца без входящего остатка */
+            accrued: string;
+            /** @description Остаток ставок за период, начатый в прошлых месяцах */
+            incoming: string;
+            /** @description К выплате: начисления месяца и входящий остаток */
+            payable: string;
+            /** @description Остаток следующих месяцев: в выплату не входит */
+            future: string;
+            /** @enum {string} */
+            recipientType: "EMPLOYEE" | "PARTNER";
+            salary: string;
+            projectRate: string;
+            pieces: string;
+            commission: string;
+            adjustments: string;
+            issueCount: number;
+            awaitingCount: number;
+            separateCount: number;
+            employeeId: string;
+            employeeName: string;
+        };
+        ProductionStatementSelectionGroupResponse: {
+            /** @description Начисления месяца без входящего остатка */
+            accrued: string;
+            /** @description Остаток ставок за период, начатый в прошлых месяцах */
+            incoming: string;
+            /** @description К выплате: начисления месяца и входящий остаток */
+            payable: string;
+            /** @description Остаток следующих месяцев: в выплату не входит */
+            future: string;
+            /** @enum {string} */
+            recipientType: "EMPLOYEE" | "PARTNER";
+            salary: string;
+            projectRate: string;
+            pieces: string;
+            commission: string;
+            adjustments: string;
+            issueCount: number;
+            awaitingCount: number;
+            separateCount: number;
+            recipientCount: number;
+        };
+        ProductionStatementSelectionResponse: {
+            employees: components["schemas"]["ProductionStatementSelectionGroupResponse"];
+            partners: components["schemas"]["ProductionStatementSelectionGroupResponse"];
+        };
+        ProductionStatementOptionsResponse: {
+            projects: components["schemas"]["PayrollLineProjectResponse"][];
+            recipients: components["schemas"]["PayrollLineRecipientResponse"][];
+        };
+        ProductionStatementDirectionResponse: {
+            id: string;
+            name: string;
+        };
+        ProductionStatementCarryoverResponse: {
+            /** @description Закрытая ведомость, которая передала остаток */
+            statementId: string;
+            sourceMonth: string;
+            targetMonth: string;
+            /** @description Сумма на момент закрытия */
+            amount: string;
+            /** @description false — сумма зависит от процента, её считает целевой месяц */
+            isAmountFixed: boolean;
+        };
+        ProductionStatementLineResponse: {
+            /** @description Ключ основания: один и тот же во всех версиях расчёта */
+            key: string;
+            /** @enum {string} */
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
+            /** @enum {string} */
+            state: "CALCULATED" | "NEEDS_CLARIFICATION" | "AWAITING_EVENT" | "NOT_APPLICABLE";
+            /** @description В тенге; null — суммы нет */
+            amount: string | null;
+            gaps: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS")[];
+            accrualId: string | null;
+            /** @enum {string|null} */
+            accrualStatus: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED" | null;
+            /** @description Версия начисления: нужна, чтобы снять поправку */
+            accrualVersion: number | null;
+            recipient: components["schemas"]["PayrollLineRecipientResponse"];
+            project: components["schemas"]["PayrollLineProjectResponse"] | null;
+            period: components["schemas"]["PayrollLinePeriodResponse"] | null;
+            assignment: components["schemas"]["PayrollLineAssignmentResponse"] | null;
+            term: components["schemas"]["PayrollLineTermResponse"] | null;
+            task: components["schemas"]["PayrollLineTaskResponse"] | null;
+            basis: components["schemas"]["PayrollLineBasisResponse"];
+            links: components["schemas"]["PayrollLineLinksResponse"];
+            /** @enum {string} */
+            section: "CURRENT" | "INCOMING" | "FUTURE" | "SEPARATE" | "UNDECIDED";
+            /**
+             * @description Месяц, за который начислено: у поздней поправки он раньше
+             * @example 2027-01-01
+             */
+            workMonth: string;
+            /** @description Чья ведомость учитывает эту строку */
+            salaryDirection: components["schemas"]["ProductionStatementDirectionResponse"] | null;
+            /** @description Перенос остатка; null — исходный месяц ещё не закрыт */
+            carryover: components["schemas"]["ProductionStatementCarryoverResponse"] | null;
+        };
+        ProductionStatementChangeSideResponse: {
+            /** @enum {string} */
+            section: "CURRENT" | "INCOMING" | "FUTURE" | "SEPARATE" | "UNDECIDED";
+            /** @enum {string} */
+            state: "CALCULATED" | "NEEDS_CLARIFICATION" | "AWAITING_EVENT" | "NOT_APPLICABLE";
+            amount: string | null;
+            gaps: ("RATE_NOT_AGREED" | "RATE_CONFLICT" | "DURATION_MISSING" | "TIER_MISSING" | "UNIT_MISMATCH" | "CALENDAR_NOT_CONFIRMED" | "START_DATE_MISSING" | "SALARY_PARTIAL_MONTH" | "ASSIGNMENT_ENDS_IN_MONTH" | "TERMS_CHANGED_IN_MONTH" | "FX_RATE_MISSING" | "PRODUCTION_RUN_REQUIRED" | "TERM_NOT_SELECTED" | "TERM_AMBIGUOUS" | "RATE_BASIS_NOT_SET" | "PAY_PERCENT_SOURCE_NOT_SET" | "PAY_PERCENT_NOT_SET" | "PLAN_IS_ZERO" | "PERCENT_UNITS_DIFFER" | "OVER_LIMIT_RULE_NOT_SET" | "COMMISSION_BASE_NOT_SET" | "COMMISSION_EVENT_NOT_SET" | "COMMISSION_PROLONGATION_NOT_SET" | "COMMISSION_BASE_NOT_CONFIRMED" | "SALARY_END_NOT_SET" | "ADJUSTMENT_SOURCE_LOST" | "NO_WORKING_DAYS")[];
+        };
+        ProductionStatementChangeResponse: {
+            key: string;
+            /** @enum {string} */
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
+            workMonth: string;
+            recipient: components["schemas"]["PayrollLineRecipientResponse"];
+            project: components["schemas"]["PayrollLineProjectResponse"] | null;
+            /** @description null — строка появилась */
+            before: components["schemas"]["ProductionStatementChangeSideResponse"] | null;
+            /** @description null — строки больше нет */
+            after: components["schemas"]["ProductionStatementChangeSideResponse"] | null;
+            /** @description Изменение суммы к выплате */
+            difference: string;
         };
         InvoiceResponse: {
             id: string;
@@ -13238,7 +13665,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCE_REPORT_CHANGED" | "FINANCE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "PAYROLL_RULES_DRAFT_EXISTS" | "PAYROLL_RULES_MONTH_LOCKED" | "PAYROLL_RULES_PUBLISHED" | "PAYROLL_RUN_OUTDATED" | "SALARY_DIRECTION_MONTH_LOCKED" | "PAYROLL_STATEMENT_TRANSITION" | "PAYROLL_STATEMENT_LOCKED" | "PAYROLL_PART_ALREADY_COUNTED" | "PAYROLL_CORRECTION_USED" | "IDEMPOTENCY_KEY_REUSED" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCE_REPORT_CHANGED" | "FINANCE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "PAYROLL_RULES_DRAFT_EXISTS" | "PAYROLL_RULES_MONTH_LOCKED" | "PAYROLL_RULES_PUBLISHED" | "PAYROLL_RUN_OUTDATED" | "SALARY_DIRECTION_MONTH_LOCKED" | "PAYROLL_STATEMENT_NO_RUN" | "PAYROLL_STATEMENT_EMPTY" | "PAYROLL_STATEMENT_TRANSITION" | "PAYROLL_STATEMENT_LOCKED" | "PAYROLL_PART_ALREADY_COUNTED" | "PAYROLL_CORRECTION_USED" | "IDEMPOTENCY_KEY_REUSED" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -13646,7 +14073,6 @@ export type PayrollRegistryTotalsResponse = components['schemas']['PayrollRegist
 export type PayrollNamedResponse = components['schemas']['PayrollNamedResponse'];
 export type PayrollPersonResponse = components['schemas']['PayrollPersonResponse'];
 export type PayrollRegistryOptionsResponse = components['schemas']['PayrollRegistryOptionsResponse'];
-export type PayrollLineDivergenceResponse = components['schemas']['PayrollLineDivergenceResponse'];
 export type PayrollLineRecipientResponse = components['schemas']['PayrollLineRecipientResponse'];
 export type PayrollLineProjectResponse = components['schemas']['PayrollLineProjectResponse'];
 export type PayrollLinePeriodResponse = components['schemas']['PayrollLinePeriodResponse'];
@@ -13661,8 +14087,9 @@ export type PayrollBasisSalaryPartResponse = components['schemas']['PayrollBasis
 export type PayrollBasisCommissionResponse = components['schemas']['PayrollBasisCommissionResponse'];
 export type PayrollBasisAdjustmentResponse = components['schemas']['PayrollBasisAdjustmentResponse'];
 export type PayrollLineBasisResponse = components['schemas']['PayrollLineBasisResponse'];
-export type PayrollLinePreviousResponse = components['schemas']['PayrollLinePreviousResponse'];
 export type PayrollLineLinksResponse = components['schemas']['PayrollLineLinksResponse'];
+export type PayrollLineDivergenceResponse = components['schemas']['PayrollLineDivergenceResponse'];
+export type PayrollLinePreviousResponse = components['schemas']['PayrollLinePreviousResponse'];
 export type ProductionPayrollLineResponse = components['schemas']['ProductionPayrollLineResponse'];
 export type ProductionAdjustmentResponse = components['schemas']['ProductionAdjustmentResponse'];
 export type PayrollAdjustmentDto = components['schemas']['PayrollAdjustmentDto'];
@@ -13677,6 +14104,25 @@ export type SalaryDirectionOptionResponse = components['schemas']['SalaryDirecti
 export type SalaryDirectionVersionResponse = components['schemas']['SalaryDirectionVersionResponse'];
 export type SalaryDirectionsResponse = components['schemas']['SalaryDirectionsResponse'];
 export type SalaryDirectionDto = components['schemas']['SalaryDirectionDto'];
+export type ProductionStatementRunResponse = components['schemas']['ProductionStatementRunResponse'];
+export type ProductionStatementGroupTotalsResponse = components['schemas']['ProductionStatementGroupTotalsResponse'];
+export type ProductionStatementTotalsResponse = components['schemas']['ProductionStatementTotalsResponse'];
+export type ProductionStatementUpdateResponse = components['schemas']['ProductionStatementUpdateResponse'];
+export type ProductionStatementMismatchResponse = components['schemas']['ProductionStatementMismatchResponse'];
+export type ProductionStatementResponse = components['schemas']['ProductionStatementResponse'];
+export type ProductionStatementMonthResponse = components['schemas']['ProductionStatementMonthResponse'];
+export type ProductionStatementFormDto = components['schemas']['ProductionStatementFormDto'];
+export type ProductionStatementVersionResponse = components['schemas']['ProductionStatementVersionResponse'];
+export type ProductionStatementEventResponse = components['schemas']['ProductionStatementEventResponse'];
+export type ProductionStatementRecipientResponse = components['schemas']['ProductionStatementRecipientResponse'];
+export type ProductionStatementSelectionGroupResponse = components['schemas']['ProductionStatementSelectionGroupResponse'];
+export type ProductionStatementSelectionResponse = components['schemas']['ProductionStatementSelectionResponse'];
+export type ProductionStatementOptionsResponse = components['schemas']['ProductionStatementOptionsResponse'];
+export type ProductionStatementDirectionResponse = components['schemas']['ProductionStatementDirectionResponse'];
+export type ProductionStatementCarryoverResponse = components['schemas']['ProductionStatementCarryoverResponse'];
+export type ProductionStatementLineResponse = components['schemas']['ProductionStatementLineResponse'];
+export type ProductionStatementChangeSideResponse = components['schemas']['ProductionStatementChangeSideResponse'];
+export type ProductionStatementChangeResponse = components['schemas']['ProductionStatementChangeResponse'];
 export type InvoiceResponse = components['schemas']['InvoiceResponse'];
 export type PaymentResponse = components['schemas']['PaymentResponse'];
 export type ScheduleResponse = components['schemas']['ScheduleResponse'];
@@ -38615,6 +39061,911 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["SalaryDirectionsResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_month: {
+        parameters: {
+            query: {
+                directionId: string;
+            };
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProductionStatementMonthResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductionStatementFormDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProductionStatementResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProductionStatementResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_versions: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProductionStatementVersionResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_events: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProductionStatementEventResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_recipients: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Версия ведомости; по умолчанию — действующая */
+                revision?: number;
+                /** @description Только составляющие проекта, без общего оклада */
+                projectId?: string;
+                employeeId?: string;
+                recipientType?: "EMPLOYEE" | "PARTNER";
+                /** @description Часть имени получателя */
+                q?: string;
+                section?: "CURRENT" | "INCOMING" | "FUTURE" | "SEPARATE" | "UNDECIDED";
+                /** @description true — только то, что не даёт утвердить ведомость */
+                issues?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProductionStatementRecipientResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_totals: {
+        parameters: {
+            query?: {
+                /** @description Версия ведомости; по умолчанию — действующая */
+                revision?: number;
+                /** @description Только составляющие проекта, без общего оклада */
+                projectId?: string;
+                employeeId?: string;
+                recipientType?: "EMPLOYEE" | "PARTNER";
+                /** @description Часть имени получателя */
+                q?: string;
+                section?: "CURRENT" | "INCOMING" | "FUTURE" | "SEPARATE" | "UNDECIDED";
+                /** @description true — только то, что не даёт утвердить ведомость */
+                issues?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProductionStatementSelectionResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_options: {
+        parameters: {
+            query?: {
+                /** @description Версия ведомости; по умолчанию — действующая */
+                revision?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ProductionStatementOptionsResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_lines: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Версия ведомости; по умолчанию — действующая */
+                revision?: number;
+                /** @description Только составляющие проекта, без общего оклада */
+                projectId?: string;
+                employeeId?: string;
+                recipientType?: "EMPLOYEE" | "PARTNER";
+                /** @description Часть имени получателя */
+                q?: string;
+                section?: "CURRENT" | "INCOMING" | "FUTURE" | "SEPARATE" | "UNDECIDED";
+                /** @description true — только то, что не даёт утвердить ведомость */
+                issues?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProductionStatementLineResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementsController_changes: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                /** @description Версия ведомости; по умолчанию — действующая */
+                revision?: number;
+                /** @description PREVIOUS — с прежней версией; RUN — с действующим расчётом: что даст «Обновить» */
+                against: "PREVIOUS" | "RUN";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProductionStatementChangeResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
                     };
                 };
             };

@@ -30,6 +30,17 @@ import { PrismaPayrollEntryStore } from './infrastructure/production-payroll/pay
 import { PrismaPayrollMonthSources } from './infrastructure/production-payroll/payroll-month.sources';
 import { PrismaPayrollRegistry } from './infrastructure/production-payroll/payroll-registry';
 import { PrismaPayrollRunStore } from './infrastructure/production-payroll/payroll-run.store';
+import { ProductionStatementsController } from './api/production-statements.controller';
+import { PayrollStatementsService } from './application/payroll-statement/payroll-statements.service';
+import { StatementContents } from './application/payroll-statement/statement-content';
+import { StatementLinesQuery } from './application/payroll-statement/statement-lines-query';
+import { StatementQuery } from './application/payroll-statement/statement-query';
+import { StatementRegistry } from './application/payroll-statement/statement-registry';
+import { StatementSources } from './application/payroll-statement/statement-sources';
+import { StatementStore } from './application/payroll-statement/statement-store';
+import { PrismaStatementRegistry } from './infrastructure/payroll-statement/statement.registry';
+import { PrismaStatementSources } from './infrastructure/payroll-statement/statement.sources';
+import { PrismaStatementStore } from './infrastructure/payroll-statement/statement.store';
 import { SalaryDirectionsController } from './api/salary-directions.controller';
 import { EmployeeHomes } from './application/payroll-statement/employee-homes';
 import { SalaryDirectionsService } from './application/payroll-statement/salary-directions.service';
@@ -143,6 +154,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     ProductionPayrollRegistryController,
     ProductionPayrollSourcesController,
     SalaryDirectionsController,
+    ProductionStatementsController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -181,6 +193,13 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollAdjustmentsService,
     EmployeeHomes,
     SalaryDirectionsService,
+    StatementContents,
+    StatementQuery,
+    StatementLinesQuery,
+    PayrollStatementsService,
+    { provide: StatementSources, useClass: PrismaStatementSources },
+    { provide: StatementStore, useClass: PrismaStatementStore },
+    { provide: StatementRegistry, useClass: PrismaStatementRegistry },
     CommissionFactsService,
     SalaryAmountsService,
     AccrualRates,

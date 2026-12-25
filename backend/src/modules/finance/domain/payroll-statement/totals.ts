@@ -17,6 +17,8 @@ export interface StatementTotals {
   readonly partners: GroupTotals;
   /** Строки, которые не дают утвердить ведомость. */
   readonly issueCount: number;
+  /** Из них — без направления для оклада: исправляется в карточке сотрудника. */
+  readonly undecidedCount: number;
   readonly awaitingCount: number;
   /** Оклады и поправки, которые учитывает другое направление. */
   readonly separateCount: number;
@@ -40,6 +42,7 @@ export function statementTotals(
     partners: groupTotals(lines.filter(({ isPartner }) => isPartner)),
     issueCount: lines.filter((line) => hasGaps(line) || isUndecided(line))
       .length,
+    undecidedCount: lines.filter(isUndecided).length,
     awaitingCount: lines.filter(({ state }) => state === 'AWAITING_EVENT')
       .length,
     separateCount: lines.filter(({ section }) => section === 'SEPARATE').length,

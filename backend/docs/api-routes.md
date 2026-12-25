@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 376.
+Всего маршрутов: 386.
 
 ## analytics
 
@@ -289,6 +289,16 @@
 | `PUT /finance/production-payroll/commissions/:periodId` | `accrual.calculate` | Подтвердить оплату клиента и базу комиссии |
 | `GET /finance/production-payroll/salaries/:employeeId/:month` | `accrual.basis.read` | Внесённый оклад за неполный месяц |
 | `PUT /finance/production-payroll/salaries/:employeeId/:month` | `accrual.calculate` | Внести или отменить оклад за неполный месяц |
+| `GET /finance/production-payroll/statements/months/:month` | `accrual.read` | Ведомость месяца и расчёт, из которого её формируют |
+| `POST /finance/production-payroll/statements` | `accrual.calculate` | Сформировать ведомость или обновить черновик |
+| `GET /finance/production-payroll/statements/:id` | `accrual.read` | Статус, актуальность, итоги и доступные действия |
+| `GET /finance/production-payroll/statements/:id/versions` | `accrual.read` | Версии ведомости, новые сверху |
+| `GET /finance/production-payroll/statements/:id/events` | `accrual.read` | История решений: кто, когда, какая версия, причина |
+| `GET /finance/production-payroll/statements/:id/recipients` | `accrual.read` | Одна строка на получателя |
+| `GET /finance/production-payroll/statements/:id/totals` | `accrual.read` | Итоги выборки по тем же фильтрам, что у списка |
+| `GET /finance/production-payroll/statements/:id/options` | `accrual.read` | Проекты и получатели версии для фильтров |
+| `GET /finance/production-payroll/statements/:id/lines` | `accrual.basis.read` | Расшифровка: строки версии с основаниями и переносами |
+| `GET /finance/production-payroll/statements/:id/changes` | `accrual.basis.read` | Построчная разница с прежней версией или действующим расчётом |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -566,7 +576,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 284.
+Всего кодов: 286.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -732,7 +742,9 @@
 | `PAYROLL_RULES_MONTH_LOCKED` | 409 | Этот или более поздний месяц уже подтверждён или закрыт. Выберите месяц после него |
 | `PAYROLL_RULES_PUBLISHED` | 409 | Опубликованные правила не меняются. Создайте новую версию с нужного месяца |
 | `PAYROLL_RUN_OUTDATED` | 409 | Расчёт уже обновили. Посмотрите новую версию и при необходимости пересчитайте |
+| `PAYROLL_STATEMENT_EMPTY` | 409 | В расчёте месяца нет ни одной строки: формировать нечего |
 | `PAYROLL_STATEMENT_LOCKED` | 409 | Ведомость за этот месяц утверждена: суммы в ней не меняются. Оформите поправку в открытом месяце |
+| `PAYROLL_STATEMENT_NO_RUN` | 409 | Месяц ещё не рассчитан. Сначала рассчитайте его в «Начислениях» |
 | `PAYROLL_STATEMENT_TRANSITION` | 409 | Это действие недоступно в текущем статусе ведомости. Обновите страницу |
 | `PERIOD_FACTS_INVALID` | 422 | Проверьте указанное поле данных периода |
 | `PERIOD_TERMINATION_OUTSIDE` | 422 | Дата расторжения должна быть внутри периода проекта. Исправьте дату |

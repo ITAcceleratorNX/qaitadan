@@ -140,10 +140,19 @@ export class PayrollRegistryQuery {
 }
 
 /** Куда этому пользователю можно перейти из строки: ссылка на закрытую карточку не нужна. */
-const linksFor = (access: AccessContext, directionId: string) => ({
+export const linksFor = (access: AccessContext, directionId: string) => ({
   project: access.allows(P.PROJECT_READ, directionId, {}),
   task: access.allows(P.TASK_READ, directionId, {}),
   terms: access.allows(P.COMPENSATION_READ, null, {}),
+});
+
+export const lineLinks = (
+  line: Pick<RegistryLine, 'project' | 'task' | 'recipient'>,
+  links: ReturnType<typeof linksFor>,
+) => ({
+  projectId: links.project ? (line.project?.id ?? null) : null,
+  taskId: links.task ? (line.task?.id ?? null) : null,
+  termsEmployeeId: links.terms ? line.recipient.id : null,
 });
 
 function presentLine(
@@ -159,10 +168,6 @@ function presentLine(
       line.amount !== null && previous?.amount != null
         ? difference(line.amount, previous.amount)
         : null,
-    links: {
-      projectId: links.project ? (line.project?.id ?? null) : null,
-      taskId: links.task ? (line.task?.id ?? null) : null,
-      termsEmployeeId: links.terms ? line.recipient.id : null,
-    },
+    links: lineLinks(line, links),
   };
 }

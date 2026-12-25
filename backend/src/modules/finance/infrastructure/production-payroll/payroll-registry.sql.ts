@@ -2,7 +2,11 @@ import { Prisma } from '@prisma/client';
 import type { RegistryFilter } from '../../application/production-payroll/payroll-registry';
 
 /** Условия на получателя; состояние строк проверяется после группировки. */
-function recipientWhere({ employeeId, recipientType, q }: RegistryFilter) {
+export function recipientWhere({
+  employeeId,
+  recipientType,
+  q,
+}: RegistryFilter) {
   const text = q?.trim();
   return Prisma.join(
     [

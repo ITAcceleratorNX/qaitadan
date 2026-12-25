@@ -1,0 +1,154 @@
+import { randomUUID } from 'node:crypto';
+import type { TestApp } from './app';
+import { type ApiClient, dataOf } from './http';
+import { DECEMBER, payrollStand } from './production-payroll';
+
+export const STATEMENTS = '/finance/production-payroll/statements';
+
+interface GroupView {
+  readonly recipientCount: number;
+  readonly accrued: string;
+  readonly incoming: string;
+  readonly payable: string;
+  readonly future: string;
+}
+export interface StatementView {
+  readonly id: string;
+  readonly status: string;
+  readonly revision: number;
+  readonly version: number;
+  readonly run: { readonly id: string; readonly versionNo: number };
+  readonly totals: {
+    readonly employees: GroupView;
+    readonly partners: GroupView;
+    readonly issueCount: number;
+    readonly undecidedCount: number;
+    readonly awaitingCount: number;
+    readonly separateCount: number;
+  };
+  readonly isCurrent: boolean;
+  readonly update: {
+    readonly runId: string;
+    readonly changedCount: number;
+    readonly difference: string;
+  } | null;
+  readonly blockers: string[];
+  readonly mismatches: { readonly key: string; readonly reason: string }[];
+  readonly isMonthOver: boolean;
+  readonly allowedActions: string[];
+}
+export interface StatementMonthView {
+  readonly run: { readonly id: string; readonly versionNo: number } | null;
+  readonly canForm: boolean;
+  readonly periodStatus: string;
+  readonly statement: StatementView | null;
+}
+export interface StatementRecipientView extends Omit<
+  GroupView,
+  'recipientCount'
+> {
+  readonly employeeId: string;
+  readonly employeeName: string;
+  readonly recipientType: string;
+  readonly salary: string;
+  readonly projectRate: string;
+  readonly pieces: string;
+  readonly issueCount: number;
+  readonly separateCount: number;
+}
+export interface StatementLineView {
+  readonly key: string;
+  readonly section: string;
+  readonly kind: string;
+  readonly state: string;
+  readonly workMonth: string;
+  readonly amount: string | null;
+  readonly accrualId: string | null;
+  readonly gaps: string[];
+  readonly recipient: { readonly id: string };
+  readonly project: { readonly id: string } | null;
+  readonly salaryDirection: { readonly id: string } | null;
+  readonly carryover: {
+    readonly sourceMonth: string;
+    readonly amount: string;
+    readonly isAmountFixed: boolean;
+  } | null;
+}
+export interface PageView<T> {
+  readonly items: T[];
+  readonly meta: { readonly total: number };
+}
+
+/** Ещё одно направление с правилами Production: в тестовой базе такое только одно. */
+export async function secondProduction(t: TestApp) {
+  const sample = await t.prisma.direction.findUniqueOrThrow({
+    where: { id: t.directions.QAITADAN },
+  });
+  const suffix = randomUUID().slice(0, 8).toUpperCase();
+  return t.prisma.direction.create({
+    data: {
+      ...sample,
+      id: randomUUID(),
+      code: `SECOND_${suffix}`,
+      name: `Второе направление ${suffix}`,
+      contractNumberPrefix: `S${suffix}`,
+    },
+  });
+}
+
+/** Стенд расчёта и действия с ведомостью месяца через API. */
+export async function statementStand(t: TestApp) {
+  const payroll = await payrollStand(t);
+  const { directionId, financier } = payroll;
+
+  const month = async (of = DECEMBER, api: ApiClient = financier.api) =>
+    dataOf<StatementMonthView>(
+      await api
+        .get(`${STATEMENTS}/months/${of}?directionId=${directionId}`)
+        .expect(200),
+    );
+  /** Запрос формирования: по умолчанию — из того, что сейчас на экране. */
+  const request = async (
+    overrides: object = {},
+    api: ApiClient = financier.api,
+  ) => {
+    const of = 'month' in overrides ? String(overrides.month) : DECEMBER;
+    const { run, statement } = await month(of);
+    return api.post(STATEMENTS, {
+      directionId,
+      month: of,
+      runId: run?.id ?? randomUUID(),
+      expectedRevision: statement?.revision ?? null,
+      idempotencyKey: randomUUID(),
+      ...overrides,
+    });
+  };
+  const form = async (overrides: object = {}) => {
+    const response = await request(overrides);
+    expect(response.status).toBe(201);
+    return dataOf<StatementView>(response);
+  };
+  /** Рассчитать месяц и собрать из него ведомость. */
+  const compose = async (of = DECEMBER) => {
+    await payroll.calculate({ month: of });
+    return form({ month: of });
+  };
+  const read = async <T>(
+    id: string,
+    path = '',
+    query: Record<string, string> = {},
+    api: ApiClient = financier.api,
+  ) =>
+    dataOf<T>(
+      await api
+        .get(
+          `${STATEMENTS}/${id}${path}?${new URLSearchParams(query).toString()}`,
+        )
+        .expect(200),
+    );
+  const lines = async (id: string, query: Record<string, string> = {}) =>
+    (await read<PageView<StatementLineView>>(id, '/lines', query)).items;
+
+  return { ...payroll, month, request, form, compose, read, lines };
+}
+export type StatementStand = Awaited<ReturnType<typeof statementStand>>;
