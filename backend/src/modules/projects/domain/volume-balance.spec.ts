@@ -2,6 +2,8 @@ import type { DomainError } from '../../../platform/errors/domain-error';
 import {
   assertAllocationCovers,
   assertReservable,
+  planAfterHandover,
+  transferableVolume,
   volumeBalance,
   type VolumeFigures,
 } from './volume-balance';
@@ -137,5 +139,36 @@ describe('assertAllocationCovers', () => {
     expect(() => {
       assertAllocationCovers({ accepted: '0', reserved: '0' }, null);
     }).not.toThrow();
+  });
+});
+
+describe('передача остатка плана при замене', () => {
+  const editor = { allocated: '12', accepted: '8', reserved: '1' };
+
+  it('передать можно план без принятого и без незакрытых задач', () => {
+    expect(transferableVolume(editor)).toBe('3');
+    expect(transferableVolume({ ...editor, allocated: null })).toBe('0');
+    expect(planAfterHandover(editor, '3')).toBe('9');
+    expect(planAfterHandover(editor, '1')).toBe('11');
+  });
+
+  it('весь план передан — у прежнего исполнителя плана нет, а не ноль', () => {
+    expect(
+      planAfterHandover(
+        { allocated: '12', accepted: '0', reserved: '0' },
+        '12',
+      ),
+    ).toBeNull();
+  });
+
+  it('больше остатка — отказ с доступным объёмом', () => {
+    let error: DomainError | undefined;
+    try {
+      planAfterHandover(editor, '4');
+    } catch (caught) {
+      error = caught as DomainError;
+    }
+    expect(error?.code).toBe('ASSIGNMENT_HANDOVER_OVER_REMAINDER');
+    expect(error?.details).toEqual({ available: '3' });
   });
 });

@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { type AccessContext, P, type Permission } from '../../../access/policy';
-import { AdwavePayrollChanges, type ChangeSource } from '../../finance';
+import {
+  AdwavePayrollChanges,
+  type ChangeSource,
+  PayrollChanges,
+  type PayrollChangeSource,
+} from '../../finance';
 import { DocumentsFacade, type DocumentDeal } from '../../documents';
 import { ProjectRepository } from './project.repository';
 import type {
@@ -17,10 +22,16 @@ const SOURCES: Partial<Record<Permission, ChangeSource['type']>> = {
   [P.PROJECT_TEAM_WRITE]: 'TEAM',
   [P.PROJECT_PERIOD_WRITE]: 'PERIOD',
 };
+/** То же для очереди Production: выбор в команду меняет состав, остальное — сам проект. */
+const PAYROLL_SOURCES: Partial<Record<Permission, PayrollChangeSource>> = {
+  [P.PROJECT_TEAM_WRITE]: 'ASSIGNMENT',
+  [P.PROJECT_TARGET_ASSIGN]: 'ASSIGNMENT',
+};
 
 /**
  * Любая правка проекта, его периодов и команды идёт через эти блокировки, поэтому здесь же,
- * в той же транзакции, расчёт AdWave узнаёт об изменении (ТЗ 2.5 §3).
+ * в той же транзакции, об изменении узнаёт расчёт направления: AdWave (ТЗ 2.5 §3) или
+ * Production (ADR-36 п. 9).
  */
 @Injectable()
 export class ProjectLocks {
@@ -29,6 +40,7 @@ export class ProjectLocks {
     private readonly docs: DocumentsFacade,
     private readonly projects: ProjectRepository,
     private readonly changes: AdwavePayrollChanges,
+    private readonly payroll: PayrollChanges,
   ) {}
   withDeal<T>(
     access: AccessContext,
@@ -48,6 +60,8 @@ export class ProjectLocks {
     version: number | undefined,
     run: (project: ProjectRecord) => Promise<T>,
     source?: ChangeSource,
+    payrollSource: PayrollChangeSource = PAYROLL_SOURCES[permission] ??
+      'PROJECT',
   ) {
     const ref = await this.projects.get(access, id, permission);
     return this.txHost.withTransaction(async () => {
@@ -68,6 +82,12 @@ export class ProjectLocks {
             versionAfter: project.version,
           },
         );
+      else
+        await this.payroll.inProject({
+          source: payrollSource,
+          sourceId: source?.id ?? id,
+          projectId: id,
+        });
       return result;
     });
   }
@@ -108,6 +128,7 @@ export class ProjectLocks {
       project: ProjectRecord | null,
       deal: DocumentDeal | null,
     ) => Promise<T>,
+    payrollSource: PayrollChangeSource = 'ASSIGNMENT',
   ) {
     const ref = await this.projects.assignment(access, id, permission);
     const execute = async (
@@ -135,6 +156,7 @@ export class ProjectLocks {
           versionBefore: version,
           versionAfter: version + 1,
         },
+        payrollSource,
       );
     if (!ref.dealId) throw new Error('Assignment has no parent');
     return this.withDeal(access, ref.dealId, permission, undefined, (d) =>

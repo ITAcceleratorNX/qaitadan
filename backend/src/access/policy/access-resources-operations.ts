@@ -176,7 +176,7 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
     'MONEY',
     'Расчёт начислений',
     {
-      name: 'Предпросмотр и запуск расчёта месяца (черновики)',
+      name: 'Расчёт месяца (черновики), база комиссии и оклад за неполный месяц',
       adds: [P.ACCRUAL_CALCULATE],
       scopes: ['ALL'],
       sensitive: true,
@@ -184,11 +184,25 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
     [needs('accruals', 'BASIS')],
   ),
   single(
+    'payroll_statement_submit',
+    'MONEY',
+    'Отправка ведомости Production на проверку',
+    { adds: [P.ACCRUAL_STATEMENT_SUBMIT], scopes: ['ALL'], sensitive: true },
+    [needs('accruals', 'BASIS')],
+  ),
+  single(
+    'payroll_statement_return',
+    'MONEY',
+    'Возврат ведомости Production на доработку',
+    { adds: [P.ACCRUAL_STATEMENT_RETURN], scopes: ['ALL'], sensitive: true },
+    [needs('accruals', 'BASIS')],
+  ),
+  single(
     'accrual_approval',
     'MONEY',
     'Подтверждение начислений',
     {
-      name: 'Подтверждение оснований, начислений и расчётного месяца',
+      name: 'Подтверждение оснований, начислений, ведомости и расчётного месяца',
       adds: [P.ACCRUAL_APPROVE],
       scopes: ['ALL'],
       sensitive: true,
@@ -215,7 +229,7 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
     'MONEY',
     'Выгрузка начислений',
     {
-      name: 'Выгрузка реестра и отчёта AdWave по разрешённым полям',
+      name: 'Выгрузка реестра, ведомости Production и отчёта AdWave',
       adds: [P.ACCRUAL_EXPORT],
       scopes: ['ALL'],
       sensitive: true,

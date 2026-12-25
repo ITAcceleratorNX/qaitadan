@@ -33,6 +33,13 @@ export const emptyTier = (fromVolume = '0'): TierForm => ({
 /** Единица работ с точностью: 0 — только целые границы. */
 export type UnitRule = { id: string; name: string; quantityPrecision: number };
 
+/** Диапазоны по длительности ролика: единица — целые секунды. */
+export const SECONDS: UnitRule = {
+  id: 'seconds',
+  name: 'Секунды',
+  quantityPrecision: 0,
+};
+
 export type Issue = (path: (string | number)[], message: string) => void;
 
 const amount = optional(money());

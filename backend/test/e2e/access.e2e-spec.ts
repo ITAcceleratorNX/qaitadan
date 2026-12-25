@@ -162,6 +162,8 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'PUT /employees/:employeeId/payment-terms/:id': 'compensation.write',
   'POST /employees/:employeeId/payment-terms/:id/versions':
     'compensation.write',
+  'GET /employees/:employeeId/salary-directions': 'compensation.read',
+  'POST /employees/:employeeId/salary-directions': 'compensation.write',
   'GET /specializations': 'employees.read',
   'POST /specializations': 'references.write',
   'PATCH /specializations/:id': 'references.write',
@@ -175,6 +177,57 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'POST /capacity-norms/:id/archive': 'references.write',
   'POST /capacity-norms/:id/restore': 'references.write',
   'POST /capacity-norms': 'references.write',
+  'GET /finance/payroll-inputs': 'accrual.basis.read',
+  'GET /finance/payroll-inputs/employees': 'accrual.basis.read',
+  'POST /finance/production-payroll/runs': 'accrual.calculate',
+  'GET /finance/production-payroll/runs': 'accrual.read',
+  'GET /finance/production-payroll/runs/:id': 'accrual.read',
+  'GET /finance/production-payroll/runs/:id/recipients': 'accrual.read',
+  'GET /finance/production-payroll/runs/:id/totals': 'accrual.read',
+  'GET /finance/production-payroll/runs/:id/options': 'accrual.read',
+  'GET /finance/production-payroll/runs/:id/lines': 'accrual.basis.read',
+  'GET /finance/production-payroll/months/:month': 'accrual.read',
+  'POST /finance/production-payroll/adjustments': 'accrual.adjust',
+  'POST /finance/production-payroll/adjustments/:id/cancel': 'accrual.adjust',
+  'GET /finance/production-payroll/commissions/:periodId': 'accrual.basis.read',
+  'PUT /finance/production-payroll/commissions/:periodId': 'accrual.calculate',
+  'GET /finance/production-payroll/salaries/:employeeId/:month':
+    'accrual.basis.read',
+  'PUT /finance/production-payroll/salaries/:employeeId/:month':
+    'accrual.calculate',
+  'GET /finance/production-payroll/statements/months/:month': 'accrual.read',
+  'POST /finance/production-payroll/statements': 'accrual.calculate',
+  'GET /finance/production-payroll/statements/:id': 'accrual.read',
+  'POST /finance/production-payroll/statements/:id/submit':
+    'accrual.statement.submit',
+  'POST /finance/production-payroll/statements/:id/return':
+    'accrual.statement.return',
+  'POST /finance/production-payroll/statements/:id/approve': 'accrual.approve',
+  'POST /finance/production-payroll/statements/:id/close':
+    'accrual.period.close',
+  'GET /finance/production-payroll/statements/:id/carryovers':
+    'accrual.basis.read',
+  'GET /finance/production-payroll/statements/:id/discrepancies':
+    'accrual.basis.read',
+  'POST /finance/production-payroll/statements/:id/corrections':
+    'accrual.adjust',
+  'POST /finance/production-payroll/statements/:id/corrections/existing':
+    'accrual.adjust',
+  'GET /finance/production-payroll/statements/:id/export': 'accrual.export',
+  'GET /finance/production-payroll/parts': 'accrual.basis.read',
+  'GET /finance/production-payroll/statements/:id/versions': 'accrual.read',
+  'GET /finance/production-payroll/statements/:id/events': 'accrual.read',
+  'GET /finance/production-payroll/statements/:id/recipients': 'accrual.read',
+  'GET /finance/production-payroll/statements/:id/totals': 'accrual.read',
+  'GET /finance/production-payroll/statements/:id/options': 'accrual.read',
+  'GET /finance/production-payroll/statements/:id/lines': 'accrual.basis.read',
+  'GET /finance/production-payroll/statements/:id/changes':
+    'accrual.basis.read',
+  'GET /finance/payroll-rules': 'finance.parameters.read',
+  'GET /finance/payroll-rules/effective': 'finance.parameters.read',
+  'POST /finance/payroll-rules': 'finance.parameters.write',
+  'PUT /finance/payroll-rules/:id': 'finance.parameters.write',
+  'POST /finance/payroll-rules/:id/publish': 'finance.parameters.activate',
   'GET /finance/adwave-schemes': 'base_rates.read',
   'POST /finance/adwave-schemes': 'base_rates.write',
   'PUT /finance/adwave-schemes/:id': 'base_rates.write',

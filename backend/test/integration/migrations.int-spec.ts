@@ -6,6 +6,7 @@ import {
   createClient,
   createDeal,
   createProjectWithoutTerms,
+  createSnapshotProject,
 } from '../support/factories';
 
 /**
@@ -574,6 +575,40 @@ describe('Миграция причины замены и условий опл�
   });
 });
 
+describe('Миграция отрезков условий назначения', () => {
+  it('у назначения со ставкой — один отрезок с начала участия, без ставки отрезков нет', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'assignment_term_segments' });
+      const { project, paymentTerm } = await createSnapshotProject(prisma);
+      await createSnapshotProject(prisma);
+      const pinned = await prisma.projectAssignment.findFirstOrThrow({
+        where: { projectId: project.id },
+      });
+      await prisma.projectAssignment.update({
+        where: { id: pinned.id },
+        data: { paymentTermId: paymentTerm.id },
+      });
+      applyMigrations(database.url);
+      expect(
+        await prisma.projectAssignmentTerm.findMany({
+          select: { assignmentId: true, paymentTermId: true, validFrom: true },
+        }),
+      ).toEqual([
+        {
+          assignmentId: pinned.id,
+          paymentTermId: paymentTerm.id,
+          validFrom: pinned.validFrom,
+        },
+      ]);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
 describe('Миграция пункта стратсессии и событий на целый день', () => {
   it('проведённая стратсессия становится пунктом «Проведена», события остаются по времени', async () => {
     const database = await createEmptyDatabase();
@@ -1036,6 +1071,95 @@ describe('Миграция условий оплаты AdWave (ТЗ 2.1)', () =>
         { code: 'QAITADAN', adwavePay: false },
         { code: 'ADWAVE', adwavePay: true },
       ]);
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция правил оплаты Production (ТЗ 3.1)', () => {
+  it('прежние ставки остаются за договорный период и без процента, суммы не меняются', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'commission_scheme' });
+      const f = await createProjectWithoutTerms(prisma);
+      const [specialization] = await prisma.$queryRaw<[{ id: string }]>`
+        SELECT id FROM specializations WHERE code = 'VIDEO_EDITOR'`;
+      await prisma.$executeRaw`
+        INSERT INTO payment_terms (id, employee_id, scheme, fixed_amount, per_project_amount, comment, valid_from, updated_at)
+        VALUES
+          (gen_random_uuid(), ${f.employee.id}::uuid, 'FIXED', 300000, NULL, NULL, '2026-01-01', now()),
+          (gen_random_uuid(), ${f.employee.id}::uuid, 'PER_PROJECT', NULL, 80000, NULL, '2026-01-01', now()),
+          (gen_random_uuid(), ${f.employee.id}::uuid, 'MANUAL', NULL, NULL, 'По договорённости', '2026-01-01', now())`;
+      await prisma.$executeRaw`
+        INSERT INTO role_rate_cards (id, specialization_id, scheme, rate_per_project, valid_from, reason, updated_at)
+        VALUES (gen_random_uuid(), ${specialization.id}::uuid, 'PER_PROJECT', 80000, '2026-01-01', 'Прежняя', now())`;
+      applyMigrations(database.url);
+      const terms = await prisma.paymentTerm.findMany({
+        where: { employeeId: f.employee.id },
+        orderBy: { scheme: 'asc' },
+      });
+      const usual = {
+        rateBasis: 'CONTRACT_PERIOD',
+        payPercentSource: 'NOT_APPLIED',
+        overLimitRule: null,
+        commissionPercent: null,
+      };
+      expect(terms).toMatchObject([
+        { scheme: 'FIXED', rateBasis: null, payPercentSource: null },
+        { scheme: 'PER_PROJECT', ...usual },
+        { scheme: 'MANUAL', ...usual },
+      ]);
+      expect(terms[1]?.perProjectAmount?.toFixed(2)).toBe('80000.00');
+      expect(terms.map(({ version }) => version)).toEqual([1, 1, 1]);
+      expect(await prisma.roleRateCard.findFirstOrThrow()).toMatchObject({
+        ...usual,
+        tierBasis: 'VOLUME',
+      });
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция запусков расчёта Production (ТЗ 3.2)', () => {
+  it('утверждённая ставка за проект получает новый ключ и остаётся одна, сумма не меняется', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'payroll_accrual_codes' });
+      const f = await createProjectWithoutTerms(prisma);
+      const author = f.project.createdById;
+      if (!author) throw new Error('No author');
+      const assignment = await prisma.projectAssignment.findFirstOrThrow({
+        where: { projectId: f.project.id },
+      });
+      const period = await prisma.projectPeriod.findFirstOrThrow({
+        where: { projectId: f.project.id },
+      });
+      await prisma.$executeRaw`
+        INSERT INTO accrual_periods (month, updated_at) VALUES ('2026-11-01', now())`;
+      await prisma.$executeRaw`
+        INSERT INTO accruals (id, employee_id, project_id, project_period_id, assignment_id, kind,
+          status, accrual_month, amount, currency, amount_kzt, idempotency_key, created_by_id,
+          approved_by_id, approved_at, basis_confirmed_by_id, basis_confirmed_at, updated_at)
+        VALUES (gen_random_uuid(), ${f.employee.id}::uuid, ${f.project.id}::uuid,
+          ${period.id}::uuid, ${assignment.id}::uuid, 'PROJECT_RATE', 'APPROVED', '2026-11-01',
+          70000, 'KZT', 70000, ${`project:${assignment.id}:2026-11`}, ${author}::uuid,
+          ${author}::uuid, now(), ${author}::uuid, now(), now())`;
+      applyMigrations(database.url);
+      const [row, ...others] = await prisma.accrual.findMany();
+      expect(others).toEqual([]);
+      const from = assignment.validFrom.toISOString().slice(0, 10);
+      expect(row).toMatchObject({
+        status: 'APPROVED',
+        segmentFrom: assignment.validFrom,
+        idempotencyKey: `project:${assignment.id}:${period.id}:${from}:2026-11`,
+      });
+      expect(row?.amount?.toFixed(2)).toBe('70000.00');
     } finally {
       await prisma.$disconnect();
       await database.drop();

@@ -12,6 +12,8 @@ import { EmptyState } from '../../shared/ui/Feedback';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
 import { NotSet } from '../../shared/ui/Versions';
 import { Section } from '../projects/card/Section';
+import { projectLink } from '../projects/period';
+import { ReadinessBadge } from '../projects/team/PayrollCell';
 import { useReferences } from '../references/ReferencesContext';
 import { employeeWorkloadKey, workloadApi, type WorkloadNorm } from './api';
 import { NormBadge, normBounds } from './NormBadge';
@@ -77,6 +79,32 @@ function ProjectItems({ project }: { project: WorkloadProjectResponse }) {
       loading={false}
       empty={<EmptyState title="Объём не распределён" />}
     />
+  );
+}
+
+/** Период проекта и переход к нему: в карточке открывается тот же период. */
+function ProjectLinks({ project }: { project: WorkloadProjectResponse }) {
+  const { projectId, period, payrollReadiness, linked } = project;
+  const text = period
+    ? `Период ${formatDate(period.startsOn)} — ${formatDate(period.endsOn)}`
+    : 'Открыть проект';
+  const badge = payrollReadiness && (
+    <ReadinessBadge readiness={payrollReadiness} />
+  );
+  // Проект сотрудника виден по праву на загрузку, открыть можно не каждый
+  if (!linked)
+    return (
+      <span>
+        {badge} {period && text}
+      </span>
+    );
+  return (
+    <span className="button-row">
+      {badge && (
+        <Link to={projectLink(projectId, 'team', period?.id)}>{badge}</Link>
+      )}
+      <Link to={projectLink(projectId, 'scope', period?.id)}>{text}</Link>
+    </span>
   );
 }
 
@@ -196,19 +224,7 @@ export function EmployeeWorkloadTab({ employeeId }: { employeeId: string }) {
                 key={project.projectId}
                 id={`workload-${project.projectId}`}
                 title={project.projectName}
-                action={
-                  // Проект сотрудника виден по праву на загрузку, открыть можно не каждый
-                  project.linked ? (
-                    <Link to={`/projects/list/${project.projectId}?tab=scope`}>
-                      {project.period
-                        ? `Период ${formatDate(project.period.startsOn)} — ${formatDate(project.period.endsOn)}`
-                        : 'Открыть проект'}
-                    </Link>
-                  ) : (
-                    project.period &&
-                    `Период ${formatDate(project.period.startsOn)} — ${formatDate(project.period.endsOn)}`
-                  )
-                }
+                action={<ProjectLinks project={project} />}
               >
                 <ProjectItems project={project} />
               </Section>

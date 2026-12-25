@@ -16,7 +16,8 @@ type Actor = Awaited<ReturnType<typeof projectActor>>;
 
 /**
  * ТЗ финансов §4, §11 (ADR-29 D1–D2): приёмка задачи создаёт сдельную строку в той же
- * транзакции. Ролики 30, 50, 75 сек. → 3 500 + 5 500 + 7 500 = 16 500 ₸.
+ * транзакции. Ролики 30, 50, 75 сек. → 3 500 + 5 500 + 7 500 = 16 500 ₸, строка на каждый ролик
+ * (ADR-36 п. 3).
  */
 describe('Финансы: сдельное начисление при приёмке', () => {
   let t: TestApp;
@@ -126,7 +127,7 @@ describe('Финансы: сдельное начисление при приё�
     );
   }
 
-  it('подтверждённый месяц не принимает строк: приёмка откатывается целиком; после переоткрытия — 16 500 ₸ одной строкой', async () => {
+  it('подтверждённый месяц не принимает строк: приёмка откатывается целиком; после переоткрытия — 16 500 ₸, строка на ролик', async () => {
     const member = await editor(true);
     const task = await submitted(member, [30, 50, 75]);
     const month = new Date('2026-12-01');
@@ -165,9 +166,24 @@ describe('Финансы: сдельное начисление при приё�
         .post(`/tasks/${task.id}/accept`, { version: task.version })
         .expect(200),
     );
-    const row = await t.prisma.accrual.findUniqueOrThrow({
-      where: { idempotencyKey: `acceptance:${acceptance.id}:PER_UNIT` },
+    const rows = await t.prisma.accrual.findMany({
+      where: { taskAcceptanceId: acceptance.id },
+      orderBy: { unitNo: 'asc' },
     });
+    expect(
+      rows.map((row) => [
+        row.unitNo,
+        row.idempotencyKey,
+        row.amount?.toFixed(2),
+        row.amountKzt?.toFixed(2),
+      ]),
+    ).toEqual([
+      [1, `acceptance:${acceptance.id}:PER_UNIT:1`, '3500.00', '3500.00'],
+      [2, `acceptance:${acceptance.id}:PER_UNIT:2`, '5500.00', '5500.00'],
+      [3, `acceptance:${acceptance.id}:PER_UNIT:3`, '7500.00', '7500.00'],
+    ]);
+    const row = rows[1];
+    if (!row) throw new Error('No accrual');
     expect(row).toMatchObject({
       kind: 'PER_UNIT',
       status: 'DRAFT',
@@ -180,19 +196,14 @@ describe('Финансы: сдельное начисление при приё�
       blockerCode: null,
       currency: 'KZT',
       createdById: lead.user.id,
-      formulaVersion: 'accruals-v2',
+      formulaVersion: 'accruals-v3',
     });
-    expect(row.amount?.toFixed(2)).toBe('16500.00');
-    expect(row.amountKzt?.toFixed(2)).toBe('16500.00');
-    expect(row.quantity?.toString()).toBe('3');
+    expect(row.quantity?.toString()).toBe('1');
     expect(row.accrualMonth).toEqual(month);
     expect(row.breakdown).toMatchObject({
-      formula: 'Σ tier(durationSeconds)',
-      items: [
-        { position: 1, durationSeconds: 30, rate: '3500.00' },
-        { position: 2, durationSeconds: 50, rate: '5500.00' },
-        { position: 3, durationSeconds: 75, rate: '7500.00' },
-      ],
+      formula: 'tier(durationSeconds)',
+      position: 2,
+      durationSeconds: 50,
     });
     expect(row.paymentTermSnapshot).toMatchObject({
       scheme: 'PER_UNIT',
@@ -215,7 +226,7 @@ describe('Финансы: сдельное начисление при приё�
       await t.prisma.accrual.count({
         where: { taskAcceptanceId: acceptance.id },
       }),
-    ).toBe(1);
+    ).toBe(3);
   });
 
   it('ставка не согласована — приёмка проходит, строка «Требует уточнения» без суммы', async () => {

@@ -111,3 +111,8 @@
   padding: 0;
   min-width: 0;
 }
+
+/* Нормативы над таблицей условий: справка не прилипает к таблице */
+.norm-summary {
+  margin-bottom: var(--space-4);
+}

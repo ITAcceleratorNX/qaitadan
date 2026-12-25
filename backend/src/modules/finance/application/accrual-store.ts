@@ -28,6 +28,9 @@ export interface CalculatedAccrual extends LineInKzt {
   readonly assignmentId: string | null;
   readonly paymentTermId: string | null;
   readonly taskAcceptanceId: string | null;
+  readonly segmentFrom: BusinessDate | null;
+  /** Номер ролика; null — строка не за отдельную единицу. */
+  readonly unitNo: number | null;
   readonly actorUserId: string;
 }
 
@@ -68,9 +71,14 @@ export abstract class AccrualStore {
     actorUserId: string,
     at: Date,
   ): Promise<StoredAccrual>;
-  /** Пересчёт черновика или строки «Требует уточнения» с тем же ключом. */
+  /**
+   * Пересчёт черновика или строки «Требует уточнения» с тем же ключом. `keepBasis` — сумма и
+   * условия прежние, обновляется только расшифровка: подтверждение основания остаётся.
+   */
   abstract recalculate(
     id: string,
     row: CalculatedAccrual,
+    options?: { readonly keepBasis: boolean },
   ): Promise<StoredAccrual>;
+  abstract cancel(id: string): Promise<StoredAccrual>;
 }

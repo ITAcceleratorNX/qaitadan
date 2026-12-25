@@ -73,7 +73,13 @@ export class TaskVolumes extends TaskVolumeReader {
         stage: true,
         validFrom: true,
         validTo: true,
-        paymentTermId: true,
+        // Ставка на эту дату: будущая смена условий её не меняет (ADR-35 п. 4)
+        terms: {
+          where: { validFrom: { lte: day } },
+          orderBy: { validFrom: 'desc' },
+          take: 1,
+          select: { paymentTermId: true },
+        },
       },
     });
     if (!row) throw new DomainError('TASK_ASSIGNMENT_INVALID');
@@ -84,7 +90,7 @@ export class TaskVolumes extends TaskVolumeReader {
         row.stage === 'CONFIRMED' &&
         row.validFrom <= day &&
         (row.validTo === null || row.validTo > day),
-      paymentTermId: row.paymentTermId,
+      paymentTermId: row.terms[0]?.paymentTermId ?? null,
     };
   }
 

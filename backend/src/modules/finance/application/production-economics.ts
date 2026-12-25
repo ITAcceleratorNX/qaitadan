@@ -1,9 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { BusinessDate } from '../../../platform/time/business-date';
-import { inKzt } from '../domain/accruals/accrual-line';
-import { calculateMonth } from '../domain/accruals/month-calculation';
-import { previewMonth } from '../domain/accruals/month-preview';
 import {
   compareRoles,
   costsByMonth,
@@ -24,7 +21,7 @@ import {
   type FallbackProfile,
 } from './adwave-economics-source';
 import type { RefreshState } from './adwave-payroll-refresh-query';
-import { AccrualPeriodStore } from './accrual-period-store';
+import { PayrollMonthEngine } from './production-payroll/payroll-month-engine';
 import {
   ProductionEconomicsSources,
   type StoredProjectCosts,
@@ -51,7 +48,7 @@ export type ProductionView =
 export class ProductionEconomics {
   constructor(
     private readonly sources: ProductionEconomicsSources,
-    private readonly months: AccrualPeriodStore,
+    private readonly engine: PayrollMonthEngine,
     // Профиль на дату без плана выбирается одинаково для всех направлений
     private readonly profiles: AdwaveEconomicsSources,
   ) {}
@@ -184,36 +181,26 @@ export class ProductionEconomics {
    * корректировкой.
    */
   private async check(month: BusinessDate): Promise<MonthCheck> {
-    const [sources, stored] = [
-      await this.months.sources(month),
-      await this.months.monthLines(month),
-    ];
-    const items = previewMonth(
-      calculateMonth(sources).map((c) => ({
-        ...c,
-        line: inKzt(c.line, null).line,
-      })),
-      stored,
-    );
+    const { plans } = await this.engine.evaluate('ALL', month);
     return {
-      missing: items.flatMap(({ outcome, calculated }) =>
-        outcome === 'NEW' && calculated
+      missing: plans.flatMap(({ outcome, line }) =>
+        outcome === 'NEW' &&
+        (line?.kind === 'SALARY' || line?.kind === 'PROJECT_RATE')
           ? [
               {
-                kind:
-                  calculated.line.kind === 'SALARY'
-                    ? ('SALARY' as const)
-                    : ('PROJECT_RATE' as const),
+                kind: line.kind,
                 month,
-                employeeId: calculated.employeeId,
-                assignmentId: calculated.assignmentId,
+                employeeId: line.employeeId,
+                assignmentId: line.assignmentId,
               },
             ]
           : [],
       ),
       outdated: new Set(
-        items.flatMap(({ outcome, stored: row }) =>
-          row && (outcome === 'CHANGED' || outcome === 'STALE') ? [row.id] : [],
+        plans.flatMap(({ outcome, stored }) =>
+          stored && (outcome === 'CHANGED' || outcome === 'STALE')
+            ? [stored.id]
+            : [],
         ),
       ),
     };

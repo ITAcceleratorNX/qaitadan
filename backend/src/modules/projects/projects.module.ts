@@ -33,6 +33,12 @@ import { ProjectQueries } from './application/project-queries';
 import { ProjectsService } from './application/projects.service';
 import { ProjectPeriodsService } from './application/project-periods.service';
 import { ProlongationSource } from './application/prolongation-source';
+import { AssignmentTermsService } from './application/assignment-terms.service';
+import { AssignmentPayPercentsService } from './application/assignment-pay-percents.service';
+import { PayPercentStore } from './application/pay-percent.store';
+import { PrismaPayPercentStore } from './infrastructure/pay-percent.store';
+import { AssignmentPayPercentsController } from './api/assignment-pay-percents.controller';
+import { TeamRequestsService } from './application/team-requests.service';
 import { AssignmentsService } from './application/assignments.service';
 import { AssignmentShares } from './application/assignment-shares';
 import { PeriodFactsService } from './application/period-facts.service';
@@ -64,6 +70,7 @@ import { ProlongationsController } from './api/prolongations.controller';
     ProjectPeriodsController,
     ProjectScopeController,
     ProjectAssignmentsController,
+    AssignmentPayPercentsController,
     PreliminaryTeamController,
     ReturnDealController,
     ProlongationsController,
@@ -77,6 +84,8 @@ import { ProlongationsController } from './api/prolongations.controller';
     ProjectAudit,
     ProjectBootstrap,
     AssignmentConversion,
+    AssignmentTermsService,
+    AssignmentPayPercentsService,
     AssignmentRateFill,
     LaunchProjectUseCase,
     LaunchQueue,
@@ -98,6 +107,7 @@ import { ProlongationsController } from './api/prolongations.controller';
     ProjectPeriodsService,
     ProlongationSource,
     AssignmentsService,
+    TeamRequestsService,
     AssignmentShares,
     PeriodFactsService,
     QualityEvaluationsService,
@@ -108,6 +118,7 @@ import { ProlongationsController } from './api/prolongations.controller';
     AssignmentWriter,
     { provide: ProjectRepository, useClass: PrismaProjectRepository },
     { provide: ScopeAllocationRepository, useClass: ScopeLinkWriter },
+    { provide: PayPercentStore, useClass: PrismaPayPercentStore },
   ],
 })
 export class ProjectsModule {}

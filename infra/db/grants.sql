@@ -73,12 +73,34 @@ REVOKE DELETE ON adwave_payroll_refreshes FROM app_runtime;
 REVOKE UPDATE, DELETE ON adwave_payroll_changes FROM app_runtime;
 GRANT UPDATE (run_id) ON adwave_payroll_changes TO app_runtime;
 
+-- Ключ повтора запроса пишется один раз вместе с результатом (ADR-35).
+REVOKE UPDATE, DELETE ON idempotent_requests FROM app_runtime;
+
 -- История этапов неизменяема: исправления — новым событием.
 REVOKE UPDATE, DELETE ON "deal_stage_history", "deal_notes", "contract_approvals", "proposal_confirmations" FROM app_runtime;
 
 -- Условия периода и история назначений не удаляются приложением.
 REVOKE UPDATE, DELETE ON project_scope_items FROM app_runtime;
 REVOKE DELETE ON projects, project_periods, project_assignments, project_strategy_sessions FROM app_runtime;
+-- Отрезок условий назначения: исправляются только условия, начало и назначение — нет (ADR-35).
+REVOKE UPDATE, DELETE ON project_assignment_terms FROM app_runtime;
+GRANT UPDATE (payment_term_id, updated_at) ON project_assignment_terms TO app_runtime;
+
+-- Процент для оплаты: новая версия вместо исправления (ADR-35).
+REVOKE UPDATE, DELETE ON assignment_pay_percents FROM app_runtime;
+
+-- Запуски расчёта Production (ADR-36): строки версии — снимок. У запуска меняются только статус
+-- и время проверки, у изменения источника — отметки обработки.
+REVOKE UPDATE, DELETE ON payroll_runs, payroll_run_lines, payroll_changes FROM app_runtime;
+GRANT UPDATE (status, superseded_at, refreshed_at) ON payroll_runs TO app_runtime;
+GRANT UPDATE (handled_at, attempts, next_attempt_at, error_code) ON payroll_changes TO app_runtime;
+-- Подтверждённые суммы — версии: исправление добавляет новую.
+REVOKE UPDATE, DELETE ON commission_confirmations, salary_month_amounts FROM app_runtime;
+
+-- Ведомости Production (ADR-37): версии, строки, история, переносы и связи поправок пишутся один
+-- раз; у ведомости меняются статус, действующая версия и отметки решений.
+REVOKE UPDATE, DELETE ON salary_statement_directions, payroll_statements, payroll_statement_versions, payroll_statement_lines, payroll_statement_events, payroll_carryovers, payroll_statement_corrections FROM app_runtime;
+GRANT UPDATE (status, revision, approved_by_id, approved_at, closed_by_id, closed_at, version, updated_at) ON payroll_statements TO app_runtime;
 
 -- Роли только архивируются: у их держателей и в журнале остаются ссылки (ADR-26).
 -- Системные роли не меняются и через UPDATE — это запрещает триггер trg_roles_protected.
@@ -119,7 +141,7 @@ REVOKE DELETE ON tasks, events, communication_channels FROM app_runtime;
 
 -- Неизменяемые снимки экономики и журнал начислений (PR-7).
 REVOKE UPDATE, DELETE ON economics_calculations, economics_fot_lines FROM app_runtime;
-REVOKE DELETE ON accruals, financial_parameter_sets FROM app_runtime;
+REVOKE DELETE ON accruals, financial_parameter_sets, payroll_rule_sets FROM app_runtime;
 -- Расчётные месяцы и подтверждённые месяцы календаря не удаляются приложением (ADR-29);
 -- подтверждение месяца календаря не меняется, его только снимают.
 REVOKE DELETE ON accrual_periods FROM app_runtime;

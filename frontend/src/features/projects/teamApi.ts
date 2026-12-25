@@ -4,6 +4,8 @@ import { fetchAll, type PageRequest } from '../../shared/api/page';
 import type {
   AssignmentDto,
   EndAssignmentDto,
+  PayPercentDto,
+  PaymentTermChoiceDto,
   ReplaceAssignmentDto,
   TransferAssignmentDto,
   TeamAssignmentResponse,
@@ -17,19 +19,26 @@ export type Candidate = TeamCandidateResponse;
 const byId = (id: string) => ({ params: { path: { id } } });
 
 /** Назначение действует, пока не закрыто причиной. */
-export const isOpen = (row: TeamRow) => row.endReason === null;
+export const isOpen = (row: Pick<TeamRow, 'endReason'>) =>
+  row.endReason === null;
 
 /**
  * Состав проекта, подбор и объёмы (ТЗ проектов §4–5). Опер. директор работает
  * обычными маршрутами, тимлид Adwave — `target`-маршрутами для своих таргетологов.
  */
 export const teamApi = {
-  /** Вся команда проекта с историей: участников немного, страницы склеиваются. */
-  all: (projectId: string, signal?: AbortSignal) =>
+  /**
+   * Вся команда проекта с историей: участников немного, страницы склеиваются. Готовность к
+   * расчёту — за выбранный период, без него — за последний.
+   */
+  all: (projectId: string, signal?: AbortSignal, periodId?: string) =>
     fetchAll((page) =>
       unwrap(
         api.GET('/api/v1/projects/{id}/assignments', {
-          params: { path: { id: projectId }, query: page },
+          params: {
+            path: { id: projectId },
+            query: { ...page, ...(periodId && { periodId }) },
+          },
           signal,
         }),
       ),
@@ -94,23 +103,37 @@ export const teamApi = {
         { ...byId(id), body },
       ),
     ),
-  paymentTerm: (
-    id: string,
-    version: number,
-    paymentTermId: string | null,
-    reason: string,
-  ) =>
+  paymentTerm: (id: string, body: PaymentTermChoiceDto) =>
     unwrap(
       api.PUT('/api/v1/project-assignments/{id}/payment-term', {
         ...byId(id),
-        body: { version, paymentTermId, reason },
+        body,
       }),
     ),
-  scopeItems: (projectId: string, signal?: AbortSignal) =>
+  /** Решения по проценту: все периоды участия, новые первыми */
+  payPercents: (id: string, page: PageRequest, signal?: AbortSignal) =>
+    unwrap(
+      api.GET('/api/v1/project-assignments/{id}/pay-percents', {
+        params: { path: { id }, query: page },
+        signal,
+      }),
+    ),
+  /** version — назначения */
+  choosePercent: (id: string, body: PayPercentDto) =>
+    unwrap(
+      api.PUT('/api/v1/project-assignments/{id}/pay-percent', {
+        ...byId(id),
+        body,
+      }),
+    ),
+  scopeItems: (projectId: string, signal?: AbortSignal, periodId?: string) =>
     fetchAll((page) =>
       unwrap(
         api.GET('/api/v1/projects/{id}/scope-items', {
-          params: { path: { id: projectId }, query: page },
+          params: {
+            path: { id: projectId },
+            query: { ...page, ...(periodId && { periodId }) },
+          },
           signal,
         }),
       ),

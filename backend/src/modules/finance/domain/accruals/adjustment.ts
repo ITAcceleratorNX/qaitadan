@@ -6,6 +6,7 @@ export interface AdjustedSource {
   readonly id: string;
   readonly kind: string;
   readonly status: string;
+  readonly accrualMonth: string;
   readonly amount: string | null;
   readonly currency: string;
   readonly fxRate: string | null;
@@ -28,22 +29,26 @@ export interface AdjustmentAmounts {
 
 /**
  * Корректировка (ADR-29 D6): подписанная дельта к утверждённой строке. Исходная строка и
- * закрытый месяц не меняются; итог основания не может стать отрицательным.
+ * закрытый месяц не меняются; итог основания не может стать отрицательным. `draftsOf` —
+ * расчётный месяц Production: в нём поправка относится и к черновику этого месяца, сумма
+ * которого ещё пересчитается, поэтому итог не проверяется (ADR-36 п. 8).
  */
 export function adjustment(
   source: AdjustedSource,
   delta: string,
+  { draftsOf }: { readonly draftsOf?: string } = {},
 ): AdjustmentAmounts | AdjustmentProblem {
   // Корректируется только исходная строка: у корректировки корректировки не бывает
   if (source.kind === 'ADJUSTMENT') return 'ACCRUAL_ADJUSTMENT_INVALID';
-  if (source.status !== 'APPROVED' || source.amount === null)
+  const isDraft = source.status === 'DRAFT' && source.accrualMonth === draftsOf;
+  if (!(source.status === 'APPROVED' || isDraft) || source.amount === null)
     return 'ACCRUAL_NOT_APPROVED';
   const change = new MoneyDecimal(delta);
   if (change.isZero()) return 'ACCRUAL_ADJUSTMENT_INVALID';
   const total = new MoneyDecimal(source.amount)
     .plus(source.adjusted)
     .plus(change);
-  if (total.isNegative()) return 'ACCRUAL_ADJUSTMENT_INVALID';
+  if (total.isNegative() && !isDraft) return 'ACCRUAL_ADJUSTMENT_INVALID';
   return {
     idempotencyKey: `adjust:${source.id}:${source.adjustments + 1}`,
     amount: lineAmount(change),

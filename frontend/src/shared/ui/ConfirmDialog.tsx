@@ -11,6 +11,8 @@ import { Modal } from './Modal';
 type Question = {
   title: string;
   message: string;
+  /** Что именно затронет действие: под текстом вопроса */
+  details?: ReactNode;
   confirmLabel: string;
   /** Необратимое или заметное действие: кнопка красная */
   danger?: boolean;
@@ -50,6 +52,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           }}
         >
           <p>{pending.message}</p>
+          {pending.details}
           {/* Окно ставит фокус на первую кнопку: случайный Enter не подтвердит действие */}
           <div className="modal-actions">
             <Button

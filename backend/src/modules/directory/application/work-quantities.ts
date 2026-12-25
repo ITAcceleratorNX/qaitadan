@@ -64,3 +64,16 @@ export async function assertWorkQuantities(
     }
   }
 }
+
+/** Тариф по длительности: у единицы работ при сдаче вводят длительность каждой штуки. */
+export async function assertTracksDuration(
+  db: DatabaseClient,
+  workUnitId: string | null,
+) {
+  const found =
+    workUnitId &&
+    (await db.workUnit.count({
+      where: { id: workUnitId, tracksDuration: true },
+    }));
+  if (!found) throw new DomainError('TIER_DURATION_UNIT_INVALID');
+}

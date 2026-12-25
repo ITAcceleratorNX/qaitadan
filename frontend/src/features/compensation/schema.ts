@@ -11,9 +11,17 @@ import {
   toDecimal,
 } from '../../shared/lib/schema';
 import {
+  checkPayRules,
+  initialPayRules,
+  payRulesBody,
+  payRulesShape,
+  savedPayRules,
+} from '../rates/payRules';
+import {
   checkMoney,
   checkTiers,
   emptyTier,
+  SECONDS,
   tierSchema,
   type Issue,
   type TierForm,
@@ -27,6 +35,7 @@ const SCHEMES = [
   'FIXED_PLUS_PER_PROJECT',
   'PER_UNIT',
   'MANUAL',
+  'COMMISSION',
 ] as const satisfies readonly Scheme[];
 
 /**
@@ -79,6 +88,13 @@ export const TERM_FIELDS: Record<
     unit: false,
     scope: true,
   },
+  COMMISSION: {
+    fixed: false,
+    project: false,
+    plan: false,
+    unit: false,
+    scope: true,
+  },
 };
 
 /** Окладные схемы — один компонент: их версии сменяют друг друга. */
@@ -86,6 +102,7 @@ export const isSalary = (scheme: string) =>
   scheme === 'FIXED' || scheme === 'FIXED_PLUS_PER_PROJECT';
 
 const valuesShape = {
+  ...payRulesShape,
   scheme: z.enum(SCHEMES),
   fixedAmount: z.string(),
   perProjectAmount: z.string(),
@@ -94,6 +111,8 @@ const valuesShape = {
   unitMode: z.enum(['RATE', 'TIERS']),
   unitRate: z.string(),
   workUnitId: z.string(),
+  /** Интервалы по объёму или по длительности каждого ролика */
+  tierBasis: z.enum(['VOLUME', 'ITEM_DURATION']),
   /** Единица диапазона; пусто — единица работы */
   tierUnitId: z.string(),
   tiers: z.array(tierSchema),
@@ -131,9 +150,14 @@ function checkTerm(value: TermValuesForm, issue: Issue, units: UnitRule[]) {
       checkTiers(
         value.tiers,
         issue,
-        units.find(({ id }) => id === (value.tierUnitId || value.workUnitId)),
+        value.tierBasis === 'ITEM_DURATION'
+          ? SECONDS
+          : units.find(
+              ({ id }) => id === (value.tierUnitId || value.workUnitId),
+            ),
       );
   }
+  checkPayRules(value, issue);
   if (value.scheme === 'MANUAL' && !value.comment.trim())
     issue(['comment'], 'Опишите, как согласуется ставка');
 }
@@ -182,6 +206,7 @@ export const tiersOf = (tiers: readonly SavedTier[]): TierForm[] =>
 
 export function termValues(directionId?: string): TermForm {
   return {
+    ...initialPayRules(),
     scheme: 'FIXED',
     specializationId: '',
     directionId: directionId ?? '',
@@ -192,6 +217,7 @@ export function termValues(directionId?: string): TermForm {
     unitMode: 'RATE',
     unitRate: '',
     workUnitId: '',
+    tierBasis: 'VOLUME',
     tierUnitId: '',
     tiers: [emptyTier()],
     comment: '',
@@ -206,6 +232,7 @@ export function versionValues(
   mode: 'version' | 'correct',
 ): TermValuesForm {
   return {
+    ...savedPayRules(term),
     scheme: term.scheme,
     fixedAmount: term.fixedAmount ?? '',
     perProjectAmount: term.perProjectAmount ?? '',
@@ -216,6 +243,7 @@ export function versionValues(
     unitMode: term.tiers.length ? 'TIERS' : 'RATE',
     unitRate: term.unitRate ?? '',
     workUnitId: term.workUnit?.id ?? '',
+    tierBasis: term.tierBasis,
     tierUnitId: term.tierUnit?.id ?? '',
     tiers: term.tiers.length ? tiersOf(term.tiers) : [emptyTier()],
     comment: term.comment ?? '',
@@ -236,6 +264,7 @@ export function termBody(
   const tiers = fields.unit && values.unitMode === 'TIERS';
   const plan = values.plannedProjectsPerPerson.trim();
   return {
+    ...payRulesBody(values),
     scheme: values.scheme,
     fixedAmount: fields.fixed ? decimalOrNull(values.fixedAmount) : null,
     perProjectAmount: fields.project ? amount(values.perProjectAmount) : null,
@@ -245,7 +274,9 @@ export function termBody(
         : null,
     unitRate: fields.unit && !tiers ? amount(values.unitRate) : null,
     workUnitId: fields.unit ? values.workUnitId : null,
-    tierUnitId: tiers ? orNull(values.tierUnitId) : null,
+    tierBasis: tiers ? values.tierBasis : 'VOLUME',
+    tierUnitId:
+      tiers && values.tierBasis === 'VOLUME' ? orNull(values.tierUnitId) : null,
     ...(tiers
       ? {
           tiers: values.tiers.map((tier) => ({

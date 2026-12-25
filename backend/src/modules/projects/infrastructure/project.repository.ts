@@ -12,6 +12,7 @@ import type { DocumentDeal, ContractSnapshot } from '../../documents';
 import type { PeriodDates, AssignmentEnd } from '../domain/project-policy';
 import { ProjectRepository } from '../application/project.repository';
 import type {
+  AssignmentRecord,
   ProjectFields,
   ProjectUpdate,
   ProjectFilter,
@@ -159,6 +160,17 @@ export class PrismaProjectRepository extends ProjectRepository {
   }
   withoutTerm(access: AccessContext, employeeId: string) {
     return this.assignmentReads.withoutTerm(access, employeeId);
+  }
+  addTermSegment(
+    assignment: AssignmentRecord,
+    paymentTermId: string | null,
+    validFrom: string,
+  ) {
+    return this.assignmentWrites.addTermSegment(
+      assignment,
+      paymentTermId,
+      validFrom,
+    );
   }
   setPaymentTerm(id: string, paymentTermId: string | null) {
     return this.assignmentWrites.setPaymentTerm(id, paymentTermId);

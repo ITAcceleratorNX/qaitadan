@@ -69,6 +69,7 @@ const MANAGEMENT = [
     P.ACCRUAL_READ,
     P.ACCRUAL_BASIS_READ,
     P.ACCRUAL_CALCULATE,
+    P.ACCRUAL_STATEMENT_SUBMIT,
     P.FINANCE_CALENDAR_READ,
     P.INVOICE_READ,
     P.EMPLOYEES_CONTACTS_READ,
@@ -190,7 +191,12 @@ export const DEFAULT_ROLE_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
   /** Расчёт черновиков и календарь; подтверждение по умолчанию не выдаётся (ADR-29). */
   [Role.FINANCIER]: [
     ...FINANCE,
-    ...grant('ALL', P.ACCRUAL_CALCULATE, P.FINANCE_CALENDAR_WRITE),
+    ...grant(
+      'ALL',
+      P.ACCRUAL_CALCULATE,
+      P.ACCRUAL_STATEMENT_SUBMIT,
+      P.FINANCE_CALENDAR_WRITE,
+    ),
   ],
   [Role.ACCOUNTANT]: [
     ...FINANCE,

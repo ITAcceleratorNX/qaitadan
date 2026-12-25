@@ -9,6 +9,8 @@ import {
 } from '../../shared/ui/form';
 import { selectable, useReferences } from '../references/ReferencesContext';
 import { SCHEME_FIELDS, type RateVersionForm } from './schema';
+import { PayRulesFields } from './PayRulesFields';
+import { TierBasisField } from './TierBasisField';
 import { TierFields } from './TierFields';
 
 /**
@@ -59,6 +61,7 @@ export function SchemeFields({
           )}
         </FieldRow>
       )}
+      <PayRulesFields />
       {fields.plan && (
         <TextField
           control={control}
@@ -77,6 +80,7 @@ export function SchemeFields({
             required
             options={selectable(workUnits, savedWorkUnitId, 'Выберите единицу')}
           />
+          <TierBasisField />
           <TierFields />
         </>
       )}

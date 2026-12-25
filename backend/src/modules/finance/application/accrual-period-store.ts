@@ -1,6 +1,4 @@
 import type { BusinessDate } from '../../../platform/time/business-date';
-import type { MonthSources } from '../domain/accruals/month-calculation';
-import type { StoredMonthLine } from '../domain/accruals/month-preview';
 import type { AccrualPeriodState } from './accrual-store';
 
 export interface PeriodRow {
@@ -33,19 +31,15 @@ export type PeriodChange =
       readonly closedAt: Date;
     };
 
-/** Расчётный месяц и его строки окладов и проектных ставок. */
+/** Расчётный месяц: состояние, готовность к подтверждению и утверждение строк. */
 export abstract class AccrualPeriodStore {
-  /** Источники расчёта: окладные условия, назначения с периодами, календарь месяца. */
-  abstract sources(month: BusinessDate): Promise<MonthSources>;
+  /** Направления, которые считает расчёт Production, по порядку блокировки. */
+  abstract productionDirections(): Promise<string[]>;
   /** Создаёт месяц, если его нет, и блокирует FOR UPDATE: расчёт и подтверждение по очереди. */
   abstract lock(month: BusinessDate): Promise<PeriodRow>;
-  abstract monthLines(month: BusinessDate): Promise<StoredMonthLine[]>;
   /** Имена сотрудников строк предпросмотра: экран показывает людей, а не id. */
   abstract employeeNames(
-    items: readonly {
-      readonly calculated?: { readonly employeeId: string } | null;
-      readonly stored?: { readonly employeeId: string } | null;
-    }[],
+    ids: readonly string[],
   ): Promise<ReadonlyMap<string, string>>;
   abstract readiness(month: BusinessDate): Promise<MonthReadiness>;
   /** Утверждает все черновики месяца; возвращает id утверждённых строк. */
@@ -54,7 +48,6 @@ export abstract class AccrualPeriodStore {
     actorUserId: string,
     at: Date,
   ): Promise<string[]>;
-  abstract cancel(id: string): Promise<void>;
   abstract change(
     month: BusinessDate,
     change: PeriodChange,

@@ -118,7 +118,7 @@
 
 | Термин | Что значит | В коде | Таблица | API |
 |---|---|---|---|---|
-| Условия оплаты | Как платят сотруднику: оклад, за проект, за единицу, вручную. Действуют с даты, не переписываются | `PaymentTerm`, `PaymentScheme` | `payment_terms`, `payment_term_tiers` | `/employees/:employeeId/payment-terms` |
+| Условия оплаты | Как платят сотруднику: оклад, за проект, за единицу, вручную, комиссия с продаж. Действуют с даты, не переписываются | `PaymentTerm`, `PaymentScheme` | `payment_terms`, `payment_term_tiers` | `/employees/:employeeId/payment-terms` |
 | Базовая ставка роли | Ставка роли в проекте по умолчанию на период | `RoleRateCard` | `role_rate_cards` | `/role-rate-cards` |
 | Финансовые параметры | Налоги, комиссии и доли для расчёта экономики. Активная версия не меняется | `FinancialParameterSet` | `financial_parameter_sets`, `admin_expense_items` | `/finance/parameter-sets` |
 | ФОТ, маржа, юнит-экономика | Плановый расчёт проекта: фонд оплаты труда, расходы и маржа, как в Excel агентства | `EconomicsCalculation`, `economics-formula.ts` | `economics_calculations`, `economics_fot_lines` | — |
@@ -172,3 +172,31 @@
 | Стоимость команды | ФОТ + подряд. Делится на подтверждённую и предварительную части | `team` | — | `/finance/project-economics` |
 | Нет разбивки плана | В калькуляторе не указан получатель хотя бы одной строки, поэтому плановые ФОТ и подряд отдельно неизвестны. Сравнивается стоимость команды | `productionPlan` | `economics_fot_lines.employee_id` | `/finance/project-economics` |
 | Поздняя поправка | Поправка, внесённая после месяца работы. Меняет расход и маржу исходного месяца | `lateAdjustments` | `accruals.adjusts_accrual_id` | `/finance/project-economics` |
+
+## Зарплата Production (ТЗ 3.1–3.3)
+
+| Термин | Что значит | В коде | Таблица | API |
+|---|---|---|---|---|
+| Ключ повтора | Метка запроса от клиента. Тот же ключ и то же тело возвращают прежний результат, другое тело — конфликт. Хранятся ссылки на записи, а не суммы | `IdempotentRequests` | `idempotent_requests` | `idempotencyKey` в теле запроса |
+| Правила зарплаты | Как считать спорные случаи в направлении: праздники, оклад за неполный месяц, перенос остатка, ручной процент, утверждение своей ведомости. Версия действует с начала месяца; опубликованная не меняется | `PayrollRules`, `INITIAL_PAYROLL_RULES` | `payroll_rule_sets` | `/finance/payroll-rules` |
+| Правила оплаты | За что ставка (месяц или договорный период), откуда процент для оплаты, что делать выше 100 %, условия комиссии. Пусто — «Требует уточнения», а не ноль | `PayRules`, `resolvePayRules` | `payment_terms.rate_basis`, `pay_percent_source`, `over_limit_rule`, `commission_*` | `/employees/:employeeId/payment-terms`, `/role-rate-cards` |
+| Отрезок условий | Часть участия с одними условиями оплаты: с даты до начала следующего отрезка. Прошлые не переписываются | `TermSegment`, `boundedSegments` | `project_assignment_terms` | `paymentTermSegments` в `/projects/:id/assignments` |
+| Процент для оплаты | На сколько процентов умножается ставка за договорный период. Источник — правило условий или решение по назначению; доля работ и выполнение плана сами в него не подставляются. 60 — это 60 % | `payPercent`, `PercentChoice` | `assignment_pay_percents` | `/project-assignments/:id/pay-percent` |
+| Передача остатка | При замене новый исполнитель получает часть плана прежнего без принятого и без незакрытых задач | `transferableVolume`, `ScopeHandover` | `project_scope_item_assignments` | `handover` в `/project-assignments/:id/replace` |
+| Готовность к расчёту | Хватает ли данных, чтобы посчитать составляющую оплаты: «Готово», «Требует уточнения» с причинами, «Не применяется» | `PayrollReadiness`, `payrollGap` | — | `/finance/payroll-inputs`, `payroll` в команде, `payrollReadiness` в загрузке |
+| Расчёт Production, версия расчёта | Результат расчёта месяца по направлению: строки, итоги и входные данные на момент запуска. Новая версия появляется, только если что-то изменилось; прежние открываются для сверки | `PayrollRun`, `payrollMonth` | `payroll_runs`, `payroll_run_lines` | `/finance/production-payroll/runs` |
+| Основание начисления, ключ основания | За что начислено: оклад за месяц, ставка за отрезок договора, принятая единица, событие комиссии или поправка. Ключ не зависит от версии расчёта, поэтому повтор обновляет ту же строку | `PayrollLine.key` | `payroll_run_lines.line_key`, `accruals.idempotency_key` | `key` в `/runs/:id/lines` |
+| Состояние строки расчёта | «Рассчитано», «Требует уточнения» (с причиной), «Ожидает события» (право ещё не возникло), «Не применяется» (отдельно не оплачивается). В сумму входит только «Рассчитано» | `PayrollLineState` | `payroll_run_lines.state` | `state`, `gaps` |
+| Неполный итог | В выборке есть строки «Требует уточнения»: их сумма неизвестна и в итог не вошла. «Ожидает события» итог неполным не делает | `isComplete` | — | `/runs/:id/totals`, `/runs/:id/recipients` |
+| Общий оклад | Оклад сотрудника, который работает в нескольких направлениях. Начисляется один раз и показывается отдельно от переменной части | `isSalaryShared` | — | `/runs/:id/recipients` |
+| Поправка Production | Сумма со знаком и причиной: к начислению или к сотруднику за месяц. Исходное начисление не меняется | `PayrollAdjustmentsService` | `accruals` (`ADJUSTMENT`) | `/finance/production-payroll/adjustments` |
+| Подтверждение комиссии | Дата оплаты клиента и база комиссии, которые вносит финансист. Сумма договора — только подсказка | `CommissionFactsService` | `commission_confirmations` | `/finance/production-payroll/commissions/:periodId` |
+| Обновление расчёта | Правка источника ставит месяц в очередь, и он пересчитывается сам: «Обновляется», «Актуально», «Не обновлён» с прежним результатом | `PayrollRefresher` | `payroll_changes` | `/finance/production-payroll/months/:month` |
+| Расхождение с утверждённой суммой | Источник изменился после утверждения: утверждённая сумма прежняя, рядом — новая расчётная | `diverges` | `payroll_run_lines.calculated_amount` | `diverges`, `calculatedAmount` |
+| Ведомость Production | Документ на направление и месяц по расчёту 3.2: черновик → на проверке → утверждена → закрыта. Суммы вручную не вводятся | `PayrollStatementsService`, `StatementMovesService` | `payroll_statements` | `/finance/production-payroll/statements` |
+| Версия ведомости Production | Неизменяемые строки, собранные из одного расчёта. Новая появляется, только если содержание изменилось | `buildStatement` | `payroll_statement_versions`, `payroll_statement_lines` | `/statements/:id/versions` |
+| Раздел строки ведомости | Входит ли строка в выплату: начисление месяца и входящий остаток — да; будущий остаток и оклад другого направления — нет; оклад без направления — нет и мешает согласованию | `StatementSection` | `payroll_statement_lines.section` | `section` |
+| Входящий и будущий остаток | Части одной ставки за договорный период в разных месяцах. Перенос — ссылка на ту же часть, а не новое начисление | `carryoverPlan` | `payroll_carryovers` | `/statements/:id/carryovers` |
+| Направление общего оклада | В чью ведомость входит оклад сотрудника нескольких направлений: с какого месяца и почему. Пока не выбрано, ведомость не согласуется | `SalaryDirectionsService` | `salary_statement_directions` | `/employees/:id/salary-directions` |
+| Расхождение ведомости Production | Разница утверждённой суммы (вместе с переданным остатком) и нового расчёта за вычетом связанных поправок. Закрывает её поправка в открытом месяце | `statementDiscrepancies` | `payroll_statement_corrections` | `/statements/:id/discrepancies`, `/corrections` |
+| Часть расхода | Основание начисления для экономики проектов: одно и то же в расчёте, ведомости и переносе. Подтверждена, закреплена или предварительна | `StatementPartsQuery` | `payroll_statement_lines` | `/finance/production-payroll/parts` |

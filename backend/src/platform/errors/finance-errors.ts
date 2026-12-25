@@ -139,6 +139,11 @@ export const FINANCE_ERRORS = {
     message:
       'В месяце есть черновики или строки «Требует уточнения»: подтвердите или уточните их',
   },
+  ACCRUAL_PERIOD_HAS_STATEMENT: {
+    status: 409,
+    message:
+      'За этот месяц есть ведомость Production. Утвердите и закройте его в разделе «Ведомости Production»',
+  },
   ACCRUAL_BASIS_NOT_CONFIRMED: {
     status: 409,
     message: 'Сначала подтвердите основание проектной ставки',

@@ -7,6 +7,8 @@ import {
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
 
+import { closestTerms } from '../domain/closest-terms';
+
 /** Условия оплаты, закреплённые в назначении: сводка для карточки команды. */
 export interface PinnedPaymentTerm {
   readonly id: string;
@@ -20,6 +22,11 @@ export interface PinnedPaymentTerm {
   readonly validTo: string | null;
   /** Индивидуальные условия этого назначения (ручная ставка), а не базовые */
   readonly individual: boolean;
+  readonly tierBasis: string;
+  /** Правила ставки (ADR-35 п. 3); null — не выбрано */
+  readonly rateBasis: string | null;
+  readonly payPercentSource: string | null;
+  readonly overLimitRule: string | null;
 }
 
 const active = (day: Date) => ({
@@ -50,7 +57,8 @@ export class PaymentTermPins {
     const rows = await this.txHost.tx.paymentTerm.findMany({
       where: {
         AND: [
-          { employeeId, assignmentId: null },
+          // Комиссия не относится к участию в команде
+          { employeeId, assignmentId: null, scheme: { not: 'COMMISSION' } },
           active(businessDateToUtc(date)),
           {
             OR: specializationId
@@ -62,11 +70,11 @@ export class PaymentTermPins {
       },
       select: { id: true, specializationId: true, directionId: true },
     });
-    const rank = (row: (typeof rows)[number]) =>
-      (row.specializationId ? 2 : 0) + (row.directionId ? 1 : 0);
-    const best = Math.max(-1, ...rows.map(rank));
-    const top = rows.filter((row) => rank(row) === best);
-    return top.length === 1 && top[0] ? top[0].id : null;
+    const [only, another] = closestTerms(rows, {
+      specializationId,
+      directionId,
+    });
+    return only && !another ? only.id : null;
   }
 
   /** Выбор вручную: условия этого сотрудника, действующие на дату, базовые или этого назначения. */
@@ -79,7 +87,7 @@ export class PaymentTermPins {
     const found = await this.txHost.tx.paymentTerm.count({
       where: {
         AND: [
-          { id: termId, employeeId },
+          { id: termId, employeeId, scheme: { not: 'COMMISSION' } },
           { OR: [{ assignmentId: null }, { assignmentId }] },
           active(businessDateToUtc(date)),
         ],
@@ -103,6 +111,10 @@ export class PaymentTermPins {
         validFrom: true,
         validTo: true,
         assignmentId: true,
+        tierBasis: true,
+        rateBasis: true,
+        payPercentSource: true,
+        overLimitRule: true,
       },
     });
     return new Map(
@@ -119,6 +131,10 @@ export class PaymentTermPins {
           validFrom: utcToBusinessDate(row.validFrom),
           validTo: row.validTo && utcToBusinessDate(row.validTo),
           individual: row.assignmentId !== null,
+          tierBasis: row.tierBasis,
+          rateBasis: row.rateBasis,
+          payPercentSource: row.payPercentSource,
+          overLimitRule: row.overLimitRule,
         },
       ]),
     );

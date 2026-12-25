@@ -5,18 +5,19 @@ import { useForm } from 'react-hook-form';
 import { movePoint } from '../../../shared/lib/decimal';
 import { toDecimal } from '../../../shared/lib/schema';
 import { today } from '../../../shared/lib/format';
+import { useEditedVersion } from '../../../shared/lib/editedVersion';
 import { Modal } from '../../../shared/ui/Modal';
 import {
   DateField,
   DecimalField,
   Form,
-  FormActions,
   TextAreaField,
 } from '../../../shared/ui/form';
 import { useToast } from '../../../shared/ui/Toast';
 import { transferSchema, type TransferForm } from '../schema';
 import { teamApi, type TeamRow } from '../teamApi';
 import { CandidatePicker } from './CandidatePicker';
+import { AssignmentActions } from './AssignmentActions';
 import { useRefreshTeam } from './useRefreshTeam';
 
 /**
@@ -35,6 +36,7 @@ export function TransferModal({
 }) {
   const toast = useToast();
   const refresh = useRefreshTeam();
+  const edit = useEditedVersion(row);
   const [key] = useState(() => crypto.randomUUID());
   const share = movePoint(row.sharePercent, 0);
   const form = useForm<TransferForm>({
@@ -50,7 +52,7 @@ export function TransferModal({
   const save = useMutation({
     mutationFn: (values: TransferForm) =>
       teamApi.transfer(row.id, target, {
-        version: row.version,
+        version: edit.base.version,
         employeeId: values.employeeId,
         validFrom: values.validFrom,
         sharePercent: toDecimal(values.sharePercent),
@@ -98,7 +100,13 @@ export function TransferModal({
           required
           maxLength={1000}
         />
-        <FormActions onCancel={onClose} submitLabel="Передать" />
+        <AssignmentActions
+          row={row}
+          edit={edit}
+          save={save}
+          onCancel={onClose}
+          submitLabel="Передать"
+        />
       </Form>
     </Modal>
   );

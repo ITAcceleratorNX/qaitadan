@@ -8,6 +8,7 @@ import { utcToBusinessDate } from '../../../platform/time/business-date';
 import type { ScopeLink } from '../application/project.types';
 import { assertAssignmentOpen } from '../domain/project-policy';
 import { assertScopeAllocation } from '../domain/scope-allocation';
+import { SCOPE_SPAN_SELECT, scopePeriod, scopeSpans } from './scope-spans';
 @Injectable()
 export class ScopeLinkWriter extends ScopeAllocationRepository {
   constructor(
@@ -17,61 +18,59 @@ export class ScopeLinkWriter extends ScopeAllocationRepository {
     super();
   }
   async execute(projectId: string, link: ScopeLink) {
-    const db = this.txHost.tx;
     const { item, assignment } = await this.load(projectId, link);
-    const previous = item.assignments.find(
-      (a) => a.assignmentId === link.assignmentId,
-    );
     const volume = link.plannedVolume ?? null;
-    const spans = item.assignments
-      .filter((a) => a.assignmentId !== link.assignmentId)
-      .map(({ assignment, plannedVolume }) =>
-        span(assignment, plannedVolume?.toString() ?? null),
-      );
-    spans.push(span(assignment, volume));
+    const spans = (await scopeSpans(this.txHost.tx, [item])).get(item.id) ?? [];
+    const previous = spans.find((s) => s.assignmentId === link.assignmentId);
     assertScopeAllocation(
       item.plannedVolume?.toString() ?? null,
       item.workUnitId,
-      {
-        startsOn: utcToBusinessDate(item.period.startsOn),
-        endsOn: utcToBusinessDate(item.period.endsOn),
-      },
-      spans,
+      scopePeriod(item),
+      [
+        ...spans.filter((s) => s.assignmentId !== link.assignmentId),
+        {
+          validFrom: utcToBusinessDate(assignment.validFrom),
+          validTo: assignment.validTo && utcToBusinessDate(assignment.validTo),
+          volume,
+          accepted: previous?.accepted,
+        },
+      ],
     );
     await this.catalog.assertQuantities(
       [{ workUnitId: item.workUnitId, volume }],
-      [{ workUnitId: item.workUnitId, volume: previous?.plannedVolume }],
+      [{ workUnitId: item.workUnitId, volume: previous?.volume }],
     );
-    await db.projectScopeItemAssignment.upsert({
+    const key = {
+      scopeItemId: link.scopeItemId,
+      assignmentId: link.assignmentId,
+    };
+    await this.txHost.tx.projectScopeItemAssignment.upsert({
+      where: { scopeItemId_assignmentId: key },
+      create: { ...link, projectId, plannedVolume: volume },
+      update: { plannedVolume: volume },
+    });
+    return {
+      before: previous ? { ...key, plannedVolume: previous.volume } : null,
+      after: { ...link, plannedVolume: volume },
+    };
+  }
+  async release(link: ScopeLink) {
+    await this.txHost.tx.projectScopeItemAssignment.update({
       where: {
         scopeItemId_assignmentId: {
           scopeItemId: link.scopeItemId,
           assignmentId: link.assignmentId,
         },
       },
-      create: { ...link, projectId, plannedVolume: volume },
-      update: { plannedVolume: volume },
+      data: { plannedVolume: link.plannedVolume ?? null },
     });
-    return {
-      before: previous
-        ? {
-            scopeItemId: previous.scopeItemId,
-            assignmentId: previous.assignmentId,
-            plannedVolume: previous.plannedVolume?.toString() ?? null,
-          }
-        : null,
-      after: { ...link, plannedVolume: volume },
-    };
   }
   private async load(projectId: string, link: ScopeLink) {
     const db = this.txHost.tx;
     const [item, assignment] = await Promise.all([
       db.projectScopeItem.findFirst({
         where: { id: link.scopeItemId, projectId },
-        include: {
-          period: true,
-          assignments: { include: { assignment: true } },
-        },
+        select: SCOPE_SPAN_SELECT,
       }),
       db.projectAssignment.findFirst({
         where: { id: link.assignmentId, projectId, stage: 'CONFIRMED' },
@@ -81,15 +80,4 @@ export class ScopeLinkWriter extends ScopeAllocationRepository {
     assertAssignmentOpen(assignment.endReason);
     return { item, assignment };
   }
-}
-
-function span(
-  assignment: { validFrom: Date; validTo: Date | null },
-  volume: string | null,
-) {
-  return {
-    validFrom: utcToBusinessDate(assignment.validFrom),
-    validTo: assignment.validTo && utcToBusinessDate(assignment.validTo),
-    volume,
-  };
 }

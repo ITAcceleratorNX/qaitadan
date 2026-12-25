@@ -14,6 +14,8 @@ export type WorkloadFilter = {
   q?: string;
   /** Бизнес-дата YYYY-MM-DD */
   date?: string;
+  /** Только те, чья оплата в проектах требует уточнения */
+  needsClarification?: true;
 };
 
 /** Корень ключей: задачник сбрасывает его после сдачи и приёмки. */

@@ -6,7 +6,6 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { type AccessContext, P, scopeWhere } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { pageWindow, toPage } from '../../../platform/http/page';
-import { MoneyDecimal } from '../../../platform/money/money';
 import {
   businessDateToUtc,
   utcToBusinessDate,
@@ -16,6 +15,7 @@ import {
   ProjectEconomicsSources,
   type ProjectEconomicsFilter,
 } from '../application/project-economics.service';
+import { checkKzt } from './contract-check';
 import type {
   EconomicsLine,
   PeriodPlan,
@@ -62,17 +62,6 @@ function line(row: LineRecord): EconomicsLine {
     accrualMonth: day(row.accrualMonth),
     amountKzt: row.amountKzt?.toFixed(2) ?? null,
   };
-}
-
-/** Договорный чек в KZT по снимку курса версии; без курса — неизвестен. */
-function checkKzt(version: PeriodRecord['contractVersion']): string | null {
-  if (!version) return null;
-  if (version.currency === 'KZT') return version.amount.toFixed(2);
-  return version.fxRate
-    ? new MoneyDecimal(version.amount.toString())
-        .times(version.fxRate.toString())
-        .toFixed(2)
-    : null;
 }
 
 /**

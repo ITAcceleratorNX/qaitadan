@@ -1,0 +1,238 @@
+{
+  "описание": "Ответы GET /finance/payroll-inputs и GET /finance/payroll-inputs/employees на вымышленных данных. full — всё готово к расчёту, incomplete — не выбран источник процента, employee — оклад один раз на человека.",
+  "full": {
+    "asOf": "2026-12-25",
+    "assignment": {
+      "id": "85727063-0dea-4add-bb9d-7a26568beafe",
+      "version": 1,
+      "validFrom": "2026-12-01",
+      "validTo": null,
+      "projectRoleId": "a3b040c7-9b0b-433f-8e62-081f16a36ad8",
+      "roleCode": "VIDEO_EDITOR",
+      "roleName": "Монтажёр",
+      "specializationId": "29082c65-b872-4c89-a892-adfc4968cbe4"
+    },
+    "recipient": {
+      "employeeId": "b21f9010-4e4a-4375-91a3-e2704ffa622e",
+      "fullName": "Сотрудник 02",
+      "category": "STAFF",
+      "isOrganization": false
+    },
+    "project": {
+      "id": "3d0aa447-d209-4f1f-a6f1-0e0602f3a84e",
+      "name": "ПР-01",
+      "directionId": "76446ed8-2bba-48e6-80f8-9e82cc0243e5"
+    },
+    "period": {
+      "id": "a28d2cf4-8d98-418c-a183-60b456ad15d5",
+      "startsOn": "2026-12-01",
+      "endsOn": "2026-12-31"
+    },
+    "rulesVersionId": null,
+    "scope": [
+      {
+        "scopeItemId": "ee0045dc-8f98-4cc4-80ff-59cd7552e6d3",
+        "itemName": "Монтаж роликов",
+        "workUnitId": "301d79d1-ddeb-409e-9ff5-b3f0014fbe6c",
+        "contractPlan": "20",
+        "personalPlan": "8",
+        "accepted": "8",
+        "reserved": "0",
+        "sharePercent": "40",
+        "completionPercent": "100"
+      }
+    ],
+    "percentChoice": null,
+    "segments": [
+      {
+        "id": "b99def28-1bee-48c6-9547-7f5e5f40ea4e",
+        "from": "2026-12-01",
+        "to": "2026-12-31",
+        "term": {
+          "id": "98c6f7a1-9912-41b1-a32f-1942fe3efd04",
+          "scheme": "PER_PROJECT",
+          "currency": "KZT",
+          "unitRate": null,
+          "workUnitId": null,
+          "tierBasis": "VOLUME",
+          "tiers": [],
+          "rateBasis": "CONTRACT_PERIOD",
+          "payPercentSource": "PLAN_COMPLETION",
+          "overLimitRule": null,
+          "commissionPercent": null,
+          "commissionBase": null,
+          "commissionEvent": null,
+          "commissionOnProlongation": null
+        },
+        "components": [
+          {
+            "component": "SALARY",
+            "readiness": "NOT_APPLICABLE",
+            "gaps": [],
+            "sourceId": null,
+            "amount": null,
+            "payPercent": null
+          },
+          {
+            "component": "PROJECT_RATE",
+            "readiness": "READY",
+            "gaps": [],
+            "sourceId": "98c6f7a1-9912-41b1-a32f-1942fe3efd04",
+            "amount": "70000.00",
+            "payPercent": {
+              "readiness": "READY",
+              "source": "PLAN_COMPLETION",
+              "measured": "100",
+              "payable": "100"
+            }
+          },
+          {
+            "component": "PER_UNIT",
+            "readiness": "NOT_APPLICABLE",
+            "gaps": [],
+            "sourceId": null,
+            "amount": null,
+            "payPercent": null
+          }
+        ],
+        "results": []
+      }
+    ],
+    "readiness": "READY"
+  },
+  "incomplete": {
+    "asOf": "2026-12-25",
+    "assignment": {
+      "id": "dbd95164-e71a-4c48-8280-ce5df929dcc0",
+      "version": 3,
+      "validFrom": "2026-12-01",
+      "validTo": null,
+      "projectRoleId": "a3b040c7-9b0b-433f-8e62-081f16a36ad8",
+      "roleCode": "VIDEO_EDITOR",
+      "roleName": "Монтажёр",
+      "specializationId": "29082c65-b872-4c89-a892-adfc4968cbe4"
+    },
+    "recipient": {
+      "employeeId": "d93d6fe8-76a9-4d71-889f-98e383bb1635",
+      "fullName": "Сотрудник 01",
+      "category": "STAFF",
+      "isOrganization": false
+    },
+    "project": {
+      "id": "3d0aa447-d209-4f1f-a6f1-0e0602f3a84e",
+      "name": "ПР-01",
+      "directionId": "76446ed8-2bba-48e6-80f8-9e82cc0243e5"
+    },
+    "period": {
+      "id": "a28d2cf4-8d98-418c-a183-60b456ad15d5",
+      "startsOn": "2026-12-01",
+      "endsOn": "2026-12-31"
+    },
+    "rulesVersionId": null,
+    "scope": [
+      {
+        "scopeItemId": "ee0045dc-8f98-4cc4-80ff-59cd7552e6d3",
+        "itemName": "Монтаж роликов",
+        "workUnitId": "301d79d1-ddeb-409e-9ff5-b3f0014fbe6c",
+        "contractPlan": "20",
+        "personalPlan": "12",
+        "accepted": "9",
+        "reserved": "0",
+        "sharePercent": "60",
+        "completionPercent": "75"
+      }
+    ],
+    "percentChoice": {
+      "id": "719d3c8f-0987-459f-9a86-002d0dc9f52b",
+      "versionNo": 2,
+      "source": null,
+      "percent": null,
+      "reason": "Источник уточняется"
+    },
+    "segments": [
+      {
+        "id": "e8cff9ca-5743-43d9-907e-4ded4e4452d2",
+        "from": "2026-12-01",
+        "to": "2026-12-31",
+        "term": {
+          "id": "d52a0f57-80a2-44bf-8272-82e2d99397bf",
+          "scheme": "PER_PROJECT",
+          "currency": "KZT",
+          "unitRate": null,
+          "workUnitId": null,
+          "tierBasis": "VOLUME",
+          "tiers": [],
+          "rateBasis": "CONTRACT_PERIOD",
+          "payPercentSource": null,
+          "overLimitRule": null,
+          "commissionPercent": null,
+          "commissionBase": null,
+          "commissionEvent": null,
+          "commissionOnProlongation": null
+        },
+        "components": [
+          {
+            "component": "SALARY",
+            "readiness": "NOT_APPLICABLE",
+            "gaps": [],
+            "sourceId": null,
+            "amount": null,
+            "payPercent": null
+          },
+          {
+            "component": "PROJECT_RATE",
+            "readiness": "NEEDS_CLARIFICATION",
+            "gaps": ["PAY_PERCENT_SOURCE_NOT_SET"],
+            "sourceId": "d52a0f57-80a2-44bf-8272-82e2d99397bf",
+            "amount": "80000.00",
+            "payPercent": {
+              "readiness": "NEEDS_CLARIFICATION",
+              "reason": "PAY_PERCENT_SOURCE_NOT_SET",
+              "source": null,
+              "measured": null
+            }
+          },
+          {
+            "component": "PER_UNIT",
+            "readiness": "NOT_APPLICABLE",
+            "gaps": [],
+            "sourceId": null,
+            "amount": null,
+            "payPercent": null
+          }
+        ],
+        "results": []
+      }
+    ],
+    "readiness": "NEEDS_CLARIFICATION"
+  },
+  "employee": {
+    "asOf": "2026-12-25",
+    "recipient": {
+      "employeeId": "ccad5393-c146-4837-a875-7727073c3d5c",
+      "fullName": "Сотрудник 03",
+      "category": "STAFF",
+      "isOrganization": false
+    },
+    "components": [
+      {
+        "component": "SALARY",
+        "readiness": "READY",
+        "gaps": [],
+        "sourceId": "c0b6062b-5c5e-4be6-a8e4-bba2f656ddc9",
+        "amount": "250000.00",
+        "payPercent": null
+      },
+      {
+        "component": "COMMISSION",
+        "readiness": "NOT_APPLICABLE",
+        "gaps": [],
+        "sourceId": null,
+        "amount": null,
+        "payPercent": null
+      }
+    ],
+    "commission": null,
+    "readiness": "READY"
+  }
+}

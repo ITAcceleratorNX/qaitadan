@@ -2,9 +2,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsUUID } from 'class-validator';
 import { PageQueryDto } from '../../../../platform/http/page';
 import { Omittable } from '../../../../platform/http/omittable.decorator';
+import { QueryBoolean } from '../../../../platform/http/query-boolean.decorator';
 import { Text } from '../../../../platform/http/text.decorator';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import { IsInstant } from '../../../../platform/time/is-instant.decorator';
+import { enumCodes } from '../../../directory';
 import type { AccrualBasisFilter } from '../../application/accrual-bases';
 import type { WorkloadFilter } from '../../application/workload.query';
 
@@ -25,6 +27,13 @@ export class WorkloadQueryDto extends PageQueryDto implements WorkloadFilter {
   @Omittable()
   @IsBusinessDate()
   date?: string;
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'Только сотрудники, чья оплата в проектах требует уточнения',
+  })
+  @Omittable()
+  @QueryBoolean()
+  needsClarification?: boolean;
 }
 export class WorkloadDateDto {
   @ApiPropertyOptional({
@@ -79,6 +88,13 @@ export class WorkloadSummaryResponse {
   @ApiProperty() activeProjects!: number;
   @ApiProperty({ type: [WorkloadNormResponse] }) norms!: WorkloadNormResponse[];
   @ApiProperty({ enum: NORM_STATUSES }) status!: string;
+  @ApiProperty({
+    enum: enumCodes('payrollReadiness'),
+    nullable: true,
+    description:
+      'Готовность оплаты к расчёту; null — нет участия в проектах Production',
+  })
+  payrollReadiness!: string | null;
 }
 export class WorkloadItemResponse {
   @ApiProperty() assignmentId!: string;
@@ -111,6 +127,13 @@ export class WorkloadProjectResponse {
     description: 'Проект можно открыть: иначе он показывается без ссылки',
   })
   linked!: boolean;
+  @ApiProperty({
+    enum: enumCodes('payrollReadiness'),
+    nullable: true,
+    description:
+      'Готовность оплаты к расчёту; null — нет участия в проектах Production',
+  })
+  payrollReadiness!: string | null;
 }
 export class EmployeeWorkloadResponse {
   @ApiProperty() employeeId!: string;

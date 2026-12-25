@@ -20,11 +20,11 @@ import {
   ApiDataResponse,
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
-import { PageQueryDto } from '../../../platform/http/page';
 import { AssignmentsService } from '../application/assignments.service';
 import { ProjectQueries } from '../application/project-queries';
 import { TeamCandidates } from '../application/team-candidates';
-import { TeamCandidatesQueryDto } from './dto/project.dto';
+import { TeamRequestsService } from '../application/team-requests.service';
+import { TeamCandidatesQueryDto, TeamQueryDto } from './dto/project.dto';
 import {
   AssignmentDto,
   EndAssignmentDto,
@@ -40,6 +40,7 @@ import {
 } from './dto/assignment-response.dto';
 import {
   presentAssignment,
+  presentReadiness,
   presentTeamAssignment,
   presentTransfer,
 } from './project.presenter';
@@ -50,6 +51,7 @@ import {
 export class ProjectAssignmentsController {
   constructor(
     private readonly assignments: AssignmentsService,
+    private readonly requests: TeamRequestsService,
     private readonly queries: ProjectQueries,
     private readonly candidates: TeamCandidates,
   ) {}
@@ -90,12 +92,20 @@ export class ProjectAssignmentsController {
   async list(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() dto: PageQueryDto,
+    @Query() dto: TeamQueryDto,
   ) {
-    const { terms, ...page } = await this.queries.team(access, id, dto);
+    const { terms, readiness, today, ...page } = await this.queries.team(
+      access,
+      id,
+      dto,
+      dto.periodId,
+    );
     return {
       ...page,
-      items: page.items.map((row) => presentTeamAssignment(row, terms)),
+      items: page.items.map((row) => ({
+        ...presentTeamAssignment(row, terms, today),
+        payroll: presentReadiness(readiness.get(row.id), terms !== null),
+      })),
     };
   }
   @Put('project-assignments/:id/payment-term')
@@ -103,21 +113,19 @@ export class ProjectAssignmentsController {
   @ApiDataResponse(AssignmentResponse)
   @ApiOperation({
     summary:
-      'Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения)',
+      'Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения) с даты',
   })
   async paymentTerm(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PaymentTermChoiceDto,
   ) {
+    const { version, ...choice } = dto;
     return presentAssignment(
-      await this.assignments.setPaymentTerm(
-        access,
-        id,
-        dto.version,
-        dto.paymentTermId ?? null,
-        dto.reason,
-      ),
+      await this.requests.chooseTerm(access, id, version, {
+        ...choice,
+        paymentTermId: choice.paymentTermId ?? null,
+      }),
     );
   }
   @Post('projects/:id/assignments')
@@ -133,7 +141,7 @@ export class ProjectAssignmentsController {
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
-      await this.assignments.create(access, id, version, fields),
+      await this.requests.create(access, id, version, fields),
     );
   }
   @Post('projects/:id/target-assignments')
@@ -149,7 +157,7 @@ export class ProjectAssignmentsController {
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
-      await this.assignments.create(access, id, version, fields, true),
+      await this.requests.create(access, id, version, fields, true),
     );
   }
   @Post('project-assignments/:id/replace')
@@ -166,7 +174,7 @@ export class ProjectAssignmentsController {
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
-      await this.assignments.replace(
+      await this.requests.replace(
         access,
         id,
         version,
@@ -187,7 +195,7 @@ export class ProjectAssignmentsController {
   ) {
     const { version, ...fields } = dto;
     return presentAssignment(
-      await this.assignments.replace(
+      await this.requests.replace(
         access,
         id,
         version,

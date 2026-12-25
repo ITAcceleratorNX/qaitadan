@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -15,11 +16,12 @@ import {
   type PieceSource,
   type StoredAccrual,
 } from '../application/accrual-store';
-import { AdjustmentStore } from '../application/accrual-adjustments.service';
-import type {
-  AdjustedSource,
-  AdjustmentAmounts,
-} from '../domain/accruals/adjustment';
+import {
+  AdjustmentStore,
+  type GeneralAdjustment,
+  type LockedSource,
+} from '../application/accrual-adjustments.service';
+import type { AdjustmentAmounts } from '../domain/accruals/adjustment';
 
 const STORED = {
   id: true,
@@ -177,6 +179,8 @@ export class PrismaAccrualStore extends AccrualStore {
           assignmentId: row.assignmentId,
           paymentTermId: row.paymentTermId,
           taskAcceptanceId: row.taskAcceptanceId,
+          segmentFrom: row.segmentFrom && businessDateToUtc(row.segmentFrom),
+          unitNo: row.unitNo,
           createdById: row.actorUserId,
         },
         select: STORED,
@@ -206,18 +210,34 @@ export class PrismaAccrualStore extends AccrualStore {
     );
   }
 
-  async recalculate(id: string, row: CalculatedAccrual) {
+  async recalculate(
+    id: string,
+    row: CalculatedAccrual,
+    { keepBasis } = { keepBasis: false },
+  ) {
     return present(
       await this.txHost.tx.accrual.update({
         where: { id },
         data: {
           ...calculated(row),
           paymentTermId: row.paymentTermId,
-          // Пересчёт меняет сумму или основание: подтверждение основания нужно заново
-          basisConfirmedById: null,
-          basisConfirmedAt: null,
+          // Сумма или основание другие: подтверждение основания нужно заново
+          ...(!keepBasis && {
+            basisConfirmedById: null,
+            basisConfirmedAt: null,
+          }),
           version: { increment: 1 },
         },
+        select: STORED,
+      }),
+    );
+  }
+
+  async cancel(id: string) {
+    return present(
+      await this.txHost.tx.accrual.update({
+        where: { id },
+        data: { status: 'CANCELLED', version: { increment: 1 } },
         select: STORED,
       }),
     );
@@ -233,7 +253,7 @@ export class PrismaAdjustmentStore extends AdjustmentStore {
     super();
   }
 
-  async lockSource(id: string): Promise<AdjustedSource | null> {
+  async lockSource(id: string): Promise<LockedSource | null> {
     const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM accruals WHERE id = ${id}::uuid FOR UPDATE`;
     if (locked.length === 0) return null;
@@ -247,8 +267,11 @@ export class PrismaAdjustmentStore extends AdjustmentStore {
     ]);
     return {
       id: row.id,
+      employeeId: row.employeeId,
+      projectId: row.projectId,
       kind: row.kind,
       status: row.status,
+      accrualMonth: utcToBusinessDate(row.accrualMonth),
       amount: row.amount?.toFixed(2) ?? null,
       currency: row.currency,
       fxRate: row.fxRate?.toString() ?? null,
@@ -289,6 +312,27 @@ export class PrismaAdjustmentStore extends AdjustmentStore {
           amountKzt: amounts.amountKzt,
           comment: reason,
           createdById: actorUserId,
+        },
+        select: STORED,
+      }),
+    );
+  }
+
+  async createGeneral(input: GeneralAdjustment) {
+    return present(
+      await this.txHost.tx.accrual.create({
+        data: {
+          ...input.work,
+          employeeId: input.employeeId,
+          currency: 'KZT',
+          amount: input.amount,
+          amountKzt: input.amount,
+          kind: 'ADJUSTMENT',
+          status: 'DRAFT',
+          idempotencyKey: `adjust:${randomUUID()}`,
+          accrualMonth: businessDateToUtc(input.month),
+          comment: input.reason,
+          createdById: input.actorUserId,
         },
         select: STORED,
       }),

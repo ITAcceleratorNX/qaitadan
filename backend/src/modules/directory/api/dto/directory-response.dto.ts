@@ -1,3 +1,4 @@
+import { PayRulesResponse } from './pay-rules.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { ReferenceRefResponse } from '../../../../platform/reference-data';
 import { ENUM_LABELS, enumCodes } from '../../domain/enum-labels';
@@ -260,7 +261,7 @@ export class RateCardRoleResponse extends ReferenceRefResponse {
   })
   specializationId!: string | null;
 }
-export class RoleRateCardResponse {
+export class RoleRateCardResponse extends PayRulesResponse {
   @ApiProperty() id!: string;
   @ApiProperty({ type: ReferenceRefResponse, nullable: true })
   specialization!: ReferenceRefResponse | null;
@@ -273,6 +274,7 @@ export class RoleRateCardResponse {
     string | null;
   @ApiProperty({ type: String, nullable: true }) ratePerProject!: string | null;
   @ApiProperty(NULLABLE_REF) workUnit!: ReferenceRefResponse | null;
+  @ApiProperty({ enum: enumCodes('paymentTierBasis') }) tierBasis!: string;
   @ApiProperty({ type: [RateCardTierResponse] }) tiers!: RateCardTierResponse[];
   @ApiProperty(DATE) validFrom!: string;
   @ApiProperty(NULLABLE_DATE) validTo!: string | null;

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { enumCodes } from '../../../directory';
+import { enumCodes, PayRulesResponse } from '../../../directory';
 import { ReferenceRefResponse } from '../../../../platform/reference-data';
 export class AccrualBasisResponse {
   @ApiProperty({ type: String, nullable: true }) scheme!: string | null;
@@ -119,7 +119,7 @@ export class PaymentTermSpecializationResponse {
   @ApiProperty() name!: string;
 }
 
-export class PaymentTermResponse {
+export class PaymentTermResponse extends PayRulesResponse {
   @ApiProperty() id!: string;
   @ApiProperty() employeeId!: string;
   @ApiProperty({
@@ -155,6 +155,7 @@ export class PaymentTermResponse {
   workUnit!: ReferenceRefResponse | null;
   @ApiProperty({ type: ReferenceRefResponse, nullable: true })
   tierUnit!: ReferenceRefResponse | null;
+  @ApiProperty({ enum: enumCodes('paymentTierBasis') }) tierBasis!: string;
   @ApiProperty({ type: [PaymentTermTierResponse] })
   tiers!: PaymentTermTierResponse[];
   @ApiProperty({ example: 'KZT' }) currency!: string;

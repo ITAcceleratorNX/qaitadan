@@ -27,7 +27,7 @@ export interface FreshnessSource {
   readonly jobState: string | null;
 }
 
-/** Состояние месяца для экрана: защищённый результат, ход обновления или сбой. */
+/** Состояние месяца AdWave и Production: защищённый результат, ход обновления или сбой. */
 export function freshnessOf(source: FreshnessSource): RefreshState {
   if (!source.hasRun) return 'NOT_CALCULATED';
   if (source.locked) return 'LOCKED';

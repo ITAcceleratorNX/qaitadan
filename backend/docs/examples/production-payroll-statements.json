@@ -1,0 +1,792 @@
+{
+  "описание": "Ответы ведомостей Production на вымышленных данных. november — закрытый месяц, december — черновик следующего. Для экономики проектов достаточно parts: каждое основание один раз, перенос — та же часть в своём месяце.",
+  "november": {
+    "statement": {
+      "id": "d086a308-d19c-4e9a-850a-610c69bd74e7",
+      "directionId": "b1b81f80-ade5-422b-9035-edc68d77edff",
+      "directionName": "Qaitadan",
+      "month": "2026-11-01",
+      "status": "CLOSED",
+      "revision": 1,
+      "version": 4,
+      "approvedByName": "Пользователь CRM",
+      "approvedAt": "2026-12-01T05:00:00.000Z",
+      "closedByName": "Финансист",
+      "closedAt": "2026-12-25T14:08:56.842Z",
+      "updatedAt": "2026-12-25T14:08:56.842Z",
+      "run": {
+        "id": "4500a357-34d8-4c85-8e77-da6ecbbe546a",
+        "versionNo": 1
+      },
+      "composedAt": "2026-12-01T05:00:00.000Z",
+      "composedByName": "Финансист",
+      "totals": {
+        "partners": {
+          "future": "0.00",
+          "accrued": "0.00",
+          "payable": "0.00",
+          "incoming": "0.00",
+          "recipientCount": 0
+        },
+        "employees": {
+          "future": "36000.00",
+          "accrued": "54000.00",
+          "payable": "54000.00",
+          "incoming": "0.00",
+          "recipientCount": 1
+        },
+        "issueCount": 0,
+        "awaitingCount": 0,
+        "separateCount": 0,
+        "undecidedCount": 0
+      },
+      "isCurrent": true,
+      "update": null,
+      "blockers": [],
+      "discrepancies": {
+        "count": 0,
+        "unresolvedCount": 0,
+        "difference": "0.00"
+      },
+      "mismatches": [],
+      "isMonthOver": true,
+      "isSelfApprovalForbidden": false,
+      "allowedActions": ["EXPORT"]
+    },
+    "carryovers": [
+      {
+        "key": "project:ef25098b-e624-44ca-ab81-be9de785f55d:b9df58f7-e222-49f4-9a56-7dce157d01d1:2026-11-13:2026-12",
+        "recipient": {
+          "id": "95796a52-7492-4f49-a1de-b3757913b432",
+          "name": "Сотрудник 02",
+          "type": "EMPLOYEE"
+        },
+        "project": {
+          "id": "bf70de53-c076-467d-b825-af5e21124d21",
+          "name": "ПР-01"
+        },
+        "targetMonth": "2026-12-01",
+        "amount": "36000.00",
+        "isAmountFixed": true,
+        "state": "RECORDED",
+        "target": {
+          "statementId": "ac89e274-1f1f-4c5d-95e9-bc4a88bc131e",
+          "status": "DRAFT",
+          "amount": "36000.00"
+        },
+        "difference": "0.00"
+      }
+    ],
+    "events": [
+      {
+        "id": "2003509a-bad1-430a-8781-3072735b6213",
+        "revision": 1,
+        "action": "CLOSED",
+        "fromStatus": "APPROVED",
+        "toStatus": "CLOSED",
+        "reason": "Перенесено частей — 1, сумма — 36 000,00 ₸",
+        "actorName": "Финансист",
+        "createdAt": "2026-12-25T14:08:56.842Z"
+      },
+      {
+        "id": "de98a794-f9d6-4009-8ef5-af3809d2968c",
+        "revision": 1,
+        "action": "APPROVED",
+        "fromStatus": "ON_REVIEW",
+        "toStatus": "APPROVED",
+        "reason": null,
+        "actorName": "Пользователь CRM",
+        "createdAt": "2026-12-01T05:00:00.000Z"
+      },
+      {
+        "id": "13b5d0af-25a9-4fba-880a-0ceee97aed8c",
+        "revision": 1,
+        "action": "SUBMITTED",
+        "fromStatus": "DRAFT",
+        "toStatus": "ON_REVIEW",
+        "reason": null,
+        "actorName": "Финансист",
+        "createdAt": "2026-12-01T05:00:00.000Z"
+      },
+      {
+        "id": "5a85792f-d22d-4c8b-9a50-8144403524ce",
+        "revision": 1,
+        "action": "FORMED",
+        "fromStatus": null,
+        "toStatus": "DRAFT",
+        "reason": null,
+        "actorName": "Финансист",
+        "createdAt": "2026-12-01T05:00:00.000Z"
+      }
+    ],
+    "discrepancy": {
+      "key": "project:ef25098b-e624-44ca-ab81-be9de785f55d:b9df58f7-e222-49f4-9a56-7dce157d01d1:2026-11-13:2026-11",
+      "kind": "PROJECT_RATE",
+      "reason": "AMOUNT_CHANGED",
+      "workMonth": "2026-11-01",
+      "recipient": {
+        "id": "95796a52-7492-4f49-a1de-b3757913b432",
+        "name": "Сотрудник 02",
+        "type": "EMPLOYEE"
+      },
+      "project": {
+        "id": "bf70de53-c076-467d-b825-af5e21124d21",
+        "name": "ПР-01"
+      },
+      "approved": "90000.00",
+      "calculated": "72000.00",
+      "corrected": "-9000.00",
+      "difference": "-9000.00",
+      "gaps": [],
+      "canCorrect": true,
+      "correctionMonth": "2026-12-01",
+      "candidates": []
+    }
+  },
+  "december": {
+    "month": {
+      "directionId": "b1b81f80-ade5-422b-9035-edc68d77edff",
+      "month": "2026-12-01",
+      "periodStatus": "OPEN",
+      "run": {
+        "id": "410a9308-e478-4f8c-9d4a-c37699d99117",
+        "directionId": "b1b81f80-ade5-422b-9035-edc68d77edff",
+        "month": "2026-12-01",
+        "versionNo": 12,
+        "status": "ACTIVE",
+        "trigger": "AUTO",
+        "formulaVersion": "accruals-v3",
+        "rulesVersionId": null,
+        "recipientCount": 6,
+        "issueCount": 1,
+        "awaitingCount": 0,
+        "actorName": "Операционный директор",
+        "createdAt": "2026-12-25T14:15:14.357Z",
+        "refreshedAt": "2026-12-25T14:15:14.357Z",
+        "supersededAt": null
+      },
+      "canForm": false,
+      "statement": {
+        "id": "ac89e274-1f1f-4c5d-95e9-bc4a88bc131e",
+        "directionId": "b1b81f80-ade5-422b-9035-edc68d77edff",
+        "directionName": "Qaitadan",
+        "month": "2026-12-01",
+        "status": "DRAFT",
+        "revision": 5,
+        "version": 7,
+        "approvedByName": null,
+        "approvedAt": null,
+        "closedByName": null,
+        "closedAt": null,
+        "updatedAt": "2026-12-25T14:15:09.202Z",
+        "run": {
+          "id": "7280905a-3fc1-498b-960f-3c15655276f6",
+          "versionNo": 9
+        },
+        "composedAt": "2026-12-25T14:15:09.201Z",
+        "composedByName": "Финансист",
+        "totals": {
+          "partners": {
+            "future": "0.00",
+            "accrued": "40000.00",
+            "payable": "40000.00",
+            "incoming": "0.00",
+            "recipientCount": 1
+          },
+          "employees": {
+            "future": "0.00",
+            "accrued": "724043.48",
+            "payable": "760043.48",
+            "incoming": "36000.00",
+            "recipientCount": 5
+          },
+          "issueCount": 0,
+          "awaitingCount": 0,
+          "separateCount": 0,
+          "undecidedCount": 0
+        },
+        "isCurrent": true,
+        "update": null,
+        "blockers": [],
+        "discrepancies": {
+          "count": 0,
+          "unresolvedCount": 0,
+          "difference": "0.00"
+        },
+        "mismatches": [],
+        "isMonthOver": false,
+        "isSelfApprovalForbidden": false,
+        "allowedActions": ["REFRESH", "SUBMIT", "EXPORT"]
+      }
+    },
+    "recipients": [
+      {
+        "employeeId": "d0ebfd58-c142-4408-9b0f-819c37b5a2f9",
+        "employeeName": "Партнёр 01",
+        "recipientType": "PARTNER",
+        "salary": "0.00",
+        "projectRate": "45000.00",
+        "pieces": "0.00",
+        "commission": "0.00",
+        "adjustments": "-5000.00",
+        "accrued": "40000.00",
+        "incoming": "0.00",
+        "payable": "40000.00",
+        "future": "0.00",
+        "issueCount": 0,
+        "awaitingCount": 0,
+        "separateCount": 0
+      },
+      {
+        "employeeId": "2f899d15-0974-450e-b0a0-54739ff51acd",
+        "employeeName": "Сотрудник 01",
+        "recipientType": "EMPLOYEE",
+        "salary": "300000.00",
+        "projectRate": "120000.00",
+        "pieces": "0.00",
+        "commission": "0.00",
+        "adjustments": "0.00",
+        "accrued": "420000.00",
+        "incoming": "0.00",
+        "payable": "420000.00",
+        "future": "0.00",
+        "issueCount": 0,
+        "awaitingCount": 0,
+        "separateCount": 0
+      },
+      {
+        "employeeId": "95796a52-7492-4f49-a1de-b3757913b432",
+        "employeeName": "Сотрудник 02",
+        "recipientType": "EMPLOYEE",
+        "salary": "0.00",
+        "projectRate": "13043.48",
+        "pieces": "0.00",
+        "commission": "0.00",
+        "adjustments": "-9000.00",
+        "accrued": "4043.48",
+        "incoming": "36000.00",
+        "payable": "40043.48",
+        "future": "0.00",
+        "issueCount": 0,
+        "awaitingCount": 0,
+        "separateCount": 0
+      }
+    ],
+    "lines": {
+      "salary": {
+        "key": "salary:2f899d15-0974-450e-b0a0-54739ff51acd:2026-12",
+        "section": "CURRENT",
+        "kind": "SALARY",
+        "state": "CALCULATED",
+        "workMonth": "2026-12-01",
+        "accrualId": "9d232c5c-ea7e-4e17-a6a5-be5e268be756",
+        "amount": "300000.00",
+        "gaps": [],
+        "recipient": {
+          "id": "2f899d15-0974-450e-b0a0-54739ff51acd",
+          "name": "Сотрудник 01",
+          "type": "EMPLOYEE"
+        },
+        "project": null,
+        "period": null,
+        "assignment": null,
+        "term": {
+          "id": "7d9a2846-bb9b-46f1-944e-542c64f63213",
+          "version": 1,
+          "validFrom": "2026-12-01",
+          "scheme": "FIXED"
+        },
+        "accrualStatus": "DRAFT",
+        "accrualVersion": 1,
+        "task": null,
+        "salaryDirection": null,
+        "carryover": null,
+        "basis": {
+          "formula": "fixedAmount",
+          "scheme": null,
+          "rate": "300000.00",
+          "rateBasis": null,
+          "currency": "KZT",
+          "amountInCurrency": null,
+          "fxRate": null,
+          "fxRateDate": null,
+          "quantity": null,
+          "period": null,
+          "part": null,
+          "workingDays": null,
+          "wholeDays": null,
+          "months": [],
+          "carryover": null,
+          "percent": null,
+          "volumes": [],
+          "acceptedOn": null,
+          "unitNo": null,
+          "durationSeconds": null,
+          "salaryParts": [
+            {
+              "paymentTermId": "7d9a2846-bb9b-46f1-944e-542c64f63213",
+              "from": "2026-12-01",
+              "to": "2026-12-31",
+              "fixedAmount": "300000.00",
+              "workingDays": null,
+              "wholeDays": null
+            }
+          ],
+          "enteredAmount": null,
+          "commission": null,
+          "adjustment": null,
+          "candidateTermIds": []
+        },
+        "links": {
+          "projectId": null,
+          "taskId": null,
+          "termsEmployeeId": "2f899d15-0974-450e-b0a0-54739ff51acd"
+        }
+      },
+      "projectRate": {
+        "key": "project:1d259430-6a0d-45ab-88c6-b3bb81a8c99d:764d17dc-7806-4f08-8cc0-b5cbbe03f885:2026-12-01:2026-12",
+        "section": "CURRENT",
+        "kind": "PROJECT_RATE",
+        "state": "CALCULATED",
+        "workMonth": "2026-12-01",
+        "accrualId": "3de943d0-df94-4003-9800-955bcbf00dea",
+        "amount": "70000.00",
+        "gaps": [],
+        "recipient": {
+          "id": "2f899d15-0974-450e-b0a0-54739ff51acd",
+          "name": "Сотрудник 01",
+          "type": "EMPLOYEE"
+        },
+        "project": {
+          "id": "91a714fe-4b0b-447e-879a-9f8b2d97f72e",
+          "name": "ПР-02"
+        },
+        "period": {
+          "id": "764d17dc-7806-4f08-8cc0-b5cbbe03f885",
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31"
+        },
+        "assignment": {
+          "id": "1d259430-6a0d-45ab-88c6-b3bb81a8c99d",
+          "roleName": "SMM-специалист",
+          "validFrom": "2026-12-01",
+          "validTo": null
+        },
+        "term": {
+          "id": "93983ffd-ec54-4304-bfa4-3cd13ef84eb8",
+          "version": 1,
+          "validFrom": "2026-12-01",
+          "scheme": "PER_PROJECT"
+        },
+        "accrualStatus": "DRAFT",
+        "accrualVersion": 1,
+        "task": null,
+        "salaryDirection": null,
+        "carryover": null,
+        "basis": {
+          "formula": "rate × workingDays / wholeDays × percent / 100",
+          "scheme": "PER_PROJECT",
+          "rate": "70000.00",
+          "rateBasis": "MONTH",
+          "currency": "KZT",
+          "amountInCurrency": null,
+          "fxRate": null,
+          "fxRateDate": null,
+          "quantity": null,
+          "period": {
+            "to": "2026-12-31",
+            "from": "2026-12-01"
+          },
+          "part": {
+            "to": "2026-12-31",
+            "from": "2026-12-01"
+          },
+          "workingDays": null,
+          "wholeDays": null,
+          "months": [],
+          "carryover": null,
+          "percent": null,
+          "volumes": [],
+          "acceptedOn": null,
+          "unitNo": null,
+          "durationSeconds": null,
+          "salaryParts": [],
+          "enteredAmount": null,
+          "commission": null,
+          "adjustment": null,
+          "candidateTermIds": []
+        },
+        "links": {
+          "projectId": null,
+          "taskId": null,
+          "termsEmployeeId": "2f899d15-0974-450e-b0a0-54739ff51acd"
+        }
+      },
+      "incoming": {
+        "key": "project:ef25098b-e624-44ca-ab81-be9de785f55d:b9df58f7-e222-49f4-9a56-7dce157d01d1:2026-11-13:2026-12",
+        "section": "INCOMING",
+        "kind": "PROJECT_RATE",
+        "state": "CALCULATED",
+        "workMonth": "2026-12-01",
+        "accrualId": "0ca2437c-24a0-43a6-9de0-a756f0a76081",
+        "amount": "36000.00",
+        "gaps": [],
+        "recipient": {
+          "id": "95796a52-7492-4f49-a1de-b3757913b432",
+          "name": "Сотрудник 02",
+          "type": "EMPLOYEE"
+        },
+        "project": {
+          "id": "bf70de53-c076-467d-b825-af5e21124d21",
+          "name": "ПР-01"
+        },
+        "period": {
+          "id": "b9df58f7-e222-49f4-9a56-7dce157d01d1",
+          "startsOn": "2026-11-13",
+          "endsOn": "2026-12-10"
+        },
+        "assignment": {
+          "id": "ef25098b-e624-44ca-ab81-be9de785f55d",
+          "roleName": "SMM-специалист",
+          "validFrom": "2026-11-13",
+          "validTo": null
+        },
+        "term": {
+          "id": "d16481af-cc15-4aa8-b7f0-9fd80037d6e1",
+          "version": 1,
+          "validFrom": "2026-11-13",
+          "scheme": "PER_PROJECT"
+        },
+        "accrualStatus": "DRAFT",
+        "accrualVersion": 5,
+        "task": null,
+        "salaryDirection": null,
+        "carryover": {
+          "statementId": "d086a308-d19c-4e9a-850a-610c69bd74e7",
+          "sourceMonth": "2026-11-01",
+          "targetMonth": "2026-12-01",
+          "amount": "36000.00",
+          "isAmountFixed": true
+        },
+        "basis": {
+          "formula": "rate × workingDays / wholeDays × percent / 100",
+          "scheme": "PER_PROJECT",
+          "rate": "90000.00",
+          "rateBasis": "CONTRACT_PERIOD",
+          "currency": "KZT",
+          "amountInCurrency": null,
+          "fxRate": null,
+          "fxRateDate": null,
+          "quantity": null,
+          "period": {
+            "to": "2026-12-10",
+            "from": "2026-11-13"
+          },
+          "part": {
+            "to": "2026-12-10",
+            "from": "2026-12-01"
+          },
+          "workingDays": 8,
+          "wholeDays": 20,
+          "months": [
+            {
+              "to": "2026-11-30",
+              "from": "2026-11-13",
+              "month": "2026-11-01",
+              "amount": "48600.00",
+              "workingDays": 12
+            },
+            {
+              "to": "2026-12-10",
+              "from": "2026-12-01",
+              "month": "2026-12-01",
+              "amount": "32400.00",
+              "workingDays": 8
+            }
+          ],
+          "carryover": {
+            "amount": "36000.00",
+            "calculatedAmount": "32400.00"
+          },
+          "percent": {
+            "source": "MANUAL",
+            "measured": "90",
+            "payable": "90",
+            "overLimitRule": null,
+            "choiceReason": "Вернули прежний процент"
+          },
+          "volumes": [],
+          "acceptedOn": null,
+          "unitNo": null,
+          "durationSeconds": null,
+          "salaryParts": [],
+          "enteredAmount": null,
+          "commission": null,
+          "adjustment": null,
+          "candidateTermIds": []
+        },
+        "links": {
+          "projectId": null,
+          "taskId": null,
+          "termsEmployeeId": "95796a52-7492-4f49-a1de-b3757913b432"
+        }
+      },
+      "correction": {
+        "key": "adjustment:dad611c9-8277-438d-a027-6e8f676c352f",
+        "section": "CURRENT",
+        "kind": "ADJUSTMENT",
+        "state": "CALCULATED",
+        "workMonth": "2026-11-01",
+        "accrualId": "dad611c9-8277-438d-a027-6e8f676c352f",
+        "amount": "-9000.00",
+        "gaps": [],
+        "recipient": {
+          "id": "95796a52-7492-4f49-a1de-b3757913b432",
+          "name": "Сотрудник 02",
+          "type": "EMPLOYEE"
+        },
+        "project": {
+          "id": "bf70de53-c076-467d-b825-af5e21124d21",
+          "name": "ПР-01"
+        },
+        "period": {
+          "id": "b9df58f7-e222-49f4-9a56-7dce157d01d1",
+          "startsOn": "2026-11-13",
+          "endsOn": "2026-12-10"
+        },
+        "assignment": {
+          "id": "ef25098b-e624-44ca-ab81-be9de785f55d",
+          "roleName": "SMM-специалист",
+          "validFrom": "2026-11-13",
+          "validTo": null
+        },
+        "term": {
+          "id": "d16481af-cc15-4aa8-b7f0-9fd80037d6e1",
+          "version": 1,
+          "validFrom": "2026-11-13",
+          "scheme": "PER_PROJECT"
+        },
+        "accrualStatus": "DRAFT",
+        "accrualVersion": 1,
+        "task": null,
+        "salaryDirection": null,
+        "carryover": null,
+        "basis": {
+          "formula": "entered",
+          "scheme": null,
+          "rate": null,
+          "rateBasis": null,
+          "currency": "KZT",
+          "amountInCurrency": null,
+          "fxRate": null,
+          "fxRateDate": null,
+          "quantity": null,
+          "period": null,
+          "part": null,
+          "workingDays": null,
+          "wholeDays": null,
+          "months": [],
+          "carryover": null,
+          "percent": null,
+          "volumes": [],
+          "acceptedOn": null,
+          "unitNo": null,
+          "durationSeconds": null,
+          "salaryParts": [],
+          "enteredAmount": null,
+          "commission": null,
+          "adjustment": {
+            "amount": "-9000.00",
+            "reason": "Уточнили процент",
+            "sourceKey": "project:ef25098b-e624-44ca-ab81-be9de785f55d:b9df58f7-e222-49f4-9a56-7dce157d01d1:2026-11-13:2026-11"
+          },
+          "candidateTermIds": []
+        },
+        "links": {
+          "projectId": null,
+          "taskId": null,
+          "termsEmployeeId": "95796a52-7492-4f49-a1de-b3757913b432"
+        }
+      }
+    },
+    "outdated": {
+      "isCurrent": false,
+      "update": {
+        "runId": "3f9c7753-aae5-42ae-a05d-582dab88f303",
+        "runVersionNo": 10,
+        "changedCount": 0,
+        "difference": "0.00"
+      },
+      "blockers": ["OUTDATED"],
+      "allowedActions": ["REFRESH", "EXPORT"]
+    },
+    "unknownRate": {
+      "blockers": ["HAS_GAPS"],
+      "totals": {
+        "partners": {
+          "future": "0.00",
+          "accrued": "40000.00",
+          "payable": "40000.00",
+          "incoming": "0.00",
+          "recipientCount": 1
+        },
+        "employees": {
+          "future": "0.00",
+          "accrued": "711000.00",
+          "payable": "747000.00",
+          "incoming": "36000.00",
+          "recipientCount": 5
+        },
+        "issueCount": 1,
+        "awaitingCount": 0,
+        "separateCount": 0,
+        "undecidedCount": 0
+      },
+      "allowedActions": ["REFRESH", "EXPORT"],
+      "line": {
+        "key": "project:0199c96e-0a30-4336-85bf-9dbdfa7a8d8b:764d17dc-7806-4f08-8cc0-b5cbbe03f885:2026-12-25:2026-12",
+        "section": "CURRENT",
+        "kind": "PROJECT_RATE",
+        "state": "NEEDS_CLARIFICATION",
+        "workMonth": "2026-12-01",
+        "accrualId": "7093ad12-af80-410a-9532-69255b5b3f4b",
+        "amount": null,
+        "gaps": ["PAY_PERCENT_NOT_SET"],
+        "recipient": {
+          "id": "95796a52-7492-4f49-a1de-b3757913b432",
+          "name": "Сотрудник 02",
+          "type": "EMPLOYEE"
+        },
+        "project": {
+          "id": "91a714fe-4b0b-447e-879a-9f8b2d97f72e",
+          "name": "ПР-02"
+        },
+        "period": {
+          "id": "764d17dc-7806-4f08-8cc0-b5cbbe03f885",
+          "startsOn": "2026-12-01",
+          "endsOn": "2026-12-31"
+        },
+        "assignment": {
+          "id": "0199c96e-0a30-4336-85bf-9dbdfa7a8d8b",
+          "roleName": "SMM-специалист",
+          "validFrom": "2026-12-25",
+          "validTo": null
+        },
+        "term": {
+          "id": "5578d41f-11cc-4203-bd45-02d7ca41b0f1",
+          "version": 1,
+          "validFrom": "2026-12-25",
+          "scheme": "PER_PROJECT"
+        },
+        "accrualStatus": "NEEDS_REVIEW",
+        "accrualVersion": 3,
+        "task": null,
+        "salaryDirection": null,
+        "carryover": null,
+        "basis": {
+          "formula": "rate × workingDays / wholeDays × percent / 100",
+          "scheme": "PER_PROJECT",
+          "rate": "60000.00",
+          "rateBasis": "CONTRACT_PERIOD",
+          "currency": "KZT",
+          "amountInCurrency": null,
+          "fxRate": null,
+          "fxRateDate": null,
+          "quantity": null,
+          "period": {
+            "to": "2026-12-31",
+            "from": "2026-12-01"
+          },
+          "part": {
+            "to": "2026-12-31",
+            "from": "2026-12-25"
+          },
+          "workingDays": 5,
+          "wholeDays": 23,
+          "months": [],
+          "carryover": null,
+          "percent": {
+            "source": "MANUAL",
+            "measured": null,
+            "payable": null,
+            "overLimitRule": "ACTUAL",
+            "choiceReason": null
+          },
+          "volumes": [],
+          "acceptedOn": null,
+          "unitNo": null,
+          "durationSeconds": null,
+          "salaryParts": [],
+          "enteredAmount": null,
+          "commission": null,
+          "adjustment": null,
+          "candidateTermIds": []
+        },
+        "links": {
+          "projectId": null,
+          "taskId": null,
+          "termsEmployeeId": "95796a52-7492-4f49-a1de-b3757913b432"
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "key": "adjustment:dad611c9-8277-438d-a027-6e8f676c352f",
+      "statementId": "ac89e274-1f1f-4c5d-95e9-bc4a88bc131e",
+      "statementMonth": "2026-12-01",
+      "statementStatus": "DRAFT",
+      "revision": 5,
+      "kind": "ADJUSTMENT",
+      "employeeId": "95796a52-7492-4f49-a1de-b3757913b432",
+      "isPartner": false,
+      "projectId": "bf70de53-c076-467d-b825-af5e21124d21",
+      "projectPeriodId": "b9df58f7-e222-49f4-9a56-7dce157d01d1",
+      "assignmentId": "ef25098b-e624-44ca-ab81-be9de785f55d",
+      "workMonth": "2026-11-01",
+      "amount": "-9000.00",
+      "confirmation": "PRELIMINARY",
+      "accrualId": "dad611c9-8277-438d-a027-6e8f676c352f",
+      "accrualVersion": 1,
+      "carriedFrom": null
+    },
+    {
+      "key": "project:ef25098b-e624-44ca-ab81-be9de785f55d:b9df58f7-e222-49f4-9a56-7dce157d01d1:2026-11-13:2026-11",
+      "statementId": "d086a308-d19c-4e9a-850a-610c69bd74e7",
+      "statementMonth": "2026-11-01",
+      "statementStatus": "CLOSED",
+      "revision": 1,
+      "kind": "PROJECT_RATE",
+      "employeeId": "95796a52-7492-4f49-a1de-b3757913b432",
+      "isPartner": false,
+      "projectId": "bf70de53-c076-467d-b825-af5e21124d21",
+      "projectPeriodId": "b9df58f7-e222-49f4-9a56-7dce157d01d1",
+      "assignmentId": "ef25098b-e624-44ca-ab81-be9de785f55d",
+      "workMonth": "2026-11-01",
+      "amount": "54000.00",
+      "confirmation": "CONFIRMED",
+      "accrualId": "3e990139-29d3-43dd-98ac-2a68a39bf215",
+      "accrualVersion": 2,
+      "carriedFrom": null
+    },
+    {
+      "key": "project:ef25098b-e624-44ca-ab81-be9de785f55d:b9df58f7-e222-49f4-9a56-7dce157d01d1:2026-11-13:2026-12",
+      "statementId": "ac89e274-1f1f-4c5d-95e9-bc4a88bc131e",
+      "statementMonth": "2026-12-01",
+      "statementStatus": "DRAFT",
+      "revision": 5,
+      "kind": "PROJECT_RATE",
+      "employeeId": "95796a52-7492-4f49-a1de-b3757913b432",
+      "isPartner": false,
+      "projectId": "bf70de53-c076-467d-b825-af5e21124d21",
+      "projectPeriodId": "b9df58f7-e222-49f4-9a56-7dce157d01d1",
+      "assignmentId": "ef25098b-e624-44ca-ab81-be9de785f55d",
+      "workMonth": "2026-12-01",
+      "amount": "36000.00",
+      "confirmation": "PRELIMINARY",
+      "accrualId": "0ca2437c-24a0-43a6-9de0-a756f0a76081",
+      "accrualVersion": 5,
+      "carriedFrom": "2026-11-01"
+    }
+  ]
+}

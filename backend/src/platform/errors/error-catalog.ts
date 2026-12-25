@@ -5,6 +5,8 @@ import { DOCUMENT_ERRORS } from './document-errors';
 import { SALES_ERRORS } from './sales-errors';
 import { ROLE_ERRORS } from './role-errors';
 import { EMPLOYEE_ERRORS } from './employee-errors';
+import { PAYROLL_ERRORS } from './payroll-errors';
+import { REQUEST_ERRORS } from './request-errors';
 /**
  * Единый каталог кодов ошибок API (§11.3 плана).
  *
@@ -39,6 +41,8 @@ export const ERRORS = {
   ...WORK_ERRORS,
   ...ROLE_ERRORS,
   ...EMPLOYEE_ERRORS,
+  ...PAYROLL_ERRORS,
+  ...REQUEST_ERRORS,
   INTERNAL_ERROR: {
     status: 500,
     message: 'Внутренняя ошибка сервера. Сообщите requestId в поддержку',
@@ -294,19 +298,6 @@ export const ERRORS = {
   CURRENCY_MISMATCH: {
     status: 422,
     message: 'Нельзя складывать или сравнивать суммы в разных валютах',
-  },
-  PAYLOAD_TOO_LARGE: { status: 413, message: 'Слишком большой запрос' },
-  TOO_MANY_ATTEMPTS: {
-    status: 429,
-    message: 'Слишком много попыток. Подождите и попробуйте снова',
-  },
-  TOO_MANY_REQUESTS: {
-    status: 429,
-    message: 'Слишком много запросов. Повторите позже',
-  },
-  SERVICE_UNAVAILABLE: {
-    status: 503,
-    message: 'Сервис временно недоступен. Повторите позже',
   },
 } as const satisfies Record<string, ErrorDefinition>;
 

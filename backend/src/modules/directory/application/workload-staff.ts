@@ -15,6 +15,8 @@ export interface WorkloadStaffFilter extends PageRequest {
   readonly directionId?: string;
   readonly q?: string;
   readonly employeeId?: string;
+  /** Уже отобранные сотрудники; область читателя всё равно проверяется. */
+  readonly employeeIds?: readonly string[];
 }
 export interface WorkloadNormQuery {
   readonly employeeId: string;
@@ -62,7 +64,9 @@ export class WorkloadStaff {
           isActive: true,
           isProjectPerformer: true,
           anonymizedAt: null,
-          id: filter.employeeId,
+          id:
+            filter.employeeId ??
+            (filter.employeeIds && { in: [...filter.employeeIds] }),
           fullName: searchFilter(filter.q),
         },
         ...(filter.directionId

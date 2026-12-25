@@ -9,6 +9,7 @@ import {
 } from '../../../platform/time/business-date';
 import { isWeekday, monthWorkingDays } from '../domain/accruals/work-calendar';
 import { AdwavePayrollChanges } from './adwave-payroll-changes';
+import { PayrollChanges } from './production-payroll/payroll-changes';
 
 export interface CalendarDay {
   readonly day: string;
@@ -61,6 +62,7 @@ export class WorkCalendarService {
     private readonly store: WorkCalendarStore,
     private readonly audit: AuditWriter,
     private readonly changes: AdwavePayrollChanges,
+    private readonly payroll: PayrollChanges,
   ) {}
 
   @Transactional()
@@ -105,7 +107,7 @@ export class WorkCalendarService {
           entityType: 'WorkCalendarDay',
           entityId: day,
         });
-        await this.changes.detectAll({ type: 'CALENDAR', id: day });
+        await this.changed(day);
       }
       return { day, isWorking: input.isWorking, name: null };
     }
@@ -121,7 +123,7 @@ export class WorkCalendarService {
       before,
       after,
     });
-    await this.changes.detectAll({ type: 'CALENDAR', id: day });
+    await this.changed(day);
     return after;
   }
 
@@ -143,6 +145,7 @@ export class WorkCalendarService {
       before: null,
       after: row,
     });
+    await this.monthChanged(month);
     return row;
   }
 
@@ -156,6 +159,20 @@ export class WorkCalendarService {
       entityId: month,
       reason,
     });
+    await this.monthChanged(month);
     return { month, confirmed: false };
+  }
+
+  private async changed(day: string) {
+    await this.changes.detectAll({ type: 'CALENDAR', id: day });
+    await this.payroll.everywhere({ source: 'WORK_CALENDAR', sourceId: day });
+  }
+
+  /** Ставки по производственному календарю ждут подтверждения месяца; AdWave его не ждёт. */
+  private monthChanged(month: string) {
+    return this.payroll.everywhere({
+      source: 'WORK_CALENDAR',
+      sourceId: month,
+    });
   }
 }

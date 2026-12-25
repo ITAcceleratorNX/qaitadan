@@ -255,6 +255,43 @@ describe('Условия оплаты сотрудника (e2e)', () => {
     });
   });
 
+  it('отбор по направлению показывает и общие условия, если их попросили', async () => {
+    const { QAITADAN, ADWAVE } = t.directions;
+    const { id } = await createEmployee(t.prisma, {
+      directions: {
+        create: [{ directionId: QAITADAN }, { directionId: ADWAVE }],
+      },
+    });
+    const rate = (perProjectAmount: string, directionId: string | null) =>
+      ops
+        .post(path(id), {
+          scheme: 'PER_PROJECT',
+          perProjectAmount,
+          directionId,
+          reason: 'Согласованы условия оплаты',
+          validFrom: '2026-12-01',
+        })
+        .expect(201);
+    await rate('10000', null);
+    await rate('20000', QAITADAN);
+    await rate('30000', ADWAVE);
+    const amounts = async (query: string) =>
+      dataOf<{ items: TermView[] }>(
+        await ops
+          .get(`${path(id)}?directionId=${QAITADAN}${query}`)
+          .expect(200),
+      )
+        .items.map((term) => term.perProjectAmount)
+        .sort();
+
+    expect(await amounts('')).toEqual(['20000.00']);
+    expect(await amounts('&includeCommon=true')).toEqual([
+      '10000.00',
+      '20000.00',
+    ]);
+    await ops.get(`${path(id)}?includeCommon=да`).expect(400);
+  });
+
   it('чужие условия нельзя исправить через карточку другого сотрудника', async () => {
     const { id } = await createEmployee(t.prisma);
     const other = await createEmployee(t.prisma);

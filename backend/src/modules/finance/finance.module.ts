@@ -1,3 +1,44 @@
+import { PayrollInputsController } from './api/payroll-inputs.controller';
+import { PayrollInputSources } from './application/payroll-input-sources';
+import { PayrollInputs } from './application/payroll-inputs';
+import { PayrollInputsQuery } from './application/payroll-inputs-query';
+import { PayrollReadiness } from './application/payroll-readiness';
+import { PrismaPayrollInputSources } from './infrastructure/payroll-input.sources';
+import { AccrualRates } from './application/accrual-rates';
+import {
+  PayrollEntries,
+  PayrollEntryStore,
+} from './application/production-payroll/payroll-entries';
+import { PayrollMonthEngine } from './application/production-payroll/payroll-month-engine';
+import { PayrollMonthInputs } from './application/production-payroll/payroll-month-inputs';
+import { PayrollMonthSources } from './application/production-payroll/payroll-month-sources';
+import { PayrollRunStore } from './application/production-payroll/payroll-run-store';
+import { CommissionFactsService } from './application/production-payroll/commission-facts.service';
+import { AdjustmentRecords } from './application/production-payroll/adjustment-records';
+import { PayrollAdjustmentsService } from './application/production-payroll/payroll-adjustments.service';
+import { PayrollChanges } from './application/production-payroll/payroll-changes';
+import { SalaryAmountsService } from './application/production-payroll/salary-amounts.service';
+import { ProductionPayrollSourcesController } from './api/production-payroll-sources.controller';
+import { PayrollMonthStateQuery } from './application/production-payroll/payroll-month-state-query';
+import { PayrollRefresher } from './application/production-payroll/payroll-refresher';
+import { PayrollRegistry } from './application/production-payroll/payroll-registry';
+import { PayrollRegistryQuery } from './application/production-payroll/payroll-registry-query';
+import { PayrollRunsQuery } from './application/production-payroll/payroll-runs-query';
+import { ProductionPayrollRegistryController } from './api/production-payroll-registry.controller';
+import { ProductionPayrollController } from './api/production-payroll.controller';
+import { PayrollRunsService } from './application/production-payroll/payroll-runs.service';
+import { PrismaPayrollEntryStore } from './infrastructure/production-payroll/payroll-entry.store';
+import { PrismaPayrollMonthSources } from './infrastructure/production-payroll/payroll-month.sources';
+import { PrismaPayrollRegistry } from './infrastructure/production-payroll/payroll-registry';
+import { PrismaPayrollRunStore } from './infrastructure/production-payroll/payroll-run.store';
+import { ProductionStatementReportsController } from './api/production-statement-reports.controller';
+import { ProductionStatementSettlementController } from './api/production-statement-settlement.controller';
+import { PRODUCTION_STATEMENT_PROVIDERS } from './production-statement.providers';
+import { ProductionStatementsController } from './api/production-statements.controller';
+import { SalaryDirectionsController } from './api/salary-directions.controller';
+import { PayrollRulesController } from './api/payroll-rules.controller';
+import { PayrollRulesQuery } from './application/payroll-rules-query';
+import { PayrollRulesService } from './application/payroll-rules.service';
 import { ProductionReportController } from './api/production-report.controller';
 import { ProductionCostsBreakdown } from './application/production-costs';
 import { ProductionEconomics } from './application/production-economics';
@@ -99,6 +140,15 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveStatementsController,
     AdwaveReportController,
     ProductionReportController,
+    PayrollRulesController,
+    PayrollInputsController,
+    ProductionPayrollController,
+    ProductionPayrollRegistryController,
+    ProductionPayrollSourcesController,
+    SalaryDirectionsController,
+    ProductionStatementsController,
+    ProductionStatementSettlementController,
+    ProductionStatementReportsController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -110,6 +160,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     ProjectEconomicsController,
   ],
   exports: [
+    PayrollReadiness,
     PaymentTermHook,
     PaymentTermPins,
     PieceAccruals,
@@ -117,8 +168,32 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveRates,
     AdwavePayrollStaleness,
     AdwavePayrollChanges,
+    PayrollChanges,
   ],
   providers: [
+    ...PRODUCTION_STATEMENT_PROVIDERS,
+    PayrollInputs,
+    PayrollInputsQuery,
+    PayrollReadiness,
+    { provide: PayrollInputSources, useClass: PrismaPayrollInputSources },
+    PayrollMonthInputs,
+    PayrollMonthEngine,
+    PayrollEntries,
+    PayrollRunsService,
+    PayrollRunsQuery,
+    PayrollRegistryQuery,
+    PayrollMonthStateQuery,
+    PayrollChanges,
+    PayrollRefresher,
+    PayrollAdjustmentsService,
+    AdjustmentRecords,
+    CommissionFactsService,
+    SalaryAmountsService,
+    AccrualRates,
+    { provide: PayrollMonthSources, useClass: PrismaPayrollMonthSources },
+    { provide: PayrollEntryStore, useClass: PrismaPayrollEntryStore },
+    { provide: PayrollRunStore, useClass: PrismaPayrollRunStore },
+    { provide: PayrollRegistry, useClass: PrismaPayrollRegistry },
     AdwaveSchemesService,
     AdwaveEmployeeTermsService,
     AdwaveRates,
@@ -154,6 +229,8 @@ import { FinancialParametersService } from './application/financial-parameters.s
       provide: AdwaveEconomicsSources,
       useClass: PrismaAdwaveEconomicsSources,
     },
+    PayrollRulesQuery,
+    PayrollRulesService,
     ProductionEconomics,
     ProductionCostsBreakdown,
     ProductionReport,

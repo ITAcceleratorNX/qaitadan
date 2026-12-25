@@ -20,6 +20,7 @@ import { projectKey, projectsApi, type Project } from '../api';
 import { ComplexityModal } from '../modals/ComplexityModal';
 import { EditProjectModal } from '../modals/EditProjectModal';
 import { StatusModal } from '../modals/StatusModal';
+import { tabParams } from '../period';
 import { ProjectDirection } from '../ProjectDirection';
 import { STATUS_TONE, isClosed, nextStatuses } from '../statuses';
 import { useRefreshProjects } from '../useRefreshProjects';
@@ -231,7 +232,7 @@ export function ProjectCard({ extraTabs }: { extraTabs?: ExtraTabs }) {
         tabs={tabs}
         active={active}
         onChange={(next) => {
-          setParams(next === 'main' ? {} : { tab: next }, { replace: true });
+          setParams((current) => tabParams(next, current), { replace: true });
         }}
       />
       {dialog === 'edit' && (

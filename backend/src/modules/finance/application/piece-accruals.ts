@@ -1,35 +1,43 @@
 import { Injectable } from '@nestjs/common';
 import { AuditWriter } from '../../../platform/audit/audit-writer';
 import { DomainError } from '../../../platform/errors/domain-error';
-import type { BusinessDate } from '../../../platform/time/business-date';
-import { ExchangeRateSnapshots } from '../../directory';
-import { inKzt, type FxRate } from '../domain/accruals/accrual-line';
-import { pieceLine } from '../domain/accruals/piece-line';
-import { AccrualStore, type StoredAccrual } from './accrual-store';
+import { firstDayOfMonth } from '../../../platform/time/business-date';
+import { inKzt } from '../domain/accruals/accrual-line';
+import { pieceLines } from '../domain/accruals/piece-line';
+import { AccrualRates } from './accrual-rates';
+import { AccrualStore, type CalculatedAccrual } from './accrual-store';
+import { StatementLocks } from './payroll-statement/statement-locks';
+import { PayrollChanges } from './production-payroll/payroll-changes';
 
 const RECALCULABLE = new Set(['DRAFT', 'NEEDS_REVIEW']);
 
 /**
- * Сдельная строка за приёмку (ADR-29 D1). Порт для Work: вызывается в транзакции приёмки,
- * поэтому приёмка и строка фиксируются вместе. Нехватка данных — строка «Требует
+ * Сдельные строки за приёмку (ADR-29 D1). Порт для Work: вызывается в транзакции приёмки,
+ * поэтому приёмка и строки фиксируются вместе. Нехватка данных — строка «Требует
  * уточнения», а не ошибка; откатить приёмку может только нарушение инварианта БД.
  */
 @Injectable()
 export class PieceAccruals {
   constructor(
     private readonly store: AccrualStore,
-    private readonly rates: ExchangeRateSnapshots,
+    private readonly rates: AccrualRates,
     private readonly audit: AuditWriter,
+    private readonly changes: PayrollChanges,
+    private readonly locks: StatementLocks,
   ) {}
 
-  async onAccepted(
-    acceptanceId: string,
-    actorUserId: string,
-  ): Promise<StoredAccrual | null> {
+  async onAccepted(acceptanceId: string, actorUserId: string): Promise<void> {
     const source = await this.store.pieceSource(acceptanceId);
     // Работа без проекта или единицы — не сдельная: начислять нечего
-    if (!source?.projectId || !source.workUnitId) return null;
-    const line = pieceLine({
+    if (!source?.projectId || !source.workUnitId) return;
+    // Принятый объём меняет и процент оплаты по выполнению, даже когда сдельной строки нет
+    await this.changes.inProject({
+      source: 'ACCEPTANCE',
+      sourceId: acceptanceId,
+      projectId: source.projectId,
+      employeeId: source.employeeId,
+    });
+    const lines = pieceLines({
       acceptance: {
         id: source.acceptanceId,
         acceptedOn: source.acceptedOn,
@@ -39,22 +47,42 @@ export class PieceAccruals {
       },
       term: source.term,
     });
-    if (!line) return null;
-    const fx = await this.rate(line.currency, source.acceptedOn);
-    if ((await this.store.lockMonth(line.accrualMonth)) !== 'OPEN')
+    if (lines.length === 0) return;
+    const fx = await this.rates.find(
+      source.term?.currency ?? 'KZT',
+      source.acceptedOn,
+    );
+    const month = firstDayOfMonth(source.acceptedOn);
+    if ((await this.store.lockMonth(month)) !== 'OPEN')
       throw new DomainError('ACCRUAL_PERIOD_CLOSED');
-    const before = await this.store.findByKey(line.idempotencyKey);
-    if (before && !RECALCULABLE.has(before.status)) return before;
-    const row = {
-      ...inKzt(line, fx),
-      employeeId: source.employeeId,
-      projectId: source.projectId,
-      projectPeriodId: source.projectPeriodId,
-      assignmentId: source.assignmentId,
-      paymentTermId: source.term?.id ?? null,
-      taskAcceptanceId: source.acceptanceId,
-      actorUserId,
-    };
+    const { employeeId, projectId } = source;
+    // Ведомость месяца уже утверждена: работа принята, а сумма станет расхождением (ADR-37 п. 5)
+    if (
+      await this.locks.isLocked(month, {
+        employeeId,
+        projectId,
+        toSalary: false,
+      })
+    )
+      return;
+    for (const { line, unitNo } of lines)
+      await this.save({
+        ...inKzt(line, fx),
+        employeeId: source.employeeId,
+        projectId: source.projectId,
+        projectPeriodId: source.projectPeriodId,
+        assignmentId: source.assignmentId,
+        paymentTermId: source.term?.id ?? null,
+        taskAcceptanceId: source.acceptanceId,
+        segmentFrom: null,
+        unitNo,
+        actorUserId,
+      });
+  }
+
+  private async save(row: CalculatedAccrual) {
+    const before = await this.store.findByKey(row.line.idempotencyKey);
+    if (before && !RECALCULABLE.has(before.status)) return;
     const after = before
       ? await this.store.recalculate(before.id, row)
       : await this.store.create(row);
@@ -64,25 +92,5 @@ export class PieceAccruals {
       before,
       after,
     });
-    return after;
-  }
-
-  /** Курс на дату приёмки; его нет — строка потребует уточнения (FX_RATE_MISSING). */
-  private async rate(
-    currency: string,
-    on: BusinessDate,
-  ): Promise<FxRate | null> {
-    if (currency === 'KZT') return null;
-    try {
-      const rate = await this.rates.get(currency, on);
-      return rate === null ? null : { rate, date: on };
-    } catch (error) {
-      if (
-        error instanceof DomainError &&
-        error.code === 'EXCHANGE_RATE_REQUIRED'
-      )
-        return null;
-      throw error;
-    }
   }
 }

@@ -1,5 +1,9 @@
 import { inKzt } from './accrual-line';
-import { pieceLine, type PieceInput, type PieceTerm } from './piece-line';
+import { pieceLines, type PieceInput, type PieceTerm } from './piece-line';
+
+const amounts = (input: PieceInput) =>
+  pieceLines(input).map(({ line }) => line.amount);
+const only = (input: PieceInput) => pieceLines(input)[0]?.line;
 
 // ТЗ финансов §4: [1, 45) — 3 500, [45, 60] — 5 500, (60, ∞) — 7 500
 const MIDDLE_TIER = {
@@ -52,31 +56,48 @@ function videos(...durations: (number | null)[]): PieceInput {
 }
 
 describe('Сдельная строка за приёмку', () => {
-  it('ТЗ §4: ролики 30, 50 и 75 сек. — 3 500 + 5 500 + 7 500 = 16 500 с тарифом каждой штуки', () => {
-    const line = pieceLine(videos(30, 50, 75));
-    expect(line).toMatchObject({
-      kind: 'PER_UNIT',
-      status: 'DRAFT',
-      amount: '16500.00',
-      quantity: '3',
-      unitRate: null,
-      factor: null,
-      idempotencyKey: 'acceptance:acc1:PER_UNIT',
-      accrualMonth: '2027-02-01',
-    });
-    expect(line?.breakdown.items).toEqual([
-      { position: 1, durationSeconds: 30, rate: '3500.00' },
-      { position: 2, durationSeconds: 50, rate: '5500.00' },
-      { position: 3, durationSeconds: 75, rate: '7500.00' },
+  it('ТЗ §4: ролики 30, 50 и 75 сек. — строка на каждый: 3 500, 5 500 и 7 500', () => {
+    const lines = pieceLines(videos(30, 50, 75));
+    expect(lines.map(({ line }) => line.amount)).toEqual([
+      '3500.00',
+      '5500.00',
+      '7500.00',
     ]);
+    expect(lines[1]).toMatchObject({
+      unitNo: 2,
+      line: {
+        kind: 'PER_UNIT',
+        status: 'DRAFT',
+        quantity: '1',
+        unitRate: '5500.00',
+        factor: null,
+        idempotencyKey: 'acceptance:acc1:PER_UNIT:2',
+        accrualMonth: '2027-02-01',
+        breakdown: { position: 2, durationSeconds: 50 },
+      },
+    });
   });
 
   it('граница 45 и 60 сек. — по условиям, а не в коде', () => {
-    expect(pieceLine(videos(44, 45, 60, 61))?.amount).toBe('22000.00');
+    expect(amounts(videos(44, 45, 60, 61))).toEqual([
+      '3500.00',
+      '5500.00',
+      '5500.00',
+      '7500.00',
+    ]);
+  });
+
+  it('ролик без тарифа ждёт уточнения один, остальные посчитаны (ТЗ 3.2 §5)', () => {
+    const lines = pieceLines(videos(44, null, 60, 61));
+    expect(lines.map(({ line }) => [line.amount, line.blockerCode])).toEqual([
+      ['3500.00', null],
+      [null, 'DURATION_MISSING'],
+      ['5500.00', null],
+      ['7500.00', null],
+    ]);
   });
 
   it.each<[string, PieceInput, string]>([
-    ['у ролика нет длительности', videos(30, null), 'DURATION_MISSING'],
     ['длительность вне диапазонов', videos(0), 'TIER_MISSING'],
     [
       'диапазоны пересекаются',
@@ -92,12 +113,22 @@ describe('Сдельная строка за приёмку', () => {
     ['нет роликов', videos(), 'DURATION_MISSING'],
     ['нет условий', { ...videos(30), term: null }, 'RATE_NOT_AGREED'],
     [
+      'условия не выбраны из нескольких',
+      { ...videos(30), term: null, missing: 'TERM_AMBIGUOUS' },
+      'TERM_AMBIGUOUS',
+    ],
+    [
+      'за ту же работу есть ставка за проект',
+      { ...videos(30), conflict: true },
+      'RATE_CONFLICT',
+    ],
+    [
       'единица приёмки не совпадает с тарифом',
       { ...videos(30), term: { ...term, workUnitId: 'post' } },
       'UNIT_MISMATCH',
     ],
   ])('%s — «Требует уточнения» без суммы', (_name, input, blocker) => {
-    const line = pieceLine(input);
+    const line = only(input);
     expect(line).toMatchObject({
       status: 'NEEDS_REVIEW',
       amount: null,
@@ -116,7 +147,7 @@ describe('Сдельная строка за приёмку', () => {
         tiers: [],
       },
     };
-    expect(pieceLine(input)).toMatchObject({
+    expect(only(input)).toMatchObject({
       status: 'DRAFT',
       amount: '2505.25',
       quantity: '2.505',
@@ -127,24 +158,24 @@ describe('Сдельная строка за приёмку', () => {
   it('по объёму без ставки — диапазон по объёму; без ставки и диапазонов — не согласовано', () => {
     const acceptance = { ...videos().acceptance, volume: '50' };
     const volumeTerm = { ...term, tierBasis: 'VOLUME' as const };
-    expect(pieceLine({ acceptance, term: volumeTerm })).toMatchObject({
+    expect(only({ acceptance, term: volumeTerm })).toMatchObject({
       amount: '275000.00',
       unitRate: '5500.00',
     });
     expect(
-      pieceLine({ acceptance, term: { ...volumeTerm, tiers: [] } }),
+      only({ acceptance, term: { ...volumeTerm, tiers: [] } }),
     ).toMatchObject({ blockerCode: 'RATE_NOT_AGREED' });
   });
 
   it('условия не сдельные — строки за приёмку нет', () => {
     expect(
-      pieceLine({ ...videos(30), term: { ...term, scheme: 'FIXED' } }),
-    ).toBeNull();
+      pieceLines({ ...videos(30), term: { ...term, scheme: 'FIXED' } }),
+    ).toEqual([]);
   });
 });
 
 describe('Сумма в тенге', () => {
-  const usd = pieceLine({
+  const usd = only({
     ...videos(30),
     term: {
       ...term,

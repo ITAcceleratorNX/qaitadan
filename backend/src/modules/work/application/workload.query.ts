@@ -11,6 +11,7 @@ import {
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
 import { WorkloadStaff } from '../../directory';
+import { type AssignmentReadiness, PayrollReadiness } from '../../finance';
 import { ProjectWorkFacade } from '../../projects';
 import { completion, normStatus, worstStatus } from '../domain/workload-policy';
 
@@ -18,6 +19,8 @@ export interface WorkloadFilter extends PageRequest {
   readonly directionId?: string;
   readonly q?: string;
   readonly date?: BusinessDate;
+  /** Только те, у кого оплата участия не готова к расчёту. */
+  readonly needsClarification?: boolean;
 }
 type Load = Awaited<ReturnType<ProjectWorkFacade['employeeLoad']>>;
 
@@ -31,11 +34,22 @@ export class WorkloadQuery {
   constructor(
     private readonly staff: WorkloadStaff,
     private readonly projects: ProjectWorkFacade,
+    private readonly readiness: PayrollReadiness,
     private readonly clock: Clock,
   ) {}
   async summary(access: AccessContext, filter: WorkloadFilter) {
     const date = this.date(access, filter.date);
-    const page = await this.staff.list(access, filter);
+    const page = await this.staff.list(access, {
+      ...filter,
+      ...(filter.needsClarification && {
+        employeeIds: await this.unclear(filter.directionId, date),
+      }),
+    });
+    const readiness = await this.readiness.find({
+      during: { from: date, to: date },
+      directionId: filter.directionId,
+      employeeIds: page.items.map((e) => e.id),
+    });
     const load = await this.projects.employeeLoad(
       page.items.map((e) => e.id),
       businessDateToUtc(date),
@@ -50,6 +64,9 @@ export class WorkloadQuery {
           activeProjects: new Set(own.assignments.map((a) => a.projectId)).size,
           norms,
           status: worstStatus(norms.map((n) => n.status)),
+          payrollReadiness: worstReadiness(
+            readiness.filter((row) => row.employeeId === employee.id),
+          ),
         };
       }),
     );
@@ -71,6 +88,10 @@ export class WorkloadQuery {
     const projectNorms = await this.projectNorms(access, employeeId, own, date);
     const unitNorms = await this.unitNorms(access, employeeId, own, date);
     const projects = this.projectsOf(own);
+    const readiness = await this.readiness.find({
+      during: { from: date, to: date },
+      employeeIds: [employeeId],
+    });
     // Проекты сотрудника видны по праву на загрузку, но открыть можно не каждый
     const linkable = await this.projects.linkable(
       access,
@@ -84,6 +105,9 @@ export class WorkloadQuery {
       projects: projects.map((p) => ({
         ...p,
         linked: linkable.has(p.projectId),
+        payrollReadiness: worstReadiness(
+          readiness.filter((row) => row.projectId === p.projectId),
+        ),
       })),
       units: unitNorms,
       norms: projectNorms,
@@ -92,6 +116,16 @@ export class WorkloadQuery {
         ...unitNorms.map((n) => n.status),
       ]),
     };
+  }
+  /** Условия и суммы не раскрываются: отбор только по самой неполноте. */
+  private async unclear(directionId: string | undefined, date: BusinessDate) {
+    const rows = await this.readiness.find({
+      directionId,
+      during: { from: date, to: date },
+    });
+    return rows
+      .filter((row) => row.readiness === 'NEEDS_CLARIFICATION')
+      .map((row) => row.employeeId);
   }
   private date(access: AccessContext, date?: BusinessDate): BusinessDate {
     return date ?? access.businessDate ?? toBusinessDate(this.clock.now());
@@ -264,4 +298,13 @@ export class WorkloadQuery {
       }),
     );
   }
+}
+
+/** Пропуск хотя бы в одном участии важнее готовности; null — участий Production нет. */
+function worstReadiness(rows: readonly AssignmentReadiness[]) {
+  const has = (code: AssignmentReadiness['readiness']) =>
+    rows.some(({ readiness }) => readiness === code);
+  if (!rows.length) return null;
+  if (has('NEEDS_CLARIFICATION')) return 'NEEDS_CLARIFICATION';
+  return has('READY') ? 'READY' : 'NOT_APPLICABLE';
 }

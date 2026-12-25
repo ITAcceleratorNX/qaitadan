@@ -10,6 +10,7 @@ import { FilterBar, SearchField } from '../../shared/ui/FilterBar';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { ErrorBanner } from '../../shared/ui/QueryState';
 import type { WorkloadSummaryResponse } from '../../shared/api/schema';
+import { ReadinessBadge } from '../projects/team/PayrollCell';
 import { useReferences } from '../references/ReferencesContext';
 import { workloadApi, workloadKey, type WorkloadFilter } from './api';
 import { NormBadge, normBounds } from './NormBadge';
@@ -17,17 +18,20 @@ import { useSpecializationName } from './useSpecializationName';
 
 /**
  * «Команда › Загрузка» (ADR-28 D5): сколько проектов у исполнителя одновременно и как это
- * соотносится с нормативом его специализации. Без ставок, сумм и маржи.
+ * соотносится с нормативом его специализации. Пометка «К расчёту» говорит только, хватает
+ * ли данных: без ставок, сумм и маржи.
  */
 export default function WorkloadTab() {
   const { directionId } = useReferences();
   const specialization = useSpecializationName();
   const [q, setQ] = useState('');
   const [date, setDate] = useState(today());
+  const [onlyUnclear, setOnlyUnclear] = useState(false);
   const filter: WorkloadFilter = {
     q: useDebouncedValue(q.trim()) || undefined,
     directionId,
     date,
+    ...(onlyUnclear && { needsClarification: true }),
   };
   const { items, total, isPending, error, loadMore } = usePagedQuery(
     workloadKey(filter),
@@ -69,20 +73,41 @@ export default function WorkloadTab() {
       header: 'Итог',
       render: (row) => <NormBadge status={row.status} />,
     },
+    {
+      key: 'payroll',
+      header: 'К расчёту',
+      render: (row) =>
+        row.payrollReadiness ? (
+          <ReadinessBadge readiness={row.payrollReadiness} />
+        ) : (
+          '—'
+        ),
+    },
   ];
   return (
     <div>
       <FilterBar
         onReset={
-          q !== ''
+          q !== '' || onlyUnclear
             ? () => {
                 setQ('');
+                setOnlyUnclear(false);
               }
             : undefined
         }
         actions={<AsOfDate value={date} onChange={setDate} />}
       >
         <SearchField label="Поиск по сотрудникам" value={q} onChange={setQ} />
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={onlyUnclear}
+            onChange={(event) => {
+              setOnlyUnclear(event.target.checked);
+            }}
+          />
+          Требует уточнения
+        </label>
       </FilterBar>
       <ErrorBanner error={error} />
       <DataTable
@@ -93,8 +118,12 @@ export default function WorkloadTab() {
         loading={isPending}
         empty={
           <EmptyState
-            title="Исполнителей нет"
-            description="Здесь видны исполнители проектов в вашей области доступа."
+            title={onlyUnclear ? 'Уточнять нечего' : 'Исполнителей нет'}
+            description={
+              onlyUnclear
+                ? 'У всех исполнителей данные для расчёта заполнены.'
+                : 'Здесь видны исполнители проектов в вашей области доступа.'
+            }
           />
         }
       />

@@ -26,6 +26,7 @@ const summary: WorkloadSummaryResponse = {
     },
   ],
   status: 'UNDER_NORM',
+  payrollReadiness: 'NEEDS_CLARIFICATION',
 };
 
 const employee: EmployeeWorkloadResponse = {
@@ -41,6 +42,7 @@ const employee: EmployeeWorkloadResponse = {
       roles: ['EDITOR'],
       period: { id: 'period-1', startsOn: '2026-12-01', endsOn: '2026-12-31' },
       linked: true,
+      payrollReadiness: 'NEEDS_CLARIFICATION',
       items: [
         {
           assignmentId: 'a-editor',
@@ -114,6 +116,32 @@ describe('загрузка', () => {
     expect(queries.at(-1)?.get('date')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  it('фильтр «Требует уточнения» отбирает на сервере и сбрасывается', async () => {
+    const queries: URLSearchParams[] = [];
+    server.use(
+      http.get(`${API}/workload`, ({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return ok(page([summary]));
+      }),
+    );
+    const { user } = renderWithProviders(<App />, {
+      route: '/team/workload',
+      session: sessionOf(['workload.read', 'employees.read']),
+    });
+    await screen.findByRole('link', { name: 'Монтажёр Ерлан' });
+    expect(queries.at(-1)?.has('needsClarification')).toBe(false);
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Требует уточнения' }),
+    );
+    await vi.waitFor(() => {
+      expect(queries.at(-1)?.get('needsClarification')).toBe('true');
+    });
+    await user.click(screen.getByRole('button', { name: 'Сбросить' }));
+    expect(
+      screen.getByRole('checkbox', { name: 'Требует уточнения' }),
+    ).not.toBeChecked();
+  });
+
   it('сотрудник: план, принято, в работе, остаток и процент по единице; без норматива — «не задан»', async () => {
     server.use(
       http.get(`${API}/employees/e-editor`, () =>
@@ -152,7 +180,11 @@ describe('загрузка', () => {
       within(
         screen.getByRole('region', { name: 'SMM для «Тест-Маркета»' }),
       ).getByRole('link', { name: /Период/ }),
-    ).toHaveAttribute('href', '/projects/list/p-1?tab=scope');
+    ).toHaveAttribute('href', '/projects/list/p-1?tab=scope&period=period-1');
+    // Неполнота видна без сумм и ведёт в команду того же периода
+    expect(
+      screen.getByRole('link', { name: 'Требует уточнения' }),
+    ).toHaveAttribute('href', '/projects/list/p-1?tab=team&period=period-1');
   });
 
   it('сотрудник: проект, который читатель не может открыть, — без ссылки', async () => {
@@ -235,6 +267,7 @@ describe('карточка проекта', () => {
             active: true,
             contractPlan: '10',
             allocated: '10',
+            sharePercent: '100',
             accepted: '2',
             reserved: '2',
             executionRemainder: '8',
@@ -263,6 +296,7 @@ describe('карточка проекта', () => {
       'Монтажёр Ерлан',
       'Reelsролик',
       '10',
+      '100%',
       '2',
       '2',
       '8',

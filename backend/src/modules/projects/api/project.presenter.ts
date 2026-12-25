@@ -1,4 +1,9 @@
-import type { PinnedPaymentTerm } from '../../finance';
+import {
+  boundedSegments,
+  type PinnedPaymentTerm,
+  segmentOn,
+  type AssignmentReadiness,
+} from '../../finance';
 import { type AccessContext, P } from '../../../access/policy';
 import { periodStatus } from '../domain/project-policy';
 import type {
@@ -161,19 +166,36 @@ export function presentPeriod(
       : {}),
   };
 }
-/** Назначение в команде; terms — условия оплаты, если читателю они видны. */
+/** Назначение в команде; terms — условия оплаты по отрезкам, если читателю они видны. */
 export function presentTeamAssignment(
   row: AssignmentRecord,
   terms: ReadonlyMap<string, PinnedPaymentTerm> | null,
+  today: string,
 ) {
   if (!terms) return presentAssignment(row);
-  const paymentTerm =
-    (row.paymentTermId && terms.get(row.paymentTermId)) || null;
+  const segments = boundedSegments(row, row.termSegments);
+  const pinned = (id: string | null | undefined) =>
+    (id && terms.get(id)) || null;
+  const paymentTerm = pinned(segmentOn(segments, today)?.paymentTermId);
   return {
     ...presentAssignment(row),
     paymentTerm,
     rateStatus: paymentTerm ? 'AGREED' : 'NOT_AGREED',
+    paymentTermSegments: segments.map((segment) => ({
+      validFrom: segment.validFrom,
+      validTo: segment.validTo,
+      paymentTerm: pinned(segment.paymentTermId),
+    })),
   };
+}
+/** Причины и процент — только с правом на условия; остальным видна сама неполнота. */
+export function presentReadiness(
+  row: AssignmentReadiness | undefined,
+  detailed: boolean,
+) {
+  if (!row) return null;
+  const { periodId, readiness, gaps, payPercent } = row;
+  return { periodId, readiness, ...(detailed && { gaps, payPercent }) };
 }
 export function presentAssignment(row: AssignmentRecord) {
   return {

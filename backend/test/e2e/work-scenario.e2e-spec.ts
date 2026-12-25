@@ -94,6 +94,7 @@ describe('Задачник: сквозной сценарий приёмки (Т
     expect(task.assignmentId).toBe(assignment.id);
     expect(await volumes()).toMatchObject({
       allocated: '10',
+      sharePercent: '100',
       accepted: '0',
       reserved: '2',
       available: '8',

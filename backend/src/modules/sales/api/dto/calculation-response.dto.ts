@@ -8,6 +8,7 @@ const SCHEMES = [
   'FIXED_PLUS_PER_PROJECT',
   'PER_UNIT',
   'MANUAL',
+  'COMMISSION',
 ] as const;
 
 export class CalculationProblemResponse {

@@ -58,6 +58,9 @@ export function sum(values: readonly string[]): string {
   return format({ units, scale });
 }
 
+export const subtract = (a: string, b: string): string =>
+  sum([a, b.startsWith('-') ? b.slice(1) : `-${b}`]);
+
 /** Округление до digits знаков, половина — от нуля, как Money на backend. */
 export function round(value: string, digits: number): string {
   const { units, scale } = parse(value);

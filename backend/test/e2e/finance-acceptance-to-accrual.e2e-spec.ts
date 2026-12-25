@@ -51,7 +51,7 @@ interface Page<T> {
 
 /**
  * Сквозной сценарий ТЗ финансов §8 (ADR-29): постановка → сдача → доработка (начисления
- * нет) → сдача → приёмка (одна сдельная строка) → повтор приёмки (без дубля) → расчёт
+ * нет) → сдача → приёмка (сдельная строка на ролик) → повтор приёмки (без дубля) → расчёт
  * месяца → подтверждение основания ставки → подтверждение → закрытие → корректировка в
  * следующем месяце. Исполнитель видит только свои начисления и не видит маржу.
  */
@@ -182,6 +182,7 @@ describe('Финансы: от приёмки задачи до закрытог
   const accrualsOf = (actor: Actor) =>
     t.prisma.accrual.findMany({
       where: { employeeId: actor.employee.id, accrualMonth: MONTH_DATE },
+      orderBy: { unitNo: 'asc' },
     });
   const submit = (version: number, durations: number[]) =>
     editor.api
@@ -196,7 +197,7 @@ describe('Финансы: от приёмки задачи до закрытог
   const period = async () =>
     dataOf<PeriodView>(await finance.get(`${PERIODS}/${MONTH}`).expect(200));
 
-  it('сдача и доработка не начисляют; приёмка — одна строка 16 500 ₸, повтор без дубля', async () => {
+  it('сдача и доработка не начисляют; приёмка — 16 500 ₸ по ролику в строке, повтор без дубля', async () => {
     const started = dataOf<WorkTaskView>(
       await editor.api
         .post(`/tasks/${task.id}/start`, { version: task.version })
@@ -228,16 +229,21 @@ describe('Финансы: от приёмки задачи до закрытог
     );
     expect(repeat.id).toBe(acceptance.id);
     const rows = await accrualsOf(editor);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      kind: 'PER_UNIT',
-      status: 'DRAFT',
-      taskAcceptanceId: acceptance.id,
-    });
-    expect(rows[0]?.amount?.toFixed(2)).toBe('16500.00');
+    expect(
+      rows.map((row) => [
+        row.kind,
+        row.status,
+        row.taskAcceptanceId,
+        row.amount?.toFixed(2),
+      ]),
+    ).toEqual([
+      ['PER_UNIT', 'DRAFT', acceptance.id, '3500.00'],
+      ['PER_UNIT', 'DRAFT', acceptance.id, '5500.00'],
+      ['PER_UNIT', 'DRAFT', acceptance.id, '7500.00'],
+    ]);
   });
 
-  it('расчёт месяца после его окончания: ставка 70 000, сдельная строка не дублируется', async () => {
+  it('расчёт месяца после его окончания: ставка 70 000, сдельные строки не дублируются', async () => {
     // Месяц спустя прежние сессии истекли: участники входят заново
     clock.set('2028-11-02T04:00:00Z');
     finance = (await loginWithRole(t, financeRoleId)).api;
@@ -263,7 +269,7 @@ describe('Финансы: от приёмки задачи до закрытог
     const [rate] = await accrualsOf(manager);
     expect(rate).toMatchObject({ kind: 'PROJECT_RATE', status: 'DRAFT' });
     expect(rate?.amount?.toFixed(2)).toBe('70000.00');
-    expect(await accrualsOf(editor)).toHaveLength(1);
+    expect(await accrualsOf(editor)).toHaveLength(3);
   });
 
   it('подтверждение требует основания ставки; затем месяц подтверждается и закрывается', async () => {
@@ -306,13 +312,13 @@ describe('Финансы: от приёмки задачи до закрытог
   });
 
   it('корректировка закрытого месяца — черновик ноября, исходная строка неизменна', async () => {
-    const [piece] = await accrualsOf(editor);
+    const piece = (await accrualsOf(editor)).at(-1);
     if (!piece) throw new Error('No piece accrual');
     // Ответ — исходная строка: она не меняется, корректировка — черновик ноября
     const detail = dataOf<AccrualView>(
       await finance
         .post(`/finance/accruals/${piece.id}/adjustments`, {
-          amount: '-3500.00',
+          amount: '-4000.00',
           reason: 'Третий ролик принят как короткий',
         })
         .expect(201),
@@ -321,11 +327,11 @@ describe('Финансы: от приёмки задачи до закрытог
       id: piece.id,
       status: 'APPROVED',
       accrualMonth: MONTH,
-      amount: '16500.00',
-      adjustedAmount: '13000.00',
+      amount: '7500.00',
+      adjustedAmount: '3500.00',
     });
     const [line] = detail.adjustments ?? [];
-    expect(line).toMatchObject({ amount: '-3500.00', status: 'DRAFT' });
+    expect(line).toMatchObject({ amount: '-4000.00', status: 'DRAFT' });
     expect(
       await t.prisma.accrual.findUniqueOrThrow({ where: { id: line?.id } }),
     ).toMatchObject({
@@ -342,9 +348,9 @@ describe('Финансы: от приёмки задачи до закрытог
         .get(`/finance/accruals?accrualMonth=${MONTH}`)
         .expect(200),
     );
-    expect(own.items.map((row) => row.employeeId)).toEqual([
-      editor.employee.id,
-    ]);
+    expect(own.items.map((row) => row.employeeId)).toEqual(
+      Array.from({ length: 3 }, () => editor.employee.id),
+    );
     const [piece] = await accrualsOf(editor);
     const [rate] = await accrualsOf(manager);
     if (!piece || !rate) throw new Error('No accruals');

@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 351.
+Всего маршрутов: 396.
 
 ## analytics
 
@@ -209,6 +209,8 @@
 | `GET /employees/:employeeId/adwave-terms` | `compensation.read` | Условия оплаты AdWave сотрудника: все версии по ролям |
 | `POST /employees/:employeeId/adwave-terms` | `compensation.write` | Сохранить условия: новая версия с даты, прежняя закрывается |
 | `GET /employees/:employeeId/adwave-terms/proposal` | `compensation.read` | Предложенные значения: шаблон роли и грейда на дату |
+| `GET /employees/:employeeId/salary-directions` | `compensation.read` | Направление, в чьей ведомости учитывается общий оклад |
+| `POST /employees/:employeeId/salary-directions` | `compensation.write` | Выбрать направление для общего оклада с начала месяца |
 | `GET /employees/:employeeId/payment-terms` | `compensation.read` | List payment terms of an employee |
 | `POST /employees/:employeeId/payment-terms` | `compensation.write` | Set payment terms from a date |
 | `GET /employees/:employeeId/payment-terms/applicable` | `compensation.read` | Resolve the applicable variable payment term |
@@ -266,6 +268,47 @@
 | `POST /adwave-payroll/statements/:id/approve` | `accrual.approve` | Утвердить ведомость целиком |
 | `POST /adwave-payroll/statements/:id/close` | `accrual.period.close` | Закрыть месяц |
 | `GET /adwave-payroll/statements/:id/export` | `accrual.export` | Выгрузить ведомость в Excel (XLSX) |
+| `GET /finance/payroll-rules` | `finance.parameters.read` | Версии правил зарплаты направления |
+| `POST /finance/payroll-rules` | `finance.parameters.write` | Создать черновик правил зарплаты |
+| `GET /finance/payroll-rules/effective` | `finance.parameters.read` | Правила зарплаты месяца и черновик направления |
+| `PUT /finance/payroll-rules/:id` | `finance.parameters.write` | Изменить черновик правил зарплаты |
+| `POST /finance/payroll-rules/:id/publish` | `finance.parameters.activate` | Опубликовать правила зарплаты с выбранного месяца |
+| `GET /finance/payroll-inputs` | `accrual.basis.read` | Участия в проектах направления: условия по отрезкам, объёмы, процент и готовность |
+| `GET /finance/payroll-inputs/employees` | `accrual.basis.read` | Оклад и комиссия сотрудников направления: один раз на человека |
+| `GET /finance/production-payroll/months/:month` | `accrual.read` | Состояние расчёта месяца |
+| `GET /finance/production-payroll/runs` | `accrual.read` | Версии расчёта месяца, новые сверху |
+| `POST /finance/production-payroll/runs` | `accrual.calculate` | Рассчитать или пересчитать месяц направления |
+| `GET /finance/production-payroll/runs/:id` | `accrual.read` | Версия расчёта |
+| `GET /finance/production-payroll/runs/:id/recipients` | `accrual.read` | Реестр начислений: одна строка на получателя |
+| `GET /finance/production-payroll/runs/:id/totals` | `accrual.read` | Итоги по всей выборке реестра |
+| `GET /finance/production-payroll/runs/:id/options` | `accrual.read` | Проекты и получатели версии для фильтров |
+| `GET /finance/production-payroll/runs/:id/lines` | `accrual.basis.read` | Расшифровка: строки версии с основаниями |
+| `POST /finance/production-payroll/adjustments` | `accrual.adjust` | Поправка сотрудника или его начисления в открытом месяце |
+| `POST /finance/production-payroll/adjustments/:id/cancel` | `accrual.adjust` | Снять поправку, пока месяц открыт |
+| `GET /finance/production-payroll/commissions/:periodId` | `accrual.basis.read` | Оплата клиента и база комиссии договора |
+| `PUT /finance/production-payroll/commissions/:periodId` | `accrual.calculate` | Подтвердить оплату клиента и базу комиссии |
+| `GET /finance/production-payroll/salaries/:employeeId/:month` | `accrual.basis.read` | Внесённый оклад за неполный месяц |
+| `PUT /finance/production-payroll/salaries/:employeeId/:month` | `accrual.calculate` | Внести или отменить оклад за неполный месяц |
+| `GET /finance/production-payroll/statements/months/:month` | `accrual.read` | Ведомость месяца и расчёт, из которого её формируют |
+| `POST /finance/production-payroll/statements` | `accrual.calculate` | Сформировать ведомость или обновить черновик |
+| `GET /finance/production-payroll/statements/:id` | `accrual.read` | Статус, актуальность, итоги и доступные действия |
+| `GET /finance/production-payroll/statements/:id/versions` | `accrual.read` | Версии ведомости, новые сверху |
+| `GET /finance/production-payroll/statements/:id/events` | `accrual.read` | История решений: кто, когда, какая версия, причина |
+| `GET /finance/production-payroll/statements/:id/recipients` | `accrual.read` | Одна строка на получателя |
+| `GET /finance/production-payroll/statements/:id/totals` | `accrual.read` | Итоги выборки по тем же фильтрам, что у списка |
+| `GET /finance/production-payroll/statements/:id/options` | `accrual.read` | Проекты и получатели версии для фильтров |
+| `GET /finance/production-payroll/statements/:id/lines` | `accrual.basis.read` | Расшифровка: строки версии с основаниями и переносами |
+| `GET /finance/production-payroll/statements/:id/changes` | `accrual.basis.read` | Построчная разница с прежней версией или действующим расчётом |
+| `POST /finance/production-payroll/statements/:id/submit` | `accrual.statement.submit` | Отправить ведомость на проверку |
+| `POST /finance/production-payroll/statements/:id/return` | `accrual.statement.return` | Вернуть ведомость в черновик с комментарием |
+| `POST /finance/production-payroll/statements/:id/approve` | `accrual.approve` | Утвердить ведомость и её начисления |
+| `POST /finance/production-payroll/statements/:id/close` | `accrual.period.close` | Закрыть месяц и передать остатки |
+| `GET /finance/production-payroll/statements/:id/carryovers` | `accrual.basis.read` | Остатки следующих месяцев и что с ними сделает закрытие |
+| `GET /finance/production-payroll/statements/:id/discrepancies` | `accrual.basis.read` | Чем утверждённая ведомость отличается от новых данных |
+| `POST /finance/production-payroll/statements/:id/corrections` | `accrual.adjust` | Оформить поправку ровно на расхождение |
+| `POST /finance/production-payroll/statements/:id/corrections/existing` | `accrual.adjust` | Связать расхождение с уже оформленной поправкой |
+| `GET /finance/production-payroll/statements/:id/export` | `accrual.export` | Выгрузить версию ведомости в Excel (XLSX) |
+| `GET /finance/production-payroll/parts` | `accrual.basis.read` | Части расхода из ведомостей направления для экономики проектов |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -352,7 +395,7 @@
 | `GET /projects/:id/target-candidates` | `project.target.assign` | Тимлид: таргетологи своей команды для переданного проекта |
 | `GET /projects/:id/assignments` | `team.read` | Команда проекта с историей назначений; условия оплаты — только при compensation.read |
 | `POST /projects/:id/assignments` | `project.team.write` | Опер. директор: назначить участника; version — проекта |
-| `PUT /project-assignments/:id/payment-term` | `compensation.write` | Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения) |
+| `PUT /project-assignments/:id/payment-term` | `compensation.write` | Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения) с даты |
 | `POST /projects/:id/target-assignments` | `project.target.assign` | Тимлид: взять переданный проект и назначить своего таргетолога |
 | `POST /project-assignments/:id/replace` | `project.team.write` | Опер. директор: заменить участника, сохранив прежнее назначение |
 | `POST /project-assignments/:id/replace-target` | `project.target.assign` | Тимлид: заменить только своего таргетолога |
@@ -360,6 +403,8 @@
 | `POST /project-assignments/:id/transfer-target` | `project.target.assign` | Тимлид: передать участие своего таргетолога другому из своей команды |
 | `POST /project-assignments/:id/end` | `project.team.write` | Опер. директор: закрыть назначение с причиной |
 | `POST /project-assignments/:id/end-target` | `project.target.assign` | Тимлид: снять своего таргетолога, сохранив историю |
+| `GET /project-assignments/:id/pay-percents` | `compensation.read` | Процент для оплаты: решения по договорным периодам, новые первыми |
+| `PUT /project-assignments/:id/pay-percent` | `compensation.write` | Выбрать источник процента или ввести его вручную за период |
 
 ## projects
 
@@ -541,7 +586,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 265.
+Всего кодов: 294.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -554,6 +599,7 @@
 | `ACCRUAL_NOT_APPROVED` | 409 | Корректировать можно только подтверждённое начисление |
 | `ACCRUAL_PERIOD_CLOSED` | 409 | Расчётный месяц подтверждён или закрыт: начисления в нём не меняются, исправление — корректировкой в открытом месяце |
 | `ACCRUAL_PERIOD_HAS_BLOCKERS` | 409 | В месяце есть черновики или строки «Требует уточнения»: подтвердите или уточните их |
+| `ACCRUAL_PERIOD_HAS_STATEMENT` | 409 | За этот месяц есть ведомость Production. Утвердите и закройте его в разделе «Ведомости Production» |
 | `ACCRUAL_PERIOD_NOT_ENDED` | 409 | Месяц ещё не закончился: подтвердить его можно со следующего дня |
 | `ACCRUAL_PERIOD_STATUS_INVALID` | 409 | Такой переход статуса расчётного месяца недоступен |
 | `ACCRUAL_STATUS_INVALID` | 409 | Действие недоступно в текущем статусе начисления |
@@ -578,13 +624,18 @@
 | `ANALYTICS_RANGE_INVALID` | 422 | Период обзора: дата «с» не позже даты «по», не длиннее года |
 | `ASSIGNMENT_CLOSED` | 422 | Назначение уже закрыто. Его история не изменяется |
 | `ASSIGNMENT_EMPLOYEE_INVALID` | 422 | Выберите действующего сотрудника нужного направления и специализации |
+| `ASSIGNMENT_HANDOVER_OVER_REMAINDER` | 422 | Передать можно только остаток плана: без принятых работ и незакрытых задач прежнего исполнителя |
 | `ASSIGNMENT_OUTSIDE_PERIOD` | 422 | Даты участия должны лежать внутри периода проекта |
 | `ASSIGNMENT_OVERLAP` | 409 | У сотрудника уже есть назначение на эту роль в указанный срок |
 | `ASSIGNMENT_PAYMENT_TERM_INVALID` | 422 | Выберите условия оплаты этого сотрудника, действующие на дату назначения |
+| `ASSIGNMENT_PAY_PERCENT_INVALID` | 422 | Значение процента нужно только при ручном вводе: число от 0, до четырёх знаков после точки |
+| `ASSIGNMENT_PAY_PERCENT_NOT_USED` | 422 | Зарплата этого направления считается по схемам AdWave: процент назначения не используется |
+| `ASSIGNMENT_PAY_PERCENT_PERIOD_INVALID` | 422 | Выберите договорный период, в котором сотрудник участвует в проекте |
 | `ASSIGNMENT_PERIOD_INVALID` | 422 | Проверьте срок назначения |
 | `ASSIGNMENT_REPLACEMENT_REASON_REQUIRED` | 422 | Укажите причину замены |
 | `ASSIGNMENT_SHARE_EXCEEDED` | 409 | Сумма долей по роли превышает 100 %. Уменьшите долю или измените даты |
 | `ASSIGNMENT_SHARE_INVALID` | 422 | Доля участия — больше 0 и не выше 100 %, до четырёх знаков после запятой |
+| `ASSIGNMENT_TERM_DATE_INVALID` | 422 | Дата смены условий — не раньше последней смены и до конца участия в проекте |
 | `BAD_REQUEST` | 400 | Некорректный запрос |
 | `BASE_RATE_EXISTS` | 409 | Базовая ставка с этой даты уже существует в этой области |
 | `BASE_RATE_FIELDS_INVALID` | 422 | Суммы и плановое число проектов не соответствуют выбранной схеме |
@@ -612,6 +663,7 @@
 | `CLIENT_IDENTIFIER_EXISTS` | 409 | Клиент с таким БИН уже существует |
 | `CLIENT_IDENTIFIER_INVALID` | 422 | Проверьте БИН/ИИН: нужны 12 цифр с верной контрольной суммой |
 | `CLIENT_NOT_AVAILABLE` | 422 | Выберите действующего клиента, к которому у вас есть доступ |
+| `COMMISSION_PAID_IN_FUTURE` | 422 | Оплату клиента отмечают, когда она уже поступила |
 | `CONCURRENT_MODIFICATION` | 409 | Запись изменил другой пользователь. Обновите страницу |
 | `CONFLICT` | 409 | Действие конфликтует с текущими данными |
 | `CONTACT_ACTIVE` | 422 | Сначала отправьте контакт в архив |
@@ -673,6 +725,7 @@
 | `FINANCE_REPORT_OUTDATED` | 409 | Данные отчёта обновляются или устарели: выгрузка станет доступна после обновления |
 | `FINANCIAL_RECORD_IMMUTABLE` | 409 | Зафиксированную финансовую запись нельзя изменить; оформите новую версию или корректировку |
 | `FORBIDDEN` | 403 | Недостаточно прав для этого действия |
+| `IDEMPOTENCY_KEY_REUSED` | 409 | Этот ключ повтора уже использован для другого запроса. Обновите страницу и повторите действие |
 | `INTERNAL_ERROR` | 500 | Внутренняя ошибка сервера. Сообщите requestId в поддержку |
 | `INVALID_CREDENTIALS` | 401 | Неверный email или пароль |
 | `MANAGEMENT_ACCOUNT_FORBIDDEN` | 403 | Учётными записями с доступом к деньгам, ставкам и личным данным управляют только CEO и операционный директор |
@@ -693,6 +746,24 @@
 | `PAYMENT_TERMS_ASSIGNMENT_INVALID` | 422 | Индивидуальную ставку можно задать только действующему назначению этого сотрудника, с даты в пределах назначения и без области |
 | `PAYMENT_TERMS_EXIST` | 409 | Оклад или тариф этой области уже действует в указанном периоде. Выберите другую дату или область |
 | `PAYMENT_TERMS_FIELDS_INVALID` | 422 | Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий |
+| `PAYROLL_CARRYOVER_TARGET_LOCKED` | 409 | Следующий месяц уже утверждён с другой суммой остатка. Оформите поправку на разницу и закройте месяц снова |
+| `PAYROLL_CORRECTION_CHANGED` | 409 | Расхождение изменилось или его уже исправили. Обновите список и проверьте сумму |
+| `PAYROLL_CORRECTION_MISMATCH` | 422 | Эта поправка не подходит: получатель, проект и сумма должны совпадать с расхождением |
+| `PAYROLL_CORRECTION_MONTH_INVALID` | 422 | Поправку проводят в открытом месяце после месяца расхождения |
+| `PAYROLL_CORRECTION_USED` | 409 | Эта поправка уже закрыла другое расхождение. Выберите другую |
+| `PAYROLL_PART_ALREADY_COUNTED` | 409 | Часть начислений уже учтена в другой ведомости. Обновите ведомость и проверьте, где учтён оклад |
+| `PAYROLL_RECIPIENT_UNAVAILABLE` | 422 | Этот человек не относится к выбранному направлению |
+| `PAYROLL_RULES_DRAFT_EXISTS` | 409 | У направления уже есть черновик правил. Измените или опубликуйте его |
+| `PAYROLL_RULES_MONTH_LOCKED` | 409 | Этот или более поздний месяц уже подтверждён или закрыт. Выберите месяц после него |
+| `PAYROLL_RULES_PUBLISHED` | 409 | Опубликованные правила не меняются. Создайте новую версию с нужного месяца |
+| `PAYROLL_RUN_OUTDATED` | 409 | Расчёт уже обновили. Посмотрите новую версию и при необходимости пересчитайте |
+| `PAYROLL_STATEMENT_BLOCKED` | 409 | В ведомости есть строки, которые нужно исправить до отправки и утверждения |
+| `PAYROLL_STATEMENT_EMPTY` | 409 | В расчёте месяца нет ни одной строки: формировать нечего |
+| `PAYROLL_STATEMENT_LOCKED` | 409 | Ведомость за этот месяц утверждена: суммы в ней не меняются. Оформите поправку в открытом месяце |
+| `PAYROLL_STATEMENT_NO_RUN` | 409 | Месяц ещё не рассчитан. Сначала рассчитайте его в «Начислениях» |
+| `PAYROLL_STATEMENT_OUTDATED` | 409 | Данные расчёта изменились. Обновите ведомость и проверьте разницу |
+| `PAYROLL_STATEMENT_SELF_APPROVAL` | 409 | В ведомости есть ваша строка. По правилам направления её утверждает другой сотрудник |
+| `PAYROLL_STATEMENT_TRANSITION` | 409 | Это действие недоступно в текущем статусе ведомости. Обновите страницу |
 | `PERIOD_FACTS_INVALID` | 422 | Проверьте указанное поле данных периода |
 | `PERIOD_TERMINATION_OUTSIDE` | 422 | Дата расторжения должна быть внутри периода проекта. Исправьте дату |
 | `PRODUCTION_DIRECTION_UNAVAILABLE` | 422 | Выберите действующее направление Production |
@@ -751,6 +822,8 @@
 | `ROLE_RESOURCE_UNKNOWN` | 422 | Такого права нет в каталоге доступа. Обновите страницу и выберите право из списка |
 | `ROLE_SCOPE_NOT_ALLOWED` | 422 | Это право нельзя выдать с такими записями. Выберите записи из предложенных |
 | `ROLE_SYSTEM_READONLY` | 422 | Системные роли (администратор, CEO, операционный директор) не меняются. Создайте новую роль |
+| `SALARY_DIRECTION_INVALID` | 422 | Оклад учитывает одно из направлений сотрудника. Выберите его |
+| `SALARY_DIRECTION_MONTH_LOCKED` | 409 | Оклад за этот месяц уже в утверждённой ведомости. Выберите более поздний месяц |
 | `SERVER_ACCOUNT_FORBIDDEN` | 403 | Учётными записями администратора, CEO и операционного директора управляют только командой на сервере |
 | `SERVICE_NOT_AVAILABLE` | 422 | Такой услуги нет или она в архиве. Выберите действующую услугу |
 | `SERVICE_UNAVAILABLE` | 503 | Сервис временно недоступен. Повторите позже |
@@ -795,6 +868,7 @@
 | `TASK_VOLUME_OVER_CONTRACT` | 422 | План больше договорного остатка позиции |
 | `TASK_VOLUME_OVER_PLAN` | 422 | Сдано больше плана задачи: увеличьте план в пределах остатка или согласуйте изменение распределения |
 | `TEMPORARY_PASSWORD_EXPIRED` | 401 | Срок одноразового пароля истёк. Попросите выдать новый |
+| `TIER_DURATION_UNIT_INVALID` | 422 | Тариф по длительности задают только для единицы работ, у которой при сдаче вводят длительность |
 | `TOO_MANY_ATTEMPTS` | 429 | Слишком много попыток. Подождите и попробуйте снова |
 | `TOO_MANY_REQUESTS` | 429 | Слишком много запросов. Повторите позже |
 | `TRANSFER_INVALID` | 422 | Передать можно действующее участие с даты после его начала и не больше его доли |

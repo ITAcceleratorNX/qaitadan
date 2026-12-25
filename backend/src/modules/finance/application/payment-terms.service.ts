@@ -10,6 +10,7 @@ import {
   pageWindow,
   toPage,
 } from '../../../platform/http/page';
+import { IdempotentRequests } from '../../../platform/idempotency';
 import { BASE_CURRENCY } from '../../../platform/money/money';
 import {
   type DatabaseClient,
@@ -24,18 +25,23 @@ import {
 } from '../../../platform/time/business-date';
 import { startPeriod } from '../../../platform/time/validity-period';
 import {
+  assertTracksDuration,
   assertWorkQuantities,
+  continuePayRules,
   EmployeesFacade,
   type EnumCode,
+  type PayRulesInput,
+  resolvePayRules,
 } from '../../directory';
-
+import { assertSchemeFields } from '../domain/payment-term-fields';
 import { PaymentTermHook } from './payment-term-hook';
+import { PayrollChanges } from './production-payroll/payroll-changes';
 
 /**
  * Какие поля нужны каждой схеме, проверяет БД: ck_payment_terms_scheme_fields.
  * Непереданное поле — пустое.
  */
-export interface PaymentTermFields {
+export interface PaymentTermFields extends PayRulesInput {
   readonly scheme: EnumCode<'paymentScheme'>;
   readonly specializationId?: string | null;
   readonly directionId?: string | null;
@@ -44,6 +50,8 @@ export interface PaymentTermFields {
   readonly tiers?: readonly PaymentTermTierInput[];
   readonly reason: string;
   readonly tierUnitId?: string | null;
+  /** Диапазоны по объёму или по длительности каждого ролика в секундах */
+  readonly tierBasis?: EnumCode<'paymentTierBasis'>;
   /** Суммы строкой, чтобы не терять точность. */
   readonly fixedAmount?: string | null;
   readonly perProjectAmount?: string | null;
@@ -70,12 +78,19 @@ export interface NewPaymentTerm extends PaymentTermFields {
   readonly assignmentId?: string | null;
 }
 
+type NewVersionFields = Omit<
+  NewPaymentTerm,
+  'specializationId' | 'directionId'
+>;
+
 export interface PaymentTermFilter extends PageRequest {
   readonly date?: BusinessDate;
   /** Индивидуальные условия назначения; без него — базовые условия сотрудника */
   readonly assignmentId?: string;
   readonly specializationId?: string;
   readonly directionId?: string;
+  /** Вместе с точной областью вернуть общие условия, которые её покрывают */
+  readonly includeCommon?: boolean;
   readonly scheme?: EnumCode<'paymentScheme'>;
   readonly workUnitId?: string;
 }
@@ -105,6 +120,14 @@ const SELECT = {
   fixedAmount: true,
   perProjectAmount: true,
   unitRate: true,
+  rateBasis: true,
+  payPercentSource: true,
+  overLimitRule: true,
+  commissionPercent: true,
+  commissionBase: true,
+  commissionEvent: true,
+  commissionOnProlongation: true,
+  tierBasis: true,
   workUnit: { select: { id: true, code: true, name: true } },
   tierUnit: { select: { id: true, code: true, name: true } },
   tiers: {
@@ -134,6 +157,10 @@ const owner = (employeeId: string, assignmentId: string | null = null) => ({
   employeeId,
   assignmentId,
 });
+
+/** Точная область; с общими — и условия без неё: они действуют, где нет более точных. */
+const coveringScope = (id: string, includeCommon: boolean) =>
+  includeCommon ? [id, null] : [id];
 
 type TermScope = Pick<
   PaymentTermFields,
@@ -201,6 +228,8 @@ export class PaymentTermsService {
     private readonly employees: EmployeesFacade,
     private readonly audit: AuditWriter,
     private readonly hook: PaymentTermHook,
+    private readonly requests: IdempotentRequests,
+    private readonly payroll: PayrollChanges,
   ) {}
 
   async findAll(
@@ -210,6 +239,7 @@ export class PaymentTermsService {
       date,
       specializationId,
       directionId,
+      includeCommon = false,
       scheme,
       workUnitId,
       assignmentId,
@@ -221,7 +251,21 @@ export class PaymentTermsService {
     const where = {
       AND: [
         owner(employeeId, assignmentId?.toLowerCase()),
-        { specializationId, directionId, scheme, workUnitId },
+        { scheme, workUnitId },
+        specializationId
+          ? {
+              OR: coveringScope(specializationId, includeCommon).map((id) => ({
+                specializationId: id,
+              })),
+            }
+          : {},
+        directionId
+          ? {
+              OR: coveringScope(directionId, includeCommon).map((id) => ({
+                directionId: id,
+              })),
+            }
+          : {},
         day
           ? {
               validFrom: { lte: day },
@@ -365,21 +409,89 @@ export class PaymentTermsService {
     return applicableTier ? { ...term, applicableTier } : null;
   }
 
-  create(access: AccessContext, employeeId: string, fields: NewPaymentTerm) {
-    return this.write(access, employeeId, fields);
+  create(
+    access: AccessContext,
+    employeeId: string,
+    fields: NewPaymentTerm,
+    key?: string,
+  ) {
+    return this.once(
+      access,
+      employeeId,
+      {
+        operation: 'payment-term.create',
+        key,
+        body: { employeeId, ...fields },
+      },
+      () => this.write(access, employeeId, fields),
+    );
   }
 
-  async newVersion(
+  newVersion(
     access: AccessContext,
     employeeId: string,
     id: string,
-    fields: Omit<NewPaymentTerm, 'specializationId' | 'directionId'>,
+    fields: NewVersionFields,
+    key?: string,
+  ) {
+    return this.once(
+      access,
+      employeeId,
+      { operation: 'payment-term.version', key, body: { id, ...fields } },
+      () => this.append(access, employeeId, id, fields),
+    );
+  }
+
+  correct(
+    access: AccessContext,
+    employeeId: string,
+    id: string,
+    fields: PaymentTermFields,
+    key?: string,
+  ) {
+    return this.once(
+      access,
+      employeeId,
+      { operation: 'payment-term.correct', key, body: { id, ...fields } },
+      () => this.fix(access, employeeId, id, fields),
+    );
+  }
+
+  /**
+   * Повтор с тем же ключом не создаёт ещё одну версию (ТЗ Production 3.1 §6). Доступ
+   * проверяется и при повторе, суммы читаются заново: в журнале ключей их нет.
+   */
+  private async once(
+    access: AccessContext,
+    employeeId: string,
+    request: { operation: string; key?: string; body: unknown },
+    action: () => ReturnType<PaymentTermsService['write']>,
   ) {
     await this.employees.assertInScope(
       access,
       P.COMPENSATION_WRITE,
       employeeId,
     );
+    const { id, filled, missing } = await this.requests.run(
+      { actorId: access.userId, ...request },
+      async () => {
+        const { id, projectRates } = await action();
+        return { id, ...projectRates };
+      },
+    );
+    const saved = await this.txHost.tx.paymentTerm.findUniqueOrThrow({
+      where: { id },
+      select: SELECT,
+    });
+    return { ...toView(saved), projectRates: { filled, missing } };
+  }
+
+  private async append(
+    access: AccessContext,
+    employeeId: string,
+    id: string,
+    fields: NewVersionFields,
+  ) {
     const before = await this.txHost.tx.paymentTerm.findFirst({
       where: { id, employeeId },
       select: SELECT,
@@ -402,7 +514,7 @@ export class PaymentTermsService {
     )
       throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
     return this.write(access, employeeId, {
-      ...fields,
+      ...continued(before, fields),
       assignmentId: before.assignmentId,
       specializationId: before.specialization?.id ?? null,
       directionId: before.direction?.id ?? null,
@@ -410,17 +522,12 @@ export class PaymentTermsService {
     });
   }
 
-  async correct(
+  private async fix(
     access: AccessContext,
     employeeId: string,
     id: string,
     fields: PaymentTermFields,
   ) {
-    await this.employees.assertInScope(
-      access,
-      P.COMPENSATION_WRITE,
-      employeeId,
-    );
     const before = await this.txHost.tx.paymentTerm.findFirst({
       where: { id, employeeId },
       select: SELECT,
@@ -433,7 +540,7 @@ export class PaymentTermsService {
       access,
       employeeId,
       {
-        ...fields,
+        ...continued(before, fields),
         assignmentId: before.assignmentId,
         specializationId: before.specialization?.id ?? null,
         directionId: before.direction?.id ?? null,
@@ -533,6 +640,11 @@ export class PaymentTermsService {
         }),
       );
       await this.recordChange(null, created, fields.reason);
+      await this.payroll.ofEmployee({
+        source: 'PAYMENT_TERM',
+        sourceId: created.id,
+        employeeId,
+      });
       // Индивидуальную ставку к своему назначению привязывает карточка команды
       const projectRates = assignmentId
         ? { filled: 0, missing: 0 }
@@ -578,6 +690,8 @@ export class PaymentTermsService {
     if (
       !row ||
       row.end_reason !== null ||
+      // Комиссию получает менеджер продаж, а не участник команды
+      fields.scheme === 'COMMISSION' ||
       day < row.valid_from ||
       (row.valid_to !== null && day > row.valid_to) ||
       fields.specializationId ||
@@ -616,7 +730,10 @@ export class PaymentTermsService {
     });
     if (
       !employee?.isActive ||
-      (variable && !employee.isProjectPerformer) ||
+      // Комиссию платят и тем, кто сам на проектах не работает
+      (variable &&
+        fields.scheme !== 'COMMISSION' &&
+        !employee.isProjectPerformer) ||
       (fields.specializationId &&
         !employee.specializations.some(
           ({ specializationId }) =>
@@ -683,53 +800,18 @@ export class PaymentTermsService {
     fields: PaymentTermFields,
     tiers: readonly PaymentTermTierInput[],
   ) {
-    const hasFixed = fields.fixedAmount != null;
-    const hasProject = fields.perProjectAmount != null;
-    const hasUnitRate = fields.unitRate != null;
-    const hasUnit = fields.workUnitId != null;
-    const hasPlan = fields.plannedProjectsPerPerson != null;
-    const valid =
-      (fields.scheme === 'FIXED' &&
-        hasFixed &&
-        !hasProject &&
-        !hasUnitRate &&
-        !hasUnit &&
-        !tiers.length) ||
-      (fields.scheme === 'PER_PROJECT' &&
-        !hasFixed &&
-        hasProject &&
-        !hasUnitRate &&
-        !hasUnit &&
-        !tiers.length) ||
-      (fields.scheme === 'FIXED_PLUS_PER_PROJECT' &&
-        hasFixed &&
-        hasProject &&
-        !hasUnitRate &&
-        !hasUnit &&
-        !tiers.length) ||
-      (fields.scheme === 'PER_UNIT' &&
-        !hasFixed &&
-        !hasProject &&
-        hasUnit &&
-        hasUnitRate !== tiers.length > 0) ||
-      (fields.scheme === 'MANUAL' &&
-        Boolean(fields.comment?.trim()) &&
-        !hasProject &&
-        !hasUnitRate &&
-        !hasUnit &&
-        !tiers.length);
-    if (
-      !valid ||
-      (fields.tierUnitId != null && !tiers.length) ||
-      (hasPlan &&
-        (!hasFixed ||
-          !['FIXED', 'FIXED_PLUS_PER_PROJECT'].includes(fields.scheme) ||
-          fields.plannedProjectsPerPerson <= 0))
-    )
-      throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
+    assertSchemeFields(fields, tiers);
+    const rules = resolvePayRules(fields.scheme, fields);
+    if (!rules) throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
     const db = this.txHost.tx;
-    const tierUnitId = fields.tierUnitId ?? fields.workUnitId;
-    if (tiers.length) {
+    const byDuration = fields.tierBasis === 'ITEM_DURATION';
+    if (byDuration) await assertTracksDuration(db, fields.workUnitId ?? null);
+    // У длительности единица одна — секунды, поэтому единицы диапазона нет
+    const tierUnitId =
+      tiers.length && !byDuration
+        ? (fields.tierUnitId ?? fields.workUnitId ?? null)
+        : null;
+    if (tierUnitId) {
       await assertSelectable(db.workUnit, 'WORK_UNIT_NOT_AVAILABLE', [
         tierUnitId,
       ]);
@@ -740,19 +822,14 @@ export class PaymentTermsService {
           { workUnitId: tierUnitId, volume: tier.toVolume },
         ]),
       );
-      for (const tier of tiers) {
-        const invalidEnd =
-          tier.toVolume == null
-            ? tier.toInclusive
-            : new Decimal(tier.fromVolume).gte(tier.toVolume);
-        if (invalidEnd) throw new DomainError('PAYMENT_TERMS_FIELDS_INVALID');
-      }
     }
     return {
+      ...rules,
       baseRateCardId: fields.baseRateCardId ?? null,
       plannedProjectsPerPerson: fields.plannedProjectsPerPerson ?? null,
       reason: fields.reason,
-      tierUnitId: tiers.length ? tierUnitId : null,
+      tierUnitId,
+      tierBasis: fields.tierBasis ?? 'VOLUME',
       scheme: fields.scheme,
       fixedAmount: fields.fixedAmount ?? null,
       perProjectAmount: fields.perProjectAmount ?? null,
@@ -785,6 +862,7 @@ function toView({ createdBy, ...term }: TermRecord) {
     fixedAmount: term.fixedAmount?.toFixed(2) ?? null,
     perProjectAmount: term.perProjectAmount?.toFixed(2) ?? null,
     unitRate: term.unitRate?.toFixed(2) ?? null,
+    commissionPercent: term.commissionPercent?.toFixed() ?? null,
     tiers: term.tiers.map((tier) => ({
       ...tier,
       fromVolume: tier.fromVolume.toFixed(3),
@@ -797,6 +875,26 @@ function toView({ createdBy, ...term }: TermRecord) {
 }
 
 type TermView = ReturnType<typeof toView>;
+
+/** Правила оплаты и основание диапазонов, которых нет в запросе, остаются прежними. */
+function continued<T extends Omit<PaymentTermFields, 'reason'>>(
+  before: TermRecord,
+  fields: T,
+): T {
+  return {
+    ...fields,
+    ...continuePayRules(
+      {
+        ...before,
+        commissionPercent: before.commissionPercent?.toFixed() ?? null,
+      },
+      fields.scheme,
+      fields,
+    ),
+    tierBasis:
+      fields.tierBasis ?? (fields.tiers?.length ? before.tierBasis : undefined),
+  };
+}
 
 /** В журнале автор — только createdById (§12.4). */
 function withoutAuthorName(view: TermView) {

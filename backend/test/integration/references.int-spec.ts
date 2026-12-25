@@ -10,16 +10,30 @@ import {
 } from '../../src/modules/directory/domain/enum-labels';
 import { type TestDatabase, createTestDatabase } from '../support/database';
 
-describe('Значения в коде и в БД совпадают', () => {
-  it.each(Object.keys(ENUM_LABELS) as (keyof typeof ENUM_LABELS)[])(
-    '%s: у каждого значения есть подпись',
-    (name) => {
-      const enumName = name.replace(/^./, (first) => first.toUpperCase());
-      const values = Reflect.get($Enums, enumName) as object;
+type LabelName = keyof typeof ENUM_LABELS;
+/** Готовность к расчёту вычисляется при чтении: в БД этих значений нет (ADR-35 п. 8). */
+const COMPUTED: readonly LabelName[] = ['payrollComponent', 'payrollReadiness'];
+const databaseEnum = (name: LabelName) =>
+  Reflect.get(
+    $Enums,
+    name.replace(/^./, (first) => first.toUpperCase()),
+  ) as object | undefined;
 
-      expect(enumCodes(name).sort()).toEqual(Object.values(values).sort());
-    },
-  );
+describe('Значения в коде и в БД совпадают', () => {
+  it.each(
+    (Object.keys(ENUM_LABELS) as LabelName[]).filter(
+      (name) => !COMPUTED.includes(name),
+    ),
+  )('%s: у каждого значения есть подпись', (name) => {
+    expect(enumCodes(name).sort()).toEqual(
+      Object.values(databaseEnum(name) ?? {}).sort(),
+    );
+  });
+
+  // Начнут хранить в БД — перечень должен попасть под сверку выше
+  it.each(COMPUTED)('%s: вычисляется и в БД не хранится', (name) => {
+    expect(databaseEnum(name)).toBeUndefined();
+  });
 
   it('способы назначения команды', () => {
     expect([...TEAM_ASSIGNMENT_MODES].sort()).toEqual(

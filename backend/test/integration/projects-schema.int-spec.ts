@@ -4,6 +4,7 @@ import {
   createSnapshotProject,
   createDeal,
   createEmployee,
+  createPaymentTerm,
 } from '../support/factories';
 import { toApiError } from '../../src/platform/errors/to-api-error';
 describe('Проекты: ограничения БД и сохранность истории', () => {
@@ -174,6 +175,66 @@ describe('Проекты: ограничения БД и сохранность 
     await expect(
       db.projectAssignment.update({ where: { id: assignment.id }, data }),
     ).rejects.toThrow();
+  });
+  it('отрезки условий: следуют за ставкой назначения, прошлые не переписываются', async () => {
+    const { project, paymentTerm } = await createSnapshotProject(db);
+    const assignment = await db.projectAssignment.findFirstOrThrow({
+      where: { projectId: project.id },
+    });
+    const { employeeId } = assignment;
+    const next = await createPaymentTerm(db, employeeId, {
+      scheme: 'PER_PROJECT',
+      fixedAmount: null,
+      perProjectAmount: '80000.00',
+    });
+    const pin = (paymentTermId: string | null) =>
+      db.projectAssignment.update({
+        where: { id: assignment.id },
+        data: { paymentTermId },
+      });
+    const add = (day: Date, paymentTermId: string | null) =>
+      db.projectAssignmentTerm.create({
+        data: {
+          assignmentId: assignment.id,
+          employeeId,
+          paymentTermId,
+          validFrom: day,
+        },
+      });
+    const saved = async () =>
+      (
+        await db.projectAssignmentTerm.findMany({
+          where: { assignmentId: assignment.id },
+          orderBy: { validFrom: 'asc' },
+        })
+      ).map((row) => [row.validFrom, row.paymentTermId]);
+    const start = assignment.validFrom;
+    const change = new Date('2026-12-16');
+
+    // Прежний образ приложения меняет только ставку назначения
+    await pin(paymentTerm.id);
+    expect(await saved()).toEqual([[start, paymentTerm.id]]);
+    await pin(null);
+    expect(await saved()).toEqual([[start, null]]);
+    await pin(paymentTerm.id);
+
+    await add(change, next.id);
+    await pin(next.id);
+    expect(await saved()).toEqual([
+      [start, paymentTerm.id],
+      [change, next.id],
+    ]);
+    for (const day of ['2026-11-30', '2026-12-10', '2026-12-16'])
+      await expect(add(new Date(day), next.id)).rejects.toThrow();
+    await expect(
+      db.projectAssignmentTerm.updateMany({
+        where: { assignmentId: assignment.id, validFrom: start },
+        data: { paymentTermId: next.id },
+      }),
+    ).rejects.toThrow('trg_assignment_terms_order');
+    const stranger = await createEmployee(db);
+    const foreign = await createPaymentTerm(db, stranger.id);
+    await expect(add(new Date('2026-12-20'), foreign.id)).rejects.toThrow();
   });
   it('назначения не пересекаются; после закрытия в тот же день создаётся новое, история защищена', async () => {
     const { project } = await fixture();

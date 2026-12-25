@@ -19,6 +19,10 @@ export const PERIOD_INCLUDE = {
 export const ASSIGNMENT_INCLUDE = {
   employee: { select: { fullName: true, managerUserId: true } },
   projectRole: { select: { code: true, name: true } },
+  terms: {
+    select: { id: true, paymentTermId: true, validFrom: true },
+    orderBy: { validFrom: 'asc' },
+  },
 } as const;
 export function projectInclude(access: AccessContext) {
   return {
@@ -144,5 +148,9 @@ export function toAssignment(
     managerUserId: row.employee.managerUserId,
     roleCode: row.projectRole.code,
     roleName: row.projectRole.name,
+    termSegments: row.terms.map((term) => ({
+      ...term,
+      validFrom: utcToBusinessDate(term.validFrom),
+    })),
   };
 }

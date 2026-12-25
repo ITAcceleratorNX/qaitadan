@@ -89,6 +89,30 @@ export function assertReservable(f: VolumeFigures, extra: string) {
 }
 
 /**
+ * Какую часть плана можно передать другому: без принятого и без объёма незакрытых задач.
+ * Задачи исполнителя сами не меняют — их переназначают отдельно (ТЗ Production 3.1 §4).
+ */
+export const transferableVolume = (
+  f: Pick<VolumeFigures, 'allocated' | 'accepted' | 'reserved'>,
+): string =>
+  MoneyDecimal.max(
+    0,
+    dec(f.allocated).sub(f.accepted).sub(f.reserved),
+  ).toString();
+
+/** План прежнего исполнителя после передачи `volume`; null — плана не осталось. */
+export function planAfterHandover(
+  f: Pick<VolumeFigures, 'allocated' | 'accepted' | 'reserved'>,
+  volume: string,
+): string | null {
+  const available = transferableVolume(f);
+  if (new MoneyDecimal(volume).gt(available))
+    throw new DomainError('ASSIGNMENT_HANDOVER_OVER_REMAINDER', { available });
+  const rest = dec(f.allocated).sub(volume);
+  return rest.isZero() ? null : rest.toString();
+}
+
+/**
  * Персональный план нельзя опустить ниже принятого и поставленного в работу (ADR-28 D2):
  * иначе задачи назначения превысили бы план задним числом. `null` — строка без плана.
  */

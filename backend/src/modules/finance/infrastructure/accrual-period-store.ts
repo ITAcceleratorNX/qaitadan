@@ -3,7 +3,6 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import {
-  addMonths,
   businessDateToUtc,
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
@@ -13,12 +12,8 @@ import {
   type PeriodChange,
   type PeriodRow,
 } from '../application/accrual-period-store';
-import type { MonthSources } from '../domain/accruals/month-calculation';
-import type { StoredMonthLine } from '../domain/accruals/month-preview';
 
-const CALCULATED_KINDS = ['SALARY', 'PROJECT_RATE'] as const;
 const day = utcToBusinessDate;
-const decimal = (value: Prisma.Decimal | null) => value?.toFixed(2) ?? null;
 
 export function presentPeriod(
   row: Prisma.AccrualPeriodGetPayload<object>,
@@ -35,10 +30,6 @@ export function presentPeriod(
   };
 }
 
-/**
- * Расчётный месяц. Условия, назначения и периоды проектов читаются только на чтение:
- * импорт Projects из Finance дал бы цикл модулей (ADR-29 D1).
- */
 @Injectable()
 export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
   constructor(
@@ -47,116 +38,13 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
     super();
   }
 
-  async sources(month: string): Promise<MonthSources> {
-    const first = businessDateToUtc(month);
-    const next = businessDateToUtc(addMonths(month, 1));
-    const [salaryTerms, assignments, adwaveLeads] = await Promise.all([
-      this.txHost.tx.paymentTerm.findMany({
-        where: {
-          assignmentId: null,
-          scheme: { in: ['FIXED', 'FIXED_PLUS_PER_PROJECT'] },
-          validFrom: { lt: next },
-          OR: [{ validTo: null }, { validTo: { gte: first } }],
-        },
-        orderBy: [{ employeeId: 'asc' }, { validFrom: 'asc' }],
-      }),
-      this.txHost.tx.projectAssignment.findMany({
-        where: {
-          projectId: { not: null },
-          // Проекты AdWave считает только расчёт 2.2: без двойного начисления
-          project: { direction: { adwavePay: false } },
-          stage: 'CONFIRMED',
-          validFrom: { lt: next },
-          OR: [{ validTo: null }, { validTo: { gt: first } }],
-        },
-        include: {
-          paymentTerm: true,
-          project: {
-            select: {
-              periods: {
-                where: { startsOn: { lt: next }, endsOn: { gte: first } },
-                select: { id: true, startsOn: true, endsOn: true },
-              },
-            },
-          },
-        },
-        orderBy: [{ projectId: 'asc' }, { validFrom: 'asc' }, { id: 'asc' }],
-      }),
-      this.adwaveLeads(first, next),
-    ]);
-    const salaries = new Map<
-      string,
-      MonthSources['salaries'][number]['terms'][number][]
-    >();
-    for (const term of salaryTerms) {
-      // Оклад тимлида AdWave — только в расчёте 2.2 (шкала по числу проектов)
-      if (adwaveLeads.has(term.employeeId)) continue;
-      salaries.set(term.employeeId, [
-        ...(salaries.get(term.employeeId) ?? []),
-        {
-          id: term.id,
-          currency: term.currency,
-          fixedAmount: decimal(term.fixedAmount),
-          validFrom: day(term.validFrom),
-          validTo: term.validTo && day(term.validTo),
-        },
-      ]);
-    }
-    return {
-      month,
-      salaries: [...salaries].map(([employeeId, terms]) => ({
-        employeeId,
-        terms,
-      })),
-      assignments: assignments.flatMap((row) =>
-        row.projectId === null
-          ? []
-          : [
-              {
-                id: row.id,
-                employeeId: row.employeeId,
-                projectId: row.projectId,
-                validFrom: day(row.validFrom),
-                validTo: row.validTo && day(row.validTo),
-                term: row.paymentTerm && {
-                  id: row.paymentTerm.id,
-                  scheme: row.paymentTerm.scheme,
-                  currency: row.paymentTerm.currency,
-                  fixedAmount: decimal(row.paymentTerm.fixedAmount),
-                  perProjectAmount: decimal(row.paymentTerm.perProjectAmount),
-                },
-                periods: (row.project?.periods ?? []).map((period) => ({
-                  id: period.id,
-                  startsOn: day(period.startsOn),
-                  endsOn: day(period.endsOn),
-                })),
-              },
-            ],
-      ),
-    };
-  }
-
-  /**
-   * Тимлиды AdWave месяца: их оклад по шкале проектов начисляет расчёт 2.2, поэтому общая
-   * окладная строка для них не создаётся (решение 19.12.2026, ТЗ 2.2 §1).
-   */
-  private async adwaveLeads(first: Date, next: Date) {
-    const db = this.txHost.tx;
-    const lead = await db.projectRole.findUnique({
-      where: { code: 'TEAM_LEAD' },
+  async productionDirections() {
+    const rows = await this.txHost.tx.direction.findMany({
+      where: { adwavePay: false },
       select: { id: true },
+      orderBy: { id: 'asc' },
     });
-    if (!lead) return new Set<string>();
-    const terms = await db.adwaveEmployeeTerm.findMany({
-      where: {
-        projectRoleId: lead.id,
-        direction: { adwavePay: true },
-        validFrom: { lt: next },
-        OR: [{ validTo: null }, { validTo: { gt: first } }],
-      },
-      select: { employeeId: true },
-    });
-    return new Set(terms.map((t) => t.employeeId));
+    return rows.map(({ id }) => id);
   }
 
   async lock(month: string): Promise<PeriodRow> {
@@ -173,43 +61,9 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
     );
   }
 
-  async monthLines(month: string): Promise<StoredMonthLine[]> {
-    const rows = await this.txHost.tx.accrual.findMany({
-      where: {
-        accrualMonth: businessDateToUtc(month),
-        kind: { in: [...CALCULATED_KINDS] },
-      },
-      select: {
-        id: true,
-        idempotencyKey: true,
-        kind: true,
-        employeeId: true,
-        status: true,
-        amount: true,
-        blockerCode: true,
-        version: true,
-      },
-      orderBy: { idempotencyKey: 'asc' },
-    });
-    return rows.map((row) => ({ ...row, amount: decimal(row.amount) }));
-  }
-
-  async employeeNames(
-    items: readonly {
-      readonly calculated?: { readonly employeeId: string } | null;
-      readonly stored?: { readonly employeeId: string } | null;
-    }[],
-  ) {
-    const ids = [
-      ...new Set(
-        items.flatMap((item) => [
-          ...(item.calculated ? [item.calculated.employeeId] : []),
-          ...(item.stored ? [item.stored.employeeId] : []),
-        ]),
-      ),
-    ];
+  async employeeNames(ids: readonly string[]) {
     const rows = await this.txHost.tx.employee.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: [...new Set(ids)] } },
       select: { id: true, fullName: true },
     });
     return new Map(rows.map((row) => [row.id, row.fullName]));
@@ -219,7 +73,18 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
     const accrualMonth = businessDateToUtc(month);
     const [needsReview, basisNotConfirmed] = await Promise.all([
       this.txHost.tx.accrual.count({
-        where: { accrualMonth, status: 'NEEDS_REVIEW' },
+        where: {
+          accrualMonth,
+          OR: [
+            { status: 'NEEDS_REVIEW' },
+            // Строку, к которой относилась поправка, сняли: куда её отнести, решает человек
+            {
+              kind: 'ADJUSTMENT',
+              status: 'DRAFT',
+              adjusts: { status: 'CANCELLED' },
+            },
+          ],
+        },
       }),
       this.txHost.tx.accrual.count({
         where: {
@@ -241,13 +106,6 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
       WHERE accrual_month = ${businessDateToUtc(month)}::date AND status = 'DRAFT'
       RETURNING id`;
     return rows.map((row) => row.id);
-  }
-
-  async cancel(id: string) {
-    await this.txHost.tx.accrual.update({
-      where: { id },
-      data: { status: 'CANCELLED', version: { increment: 1 } },
-    });
   }
 
   async change(month: string, change: PeriodChange) {

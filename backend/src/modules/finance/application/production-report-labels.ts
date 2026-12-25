@@ -88,7 +88,8 @@ export const COMPONENT_LABELS: Readonly<Record<CostComponent, string>> = {
   PER_UNIT: 'Сдельная работа',
   MANUAL: 'Ручное начисление',
   ADJUSTMENT: 'Поправка',
-  BONUS: 'Премия или комиссия',
+  BONUS: 'Премия',
+  COMMISSION: 'Комиссия',
 };
 
 export const EXCLUSION_LABELS: Readonly<Record<CostExclusion, string>> = {

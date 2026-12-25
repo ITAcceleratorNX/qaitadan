@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { enumCodes } from '../../../directory';
+import { CalculatedPercentResponse } from '../../../finance';
 export class AssignmentResponse {
   @ApiProperty() id!: string;
   @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
@@ -59,19 +60,73 @@ export class PinnedPaymentTermResponse {
     string | null;
   @ApiProperty({ description: 'Ручная ставка этого назначения' })
   individual!: boolean;
+  @ApiProperty({ enum: enumCodes('paymentTierBasis') }) tierBasis!: string;
+  @ApiProperty({ enum: enumCodes('paymentRateBasis'), nullable: true })
+  rateBasis!: string | null;
+  @ApiProperty({ enum: enumCodes('payPercentSource'), nullable: true })
+  payPercentSource!: string | null;
+  @ApiProperty({ enum: enumCodes('overLimitRule'), nullable: true })
+  overLimitRule!: string | null;
+}
+export class PaymentTermSegmentResponse {
+  @ApiProperty({ format: 'date' }) validFrom!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'date',
+    description: 'Первый день без этих условий; null — до конца участия',
+  })
+  validTo!: string | null;
+  @ApiProperty({
+    type: PinnedPaymentTermResponse,
+    nullable: true,
+    description: 'null — ставка в этом отрезке не согласована',
+  })
+  paymentTerm!: PinnedPaymentTermResponse | null;
+}
+export class AssignmentPayrollResponse {
+  @ApiProperty() periodId!: string;
+  @ApiProperty({ enum: enumCodes('payrollReadiness') }) readiness!: string;
+  @ApiPropertyOptional({
+    enum: enumCodes('accrualBlocker'),
+    isArray: true,
+    description: 'Чего не хватает; только при compensation.read',
+  })
+  gaps?: string[];
+  @ApiPropertyOptional({
+    type: CalculatedPercentResponse,
+    nullable: true,
+    description:
+      'Процент для оплаты; только при compensation.read. null — ставки за проект нет',
+  })
+  payPercent?: CalculatedPercentResponse | null;
 }
 export class TeamAssignmentResponse extends AssignmentResponse {
   @ApiPropertyOptional({
     type: PinnedPaymentTermResponse,
     nullable: true,
-    description: 'Только при compensation.read; null — ставка не согласована',
+    description:
+      'Условия на сегодня. Только при compensation.read; null — ставка не согласована',
   })
   paymentTerm?: PinnedPaymentTermResponse | null;
+  @ApiPropertyOptional({
+    type: [PaymentTermSegmentResponse],
+    description:
+      'Всё участие по отрезкам условий; только при compensation.read',
+  })
+  paymentTermSegments?: PaymentTermSegmentResponse[];
   @ApiPropertyOptional({
     enum: ['AGREED', 'NOT_AGREED'],
     description: 'Только при compensation.read',
   })
   rateStatus?: string;
+  @ApiProperty({
+    type: AssignmentPayrollResponse,
+    nullable: true,
+    description:
+      'Готовность к расчёту за период; null — участия в периоде нет или проект считает расчёт AdWave',
+  })
+  payroll!: AssignmentPayrollResponse | null;
 }
 export class ScopeAssignmentResponse {
   @ApiProperty() scopeItemId!: string;

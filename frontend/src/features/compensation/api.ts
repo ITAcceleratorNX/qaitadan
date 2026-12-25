@@ -4,8 +4,17 @@ import type {
   CreatePaymentTermDto,
   CreatePaymentTermVersionDto,
   PaymentTermDto,
+  SalaryDirectionDto,
 } from '../../shared/api/schema';
 import { EMPLOYEES_KEY } from '../employees/api';
+
+/** Пустое значение — без отбора. */
+export type TermQuery = {
+  /** Только действующие в этот день */
+  date?: string;
+  specializationId?: string;
+  directionId?: string;
+};
 
 const path = (employeeId: string) => ({ path: { employeeId } });
 const byId = (employeeId: string, id: string) => ({
@@ -18,16 +27,25 @@ const byId = (employeeId: string, id: string) => ({
  */
 export const paymentTermsApi = {
   key: (employeeId: string) => [...EMPLOYEES_KEY, employeeId, 'payment-terms'],
-  /** date — только условия, действующие в этот день */
+  /** Без отбора — все версии; с областью приходят и общие условия, покрывающие её */
   list: (
     employeeId: string,
-    date: string | undefined,
+    { date, specializationId, directionId }: TermQuery,
     page: PageRequest,
     signal?: AbortSignal,
   ) =>
     unwrap(
       api.GET('/api/v1/employees/{employeeId}/payment-terms', {
-        params: { ...path(employeeId), query: { ...page, date } },
+        params: {
+          ...path(employeeId),
+          query: {
+            ...page,
+            ...(date && { date }),
+            ...(specializationId && { specializationId }),
+            ...(directionId && { directionId }),
+            ...((specializationId || directionId) && { includeCommon: true }),
+          },
+        },
         signal,
       }),
     ),
@@ -87,13 +105,34 @@ export const paymentTermsApi = {
     ),
 };
 
+/** Чья ведомость учитывает общий оклад сотрудника нескольких направлений (ТЗ 3.3 §4). */
+export const salaryDirectionsApi = {
+  key: (employeeId: string) => [
+    ...EMPLOYEES_KEY,
+    employeeId,
+    'salary-directions',
+  ],
+  view: (employeeId: string, signal?: AbortSignal) =>
+    unwrap(
+      api.GET('/api/v1/employees/{employeeId}/salary-directions', {
+        params: path(employeeId),
+        signal,
+      }),
+    ),
+  choose: (employeeId: string, body: SalaryDirectionDto) =>
+    unwrap(
+      api.POST('/api/v1/employees/{employeeId}/salary-directions', {
+        params: path(employeeId),
+        body,
+      }),
+    ),
+};
+
 /** Все версии условий сотрудника: по ним видно, заданы ли ставки на часть работы. */
 export const allTermsQuery = (employeeId: string) => ({
   queryKey: [...paymentTermsApi.key(employeeId), 'all'],
   queryFn: ({ signal }: { signal: AbortSignal }) =>
-    fetchAll((page) =>
-      paymentTermsApi.list(employeeId, undefined, page, signal),
-    ),
+    fetchAll((page) => paymentTermsApi.list(employeeId, {}, page, signal)),
 });
 
 /** Базовые ставки, действующие в день date: шаблоны для личных условий. */

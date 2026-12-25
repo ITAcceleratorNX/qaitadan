@@ -38,9 +38,14 @@ describe('Начисления по периодам: ограничения Pos
     const assignment = await db.projectAssignment.findFirstOrThrow({
       where: { projectId: f.project.id, employeeId: f.employee.id },
     });
+    const period = await db.projectPeriod.findFirstOrThrow({
+      where: { projectId: f.project.id },
+    });
     return accrualData(f.employee.id, f.actorId, {
       kind: 'PROJECT_RATE',
       projectId: f.project.id,
+      projectPeriodId: period.id,
+      segmentFrom: assignment.validFrom,
       assignmentId: assignment.id,
       accrualMonth,
       idempotencyKey: `project:${assignment.id}:${accrualMonth.toISOString().slice(0, 7)}`,
@@ -112,7 +117,7 @@ describe('Начисления по периодам: ограничения Pos
     });
   });
 
-  it('проектная ставка: одна на назначение и месяц, утверждается только с подтверждённым основанием', async () => {
+  it('проектная ставка: одна на назначение, период, отрезок условий и месяц, утверждается только с подтверждённым основанием', async () => {
     const f = await financeFixture(db);
     const accrualMonth = await freshMonth();
     const data = await projectRate(f, accrualMonth);

@@ -31,6 +31,9 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   events: ['SELECT', 'INSERT', 'UPDATE'],
   communication_channels: ['SELECT', 'INSERT', 'UPDATE'],
   project_scope_items: ['SELECT', 'INSERT'],
+  // UPDATE — только условия последнего отрезка
+  project_assignment_terms: ['SELECT', 'INSERT'],
+  assignment_pay_percents: ['SELECT', 'INSERT'],
   adwave_pay_schemes: ['SELECT', 'INSERT', 'UPDATE'],
   adwave_period_facts: ['SELECT', 'INSERT', 'UPDATE'],
   adwave_employee_terms: ['SELECT', 'INSERT'],
@@ -52,6 +55,22 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   adwave_payroll_carryovers: ['SELECT', 'INSERT'],
   adwave_payroll_refreshes: ['SELECT', 'INSERT', 'UPDATE'],
   adwave_payroll_changes: ['SELECT', 'INSERT'],
+  idempotent_requests: ['SELECT', 'INSERT'],
+  payroll_rule_sets: ['SELECT', 'INSERT', 'UPDATE'],
+  // UPDATE — только статус запуска и отметки обработки изменений; проверяется ниже
+  payroll_runs: ['SELECT', 'INSERT'],
+  payroll_run_lines: ['SELECT', 'INSERT'],
+  payroll_changes: ['SELECT', 'INSERT'],
+  commission_confirmations: ['SELECT', 'INSERT'],
+  salary_month_amounts: ['SELECT', 'INSERT'],
+  salary_statement_directions: ['SELECT', 'INSERT'],
+  // UPDATE — только статус, версия и отметки решений; проверяется ниже
+  payroll_statements: ['SELECT', 'INSERT'],
+  payroll_statement_versions: ['SELECT', 'INSERT'],
+  payroll_statement_lines: ['SELECT', 'INSERT'],
+  payroll_statement_events: ['SELECT', 'INSERT'],
+  payroll_carryovers: ['SELECT', 'INSERT'],
+  payroll_statement_corrections: ['SELECT', 'INSERT'],
   projects: ['SELECT', 'INSERT', 'UPDATE'],
   project_periods: ['SELECT', 'INSERT', 'UPDATE'],
   project_assignments: ['SELECT', 'INSERT', 'UPDATE'],
@@ -183,7 +202,21 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
     `DELETE FROM "adwave_payroll_statement_events"`,
     `UPDATE "adwave_payroll_carryovers" SET "amount" = 0`,
     `UPDATE "adwave_payroll_changes" SET "source_type" = 'X'`,
+    `UPDATE "project_assignment_terms" SET "valid_from" = '2026-01-01'`,
+    `DELETE FROM "project_assignment_terms"`,
     `DELETE FROM "adwave_payroll_refreshes"`,
+    `UPDATE "payroll_runs" SET "result_hash" = 'x'`,
+    `UPDATE "payroll_run_lines" SET "amount" = 0`,
+    `UPDATE "payroll_changes" SET "source_id" = 'x'`,
+    `UPDATE "commission_confirmations" SET "base_amount" = 1`,
+    `DELETE FROM "salary_month_amounts"`,
+    `UPDATE "salary_statement_directions" SET "reason" = 'x'`,
+    `UPDATE "payroll_statements" SET "month" = '2026-01-01'`,
+    `UPDATE "payroll_statement_versions" SET "totals" = '{}'`,
+    `UPDATE "payroll_statement_lines" SET "amount" = 0`,
+    `DELETE FROM "payroll_statement_events"`,
+    `UPDATE "payroll_carryovers" SET "amount" = 0`,
+    `DELETE FROM "payroll_statement_corrections"`,
     'SET ROLE app_migrator',
   ])('приложению запрещено: %s', async (statement) => {
     await expect(runtime.$executeRawUnsafe(statement)).rejects.toThrow(
@@ -206,6 +239,21 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
   it('у ведомости AdWave приложение меняет только статус, версию и отметки решений', async () => {
     await expect(
       runtime.$executeRaw`UPDATE "adwave_payroll_statements" SET "status" = 'CLOSED', "revision" = 2, "run_id" = "run_id", "approved_by_id" = NULL, "approved_at" = NULL, "closed_by_id" = NULL, "closed_at" = NULL, "version" = "version" + 1`,
+    ).resolves.toBe(0);
+  });
+
+  it('у запуска Production меняются только статус и время проверки, у изменения — отметки обработки', async () => {
+    await expect(
+      runtime.$executeRaw`UPDATE "payroll_runs" SET "status" = 'SUPERSEDED', "superseded_at" = now(), "refreshed_at" = now()`,
+    ).resolves.toBe(0);
+    await expect(
+      runtime.$executeRaw`UPDATE "payroll_changes" SET "handled_at" = now(), "attempts" = 1, "next_attempt_at" = now(), "error_code" = NULL`,
+    ).resolves.toBe(0);
+  });
+
+  it('у ведомости Production меняются только статус, версия и отметки решений', async () => {
+    await expect(
+      runtime.$executeRaw`UPDATE "payroll_statements" SET "status" = 'ON_REVIEW', "revision" = 2, "approved_by_id" = NULL, "approved_at" = NULL, "closed_by_id" = NULL, "closed_at" = NULL, "version" = "version" + 1, "updated_at" = now()`,
     ).resolves.toBe(0);
   });
 

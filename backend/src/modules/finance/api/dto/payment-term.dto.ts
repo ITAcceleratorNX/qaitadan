@@ -12,14 +12,16 @@ import {
   Matches,
   ValidateNested,
 } from 'class-validator';
+import { IdempotencyKey } from '../../../../platform/idempotency';
 import { Omittable } from '../../../../platform/http/omittable.decorator';
+import { QueryBoolean } from '../../../../platform/http/query-boolean.decorator';
 import { NullableText, Text } from '../../../../platform/http/text.decorator';
 import { IsCurrency } from '../../../../platform/money/is-currency.decorator';
 import { IsMoney } from '../../../../platform/money/is-money.decorator';
 import { BASE_CURRENCY } from '../../../../platform/money/money';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import { PageQueryDto } from '../../../../platform/http/page';
-import { type EnumCode, enumCodes } from '../../../directory';
+import { type EnumCode, enumCodes, PaymentRulesDto } from '../../../directory';
 import type {
   NewPaymentTerm,
   ApplicablePaymentTermQuery,
@@ -31,7 +33,12 @@ import type {
 const SCHEMES = enumCodes('paymentScheme');
 const MAX_COMMENT_LENGTH = 500;
 
-export class PaymentTermDto implements PaymentTermFields {
+export class PaymentTermDto
+  extends PaymentRulesDto
+  implements PaymentTermFields
+{
+  @IdempotencyKey({ optional: true }) idempotencyKey?: string;
+
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsUUID()
@@ -70,6 +77,15 @@ export class PaymentTermDto implements PaymentTermFields {
   @IsUUID()
   tierUnitId?: string | null;
 
+  @ApiPropertyOptional({
+    enum: enumCodes('paymentTierBasis'),
+    description:
+      'Диапазоны по объёму или по длительности каждого ролика в целых секундах; без поля — прежнее основание, у новых условий VOLUME',
+  })
+  @Omittable()
+  @IsIn(enumCodes('paymentTierBasis'))
+  tierBasis?: EnumCode<'paymentTierBasis'>;
+
   @ApiProperty({ maxLength: 1000 })
   @Text(1000)
   reason!: string;
@@ -78,7 +94,7 @@ export class PaymentTermDto implements PaymentTermFields {
     enum: SCHEMES,
     example: 'FIXED_PLUS_PER_PROJECT',
     description:
-      'Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount',
+      'Заполните только поля своей схемы. FIXED — fixedAmount; PER_PROJECT — perProjectAmount; FIXED_PLUS_PER_PROJECT — обе суммы; PER_UNIT — workUnitId и unitRate либо tiers; MANUAL — comment и, если нужно, справочная fixedAmount; COMMISSION — commissionPercent',
   })
   @IsIn(SCHEMES)
   scheme!: EnumCode<'paymentScheme'>;
@@ -206,6 +222,14 @@ export class PaymentTermQueryDto
   @Omittable()
   @IsUUID()
   directionId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Вместе с условиями выбранной специализации и направления вернуть общие: они действуют там, где нет более точных',
+  })
+  @Omittable()
+  @QueryBoolean()
+  includeCommon?: boolean;
 
   @ApiPropertyOptional({ enum: SCHEMES })
   @Omittable()

@@ -166,6 +166,8 @@ const ACTIONS: readonly (readonly [
   [P.FINANCE_PARAMETERS_ACTIVATE, ['CEO'], A],
   // ADR-29, В1–В2: черновики считают руководство и финансист; подтверждение не выдано никому
   [P.ACCRUAL_CALCULATE, ['CEO', 'OPERATIONS_DIRECTOR', 'FINANCIER'], A],
+  [P.ACCRUAL_STATEMENT_SUBMIT, ['CEO', 'OPERATIONS_DIRECTOR', 'FINANCIER'], A],
+  [P.ACCRUAL_STATEMENT_RETURN, [], A],
   [P.ACCRUAL_APPROVE, [], A],
   [P.ACCRUAL_PERIOD_CLOSE, [], A],
   [P.ACCRUAL_ADJUST, [], A],

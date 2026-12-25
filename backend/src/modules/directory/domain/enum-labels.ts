@@ -1,7 +1,8 @@
 /**
  * Значения, которые агентство не меняет само, и их русские подписи. Фронтенд берёт подписи
  * из API, а не хранит копию; казахские позже добавятся здесь же (§16.2 плана).
- * Совпадение с enum в БД проверяет references.int-spec.ts.
+ * Совпадение с enum в БД проверяет references.int-spec.ts: payrollComponent и payrollReadiness
+ * вычисляются и в БД не хранятся.
  */
 export const ENUM_LABELS = {
   taskType: {
@@ -167,6 +168,30 @@ export const ENUM_LABELS = {
     FIXED_PLUS_PER_PROJECT: 'Оклад и доплата за проект',
     PER_UNIT: 'За единицу работы',
     MANUAL: 'Считается вручную',
+    COMMISSION: 'Комиссия с продаж',
+  },
+  paymentRateBasis: {
+    CONTRACT_PERIOD: 'За договорный период',
+    MONTH: 'За месяц',
+  },
+  payPercentSource: {
+    NOT_APPLIED: 'Без процента, полная ставка',
+    PLAN_COMPLETION: 'Выполнение личного плана',
+    VOLUME_SHARE: 'Доля работ в проекте',
+    MANUAL: 'Вводится вручную',
+  },
+  overLimitRule: {
+    CAP_AT_100: 'Не больше полной ставки',
+    ACTUAL: 'По фактическому проценту',
+  },
+  commissionBase: {
+    CONFIRMED_AMOUNT: 'Сумма, подтверждённая финансистом',
+    CONTRACT_AMOUNT: 'Сумма договора',
+  },
+  commissionEvent: {
+    CONTRACT_SIGNED: 'Договор подписан',
+    PROJECT_LAUNCHED: 'Проект запущен',
+    CLIENT_PAID: 'Клиент оплатил',
   },
   accrualKind: {
     SALARY: 'Оклад',
@@ -174,7 +199,8 @@ export const ENUM_LABELS = {
     PER_UNIT: 'За принятые единицы',
     BONUS: 'Премия',
     MANUAL: 'Ручное начисление',
-    ADJUSTMENT: 'Корректировка',
+    ADJUSTMENT: 'Поправка',
+    COMMISSION: 'Комиссия',
   },
   accrualStatus: {
     DRAFT: 'Черновик',
@@ -190,11 +216,26 @@ export const ENUM_LABELS = {
     UNIT_MISMATCH: 'Единица работы не совпадает с тарифом',
     CALENDAR_NOT_CONFIRMED: 'Производственный календарь месяца не подтверждён',
     START_DATE_MISSING: 'Нет даты старта проекта или назначения',
-    SALARY_PARTIAL_MONTH: 'Оклад за неполный месяц: правило не утверждено',
-    ASSIGNMENT_ENDS_IN_MONTH:
-      'Остаток договора короче месяца: правило не утверждено',
+    SALARY_PARTIAL_MONTH: 'Не внесена сумма оклада за неполный месяц',
+    ASSIGNMENT_ENDS_IN_MONTH: 'Остаток договора короче месяца',
     TERMS_CHANGED_IN_MONTH: 'Условия оплаты сменились внутри месяца',
     FX_RATE_MISSING: 'Нет курса валюты на дату',
+    PRODUCTION_RUN_REQUIRED: 'Правило оплаты считает расчёт Production',
+    TERM_NOT_SELECTED: 'Условия оплаты не выбраны в назначении',
+    TERM_AMBIGUOUS: 'Подходит несколько условий оплаты',
+    RATE_BASIS_NOT_SET: 'Не указан период ставки',
+    PAY_PERCENT_SOURCE_NOT_SET: 'Не выбран источник процента',
+    PAY_PERCENT_NOT_SET: 'Не введён процент для оплаты',
+    PLAN_IS_ZERO: 'Не распределён личный план',
+    PERCENT_UNITS_DIFFER: 'Процент считается по разным единицам',
+    OVER_LIMIT_RULE_NOT_SET: 'Не выбрано правило выше 100 %',
+    COMMISSION_BASE_NOT_SET: 'Не выбрана база комиссии',
+    COMMISSION_EVENT_NOT_SET: 'Не выбрано событие комиссии',
+    COMMISSION_PROLONGATION_NOT_SET: 'Не указано, платится ли за продление',
+    COMMISSION_BASE_NOT_CONFIRMED: 'Не подтверждена сумма для комиссии',
+    SALARY_END_NOT_SET: 'Сотрудник в архиве, а срок оклада не закрыт',
+    ADJUSTMENT_SOURCE_LOST: 'Строка, к которой относится поправка, снята',
+    NO_WORKING_DAYS: 'В периоде нет рабочих дней: ставку не разделить',
   },
   accrualPeriodStatus: {
     OPEN: 'Открыт',
@@ -209,6 +250,88 @@ export const ENUM_LABELS = {
     DRAFT: 'Черновик',
     ACTIVE: 'Действует',
     ARCHIVED: 'Архив',
+  },
+  payrollRuleStatus: {
+    DRAFT: 'Черновик',
+    PUBLISHED: 'Опубликована',
+    ARCHIVED: 'Архив',
+  },
+  payrollComponent: {
+    SALARY: 'Оклад',
+    PROJECT_RATE: 'Ставка за проект',
+    PER_UNIT: 'Сдельная оплата',
+    COMMISSION: 'Комиссия',
+  },
+  payrollLineState: {
+    CALCULATED: 'Рассчитано',
+    NEEDS_CLARIFICATION: 'Требует уточнения',
+    AWAITING_EVENT: 'Ожидает события',
+    NOT_APPLICABLE: 'Не применяется',
+  },
+  payrollRunStatus: {
+    ACTIVE: 'Действующий расчёт',
+    SUPERSEDED: 'Заменён новым',
+  },
+  payrollRunTrigger: {
+    MANUAL: 'Вручную',
+    AUTO: 'Автоматически',
+  },
+  payrollChangeSource: {
+    PROJECT: 'Проект',
+    ASSIGNMENT: 'Назначение',
+    PAY_PERCENT: 'Процент оплаты',
+    PAYMENT_TERM: 'Условия оплаты',
+    ACCEPTANCE: 'Приёмка работы',
+    WORK_CALENDAR: 'Производственный календарь',
+    PAYROLL_RULES: 'Правила зарплаты',
+    COMMISSION: 'Оплата клиента и база комиссии',
+    SALARY_AMOUNT: 'Оклад за неполный месяц',
+    ADJUSTMENT: 'Поправка',
+    SALARY_DIRECTION: 'Направление общего оклада',
+    CARRYOVER: 'Перенос остатка',
+  },
+  payrollStatementStatus: {
+    DRAFT: 'Черновик',
+    ON_REVIEW: 'На проверке',
+    APPROVED: 'Утверждена',
+    CLOSED: 'Закрыта',
+  },
+  payrollStatementSection: {
+    CURRENT: 'Начисления месяца',
+    INCOMING: 'Входящий остаток',
+    FUTURE: 'Будущий остаток',
+    SEPARATE: 'Учтён отдельно',
+    UNDECIDED: 'Не определено, где учесть оклад',
+  },
+  payrollStatementAction: {
+    FORMED: 'Сформирована',
+    REFRESHED: 'Обновлена',
+    SUBMITTED: 'Отправлена на проверку',
+    RETURNED: 'Возвращена на доработку',
+    OUTDATED: 'Вернулась в черновик: изменились данные',
+    APPROVED: 'Утверждена',
+    CLOSED: 'Месяц закрыт',
+  },
+  payrollReadiness: {
+    READY: 'Готово',
+    NEEDS_CLARIFICATION: 'Требует уточнения',
+    NOT_APPLICABLE: 'Не применяется',
+  },
+  payrollCalendar: {
+    WEEKDAYS: 'Все будни, пн–пт',
+    PRODUCTION_CALENDAR: 'Рабочие дни без праздников',
+  },
+  partialMonthSalary: {
+    WORKING_DAYS: 'Пропорционально рабочим дням',
+    MANUAL: 'Сумму вносит финансист',
+  },
+  percentCarryover: {
+    RECALCULATE: 'Посчитать в месяце выплаты',
+    FIX_AT_CLOSE: 'Зафиксировать при закрытии',
+  },
+  manualPercentNextPeriod: {
+    REENTER: 'Вносить заново',
+    CARRY_OVER: 'Переносить прежний',
   },
   auditAction: {
     CREATE: 'Создание',

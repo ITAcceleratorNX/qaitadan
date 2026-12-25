@@ -6,7 +6,12 @@ import {
 } from './economics-formula';
 
 export type RateScheme =
-  'FIXED' | 'PER_PROJECT' | 'FIXED_PLUS_PER_PROJECT' | 'PER_UNIT' | 'MANUAL';
+  | 'FIXED'
+  | 'PER_PROJECT'
+  | 'FIXED_PLUS_PER_PROJECT'
+  | 'PER_UNIT'
+  | 'MANUAL'
+  | 'COMMISSION';
 export interface RateTier {
   readonly fromVolume: string;
   readonly toVolume: string | null;
@@ -147,6 +152,9 @@ function schemeTerms(
             ...excluded,
             ratePerProject: financeDecimal(request.manualAmount).toFixed(2),
           };
+    case 'COMMISSION':
+      // Комиссия с продаж — не стоимость роли в проекте
+      return null;
   }
 }
 function unitTerms(

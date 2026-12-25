@@ -74,6 +74,7 @@ function assignmentState(row: AssignmentRecord) {
     endReason: row.endReason,
     endComment: row.endComment,
     paymentTermId: row.paymentTermId,
+    paymentTermFrom: row.termSegments.at(-1)?.validFrom ?? null,
     replacedByAssignmentId: row.replacedByAssignmentId,
     sourceAssignmentId: row.sourceAssignmentId,
     assignedById: row.assignedById,

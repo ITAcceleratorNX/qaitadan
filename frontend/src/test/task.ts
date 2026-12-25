@@ -64,6 +64,9 @@ export const editorOption: TaskOptionResponse = {
 };
 
 export const TASK_ENUMS = {
+  payrollReadiness: [
+    { code: 'NEEDS_CLARIFICATION', labelRu: 'Требует уточнения' },
+  ],
   taskStatus: [
     { code: 'ASSIGNED', labelRu: 'Назначена' },
     { code: 'IN_PROGRESS', labelRu: 'В работе' },

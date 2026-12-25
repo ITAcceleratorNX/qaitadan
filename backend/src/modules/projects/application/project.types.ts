@@ -1,5 +1,6 @@
 import type { PageRequest } from '../../../platform/http/page';
 import type { ProjectRules } from '../../directory';
+import type { TermSegment } from '../../finance';
 import type {
   ProjectStatus,
   AssignmentEnd,
@@ -160,8 +161,10 @@ export interface AssignmentRecord {
   readonly endReason: AssignmentEnd | null;
   /** Причина замены или снятия */
   readonly endComment: string | null;
-  /** Закреплённые условия оплаты; показываются только при compensation.read */
+  /** Условия последнего отрезка; показываются только при compensation.read */
   readonly paymentTermId: string | null;
+  /** Отрезки условий по дате начала (ADR-35 п. 4) */
+  readonly termSegments: readonly TermSegment[];
   readonly replacedByAssignmentId: string | null;
   readonly sourceAssignmentId: string | null;
   /** Из какого назначения передано участие (ТЗ 2.1 §5) */
@@ -195,6 +198,17 @@ export interface EmployeeLoad {
 /** Замена: новый участник и причина (ТЗ проектов §5). */
 export interface ReplacementFields extends AssignmentFields {
   readonly comment: string;
+}
+/** Часть плана позиции, которую получает новый исполнитель при замене. */
+export interface ScopeHandover {
+  readonly scopeItemId: string;
+  readonly plannedVolume: string;
+}
+/** Выбор условий назначения; без даты исправляется последний отрезок. */
+export interface TermChoice {
+  readonly paymentTermId: string | null;
+  readonly validFrom?: string;
+  readonly reason: string;
 }
 export interface EndFields {
   readonly endsOn?: string;

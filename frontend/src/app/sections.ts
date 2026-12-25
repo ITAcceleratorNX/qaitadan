@@ -165,6 +165,28 @@ export const SECTIONS: readonly Section[] = [
         ),
       },
       {
+        slug: 'production-payroll',
+        label: 'Начисления Production',
+        description:
+          'Зарплата Production за месяц: оклады, проекты, сдельные работы и комиссии с расшифровкой до источника.',
+        // Свои начисления открыты в карточке сотрудника, реестр — только по всему направлению
+        anyOf: [{ permission: 'accrual.read', scopes: ['ALL'] }],
+        page: lazy(
+          () => import('../features/production-payroll/ProductionPayrollPage'),
+        ),
+      },
+      {
+        slug: 'production-statements',
+        label: 'Ведомости Production',
+        description:
+          'Ведомость зарплаты Production за месяц: проверка, утверждение, остатки следующих месяцев и выгрузка в Excel.',
+        anyOf: [{ permission: 'accrual.read', scopes: ['ALL'] }],
+        page: lazy(
+          () =>
+            import('../features/production-statements/ProductionStatementsPage'),
+        ),
+      },
+      {
         slug: 'economics',
         label: 'Экономика проектов',
         description: 'План против расчётного факта по периодам договора.',

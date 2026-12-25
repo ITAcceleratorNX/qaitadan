@@ -22,7 +22,8 @@ export const COMPONENT: Record<Line['component'], string> = {
   PER_UNIT: 'Сдельная работа',
   MANUAL: 'Ручное начисление',
   ADJUSTMENT: 'Поправка',
-  BONUS: 'Премия или комиссия',
+  BONUS: 'Премия',
+  COMMISSION: 'Комиссия',
 };
 const EXCLUSION: Record<NonNullable<Line['exclusion']>, string> = {
   SHARED_MONTH: 'Не вошла: оклад делят два периода месяца',
