@@ -8190,6 +8190,8 @@ export interface components {
             contractPlan: string | null;
             /** @description Персональный план */
             allocated: string | null;
+            /** @description Доля персонального плана в договорном: 60 — это 60 %; null — плана нет */
+            sharePercent: string | null;
             /** @description Принято по назначению */
             accepted: string;
             /** @description В работе: план незакрытых задач */

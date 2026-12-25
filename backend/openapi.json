@@ -60522,6 +60522,11 @@
             "nullable": true,
             "description": "Персональный план"
           },
+          "sharePercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "Доля персонального плана в договорном: 60 — это 60 %; null — плана нет"
+          },
           "accepted": {
             "type": "string",
             "description": "Принято по назначению"
@@ -60554,6 +60559,7 @@
           "active",
           "contractPlan",
           "allocated",
+          "sharePercent",
           "accepted",
           "reserved",
           "executionRemainder",

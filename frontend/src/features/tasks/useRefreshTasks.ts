@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { PROJECT_VOLUMES_KEY } from '../projects/scope/AssignmentVolumes';
+import { PROJECT_VOLUMES_KEY } from '../projects/volumes';
 import { WORKLOAD_KEY } from '../workload/api';
 import { TASKS_KEY } from './api';
 

@@ -11,6 +11,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useReferences } from '../../references/ReferencesContext';
 import type { Project } from '../api';
 import { Section } from '../card/Section';
+import { PeriodSelect, useProjectPeriod } from '../period';
 import { isClosed } from '../statuses';
 import { scopeKey, teamApi } from '../teamApi';
 import { AllocationModal } from './AllocationModal';
@@ -20,18 +21,21 @@ const quantity = (value: string | null | undefined) =>
   value ? formatQuantity(value) : <NotSet />;
 
 /**
- * Объёмы текущего периода (ТЗ проектов §5): план по договору, выполнено, распределено и
+ * Объёмы выбранного периода, по умолчанию последнего (ТЗ проектов §5): план по договору, выполнено, распределено и
  * остаток. Исполнитель видит только свои позиции и без остатка; цены — только с правом.
  */
 export function ScopeTab({ project }: { project: Project }) {
   const { can } = useAuth();
   const { workUnits } = useReferences();
-  const [item, setItem] = useState<ScopeItemResponse>();
+  const [itemId, setItemId] = useState<string>();
+  const periodId = useProjectPeriod();
   const scope = useQuery({
-    queryKey: scopeKey(project.id),
-    queryFn: ({ signal }) => teamApi.scopeItems(project.id, signal),
+    queryKey: [...scopeKey(project.id), periodId ?? 'latest'],
+    queryFn: ({ signal }) => teamApi.scopeItems(project.id, signal, periodId),
   });
   const items = scope.data ?? [];
+  // Из свежего ответа: остаток в открытом диалоге не устаревает
+  const item = items.find(({ id }) => id === itemId);
   const open = !isClosed(project) && project.version !== undefined;
   const manage = open && can('project.scope.assign');
   const lead =
@@ -100,7 +104,11 @@ export function ScopeTab({ project }: { project: Project }) {
   ];
   return (
     <>
-      <Section id="project-scope" title="Объёмы периода">
+      <Section
+        id="project-scope"
+        title="Объёмы периода"
+        action={<PeriodSelect projectId={project.id} />}
+      >
         <ErrorBanner error={scope.error} />
         <DataTable
           label="Объёмы"
@@ -116,7 +124,7 @@ export function ScopeTab({ project }: { project: Project }) {
                       size="sm"
                       variant="secondary"
                       onClick={() => {
-                        setItem(row);
+                        setItemId(row.id);
                       }}
                     >
                       Распределить
@@ -130,14 +138,15 @@ export function ScopeTab({ project }: { project: Project }) {
           <AllocationModal
             project={project}
             item={item}
+            periodId={periodId}
             target={lead}
             onClose={() => {
-              setItem(undefined);
+              setItemId(undefined);
             }}
           />
         )}
       </Section>
-      <AssignmentVolumes projectId={project.id} />
+      <AssignmentVolumes projectId={project.id} periodId={periodId} />
     </>
   );
 }

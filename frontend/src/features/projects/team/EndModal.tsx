@@ -1,17 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import { useEditedVersion } from '../../../shared/lib/editedVersion';
 import { Modal } from '../../../shared/ui/Modal';
 import {
   DateField,
   Form,
-  FormActions,
   SelectField,
   TextAreaField,
 } from '../../../shared/ui/form';
 import { useToast } from '../../../shared/ui/Toast';
 import { endBody, endSchema, type EndForm } from '../schema';
 import { teamApi, type TeamRow } from '../teamApi';
+import { AssignmentActions } from './AssignmentActions';
 import { useRefreshTeam } from './useRefreshTeam';
 
 /** Снять участника: назначение закрывается датой и причиной, история остаётся. */
@@ -26,13 +27,17 @@ export function EndModal({
 }) {
   const toast = useToast();
   const refresh = useRefreshTeam();
+  const edit = useEditedVersion(row);
   const form = useForm<EndForm>({
     resolver: zodResolver(endSchema),
     defaultValues: { reason: 'REMOVED', endsOn: '', comment: '' },
   });
   const save = useMutation({
     mutationFn: (values: EndForm) =>
-      teamApi.end(row.id, target, { version: row.version, ...endBody(values) }),
+      teamApi.end(row.id, target, {
+        version: edit.base.version,
+        ...endBody(values),
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success('Участник снят с проекта');
@@ -68,7 +73,14 @@ export function EndModal({
           label="Комментарий"
           maxLength={1000}
         />
-        <FormActions onCancel={onClose} submitLabel="Снять" danger />
+        <AssignmentActions
+          row={row}
+          edit={edit}
+          save={save}
+          onCancel={onClose}
+          submitLabel="Снять"
+          danger
+        />
       </Form>
     </Modal>
   );

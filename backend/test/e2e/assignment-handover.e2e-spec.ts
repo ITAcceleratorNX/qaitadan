@@ -180,11 +180,13 @@ describe('Остаток плана при замене (e2e)', () => {
     const rows = await f.volumes();
     expect(rows.get(f.a.id)).toMatchObject({
       allocated: '9',
+      sharePercent: '45',
       accepted: '8',
       reserved: '1',
     });
     expect(rows.get(after.id)).toMatchObject({
       allocated: '3',
+      sharePercent: '15',
       accepted: '0',
       reserved: '0',
       available: '3',

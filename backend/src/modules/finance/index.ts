@@ -22,6 +22,8 @@ export {
   PayrollReadiness,
 } from './application/payroll-readiness';
 export { CalculatedPercentResponse } from './api/dto/payroll-inputs.dto';
+// Доля позиции: одна и та же в команде и во входных данных расчёта
+export { volumePercent } from './domain/pay-percent';
 // Ставки AdWave: проекты закрепляют их при подтверждении, замене и передаче (ТЗ 2.1)
 export { AdwaveRates } from './application/adwave-rates';
 // Оценка качества (ТЗ 2.2): проекты помечают черновики расчёта устаревшими и показывают

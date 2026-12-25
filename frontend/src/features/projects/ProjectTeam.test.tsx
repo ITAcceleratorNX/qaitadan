@@ -29,7 +29,11 @@ beforeEach(() => {
   server.use(
     http.get(`${API}/references/directions`, () => ok(page([]))),
     http.get(`${API}/references/work-units`, () =>
-      ok(page([{ id: 'wu-post', code: 'POST', name: 'Пост' }])),
+      ok(
+        page([
+          { id: 'wu-post', code: 'POST', name: 'Пост', quantityPrecision: 1 },
+        ]),
+      ),
     ),
     http.get(`${API}/references/enums`, () => ok(ENUMS)),
     http.get(`${API}/references/project-roles`, () =>
@@ -138,6 +142,7 @@ describe('команда проекта', () => {
       employeeId: 'e-2',
       projectRoleId: 'r-site',
       comment: 'Ушёл в другой проект',
+      idempotencyKey: expect.any(String) as string,
     });
   });
 
@@ -186,6 +191,7 @@ describe('команда проекта', () => {
       scheme: 'FIXED',
       fixedAmount: '300000',
       reason: 'Согласовано с CEO',
+      idempotencyKey: expect.any(String) as string,
     });
     expect(pinned).toEqual({
       version: 2,

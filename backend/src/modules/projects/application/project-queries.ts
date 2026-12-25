@@ -7,6 +7,7 @@ import {
   PaymentTermPins,
   PayrollReadiness,
   type PinnedPaymentTerm,
+  volumePercent,
 } from '../../finance';
 import { ProjectRepository } from './project.repository';
 import type {
@@ -162,6 +163,7 @@ export class ProjectQueries {
       employeeName: row.employeeName,
       active: row.active,
       ...volumeBalance(row),
+      sharePercent: volumePercent(row.allocated, row.contractPlan),
     }));
   }
   scopeItems(

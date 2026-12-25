@@ -1,46 +1,36 @@
 import { useQuery } from '@tanstack/react-query';
-import { api, unwrap } from '../../../shared/api/client';
-import type { ProjectVolumeResponse } from '../../../shared/api/schema';
 import { formatQuantity } from '../../../shared/lib/format';
 import { DataTable, type Column } from '../../../shared/ui/DataTable';
 import { EmptyState } from '../../../shared/ui/Feedback';
 import { ErrorBanner } from '../../../shared/ui/QueryState';
 import { NotSet } from '../../../shared/ui/Versions';
 import { useReferences } from '../../references/ReferencesContext';
-import { PROJECTS_KEY } from '../api';
 import { Section } from '../card/Section';
-
-/**
- * Ключ объёмов по исполнителям — внутри ключей проектов: его сбрасывают и распределение,
- * и задачник после постановки, отмены и приёмки.
- */
-export const PROJECT_VOLUMES_KEY = [...PROJECTS_KEY, 'volumes'] as const;
-export const projectVolumesKey = (projectId: string) =>
-  [...PROJECT_VOLUMES_KEY, projectId] as const;
+import { projectVolumesQuery, type VolumeRow } from '../volumes';
 
 const quantity = (value: string | null) =>
   value ? formatQuantity(value) : <NotSet />;
+const percent = (value: string | null) =>
+  value ? `${formatQuantity(value)}%` : <NotSet />;
 
 /**
- * Персональные планы последнего периода (ADR-28 D2): распределено, принято, в работе
+ * Персональные планы периода (ADR-28 D2): распределено, принято, в работе
  * (резерв открытых задач), остаток к выполнению и свободно для новых задач. Исполнитель
  * видит только свои строки — это решает сервер.
  */
-export function AssignmentVolumes({ projectId }: { projectId: string }) {
+export function AssignmentVolumes({
+  projectId,
+  periodId,
+}: {
+  projectId: string;
+  /** Без периода — последний */
+  periodId?: string;
+}) {
   const { workUnits } = useReferences();
-  const query = useQuery({
-    queryKey: projectVolumesKey(projectId),
-    queryFn: ({ signal }) =>
-      unwrap(
-        api.GET('/api/v1/projects/{id}/volumes', {
-          params: { path: { id: projectId } },
-          signal,
-        }),
-      ),
-  });
+  const query = useQuery(projectVolumesQuery(projectId, periodId));
   const unit = (id: string | null) =>
     workUnits.find((u) => u.id === id)?.name ?? '';
-  const columns: Column<ProjectVolumeResponse>[] = [
+  const columns: Column<VolumeRow>[] = [
     {
       key: 'employee',
       header: 'Исполнитель',
@@ -66,6 +56,12 @@ export function AssignmentVolumes({ projectId }: { projectId: string }) {
       header: 'План',
       align: 'end',
       render: (r) => quantity(r.allocated),
+    },
+    {
+      key: 'share',
+      header: 'Доля',
+      align: 'end',
+      render: (r) => percent(r.sharePercent),
     },
     {
       key: 'accepted',
@@ -95,12 +91,7 @@ export function AssignmentVolumes({ projectId }: { projectId: string }) {
       key: 'percent',
       header: 'Выполнено',
       align: 'end',
-      render: (r) =>
-        r.completionPercent ? (
-          `${formatQuantity(r.completionPercent)}%`
-        ) : (
-          <NotSet />
-        ),
+      render: (r) => percent(r.completionPercent),
     },
   ];
   return (

@@ -4,17 +4,20 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Modal } from '../../../shared/ui/Modal';
 import { formatDate, today } from '../../../shared/lib/format';
 import { addDays } from '../../../shared/lib/days';
+import { useEditedVersion } from '../../../shared/lib/editedVersion';
+import { useRequestKey } from '../../../shared/lib/requestKey';
 import {
   DateField,
   DecimalField,
   Form,
-  FormActions,
   SelectField,
   TextAreaField,
 } from '../../../shared/ui/form';
 import { useToast } from '../../../shared/ui/Toast';
 import { paymentTermsApi } from '../../compensation/api';
 import { amountsText, scopeText } from '../../compensation/format';
+import { PayRulesFields } from '../../rates/PayRulesFields';
+import { initialPayRules } from '../../rates/payRules';
 import { useReferences } from '../../references/ReferencesContext';
 import {
   individualTermBody,
@@ -22,6 +25,8 @@ import {
   type PaymentTermForm,
 } from '../schema';
 import { teamApi, type TeamRow } from '../teamApi';
+import { AssignmentActions } from './AssignmentActions';
+import { pinnedTermText } from './assignmentChanges';
 import { useRefreshTeam } from './useRefreshTeam';
 
 /** Последняя смена условий: раньше неё ставку не меняют, прошлые отрезки остаются. */
@@ -35,6 +40,25 @@ const suggestedDate = (row: TeamRow) => {
     ? day
     : last;
 };
+
+/** Какие условия действовали в каждой части участия. */
+function TermSegments({ row }: { row: TeamRow }) {
+  const { label } = useReferences();
+  const segments = row.paymentTermSegments ?? [];
+  if (segments.length < 2) return null;
+  return (
+    <ul className="plain-list" aria-label="Условия по датам">
+      {segments.map(({ validFrom, validTo, paymentTerm }) => (
+        <li key={validFrom} className="muted-line">
+          {formatDate(validFrom)}
+          {validTo
+            ? ` — ${formatDate(addDays(validTo, -1))}`
+            : ' и дальше'}: {pinnedTermText(paymentTerm, label)}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * Условия оплаты участника (ADR-27 D5, ADR-35 п. 4): условия сотрудника на выбранную дату,
@@ -53,6 +77,8 @@ export function PaymentTermModal({
   const { label } = useReferences();
   const key = paymentTermsApi.key(row.employeeId);
   const earliest = lastChange(row);
+  const requestKey = useRequestKey();
+  const edit = useEditedVersion(row);
   const form = useForm<PaymentTermForm>({
     resolver: zodResolver(paymentTermSchemaFrom(earliest)),
     defaultValues: {
@@ -60,6 +86,7 @@ export function PaymentTermModal({
       validFrom: suggestedDate(row),
       paymentTermId: row.paymentTermSegments?.at(-1)?.paymentTerm?.id ?? '',
       scheme: 'FIXED',
+      ...initialPayRules(),
       amount: '',
       comment: '',
       reason: '',
@@ -92,17 +119,18 @@ export function PaymentTermModal({
   });
   const save = useMutation({
     mutationFn: async (values: PaymentTermForm) => {
-      const termId =
-        values.mode === 'individual'
-          ? (
-              await paymentTermsApi.create(
-                row.employeeId,
-                individualTermBody(values, row.id),
-              )
-            ).id
-          : values.paymentTermId || null;
+      let termId = values.paymentTermId || null;
+      if (values.mode === 'individual') {
+        // Ставка сохранилась, а выбрать её не вышло: повтор вернёт её же, а не вторую
+        const term = individualTermBody(values, row.id);
+        const { id } = await paymentTermsApi.create(row.employeeId, {
+          ...term,
+          idempotencyKey: requestKey(term),
+        });
+        termId = id;
+      }
       return teamApi.paymentTerm(row.id, {
-        version: row.version,
+        version: edit.base.version,
         paymentTermId: termId,
         validFrom: values.validFrom,
         reason: values.reason.trim(),
@@ -127,6 +155,7 @@ export function PaymentTermModal({
   return (
     <Modal title={`Ставка: ${row.employeeName}`} onClose={onClose}>
       <Form form={form} onSubmit={save.mutateAsync}>
+        <TermSegments row={row} />
         <DateField
           control={form.control}
           name="validFrom"
@@ -183,6 +212,7 @@ export function PaymentTermModal({
                 required
               />
             )}
+            <PayRulesFields />
             <TextAreaField
               control={form.control}
               name="comment"
@@ -199,7 +229,12 @@ export function PaymentTermModal({
           required
           maxLength={1000}
         />
-        <FormActions onCancel={onClose} submitLabel="Сохранить" />
+        <AssignmentActions
+          row={row}
+          edit={edit}
+          save={save}
+          onCancel={onClose}
+        />
       </Form>
     </Modal>
   );

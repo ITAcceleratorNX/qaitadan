@@ -242,6 +242,13 @@ export class ProjectVolumeResponse {
     description: 'Персональный план',
   })
   allocated!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Доля персонального плана в договорном: 60 — это 60 %; null — плана нет',
+  })
+  sharePercent!: string | null;
   @ApiProperty({ description: 'Принято по назначению' }) accepted!: string;
   @ApiProperty({ description: 'В работе: план незакрытых задач' })
   reserved!: string;

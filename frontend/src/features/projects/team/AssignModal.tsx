@@ -1,13 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import { useEditedVersion } from '../../../shared/lib/editedVersion';
+import { useRequestKey } from '../../../shared/lib/requestKey';
+import { EditActions } from '../../../shared/ui/EditActions';
 import { Modal } from '../../../shared/ui/Modal';
-import {
-  DateField,
-  DecimalField,
-  Form,
-  FormActions,
-} from '../../../shared/ui/form';
+import { DateField, DecimalField, Form } from '../../../shared/ui/form';
 import { toDecimal } from '../../../shared/lib/schema';
 import { useToast } from '../../../shared/ui/Toast';
 import type { Project } from '../api';
@@ -31,6 +29,8 @@ export function AssignModal({
 }) {
   const toast = useToast();
   const refresh = useRefreshTeam();
+  const requestKey = useRequestKey();
+  const edit = useEditedVersion(project);
   const form = useForm<AssignForm>({
     resolver: zodResolver(assignSchema),
     defaultValues: {
@@ -41,16 +41,21 @@ export function AssignModal({
     },
   });
   const save = useMutation({
-    mutationFn: (values: AssignForm) =>
-      teamApi.assign(project.id, target, {
-        version: project.version ?? 0,
+    mutationFn: (values: AssignForm) => {
+      const body = {
+        version: edit.base.version ?? 0,
         employeeId: values.employeeId,
         projectRoleId: values.projectRoleId,
         ...(values.validFrom ? { validFrom: values.validFrom } : {}),
         ...(values.sharePercent.trim()
           ? { sharePercent: toDecimal(values.sharePercent) }
           : {}),
-      }),
+      };
+      return teamApi.assign(project.id, target, {
+        ...body,
+        idempotencyKey: requestKey(body),
+      });
+    },
     onSuccess: async () => {
       await refresh();
       toast.success('Участник назначен');
@@ -74,7 +79,13 @@ export function AssignModal({
             label="Доля участия, % (пусто — 100)"
           />
         )}
-        <FormActions onCancel={onClose} submitLabel="Назначить" />
+        <EditActions
+          edit={edit}
+          changes={() => []}
+          save={save}
+          onCancel={onClose}
+          submitLabel="Назначить"
+        />
       </Form>
     </Modal>
   );

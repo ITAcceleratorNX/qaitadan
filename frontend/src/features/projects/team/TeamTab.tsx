@@ -1,9 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { SENSITIVE } from '../../../shared/api/sensitive';
-import { compare, movePoint, sum } from '../../../shared/lib/decimal';
-import { addDays } from '../../../shared/lib/days';
-import { formatDate, today } from '../../../shared/lib/format';
+import { movePoint } from '../../../shared/lib/decimal';
+import { formatDate } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
 import {
   DataTable,
@@ -11,89 +9,42 @@ import {
   type Column,
   type RowAction,
 } from '../../../shared/ui/DataTable';
-import { EmptyState, StatusBadge } from '../../../shared/ui/Feedback';
-import { MemberAvatar } from '../../../shared/ui/MemberBadge';
+import { EmptyState } from '../../../shared/ui/Feedback';
 import { ErrorBanner, Loading } from '../../../shared/ui/QueryState';
 import { useAuth } from '../../auth/AuthContext';
-import { useToast } from '../../../shared/ui/Toast';
 import { useReferences } from '../../references/ReferencesContext';
 import type { Project } from '../api';
 import { Section } from '../card/Section';
+import { PeriodSelect, useProjectPeriod } from '../period';
 import { isClosed } from '../statuses';
 import { isOpen, teamApi, teamKey, type TeamRow } from '../teamApi';
-import { AssignModal } from './AssignModal';
-import { ConfirmTeamModal } from './ConfirmTeamModal';
-import { EndModal } from './EndModal';
-import { PaymentTermModal } from './PaymentTermModal';
-import { ReplaceModal } from './ReplaceModal';
-import { TransferModal } from './TransferModal';
+import { projectVolumesQuery } from '../volumes';
+import { FreeShares, RateCell } from './adwaveTeam';
+import { IssuesFilter } from './IssuesFilter';
+import { Member } from './Member';
+import { PayrollCell } from './PayrollCell';
 import { QualitySection } from './QualitySection';
-import {
-  adwaveRates,
-  rateReason,
-  rateSource,
-  rateStatus,
-  ratesKey,
-  type Rate,
-} from '../../finance/adwave/rates';
-import { grades } from '../../finance/adwave/model';
+import { RateStatusCell } from './RateStatusCell';
+import { TeamDialogs, type TeamDialog } from './TeamDialogs';
+import { useAdwaveRates } from './useAdwaveRates';
+import { VolumeCell } from './VolumeCell';
 
-/** Ставка на сегодня или ближайший период назначения. */
-function currentRate(rates: Rate[]) {
-  const day = today();
-  return (
-    rates.find((r) => r.periodStartsOn <= day && r.periodEndsOn >= day) ??
-    rates.find((r) => r.status === 'NEEDS_CLARIFICATION') ??
-    rates.at(-1)
-  );
-}
-
-/** Свободная доля роли на сегодня: 100 минус доли действующих участников. */
-function freeShare(members: TeamRow[], roleId: string) {
-  const used = members
-    .filter((r) => r.projectRoleId === roleId)
-    .map((r) => `-${r.sharePercent}`);
-  return movePoint(sum(['100', ...used]), 0);
-}
-
-type Dialog =
-  | { kind: 'assign' | 'confirm' }
-  | { kind: 'replace' | 'end' | 'rate' | 'transfer'; row: TeamRow };
-
-/** `validTo` — первый день без участника, показываем последний день участия. */
-const period = (row: TeamRow) =>
-  row.validTo
-    ? `${formatDate(row.validFrom)} — ${formatDate(addDays(row.validTo, -1))}`
-    : `с ${formatDate(row.validFrom)}`;
-
-/** Участник: имя, а роль и период — второй строкой вместо отдельных колонок. */
-function Member({ row }: { row: TeamRow }) {
-  return (
-    <div className="member-badge">
-      <MemberAvatar fullName={row.employeeName} />
-      <span className="member-meta">
-        <strong>{row.employeeName}</strong>
-        <small className="row-meta">
-          <span>{row.roleName}</span>
-          <span>{period(row)}</span>
-        </small>
-      </span>
-    </div>
-  );
-}
+type RowDialog = Extract<TeamDialog, { row: TeamRow }>['kind'];
 
 /**
  * Команда проекта (ТЗ проектов §4): участники, кандидаты подбора и прошлые назначения.
  * Ставка — только если она есть в ответе (compensation.read); «Не согласована» — так и
- * пишется, а не нулём.
+ * пишется, а не нулём. В Production видны объём, доля и готовность к расчёту за период:
+ * кто ушёл, но работал в нём, остаётся в списке — его работу тоже оплачивают.
  */
 export function TeamTab({ project }: { project: Project }) {
   const { can } = useAuth();
   const { label } = useReferences();
-  const [dialog, setDialog] = useState<Dialog>();
+  const [dialog, setDialog] = useState<TeamDialog>();
+  const periodId = useProjectPeriod();
   const team = useQuery({
-    queryKey: teamKey(project.id),
-    queryFn: ({ signal }) => teamApi.all(project.id, signal),
+    queryKey: [...teamKey(project.id), periodId ?? 'latest'],
+    queryFn: ({ signal }) => teamApi.all(project.id, signal, periodId),
   });
   const open = !isClosed(project);
   const manage = open && can('project.team.write');
@@ -105,67 +56,60 @@ export function TeamTab({ project }: { project: Project }) {
     project.rules?.teamAssignmentMode === 'TEAM_LEADS' &&
     Boolean(project.handedOverAt);
   const canRate = open && can('compensation.write');
+  // Процент за прошедший период вводят и после завершения проекта
+  const canPercent = can('compensation.write');
   // AdWave: доли участия, передача и ставка назначения (ТЗ 2.1 §5–6)
   const adwave = project.rules?.adwavePay === true;
   const seeRates = adwave && can('compensation.read');
   const [onlyIssues, setOnlyIssues] = useState(false);
-  const cache = useQueryClient();
-  const rates = useQuery({
-    queryKey: ratesKey(project.id),
-    queryFn: ({ signal }) => adwaveRates.forProject(project.id, signal),
-    enabled: seeRates,
-    ...SENSITIVE,
+  const rates = useAdwaveRates(project.id, seeRates);
+  const seeVolumes = !adwave && can('project.scope.read');
+  const volumes = useQuery({
+    ...projectVolumesQuery(project.id, periodId),
+    enabled: seeVolumes,
   });
-  const toast = useToast();
-  const recheck = useMutation({
-    mutationFn: (id: string) => adwaveRates.check(id),
-    // Результат виден сразу: ставка закреплена или почему всё ещё нет
-    onSuccess: (views) => {
-      const open = views.find((v) => v.status === 'NEEDS_CLARIFICATION');
-      if (!open) toast.success('Условия закреплены');
-      else
-        toast.error(
-          `Всё ещё требует уточнения: ${open.reason ? rateReason[open.reason].toLowerCase() : 'условия не найдены'} (${formatDate(open.date)}). ` +
-            'Условия сотрудника должны действовать с даты начала участия.',
-        );
-    },
-    onSettled: () =>
-      cache.invalidateQueries({ queryKey: ratesKey(project.id) }),
-  });
-  const rateOf = (id: string) =>
-    currentRate((rates.data ?? []).filter((r) => r.assignmentId === id));
+  const volumesOf = (row: TeamRow) =>
+    (volumes.data ?? []).filter(({ assignmentId }) => assignmentId === row.id);
 
   if (team.isPending) return <Loading />;
   if (team.error) return <ErrorBanner error={team.error} />;
   const rows = team.data;
-  const allMembers = rows.filter((r) => isOpen(r) && r.stage === 'CONFIRMED');
-  const members = onlyIssues
-    ? allMembers.filter((r) => rateOf(r.id)?.status === 'NEEDS_CLARIFICATION')
-    : allMembers;
-  const issues = allMembers.filter(
-    (r) => rateOf(r.id)?.status === 'NEEDS_CLARIFICATION',
-  ).length;
+  // Участие закрыто, но в выбранном периоде оно было: расчёту нужны и его данные
+  const worked = (row: TeamRow) => isOpen(row) || row.payroll !== null;
+  const allMembers = rows.filter((r) => worked(r) && r.stage === 'CONFIRMED');
+  const unclear = (row: TeamRow) =>
+    (adwave ? rates.rateOf(row.id)?.status : row.payroll?.readiness) ===
+    'NEEDS_CLARIFICATION';
+  const issues = allMembers.filter(unclear);
+  const members = onlyIssues ? issues : allMembers;
   const candidates = rows.filter((r) => isOpen(r) && r.stage === 'PRELIMINARY');
   const confirmable = manage && !project.teamConfirmedAt;
-  const past = rows.filter((r) => !isOpen(r));
-  const showRate = rows.some((r) => r.rateStatus !== undefined);
+  const past = rows.filter((r) => !worked(r));
+  const showRate = !adwave && rows.some((r) => r.rateStatus !== undefined);
+  const showPayroll = rows.some((r) => r.payroll !== null);
 
   function actionsFor(row: TeamRow): RowAction[] {
     const target = lead && row.roleCode === 'TARGETOLOGIST';
-    const change = manage || target;
-    const set = (kind: 'replace' | 'end' | 'rate' | 'transfer') => () => {
+    const active = isOpen(row);
+    const change = active && (manage || target);
+    const set = (kind: RowDialog) => () => {
       setDialog({ kind, row });
     };
-    const rate = seeRates ? rateOf(row.id) : undefined;
+    const rate = seeRates ? rates.rateOf(row.id) : undefined;
     return [
       change && { label: 'Заменить', onClick: set('replace') },
       change && adwave && { label: 'Передать', onClick: set('transfer') },
-      canRate && !adwave && { label: 'Ставка', onClick: set('rate') },
+      active && canRate && !adwave && { label: 'Ставка', onClick: set('rate') },
+      canPercent &&
+        Boolean(row.payroll?.payPercent) && {
+          label: 'Процент',
+          onClick: set('percent'),
+        },
       canRate &&
         rate?.status === 'NEEDS_CLARIFICATION' && {
           label: 'Проверить повторно',
           onClick: () => {
-            recheck.mutate(row.id);
+            rates.recheck(row.id);
           },
         },
       change && { label: 'Снять', onClick: set('end'), danger: true },
@@ -193,25 +137,44 @@ export function TeamTab({ project }: { project: Project }) {
           {
             key: 'adwave-rate',
             header: 'Финансы',
-            render: (row: TeamRow) => <RateCell rate={rateOf(row.id)} />,
+            render: (row: TeamRow) => <RateCell rate={rates.rateOf(row.id)} />,
           },
         ]
       : []),
-    ...(showRate && !adwave
+    ...(seeVolumes
+      ? [
+          {
+            key: 'volume',
+            header: 'Объём',
+            render: (row: TeamRow) =>
+              volumes.isPending ? '…' : <VolumeCell volumes={volumesOf(row)} />,
+          },
+        ]
+      : []),
+    ...(showRate
       ? [
           {
             key: 'rate',
             header: 'Ставка',
-            render: (row: TeamRow) =>
-              row.rateStatus === 'AGREED' ? (
-                <StatusBadge tone="success">
-                  {row.paymentTerm?.individual
-                    ? 'Индивидуальная'
-                    : 'Согласована'}
-                </StatusBadge>
-              ) : (
-                <StatusBadge tone="warning">Не согласована</StatusBadge>
-              ),
+            render: (row: TeamRow) => <RateStatusCell row={row} />,
+          },
+        ]
+      : []),
+    ...(showPayroll
+      ? [
+          {
+            key: 'payroll',
+            header: 'К расчёту',
+            render: (row: TeamRow) => (
+              <PayrollCell
+                row={row}
+                directionId={project.directionId ?? ''}
+                access={{ canRate, canPercent, can }}
+                onFix={(kind) => {
+                  setDialog({ kind, row });
+                }}
+              />
+            ),
           },
         ]
       : []),
@@ -240,6 +203,7 @@ export function TeamTab({ project }: { project: Project }) {
         title="Участники"
         action={
           <div className="button-row">
+            {!adwave && <PeriodSelect projectId={project.id} />}
             {confirmable && (
               <Button
                 size="sm"
@@ -270,15 +234,15 @@ export function TeamTab({ project }: { project: Project }) {
             Состав утверждён {formatDate(project.teamConfirmedAt.slice(0, 10))}.
           </p>
         )}
-        {adwave && (
-          <AdwaveSummary
-            members={allMembers}
-            issues={issues}
-            onlyIssues={onlyIssues}
-            setOnlyIssues={seeRates ? setOnlyIssues : undefined}
+        {(seeRates || showPayroll) && (
+          <IssuesFilter
+            people={new Set(issues.map((r) => r.employeeId)).size}
+            checked={onlyIssues}
+            onChange={setOnlyIssues}
           />
         )}
-        <ErrorBanner error={rates.error ?? recheck.error} />
+        {adwave && <FreeShares members={allMembers} />}
+        <ErrorBanner error={rates.error ?? volumes.error} />
         <DataTable
           label="Участники проекта"
           columns={memberColumns}
@@ -319,110 +283,16 @@ export function TeamTab({ project }: { project: Project }) {
         </Section>
       )}
 
-      {dialog?.kind === 'assign' && (
-        <AssignModal project={project} target={lead} onClose={close} />
-      )}
-      {dialog?.kind === 'confirm' && (
-        <ConfirmTeamModal
+      {dialog && (
+        <TeamDialogs
+          dialog={dialog}
           project={project}
+          target={lead}
           candidates={candidates}
+          rows={rows}
+          volumesOf={volumesOf}
           onClose={close}
         />
-      )}
-      {dialog?.kind === 'replace' && (
-        <ReplaceModal row={dialog.row} target={lead} onClose={close} />
-      )}
-      {dialog?.kind === 'transfer' && (
-        <TransferModal row={dialog.row} target={lead} onClose={close} />
-      )}
-      {dialog?.kind === 'end' && (
-        <EndModal row={dialog.row} target={lead} onClose={close} />
-      )}
-      {dialog?.kind === 'rate' && (
-        <PaymentTermModal row={dialog.row} onClose={close} />
-      )}
-    </>
-  );
-}
-
-/**
- * Только то, что требует внимания: роли со свободной долей и участники, у которых
- * нужно уточнить условия. Когда всё распределено и закреплено, блока нет.
- */
-function AdwaveSummary({
-  members,
-  issues,
-  onlyIssues,
-  setOnlyIssues,
-}: {
-  members: TeamRow[];
-  issues: number;
-  onlyIssues: boolean;
-  setOnlyIssues?: (value: boolean) => void;
-}) {
-  const roles = [...new Map(members.map((r) => [r.projectRoleId, r])).values()]
-    .map((r) => ({ ...r, free: freeShare(members, r.projectRoleId) }))
-    .filter(({ free }) => compare(free, '0') > 0);
-  const flagged = setOnlyIssues && (issues > 0 || onlyIssues);
-  return (
-    <>
-      {flagged && (
-        <div className="hint is-warning notice-line">
-          <span>Нужно уточнить условия оплаты: {issues} чел.</span>
-          <label className="check-line">
-            <input
-              type="checkbox"
-              checked={onlyIssues}
-              onChange={(e) => {
-                setOnlyIssues(e.target.checked);
-              }}
-            />
-            Только «Требует уточнения»
-          </label>
-        </div>
-      )}
-      {roles.length > 0 && (
-        <p className="muted-line">
-          {roles.map((r) => (
-            <span key={r.projectRoleId} className="free-share">
-              {r.roleName}: свободно {r.free} %
-            </span>
-          ))}
-        </p>
-      )}
-    </>
-  );
-}
-
-/** Статус ставки назначения: закреплена (источник, грейд ставки) или что уточнить. */
-function RateCell({ rate }: { rate?: Rate }) {
-  if (!rate) return <span className="muted-line">—</span>;
-  if (rate.status === 'FIXED') {
-    // Источник и грейд ставки — по наведению: в строке достаточно, что условия есть
-    const details = [
-      rate.source && rateSource[rate.source],
-      rate.rateGrade && `ставка ${grades[rate.rateGrade]}`,
-      rate.source === 'TRANSFER' &&
-        rate.employeeGrade &&
-        rate.employeeGrade !== rate.rateGrade &&
-        `грейд исполнителя ${grades[rate.employeeGrade]}`,
-    ].filter(Boolean);
-    return (
-      <span title={details.join(' · ') || undefined}>
-        <StatusBadge tone="success">{rateStatus.FIXED}</StatusBadge>
-        {rate.missing.length > 0 && (
-          <div className="muted-line">
-            Требуют уточнения: {rate.missing.length}
-          </div>
-        )}
-      </span>
-    );
-  }
-  return (
-    <>
-      <StatusBadge tone="warning">{rateStatus.NEEDS_CLARIFICATION}</StatusBadge>
-      {rate.reason && (
-        <div className="muted-line">{rateReason[rate.reason]}</div>
       )}
     </>
   );

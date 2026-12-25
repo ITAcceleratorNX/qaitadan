@@ -1,9 +1,8 @@
 import { addDays } from '../../shared/lib/days';
 import { z } from 'zod';
 import { compare } from '../../shared/lib/decimal';
-import { formatDate } from '../../shared/lib/format';
+import { formatDate, formatQuantity } from '../../shared/lib/format';
 import {
-  decimalOrNull,
   money,
   optional,
   optionalText,
@@ -12,6 +11,7 @@ import {
   requiredText,
   toDecimal,
 } from '../../shared/lib/schema';
+import { hasRate, payRulesBody, payRulesShape } from '../rates/payRules';
 
 /** Размеры полей — как в backend (project.dto.ts). */
 export const editProjectSchema = z.object({
@@ -69,8 +69,40 @@ export const replaceSchema = z.object({
   projectRoleId: z.string().min(1, 'Выберите роль'),
   employeeId: z.string().min(1, 'Выберите специалиста'),
   comment: requiredText(1000),
+  /** Остаток плана по позициям; пусто — позиция не передаётся */
+  handover: z.array(
+    z.object({
+      scopeItemId: z.string(),
+      name: z.string(),
+      plannedVolume: optional(positiveDecimal(9, 3)),
+    }),
+  ),
 });
+/** Остаток мог измениться, пока форму заполняли: сверяем со свежими объёмами. */
+export const replaceSchemaFor = (
+  availableOf: (scopeItemId: string) => string,
+) =>
+  replaceSchema.superRefine(({ handover }, ctx) => {
+    handover.forEach(({ scopeItemId, plannedVolume }, index) => {
+      const available = availableOf(scopeItemId);
+      if (plannedVolume && compare(toDecimal(plannedVolume), available) > 0)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['handover', index, 'plannedVolume'],
+          message: `Свободно только ${formatQuantity(available)}`,
+        });
+    });
+  });
 export type ReplaceForm = z.infer<typeof replaceSchema>;
+export const handoverBody = ({ handover }: ReplaceForm) => {
+  const items = handover
+    .filter(({ plannedVolume }) => plannedVolume.trim())
+    .map(({ scopeItemId, plannedVolume }) => ({
+      scopeItemId,
+      plannedVolume: toDecimal(plannedVolume),
+    }));
+  return items.length > 0 ? { handover: items } : {};
+};
 
 /** Передача проекта AdWave: с даты, вся доля или часть; причина видна в истории. */
 export const transferSchema = z.object({
@@ -112,6 +144,7 @@ export const paymentTermSchemaFrom = (earliest: string) =>
         ),
       paymentTermId: z.string(),
       scheme: z.enum(['FIXED', 'PER_PROJECT', 'MANUAL']),
+      ...payRulesShape,
       amount: z.string(),
       comment: optionalText(500),
       reason: requiredText(1000),
@@ -150,14 +183,32 @@ export const individualTermBody = (
     ...(values.scheme === 'FIXED' ? { fixedAmount: amount } : {}),
     ...(values.scheme === 'PER_PROJECT' ? { perProjectAmount: amount } : {}),
     ...(values.scheme === 'MANUAL' ? { comment: values.comment.trim() } : {}),
+    // У оклада нет ни периода ставки, ни процента
+    ...(hasRate(values.scheme) ? payRulesBody(values) : {}),
   };
 };
 
-/** Объём исполнителю: пусто — снять распределение. До 3 знаков, как у колонки. */
-export const allocationSchema = z.object({
-  assignmentId: z.string().min(1, 'Выберите исполнителя'),
-  plannedVolume: optional(positiveDecimal(9, 3)),
+/** Процент для оплаты за период; пустой источник — «как в условиях оплаты». */
+export const payPercentSchema = z
+  .object({
+    source: z.enum([
+      '',
+      'NOT_APPLIED',
+      'PLAN_COMPLETION',
+      'VOLUME_SHARE',
+      'MANUAL',
+    ]),
+    percent: z.string(),
+    reason: requiredText(1000),
+  })
+  .refine(
+    ({ source, percent }) =>
+      source !== 'MANUAL' || /^\d{1,3}(\.\d{1,4})?$/.test(toDecimal(percent)),
+    { path: ['percent'], error: 'Процент: число от 0 до 999, до 4 знаков' },
+  );
+export type PayPercentForm = z.infer<typeof payPercentSchema>;
+export const payPercentBody = (values: PayPercentForm) => ({
+  source: values.source || null,
+  percent: values.source === 'MANUAL' ? toDecimal(values.percent) : null,
+  reason: values.reason.trim(),
 });
-export type AllocationForm = z.infer<typeof allocationSchema>;
-export const allocationVolume = (values: AllocationForm) =>
-  decimalOrNull(values.plannedVolume);
