@@ -7,6 +7,8 @@ import {
   utcToBusinessDate,
 } from '../../../platform/time/business-date';
 
+import { closestTerms } from '../domain/closest-terms';
+
 /** Условия оплаты, закреплённые в назначении: сводка для карточки команды. */
 export interface PinnedPaymentTerm {
   readonly id: string;
@@ -68,11 +70,11 @@ export class PaymentTermPins {
       },
       select: { id: true, specializationId: true, directionId: true },
     });
-    const rank = (row: (typeof rows)[number]) =>
-      (row.specializationId ? 2 : 0) + (row.directionId ? 1 : 0);
-    const best = Math.max(-1, ...rows.map(rank));
-    const top = rows.filter((row) => rank(row) === best);
-    return top.length === 1 && top[0] ? top[0].id : null;
+    const [only, another] = closestTerms(rows, {
+      specializationId,
+      directionId,
+    });
+    return only && !another ? only.id : null;
   }
 
   /** Выбор вручную: условия этого сотрудника, действующие на дату, базовые или этого назначения. */

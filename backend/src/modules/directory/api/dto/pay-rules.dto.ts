@@ -12,7 +12,7 @@ const nullable = (
 ) => ({ enum: enumCodes(name), nullable: true, description });
 
 /** Правила оплаты в запросе: одинаковы у условий сотрудника и базовой ставки. */
-export class PayRulesDto implements PayRulesInput {
+export class PaymentRulesDto implements PayRulesInput {
   @ApiPropertyOptional(
     nullable(
       'paymentRateBasis',

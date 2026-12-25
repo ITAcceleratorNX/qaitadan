@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 358.
+Всего маршрутов: 360.
 
 ## analytics
 
@@ -271,6 +271,8 @@
 | `GET /finance/payroll-rules/effective` | `finance.parameters.read` | Правила зарплаты месяца и черновик направления |
 | `PUT /finance/payroll-rules/:id` | `finance.parameters.write` | Изменить черновик правил зарплаты |
 | `POST /finance/payroll-rules/:id/publish` | `finance.parameters.activate` | Опубликовать правила зарплаты с выбранного месяца |
+| `GET /finance/payroll-inputs` | `accrual.basis.read` | Участия в проектах направления: условия по отрезкам, объёмы, процент и готовность |
+| `GET /finance/payroll-inputs/employees` | `accrual.basis.read` | Оклад и комиссия сотрудников направления: один раз на человека |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |

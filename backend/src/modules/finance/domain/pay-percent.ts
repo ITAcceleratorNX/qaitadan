@@ -18,6 +18,7 @@ export interface PercentChoice {
   readonly source: PayPercentSource | null;
   /** В процентных пунктах, только у ручного ввода. */
   readonly percent: string | null;
+  readonly reason: string;
 }
 
 /** Позиция объёма назначения в периоде. */
@@ -114,6 +115,20 @@ function measure(
       : [personal, total(({ contractPlan }) => contractPlan)];
   if (personal.lte(0) || whole.lte(0)) return 'PLAN_IS_ZERO';
   return part.div(whole).mul(FULL);
+}
+
+/** Доля одной позиции для показа; null — «Не применимо»: нет плана, а не ноль. */
+export function volumePercent(
+  part: string | null,
+  whole: string | null,
+): string | null {
+  if (part === null || whole === null || new MoneyDecimal(whole).lte(0))
+    return null;
+  return new MoneyDecimal(part)
+    .div(whole)
+    .mul(FULL)
+    .toDecimalPlaces(DIGITS)
+    .toString();
 }
 
 /**

@@ -2,6 +2,7 @@ import {
   boundedSegments,
   type PinnedPaymentTerm,
   segmentOn,
+  type AssignmentReadiness,
 } from '../../finance';
 import { type AccessContext, P } from '../../../access/policy';
 import { periodStatus } from '../domain/project-policy';
@@ -186,6 +187,15 @@ export function presentTeamAssignment(
       paymentTerm: pinned(segment.paymentTermId),
     })),
   };
+}
+/** Причины и процент — только с правом на условия; остальным видна сама неполнота. */
+export function presentReadiness(
+  row: AssignmentReadiness | undefined,
+  detailed: boolean,
+) {
+  if (!row) return null;
+  const { periodId, readiness, gaps, payPercent } = row;
+  return { periodId, readiness, ...(detailed && { gaps, payPercent }) };
 }
 export function presentAssignment(row: AssignmentRecord) {
   return {

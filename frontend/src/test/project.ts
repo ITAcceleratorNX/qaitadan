@@ -78,6 +78,7 @@ export function teamMemberFixture(
     sharePercent: '100.0000',
     assignedById: 'u-ops',
     version: 2,
+    payroll: null,
     ...overrides,
   };
 }

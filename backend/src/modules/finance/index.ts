@@ -16,6 +16,12 @@ export {
   type NewBaseTerm,
   type ProjectRates,
 } from './application/payment-term-hook';
+// Готовность участия к расчёту Production: пометка в команде и загрузке (ТЗ 3.1 §5)
+export {
+  type AssignmentReadiness,
+  PayrollReadiness,
+} from './application/payroll-readiness';
+export { CalculatedPercentResponse } from './api/dto/payroll-inputs.dto';
 // Ставки AdWave: проекты закрепляют их при подтверждении, замене и передаче (ТЗ 2.1)
 export { AdwaveRates } from './application/adwave-rates';
 // Оценка качества (ТЗ 2.2): проекты помечают черновики расчёта устаревшими и показывают

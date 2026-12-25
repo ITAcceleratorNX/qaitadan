@@ -2,9 +2,18 @@ import { Injectable } from '@nestjs/common';
 import { type AccessContext, P } from '../../../access/policy';
 import type { PageRequest } from '../../../platform/http/page';
 import { ProjectDirectory } from '../../directory';
-import { PaymentTermPins, type PinnedPaymentTerm } from '../../finance';
+import {
+  type AssignmentReadiness,
+  PaymentTermPins,
+  PayrollReadiness,
+  type PinnedPaymentTerm,
+} from '../../finance';
 import { ProjectRepository } from './project.repository';
-import type { ProjectFilter } from './project.types';
+import type {
+  AssignmentRecord,
+  ProjectFilter,
+  ProjectRecord,
+} from './project.types';
 import { TaskVolumeReader } from './task-volume.reader';
 import { volumeBalance } from '../domain/volume-balance';
 import { Clock } from '../../../platform/time/clock';
@@ -18,6 +27,7 @@ export class ProjectQueries {
   constructor(
     private readonly projects: ProjectRepository,
     private readonly terms: PaymentTermPins,
+    private readonly readiness: PayrollReadiness,
     private readonly directory: ProjectDirectory,
     private readonly taskVolumes: TaskVolumeReader,
     private readonly clock: Clock,
@@ -33,8 +43,14 @@ export class ProjectQueries {
   /**
    * Команда проекта. Условия оплаты добавляются только при compensation.read во всём
    * направлении проекта (ADR-27 D5): без права ставки нет ни в ответе, ни в кэше клиента.
+   * Готовность к расчёту — за выбранный договорный период, без него — за последний.
    */
-  async team(access: AccessContext, projectId: string, page: PageRequest) {
+  async team(
+    access: AccessContext,
+    projectId: string,
+    page: PageRequest,
+    periodId?: string,
+  ) {
     const project = await this.teamProject(access, projectId);
     const rows = await this.projects.assignments(access, projectId, null, page);
     const terms: ReadonlyMap<string, PinnedPaymentTerm> | null = access.allows(
@@ -50,7 +66,26 @@ export class ProjectQueries {
           ),
         )
       : null;
-    return { ...rows, terms, today: this.today(access) };
+    const readiness = await this.payroll(
+      project,
+      rows.items,
+      periodId ?? project.latestPeriod?.id,
+    );
+    return { ...rows, terms, readiness, today: this.today(access) };
+  }
+  /** Только строки, которые читатель уже видит в команде. */
+  private async payroll(
+    project: ProjectRecord,
+    rows: readonly AssignmentRecord[],
+    periodId: string | undefined,
+  ): Promise<ReadonlyMap<string, AssignmentReadiness>> {
+    if (!periodId || !rows.length || project.rules.adwavePay) return new Map();
+    const found = await this.readiness.find({
+      projectId: project.id,
+      periodId,
+      assignmentIds: rows.map(({ id }) => id),
+    });
+    return new Map(found.map((row) => [row.assignmentId, row]));
   }
   /**
    * Проект, команду которого читатель видит: по team.read (все или свой проект) или, в

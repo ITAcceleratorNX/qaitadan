@@ -20,12 +20,11 @@ import {
   ApiDataResponse,
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
-import { PageQueryDto } from '../../../platform/http/page';
 import { AssignmentsService } from '../application/assignments.service';
 import { ProjectQueries } from '../application/project-queries';
 import { TeamCandidates } from '../application/team-candidates';
 import { TeamRequestsService } from '../application/team-requests.service';
-import { TeamCandidatesQueryDto } from './dto/project.dto';
+import { TeamCandidatesQueryDto, TeamQueryDto } from './dto/project.dto';
 import {
   AssignmentDto,
   EndAssignmentDto,
@@ -41,6 +40,7 @@ import {
 } from './dto/assignment-response.dto';
 import {
   presentAssignment,
+  presentReadiness,
   presentTeamAssignment,
   presentTransfer,
 } from './project.presenter';
@@ -92,12 +92,20 @@ export class ProjectAssignmentsController {
   async list(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() dto: PageQueryDto,
+    @Query() dto: TeamQueryDto,
   ) {
-    const { terms, today, ...page } = await this.queries.team(access, id, dto);
+    const { terms, readiness, today, ...page } = await this.queries.team(
+      access,
+      id,
+      dto,
+      dto.periodId,
+    );
     return {
       ...page,
-      items: page.items.map((row) => presentTeamAssignment(row, terms, today)),
+      items: page.items.map((row) => ({
+        ...presentTeamAssignment(row, terms, today),
+        payroll: presentReadiness(readiness.get(row.id), terms !== null),
+      })),
     };
   }
   @Put('project-assignments/:id/payment-term')

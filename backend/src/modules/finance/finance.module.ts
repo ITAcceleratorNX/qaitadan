@@ -1,3 +1,9 @@
+import { PayrollInputsController } from './api/payroll-inputs.controller';
+import { PayrollInputSources } from './application/payroll-input-sources';
+import { PayrollInputs } from './application/payroll-inputs';
+import { PayrollInputsQuery } from './application/payroll-inputs-query';
+import { PayrollReadiness } from './application/payroll-readiness';
+import { PrismaPayrollInputSources } from './infrastructure/payroll-input.sources';
 import { PayrollRulesController } from './api/payroll-rules.controller';
 import { PayrollRulesQuery } from './application/payroll-rules-query';
 import { PayrollRulesService } from './application/payroll-rules.service';
@@ -103,6 +109,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveReportController,
     ProductionReportController,
     PayrollRulesController,
+    PayrollInputsController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -114,6 +121,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     ProjectEconomicsController,
   ],
   exports: [
+    PayrollReadiness,
     PaymentTermHook,
     PaymentTermPins,
     PieceAccruals,
@@ -123,6 +131,10 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwavePayrollChanges,
   ],
   providers: [
+    PayrollInputs,
+    PayrollInputsQuery,
+    PayrollReadiness,
+    { provide: PayrollInputSources, useClass: PrismaPayrollInputSources },
     AdwaveSchemesService,
     AdwaveEmployeeTermsService,
     AdwaveRates,

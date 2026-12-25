@@ -18,7 +18,8 @@ export type Candidate = TeamCandidateResponse;
 const byId = (id: string) => ({ params: { path: { id } } });
 
 /** Назначение действует, пока не закрыто причиной. */
-export const isOpen = (row: TeamRow) => row.endReason === null;
+export const isOpen = (row: Pick<TeamRow, 'endReason'>) =>
+  row.endReason === null;
 
 /**
  * Состав проекта, подбор и объёмы (ТЗ проектов §4–5). Опер. директор работает

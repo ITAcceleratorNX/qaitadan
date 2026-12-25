@@ -23,7 +23,13 @@ const reels = (
 const choice = (
   source: PercentChoice['source'],
   percent: string | null = null,
-): PercentChoice => ({ id: 'c', versionNo: 1, source, percent });
+): PercentChoice => ({
+  id: 'c',
+  versionNo: 1,
+  source,
+  percent,
+  reason: 'Согласовано',
+});
 const ready = (source: string, measured: string, payable = measured) => ({
   readiness: 'READY',
   source,

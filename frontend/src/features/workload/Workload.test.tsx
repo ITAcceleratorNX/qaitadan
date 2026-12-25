@@ -26,6 +26,7 @@ const summary: WorkloadSummaryResponse = {
     },
   ],
   status: 'UNDER_NORM',
+  payrollReadiness: 'NEEDS_CLARIFICATION',
 };
 
 const employee: EmployeeWorkloadResponse = {
@@ -41,6 +42,7 @@ const employee: EmployeeWorkloadResponse = {
       roles: ['EDITOR'],
       period: { id: 'period-1', startsOn: '2026-12-01', endsOn: '2026-12-31' },
       linked: true,
+      payrollReadiness: 'NEEDS_CLARIFICATION',
       items: [
         {
           assignmentId: 'a-editor',

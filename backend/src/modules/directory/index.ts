@@ -31,5 +31,5 @@ export {
   resolvePayRules,
   usesPercent,
 } from './domain/pay-rules';
-export { PayRulesDto, PayRulesResponse } from './api/dto/pay-rules.dto';
+export { PaymentRulesDto, PayRulesResponse } from './api/dto/pay-rules.dto';
 export { assertTracksDuration } from './application/work-quantities';

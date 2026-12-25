@@ -15,7 +15,7 @@ import { StatusPageQueryDto } from '../../../../platform/http/page';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import type { BaseRateFields } from '../../application/role-rate-cards.service';
 import { type EnumCode, enumCodes } from '../../domain/enum-labels';
-import { PayRulesDto } from './pay-rules.dto';
+import { PaymentRulesDto } from './pay-rules.dto';
 
 const SCHEMES = enumCodes('paymentScheme');
 const TIER_BASES = enumCodes('paymentTierBasis');
@@ -36,7 +36,7 @@ export class RateTierDto {
 }
 
 export class CreateRoleRateCardDto
-  extends PayRulesDto
+  extends PaymentRulesDto
   implements BaseRateFields
 {
   @ApiProperty() @IsUUID() specializationId!: string;

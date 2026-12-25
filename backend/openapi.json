@@ -24008,6 +24008,15 @@
               "default": 20,
               "type": "number"
             }
+          },
+          {
+            "name": "periodId",
+            "required": false,
+            "in": "query",
+            "description": "Договорный период, за который показать готовность к расчёту; без него — последний",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -38530,6 +38539,415 @@
         ]
       }
     },
+    "/api/v1/finance/payroll-inputs": {
+      "get": {
+        "operationId": "PayrollInputsController_assignments",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "periodId",
+            "required": false,
+            "in": "query",
+            "description": "Договорный период; без него — периоды, в которые входит дата",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "Дата среза YYYY-MM-DD; по умолчанию сегодня",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "readiness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "READY",
+                "NEEDS_CLARIFICATION",
+                "NOT_APPLICABLE"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PayrollInputResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Участия в проектах направления: условия по отрезкам, объёмы, процент и готовность",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/payroll-inputs/employees": {
+      "get": {
+        "operationId": "PayrollInputsController_employees",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "Дата среза YYYY-MM-DD; по умолчанию сегодня",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "readiness",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "READY",
+                "NEEDS_CLARIFICATION",
+                "NOT_APPLICABLE"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/EmployeePayrollInputResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Оклад и комиссия сотрудников направления: один раз на человека",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -48508,6 +48926,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "needsClarification",
+            "required": false,
+            "in": "query",
+            "description": "Только сотрудники, чья оплата в проектах требует уточнения",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -56065,6 +56492,89 @@
               }
             }
           },
+          "payrollComponent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "SALARY",
+                    "PROJECT_RATE",
+                    "PER_UNIT",
+                    "COMMISSION"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "payrollReadiness": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "READY",
+                    "NEEDS_CLARIFICATION",
+                    "NOT_APPLICABLE"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "payrollGap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "RATE_NOT_AGREED",
+                    "TERM_NOT_SELECTED",
+                    "TERM_AMBIGUOUS",
+                    "RATE_BASIS_NOT_SET",
+                    "PAY_PERCENT_SOURCE_NOT_SET",
+                    "PAY_PERCENT_NOT_SET",
+                    "PLAN_IS_ZERO",
+                    "PERCENT_UNITS_DIFFER",
+                    "OVER_LIMIT_RULE_NOT_SET",
+                    "UNIT_MISMATCH",
+                    "TIER_MISSING",
+                    "RATE_CONFLICT",
+                    "DURATION_MISSING",
+                    "COMMISSION_BASE_NOT_SET",
+                    "COMMISSION_EVENT_NOT_SET",
+                    "COMMISSION_PROLONGATION_NOT_SET"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "payrollCalendar": {
             "type": "array",
             "items": {
@@ -56320,6 +56830,9 @@
           "paymentTierBasis",
           "financialParameterStatus",
           "payrollRuleStatus",
+          "payrollComponent",
+          "payrollReadiness",
+          "payrollGap",
           "payrollCalendar",
           "partialMonthSalary",
           "percentCarryover",
@@ -60280,6 +60793,117 @@
           "paymentTerm"
         ]
       },
+      "CalculatedPercentResponse": {
+        "type": "object",
+        "properties": {
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NEEDS_CLARIFICATION",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true
+          },
+          "measured": {
+            "type": "string",
+            "nullable": true,
+            "description": "Измеренное значение без обрезки. В процентных пунктах: «60» — это 60 %"
+          },
+          "payable": {
+            "type": "string",
+            "description": "Процент, на который умножается ставка. В процентных пунктах: «60» — это 60 %"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "RATE_NOT_AGREED",
+              "TERM_NOT_SELECTED",
+              "TERM_AMBIGUOUS",
+              "RATE_BASIS_NOT_SET",
+              "PAY_PERCENT_SOURCE_NOT_SET",
+              "PAY_PERCENT_NOT_SET",
+              "PLAN_IS_ZERO",
+              "PERCENT_UNITS_DIFFER",
+              "OVER_LIMIT_RULE_NOT_SET",
+              "UNIT_MISMATCH",
+              "TIER_MISSING",
+              "RATE_CONFLICT",
+              "DURATION_MISSING",
+              "COMMISSION_BASE_NOT_SET",
+              "COMMISSION_EVENT_NOT_SET",
+              "COMMISSION_PROLONGATION_NOT_SET"
+            ]
+          }
+        },
+        "required": [
+          "readiness"
+        ]
+      },
+      "AssignmentPayrollResponse": {
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "type": "string"
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NEEDS_CLARIFICATION",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "gaps": {
+            "type": "array",
+            "description": "Чего не хватает; только при compensation.read",
+            "items": {
+              "type": "string",
+              "enum": [
+                "RATE_NOT_AGREED",
+                "TERM_NOT_SELECTED",
+                "TERM_AMBIGUOUS",
+                "RATE_BASIS_NOT_SET",
+                "PAY_PERCENT_SOURCE_NOT_SET",
+                "PAY_PERCENT_NOT_SET",
+                "PLAN_IS_ZERO",
+                "PERCENT_UNITS_DIFFER",
+                "OVER_LIMIT_RULE_NOT_SET",
+                "UNIT_MISMATCH",
+                "TIER_MISSING",
+                "RATE_CONFLICT",
+                "DURATION_MISSING",
+                "COMMISSION_BASE_NOT_SET",
+                "COMMISSION_EVENT_NOT_SET",
+                "COMMISSION_PROLONGATION_NOT_SET"
+              ]
+            }
+          },
+          "payPercent": {
+            "nullable": true,
+            "description": "Процент для оплаты; только при compensation.read. null — ставки за проект нет",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CalculatedPercentResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "periodId",
+          "readiness"
+        ]
+      },
       "TeamAssignmentResponse": {
         "type": "object",
         "properties": {
@@ -60386,6 +61010,16 @@
               "NOT_AGREED"
             ],
             "description": "Только при compensation.read"
+          },
+          "payroll": {
+            "nullable": true,
+            "description": "Готовность к расчёту за период; null — участия в периоде нет или проект считает расчёт AdWave",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentPayrollResponse"
+              }
+            ]
           }
         },
         "required": [
@@ -60407,7 +61041,8 @@
           "transferSourceId",
           "sharePercent",
           "assignedById",
-          "version"
+          "version",
+          "payroll"
         ]
       },
       "AssignmentResponse": {
@@ -67414,6 +68049,646 @@
           "idempotencyKey"
         ]
       },
+      "PayrollInputProjectResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "directionId"
+        ]
+      },
+      "PayrollInputPeriodResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "id",
+          "startsOn",
+          "endsOn"
+        ]
+      },
+      "PayrollInputAssignmentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Первый день без участника; null — бессрочно"
+          },
+          "projectRoleId": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "specializationId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "validFrom",
+          "validTo",
+          "projectRoleId",
+          "roleCode",
+          "roleName",
+          "specializationId"
+        ]
+      },
+      "PayrollInputRecipientResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "description": "ID в реестре сотрудников и партнёров"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "STAFF",
+              "FREELANCER"
+            ]
+          },
+          "isOrganization": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employeeId",
+          "fullName",
+          "category",
+          "isOrganization"
+        ]
+      },
+      "PayrollInputScopeResponse": {
+        "type": "object",
+        "properties": {
+          "scopeItemId": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "workUnitId": {
+            "type": "string",
+            "nullable": true
+          },
+          "contractPlan": {
+            "type": "string",
+            "nullable": true
+          },
+          "personalPlan": {
+            "type": "string",
+            "nullable": true
+          },
+          "accepted": {
+            "type": "string"
+          },
+          "reserved": {
+            "type": "string",
+            "description": "Объём незакрытых задач"
+          },
+          "sharePercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "Личный план от договорного; null — нет плана. В процентных пунктах: «60» — это 60 %"
+          },
+          "completionPercent": {
+            "type": "string",
+            "nullable": true,
+            "description": "Принято от личного плана, без обрезки. В процентных пунктах: «60» — это 60 %"
+          }
+        },
+        "required": [
+          "scopeItemId",
+          "itemName",
+          "workUnitId",
+          "contractPlan",
+          "personalPlan",
+          "accepted",
+          "reserved",
+          "sharePercent",
+          "completionPercent"
+        ]
+      },
+      "PayrollInputPercentChoiceResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true
+          },
+          "percent": {
+            "type": "string",
+            "nullable": true,
+            "description": "В процентных пунктах: «60» — это 60 %"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "versionNo",
+          "source",
+          "percent",
+          "reason"
+        ]
+      },
+      "PayrollInputTierResponse": {
+        "type": "object",
+        "properties": {
+          "fromVolume": {
+            "type": "string"
+          },
+          "toVolume": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromInclusive": {
+            "type": "boolean"
+          },
+          "toInclusive": {
+            "type": "boolean"
+          },
+          "rate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromVolume",
+          "toVolume",
+          "fromInclusive",
+          "toInclusive",
+          "rate"
+        ]
+      },
+      "PayrollInputTermResponse": {
+        "type": "object",
+        "properties": {
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Для PER_PROJECT, FIXED_PLUS_PER_PROJECT и MANUAL. null — не выбрано, расчёт попросит уточнить"
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true,
+            "description": "null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionPercent": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.5"
+          },
+          "commissionBase": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_AMOUNT",
+              "CONTRACT_AMOUNT"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionEvent": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_SIGNED",
+              "PROJECT_LAUNCHED",
+              "CLIENT_PAID"
+            ],
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "commissionOnProlongation": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Только для COMMISSION. null — не выбрано, расчёт попросит уточнить"
+          },
+          "id": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PER_PROJECT",
+              "FIXED_PLUS_PER_PROJECT",
+              "PER_UNIT",
+              "MANUAL",
+              "COMMISSION"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "unitRate": {
+            "type": "string",
+            "nullable": true
+          },
+          "workUnitId": {
+            "type": "string",
+            "nullable": true
+          },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
+            ]
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollInputTierResponse"
+            }
+          }
+        },
+        "required": [
+          "rateBasis",
+          "payPercentSource",
+          "overLimitRule",
+          "commissionPercent",
+          "commissionBase",
+          "commissionEvent",
+          "commissionOnProlongation",
+          "id",
+          "scheme",
+          "currency",
+          "unitRate",
+          "workUnitId",
+          "tierBasis",
+          "tiers"
+        ]
+      },
+      "PayrollInputComponentResponse": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "COMMISSION"
+            ]
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NEEDS_CLARIFICATION",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "RATE_NOT_AGREED",
+                "TERM_NOT_SELECTED",
+                "TERM_AMBIGUOUS",
+                "RATE_BASIS_NOT_SET",
+                "PAY_PERCENT_SOURCE_NOT_SET",
+                "PAY_PERCENT_NOT_SET",
+                "PLAN_IS_ZERO",
+                "PERCENT_UNITS_DIFFER",
+                "OVER_LIMIT_RULE_NOT_SET",
+                "UNIT_MISMATCH",
+                "TIER_MISSING",
+                "RATE_CONFLICT",
+                "DURATION_MISSING",
+                "COMMISSION_BASE_NOT_SET",
+                "COMMISSION_EVENT_NOT_SET",
+                "COMMISSION_PROLONGATION_NOT_SET"
+              ]
+            }
+          },
+          "sourceId": {
+            "type": "string",
+            "nullable": true,
+            "description": "ID версии условий оплаты"
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true,
+            "description": "Согласованный ноль — «0.00», нет суммы — null. Сумму оклада отдаёт /finance/payroll-inputs/employees"
+          },
+          "payPercent": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CalculatedPercentResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "component",
+          "readiness",
+          "gaps",
+          "sourceId",
+          "amount",
+          "payPercent"
+        ]
+      },
+      "PayrollInputResultItemResponse": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "number"
+          },
+          "durationSeconds": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "position",
+          "durationSeconds"
+        ]
+      },
+      "PayrollInputResultResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID приёмки"
+          },
+          "scopeItemId": {
+            "type": "string",
+            "nullable": true
+          },
+          "acceptedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "workUnitId": {
+            "type": "string",
+            "nullable": true
+          },
+          "volume": {
+            "type": "string"
+          },
+          "paymentTermId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Условия, закреплённые при приёмке; null — ставки не было"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollInputResultItemResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "scopeItemId",
+          "acceptedOn",
+          "workUnitId",
+          "volume",
+          "paymentTermId",
+          "items"
+        ]
+      },
+      "PayrollInputSegmentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true,
+            "description": "ID отрезка условий назначения"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Последний день включительно"
+          },
+          "term": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayrollInputTermResponse"
+              }
+            ]
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollInputComponentResponse"
+            }
+          },
+          "results": {
+            "description": "Принятые работы; только у сдельных условий",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollInputResultResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "to",
+          "term",
+          "components",
+          "results"
+        ]
+      },
+      "PayrollInputResponse": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date",
+            "description": "Дата среза"
+          },
+          "rulesVersionId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Версия правил зарплаты; null — действуют начальные"
+          },
+          "project": {
+            "$ref": "#/components/schemas/PayrollInputProjectResponse"
+          },
+          "period": {
+            "$ref": "#/components/schemas/PayrollInputPeriodResponse"
+          },
+          "assignment": {
+            "$ref": "#/components/schemas/PayrollInputAssignmentResponse"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/PayrollInputRecipientResponse"
+          },
+          "scope": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollInputScopeResponse"
+            }
+          },
+          "percentChoice": {
+            "nullable": true,
+            "description": "Решение по проценту в этом назначении; важнее условий",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayrollInputPercentChoiceResponse"
+              }
+            ]
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollInputSegmentResponse"
+            }
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NEEDS_CLARIFICATION",
+              "NOT_APPLICABLE"
+            ],
+            "description": "Готовность данных. Начисление она не подтверждает"
+          }
+        },
+        "required": [
+          "asOf",
+          "rulesVersionId",
+          "project",
+          "period",
+          "assignment",
+          "recipient",
+          "scope",
+          "percentChoice",
+          "segments",
+          "readiness"
+        ]
+      },
+      "EmployeePayrollInputResponse": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date",
+            "description": "Дата среза"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/PayrollInputRecipientResponse"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollInputComponentResponse"
+            }
+          },
+          "commission": {
+            "nullable": true,
+            "description": "Условия комиссии: процент, база, событие",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayrollInputTermResponse"
+              }
+            ]
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NEEDS_CLARIFICATION",
+              "NOT_APPLICABLE"
+            ]
+          }
+        },
+        "required": [
+          "asOf",
+          "recipient",
+          "components",
+          "commission",
+          "readiness"
+        ]
+      },
       "InvoiceResponse": {
         "type": "object",
         "properties": {
@@ -73424,6 +74699,16 @@
               "NOT_SET",
               "NOT_APPLICABLE"
             ]
+          },
+          "payrollReadiness": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NEEDS_CLARIFICATION",
+              "NOT_APPLICABLE"
+            ],
+            "nullable": true,
+            "description": "Готовность оплаты к расчёту; null — нет участия в проектах Production"
           }
         },
         "required": [
@@ -73431,7 +74716,8 @@
           "fullName",
           "activeProjects",
           "norms",
-          "status"
+          "status",
+          "payrollReadiness"
         ]
       },
       "WorkloadPeriodResponse": {
@@ -73541,6 +74827,16 @@
           "linked": {
             "type": "boolean",
             "description": "Проект можно открыть: иначе он показывается без ссылки"
+          },
+          "payrollReadiness": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NEEDS_CLARIFICATION",
+              "NOT_APPLICABLE"
+            ],
+            "nullable": true,
+            "description": "Готовность оплаты к расчёту; null — нет участия в проектах Production"
           }
         },
         "required": [
@@ -73550,7 +74846,8 @@
           "roles",
           "period",
           "items",
-          "linked"
+          "linked",
+          "payrollReadiness"
         ]
       },
       "EmployeeWorkloadResponse": {

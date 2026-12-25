@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { enumCodes } from '../../../directory';
+import { CalculatedPercentResponse } from '../../../finance';
 export class AssignmentResponse {
   @ApiProperty() id!: string;
   @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
@@ -83,6 +84,23 @@ export class PaymentTermSegmentResponse {
   })
   paymentTerm!: PinnedPaymentTermResponse | null;
 }
+export class AssignmentPayrollResponse {
+  @ApiProperty() periodId!: string;
+  @ApiProperty({ enum: enumCodes('payrollReadiness') }) readiness!: string;
+  @ApiPropertyOptional({
+    enum: enumCodes('payrollGap'),
+    isArray: true,
+    description: 'Чего не хватает; только при compensation.read',
+  })
+  gaps?: string[];
+  @ApiPropertyOptional({
+    type: CalculatedPercentResponse,
+    nullable: true,
+    description:
+      'Процент для оплаты; только при compensation.read. null — ставки за проект нет',
+  })
+  payPercent?: CalculatedPercentResponse | null;
+}
 export class TeamAssignmentResponse extends AssignmentResponse {
   @ApiPropertyOptional({
     type: PinnedPaymentTermResponse,
@@ -102,6 +120,13 @@ export class TeamAssignmentResponse extends AssignmentResponse {
     description: 'Только при compensation.read',
   })
   rateStatus?: string;
+  @ApiProperty({
+    type: AssignmentPayrollResponse,
+    nullable: true,
+    description:
+      'Готовность к расчёту за период; null — участия в периоде нет или проект считает расчёт AdWave',
+  })
+  payroll!: AssignmentPayrollResponse | null;
 }
 export class ScopeAssignmentResponse {
   @ApiProperty() scopeItemId!: string;

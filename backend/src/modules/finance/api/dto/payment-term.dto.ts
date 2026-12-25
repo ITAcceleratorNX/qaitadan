@@ -20,7 +20,7 @@ import { IsMoney } from '../../../../platform/money/is-money.decorator';
 import { BASE_CURRENCY } from '../../../../platform/money/money';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import { PageQueryDto } from '../../../../platform/http/page';
-import { type EnumCode, enumCodes, PayRulesDto } from '../../../directory';
+import { type EnumCode, enumCodes, PaymentRulesDto } from '../../../directory';
 import type {
   NewPaymentTerm,
   ApplicablePaymentTermQuery,
@@ -32,7 +32,10 @@ import type {
 const SCHEMES = enumCodes('paymentScheme');
 const MAX_COMMENT_LENGTH = 500;
 
-export class PaymentTermDto extends PayRulesDto implements PaymentTermFields {
+export class PaymentTermDto
+  extends PaymentRulesDto
+  implements PaymentTermFields
+{
   @IdempotencyKey({ optional: true }) idempotencyKey?: string;
 
   @ApiPropertyOptional({ type: String, nullable: true })

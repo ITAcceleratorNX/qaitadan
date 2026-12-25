@@ -131,6 +131,15 @@ export class ProjectVolumesQueryDto {
   @IsUUID()
   periodId?: string;
 }
+export class TeamQueryDto extends PageQueryDto {
+  @ApiPropertyOptional({
+    description:
+      'Договорный период, за который показать готовность к расчёту; без него — последний',
+  })
+  @Omittable()
+  @IsUUID()
+  periodId?: string;
+}
 export class TeamCandidatesQueryDto extends PageQueryDto {
   @ApiProperty({ description: 'Роль в проекте, на которую подбирают' })
   @IsUUID()

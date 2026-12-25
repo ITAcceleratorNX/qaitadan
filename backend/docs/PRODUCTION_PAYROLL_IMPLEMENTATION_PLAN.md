@@ -93,32 +93,56 @@ Production — действующее направление с кодом `QAIT
 
 ## 5. Данные для расчёта 3.2
 
-`GET /finance/payroll-inputs?directionId&projectId&periodId&date`, право `accrual.basis.read`. Суммы не попадают в общий ответ команды.
+Право `accrual.basis.read` в направлении. Суммы не попадают в общий ответ команды.
+
+| Метод | Что отдаёт |
+|---|---|
+| `GET /finance/payroll-inputs?directionId&projectId&periodId&date&readiness` | Строка — участие в договорном периоде: получатель, объёмы, решение по проценту, отрезки условий и составляющие |
+| `GET /finance/payroll-inputs/employees?directionId&date&readiness` | Оклад и комиссия: один раз на человека, сколько бы ролей у него ни было |
+
+Пример строки (сокращён):
 
 ```json
 {
   "asOf": "2026-12-25",
-  "assignment": { "id": "…", "version": 4, "employeeId": "…", "recipientType": "EMPLOYEE", "roleCode": "VIDEO_EDITOR", "validFrom": "2026-12-01", "validTo": null },
-  "scope": [{ "scopeItemId": "…", "contractPlan": "20", "personalPlan": "12", "accepted": "9", "reserved": "1", "sharePercent": "60.0", "completionPercent": "75.0" }],
-  "components": [
-    { "component": "PROJECT_RATE", "readiness": "NEEDS_CLARIFICATION", "reason": "PAY_PERCENT_SOURCE_NOT_SET", "sourceType": "PAYMENT_TERM", "sourceId": "…", "segment": { "from": "2026-12-01", "to": null }, "amount": "80000.00", "payPercent": null },
-    { "component": "PER_UNIT", "readiness": "NOT_APPLICABLE", "reason": null, "sourceType": null, "sourceId": null }
-  ]
+  "rulesVersionId": null,
+  "period": { "id": "…", "startsOn": "2026-12-01", "endsOn": "2026-12-31" },
+  "assignment": { "id": "…", "version": 4, "roleCode": "VIDEO_EDITOR", "validFrom": "2026-12-01", "validTo": null },
+  "recipient": { "employeeId": "…", "category": "STAFF", "isOrganization": false },
+  "scope": [{ "contractPlan": "20", "personalPlan": "12", "accepted": "9", "reserved": "1", "sharePercent": "60", "completionPercent": "75" }],
+  "percentChoice": null,
+  "segments": [{
+    "id": "…", "from": "2026-12-01", "to": "2026-12-31",
+    "term": { "id": "…", "scheme": "PER_PROJECT", "rateBasis": "CONTRACT_PERIOD", "payPercentSource": null },
+    "components": [
+      { "component": "SALARY", "readiness": "NOT_APPLICABLE", "gaps": [], "sourceId": null, "amount": null },
+      { "component": "PROJECT_RATE", "readiness": "NEEDS_CLARIFICATION", "gaps": ["PAY_PERCENT_SOURCE_NOT_SET"], "sourceId": "…", "amount": "80000.00" },
+      { "component": "PER_UNIT", "readiness": "NOT_APPLICABLE", "gaps": [], "sourceId": null, "amount": null }
+    ],
+    "results": []
+  }],
+  "readiness": "NEEDS_CLARIFICATION"
 }
 ```
 
-Проценты — в процентных пунктах: `"60.0"` означает 60 %. Готовность данных не подтверждает начисление.
+- Проценты — в процентных пунктах: `"60"` означает 60 %. Измеренное значение не обрезается, для расчёта есть отдельное `payable`.
+- `gaps` называет все пропуски сразу. Согласованный ноль — `"0.00"` и «Готово», отсутствие суммы — `null` и причина.
+- `amount` у оклада в участии всегда `null`: сумму отдаёт список сотрудников, чтобы её не посчитали дважды.
+- `results` — принятые работы сдельных условий с длительностями: основание строки 3.2.
+- Готовность данных не подтверждает начисление. Команда и загрузка показывают ту же пометку; причины — только с `compensation.read`.
 
 | Код причины | Что исправить |
 |---|---|
-| `RATE_NOT_AGREED` | Указать сумму условий |
-| `TERM_NOT_SELECTED`, `TERM_AMBIGUOUS` | Выбрать условия; подходит несколько версий |
+| `RATE_NOT_AGREED` | Указать сумму условий; у сотрудника нет подходящих условий |
+| `TERM_NOT_SELECTED`, `TERM_AMBIGUOUS` | Выбрать условия в назначении; подходит несколько версий |
 | `RATE_BASIS_NOT_SET` | Указать период ставки |
 | `PAY_PERCENT_SOURCE_NOT_SET`, `PAY_PERCENT_NOT_SET` | Выбрать источник процента; ввести значение |
 | `PLAN_IS_ZERO` | Распределить персональный план |
+| `PERCENT_UNITS_DIFFER` | В плане разные единицы: выбрать ручной процент |
 | `OVER_LIMIT_RULE_NOT_SET` | Выбрать правило выше 100 % |
-| `TIER_MISSING`, `TIER_OVERLAP` | Исправить диапазоны тарифа |
-| `COMMISSION_BASE_NOT_SET`, `COMMISSION_EVENT_NOT_SET` | Заполнить условия комиссии |
+| `UNIT_MISMATCH` | Единица условий не совпадает с единицей работы |
+| `TIER_MISSING`, `RATE_CONFLICT`, `DURATION_MISSING` | Исправить тариф или длительность: коды те же, что у сдельной строки |
+| `COMMISSION_BASE_NOT_SET`, `COMMISSION_EVENT_NOT_SET`, `COMMISSION_PROLONGATION_NOT_SET` | Заполнить условия комиссии |
 
 ## 6. Подзадачи
 
