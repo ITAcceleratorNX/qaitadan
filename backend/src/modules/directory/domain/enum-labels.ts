@@ -1,7 +1,8 @@
 /**
  * Значения, которые агентство не меняет само, и их русские подписи. Фронтенд берёт подписи
  * из API, а не хранит копию; казахские позже добавятся здесь же (§16.2 плана).
- * Совпадение с enum в БД проверяет references.int-spec.ts.
+ * Совпадение с enum в БД проверяет references.int-spec.ts: payrollComponent, payrollReadiness и
+ * payrollGap вычисляются и в БД не хранятся.
  */
 export const ENUM_LABELS = {
   taskType: {
