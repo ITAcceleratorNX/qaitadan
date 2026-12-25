@@ -94,7 +94,6 @@ export class CommissionFactsService {
         source: 'COMMISSION',
         sourceId: id,
         projectId,
-        actorId: access.userId,
       });
     });
     return this.view(access, periodId);

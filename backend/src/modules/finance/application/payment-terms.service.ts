@@ -35,6 +35,7 @@ import {
 } from '../../directory';
 import { assertSchemeFields } from '../domain/payment-term-fields';
 import { PaymentTermHook } from './payment-term-hook';
+import { PayrollChanges } from './production-payroll/payroll-changes';
 
 /**
  * Какие поля нужны каждой схеме, проверяет БД: ck_payment_terms_scheme_fields.
@@ -228,6 +229,7 @@ export class PaymentTermsService {
     private readonly audit: AuditWriter,
     private readonly hook: PaymentTermHook,
     private readonly requests: IdempotentRequests,
+    private readonly payroll: PayrollChanges,
   ) {}
 
   async findAll(
@@ -638,6 +640,11 @@ export class PaymentTermsService {
         }),
       );
       await this.recordChange(null, created, fields.reason);
+      await this.payroll.ofEmployee({
+        source: 'PAYMENT_TERM',
+        sourceId: created.id,
+        employeeId,
+      });
       // Индивидуальную ставку к своему назначению привязывает карточка команды
       const projectRates = assignmentId
         ? { filled: 0, missing: 0 }

@@ -38948,6 +38948,137 @@
         ]
       }
     },
+    "/api/v1/finance/production-payroll/months/{month}": {
+      "get": {
+        "description": "Действующая версия, время последнего успешного обновления, сбой и ожидающие правки. Причины правок — с правом на основания.",
+        "operationId": "ProductionPayrollController_month",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayrollMonthStateResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Состояние расчёта месяца",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/finance/production-payroll/runs": {
       "post": {
         "description": "Оклады, проектные ставки, сдельные работы, комиссии и поправки. Вместе с месяцем обновляются остальные открытые месяцы направления, у которых есть расчёт. Результат не изменился — возвращается прежняя версия с новым временем проверки. Подтверждённый или закрытый месяц — ACCRUAL_PERIOD_CLOSED.",
@@ -69919,6 +70050,146 @@
           "createdAt",
           "refreshedAt",
           "supersededAt"
+        ]
+      },
+      "ProductionPayrollChangeResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "PROJECT",
+              "ASSIGNMENT",
+              "PAY_PERCENT",
+              "PAYMENT_TERM",
+              "ACCEPTANCE",
+              "WORK_CALENDAR",
+              "PAYROLL_RULES",
+              "COMMISSION",
+              "SALARY_AMOUNT",
+              "ADJUSTMENT"
+            ]
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectName": {
+            "type": "string",
+            "nullable": true
+          },
+          "employeeId": {
+            "type": "string",
+            "nullable": true
+          },
+          "employeeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "handledAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Когда правку учёл расчёт; null — ещё ждёт"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "projectId",
+          "projectName",
+          "employeeId",
+          "employeeName",
+          "actorName",
+          "createdAt",
+          "handledAt"
+        ]
+      },
+      "PayrollMonthStateResponse": {
+        "type": "object",
+        "properties": {
+          "directionId": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "NOT_CALCULATED",
+              "CURRENT",
+              "UPDATING",
+              "STALE",
+              "FAILED",
+              "LOCKED"
+            ],
+            "description": "NOT_CALCULATED — расчёта нет; CURRENT — актуален; UPDATING — правки ждут пересчёта; FAILED — обновить не удалось, показан прежний результат; LOCKED — месяц подтверждён или закрыт"
+          },
+          "periodStatus": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CONFIRMED",
+              "CLOSED"
+            ]
+          },
+          "run": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductionPayrollRunResponse"
+              }
+            ]
+          },
+          "pendingChanges": {
+            "type": "number",
+            "description": "Правок, которых ещё нет в расчёте"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "nextAttemptAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "canCalculate": {
+            "type": "boolean"
+          },
+          "canAdjust": {
+            "type": "boolean"
+          },
+          "changes": {
+            "description": "Последние правки источников; без права на основания список пуст",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionPayrollChangeResponse"
+            }
+          }
+        },
+        "required": [
+          "directionId",
+          "month",
+          "state",
+          "periodStatus",
+          "run",
+          "pendingChanges",
+          "errorCode",
+          "nextAttemptAt",
+          "canCalculate",
+          "canAdjust",
+          "changes"
         ]
       },
       "PayrollRunRequestDto": {

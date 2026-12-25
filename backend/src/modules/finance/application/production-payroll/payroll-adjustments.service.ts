@@ -103,7 +103,7 @@ export class PayrollAdjustmentsService {
       if (before?.status !== 'DRAFT')
         throw new DomainError('CONCURRENT_MODIFICATION');
       const after = await this.accruals.cancel(id);
-      await this.changed(access.userId, before, after, reason, row.project?.id);
+      await this.changed(before, after, reason, row.project?.id);
     });
     return this.view(id);
   }
@@ -136,7 +136,6 @@ export class PayrollAdjustmentsService {
       select: { projectId: true },
     });
     await this.changed(
-      actorUserId,
       null,
       { ...after, adjustsAccrualId: accrualId },
       reason,
@@ -218,7 +217,6 @@ export class PayrollAdjustmentsService {
   }
 
   private async changed(
-    actorId: string,
     before: StoredAccrual | null,
     after: StoredAccrual & { readonly adjustsAccrualId?: string | null },
     reason: string,
@@ -235,7 +233,6 @@ export class PayrollAdjustmentsService {
       source: 'ADJUSTMENT',
       sourceId: after.id,
       employeeId: after.employeeId,
-      actorId,
     } as const;
     await (projectId
       ? this.changes.inProject({ ...change, projectId })

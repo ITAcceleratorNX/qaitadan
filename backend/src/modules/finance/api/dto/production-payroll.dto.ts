@@ -3,6 +3,7 @@ import { IsInt, IsUUID, Matches, Min, ValidateIf } from 'class-validator';
 import { IdempotencyKey } from '../../../../platform/idempotency';
 import { IsBusinessDate } from '../../../../platform/time/is-business-date.decorator';
 import { type EnumCode, enumCodes } from '../../../directory';
+import { REFRESH_STATES } from '../../application/adwave-payroll-refresh-query';
 import type { PayrollRunRequest } from '../../application/production-payroll/payroll-runs.service';
 
 const FIRST_DAY = /^\d{4}-\d{2}-01$/;
@@ -57,4 +58,53 @@ export class ProductionPayrollRunResponse {
   @ApiProperty({ description: 'Последняя успешная проверка результата' })
   refreshedAt!: string;
   @ApiProperty({ type: String, nullable: true }) supersededAt!: string | null;
+}
+
+export class PayrollDirectionQueryDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() directionId!: string;
+}
+
+export class ProductionPayrollChangeResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: enumCodes('payrollChangeSource') })
+  source!: EnumCode<'payrollChangeSource'>;
+  @ApiProperty({ type: String, nullable: true }) projectId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) projectName!: string | null;
+  @ApiProperty({ type: String, nullable: true }) employeeId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) employeeName!: string | null;
+  @ApiProperty() actorName!: string;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Когда правку учёл расчёт; null — ещё ждёт',
+  })
+  handledAt!: string | null;
+}
+
+export class PayrollMonthStateResponse {
+  @ApiProperty() directionId!: string;
+  @ApiProperty({ example: '2027-01-01' }) month!: string;
+  @ApiProperty({
+    enum: REFRESH_STATES,
+    description:
+      'NOT_CALCULATED — расчёта нет; CURRENT — актуален; UPDATING — правки ждут пересчёта; FAILED — обновить не удалось, показан прежний результат; LOCKED — месяц подтверждён или закрыт',
+  })
+  state!: (typeof REFRESH_STATES)[number];
+  @ApiProperty({ enum: enumCodes('accrualPeriodStatus') })
+  periodStatus!: EnumCode<'accrualPeriodStatus'>;
+  @ApiProperty({ type: ProductionPayrollRunResponse, nullable: true })
+  run!: ProductionPayrollRunResponse | null;
+  @ApiProperty({ description: 'Правок, которых ещё нет в расчёте' })
+  pendingChanges!: number;
+  @ApiProperty({ type: String, nullable: true }) errorCode!: string | null;
+  @ApiProperty({ type: String, nullable: true }) nextAttemptAt!: string | null;
+  @ApiProperty() canCalculate!: boolean;
+  @ApiProperty() canAdjust!: boolean;
+  @ApiProperty({
+    type: [ProductionPayrollChangeResponse],
+    description:
+      'Последние правки источников; без права на основания список пуст',
+  })
+  changes!: ProductionPayrollChangeResponse[];
 }

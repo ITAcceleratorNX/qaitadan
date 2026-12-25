@@ -96,6 +96,7 @@ export class AssignmentPayPercentsService {
         });
         return { id: after.id };
       },
+      'PAY_PERCENT',
     );
   }
 

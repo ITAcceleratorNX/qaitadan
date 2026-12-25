@@ -33,6 +33,11 @@ export {
   AdwavePayrollChanges,
   type ChangeSource,
 } from './application/adwave-payroll-changes';
+// То же для Production (ADR-36 п. 9): правка пишет запись в очередь
+export {
+  PayrollChanges,
+  type PayrollChangeSource,
+} from './application/production-payroll/payroll-changes';
 export { AdwavePayrollRefresher } from './application/adwave-payroll-refresher';
 export {
   AdwavePayrollStaleness,

@@ -1,22 +1,27 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { RequestContext } from '../../../../platform/context/request-context';
+import { Clock } from '../../../../platform/time/clock';
 import type { EnumCode } from '../../../directory';
 
+export type PayrollChangeSource = EnumCode<'payrollChangeSource'>;
 interface PayrollChange {
-  readonly source: EnumCode<'payrollChangeSource'>;
+  readonly source: PayrollChangeSource;
   readonly sourceId: string;
-  readonly actorId: string;
 }
 
 /**
  * Очередь изменений (ADR-36 п. 9). Запись добавляется в транзакции самой правки: откат правки
- * уберёт и её. Правка не ждёт расчёт, поэтому таблица здесь только пополняется.
+ * уберёт и её. Правка не ждёт расчёт, поэтому таблица здесь только пополняется. Правку без
+ * автора (команда на сервере) подхватит сверка по расписанию.
  */
 @Injectable()
 export class PayrollChanges {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly context: RequestContext,
+    private readonly clock: Clock,
   ) {}
 
   /** Правка проекта или его команды. Проекты AdWave обновляет расчёт 2.2. */
@@ -81,9 +86,17 @@ export class PayrollChanges {
     },
     directionIds: readonly string[],
   ): Promise<void> {
-    if (!directionIds.length) return;
+    const actorId = this.context.actorUserId;
+    if (!directionIds.length || !actorId) return;
+    const now = this.clock.now();
     await this.txHost.tx.payrollChange.createMany({
-      data: directionIds.map((directionId) => ({ ...change, directionId })),
+      data: directionIds.map((directionId) => ({
+        ...change,
+        directionId,
+        actorId,
+        createdAt: now,
+        nextAttemptAt: now,
+      })),
     });
   }
 }

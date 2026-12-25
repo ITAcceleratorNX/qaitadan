@@ -18,6 +18,8 @@ import { PayrollAdjustmentsService } from './application/production-payroll/payr
 import { PayrollChanges } from './application/production-payroll/payroll-changes';
 import { SalaryAmountsService } from './application/production-payroll/salary-amounts.service';
 import { ProductionPayrollSourcesController } from './api/production-payroll-sources.controller';
+import { PayrollMonthStateQuery } from './application/production-payroll/payroll-month-state-query';
+import { PayrollRefresher } from './application/production-payroll/payroll-refresher';
 import { PayrollRunsQuery } from './application/production-payroll/payroll-runs-query';
 import { ProductionPayrollController } from './api/production-payroll.controller';
 import { PayrollRunsService } from './application/production-payroll/payroll-runs.service';
@@ -151,6 +153,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveRates,
     AdwavePayrollStaleness,
     AdwavePayrollChanges,
+    PayrollChanges,
   ],
   providers: [
     PayrollInputs,
@@ -162,7 +165,9 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollEntries,
     PayrollRunsService,
     PayrollRunsQuery,
+    PayrollMonthStateQuery,
     PayrollChanges,
+    PayrollRefresher,
     PayrollAdjustmentsService,
     CommissionFactsService,
     SalaryAmountsService,

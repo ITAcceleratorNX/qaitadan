@@ -213,32 +213,40 @@ describe('Отрезки условий назначения (e2e)', () => {
     expect((await accepted()).paymentTermId).toBe(f.second.id);
   });
 
-  it('действующий расчёт: месяц смены ждёт расчёта Production, следующий идёт по новой ставке', async () => {
+  it('расчёт: у каждого отрезка своя строка и свои рабочие дни периода', async () => {
     const f = await fixture();
     expect((await f.choose(f.second.id, '2026-12-16')).status).toBe(200);
     await t.prisma.projectPeriod.updateMany({
       where: { projectId: f.project.id },
       data: { endsOn: new Date('2027-01-31') },
     });
-    const line = async (month: string) =>
+    const lines = async (month: string) =>
       dataOf<{
         items: {
           assignmentId: string | null;
           amount: string | null;
+          workingDays: number | null;
           blockers: string[];
         }[];
       }>(
         await financier
           .post(`/finance/accrual-periods/${month}/preview`)
           .expect(200),
-      ).items.find((item) => item.assignmentId === f.assignment.id);
-    expect((await line('2026-12-01'))?.blockers).toContain(
-      'TERMS_CHANGED_IN_MONTH',
-    );
-    expect(await line('2027-01-01')).toMatchObject({
-      amount: '100000.00',
-      blockers: [],
-    });
+      )
+        .items.filter((item) => item.assignmentId === f.assignment.id)
+        .map(({ amount, workingDays, blockers }) => ({
+          amount,
+          workingDays,
+          blockers,
+        }));
+    // Ставка — за период с 1 декабря по 31 января: 44 будних дня
+    expect(await lines('2026-12-01')).toEqual([
+      { amount: '20000.00', workingDays: 11, blockers: [] },
+      { amount: '27272.73', workingDays: 12, blockers: [] },
+    ]);
+    expect(await lines('2027-01-01')).toEqual([
+      { amount: '47727.27', workingDays: 21, blockers: [] },
+    ]);
   });
 
   it('без права на оплату отрезков нет в ответе', async () => {

@@ -4,14 +4,25 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { type AccessContext, P } from '../../../../access/policy';
 import { DomainError } from '../../../../platform/errors/domain-error';
 import type { DatabaseClient } from '../../../../platform/records';
-import { utcToBusinessDate } from '../../../../platform/time/business-date';
+import {
+  type BusinessDate,
+  businessDateToUtc,
+  utcToBusinessDate,
+} from '../../../../platform/time/business-date';
 
-const loadRun = (db: DatabaseClient, id: string) =>
-  db.payrollRun.findUnique({
-    where: { id },
-    include: { actor: { select: { fullName: true } } },
+const INCLUDE = { actor: { select: { fullName: true } } } as const;
+
+/** Действующая версия месяца; null — месяц ещё не считали. */
+export const activeRun = (
+  db: DatabaseClient,
+  directionId: string,
+  month: BusinessDate,
+) =>
+  db.payrollRun.findFirst({
+    where: { directionId, month: businessDateToUtc(month), status: 'ACTIVE' },
+    include: INCLUDE,
   });
-type RunRow = NonNullable<Awaited<ReturnType<typeof loadRun>>>;
+type RunRow = NonNullable<Awaited<ReturnType<typeof activeRun>>>;
 
 /** Версия расчёта без строк: состояние, время и счётчики. */
 export function presentRun(run: RunRow) {
@@ -42,7 +53,10 @@ export class PayrollRunsQuery {
 
   /** Чужая и несуществующая версия отвечают одинаково: по ID нельзя узнать о чужом расчёте. */
   async run(access: AccessContext, id: string) {
-    const run = await loadRun(this.txHost.tx, id);
+    const run = await this.txHost.tx.payrollRun.findUnique({
+      where: { id },
+      include: INCLUDE,
+    });
     if (!run || !access.allows(P.ACCRUAL_BASIS_READ, run.directionId, {}))
       throw new DomainError('NOT_FOUND');
     return presentRun(run);

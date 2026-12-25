@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -17,12 +18,17 @@ import {
   ApiDataResponse,
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
+import { PayrollMonthStateQuery } from '../application/production-payroll/payroll-month-state-query';
 import { PayrollRunsQuery } from '../application/production-payroll/payroll-runs-query';
 import { PayrollRunsService } from '../application/production-payroll/payroll-runs.service';
 import {
+  PayrollDirectionQueryDto,
+  PayrollMonthStateResponse,
   PayrollRunRequestDto,
   ProductionPayrollRunResponse,
 } from './dto/production-payroll.dto';
+
+import { ParseMonthPipe } from './finance-params';
 
 /** Расчёт зарплаты Production (ТЗ 3.2 §6): запуск месяца и его версии. */
 @ApiTags('finance')
@@ -33,7 +39,24 @@ export class ProductionPayrollController {
   constructor(
     private readonly runs: PayrollRunsService,
     private readonly query: PayrollRunsQuery,
+    private readonly state: PayrollMonthStateQuery,
   ) {}
+
+  @Get('months/:month')
+  @RequirePermission(P.ACCRUAL_READ)
+  @ApiOperation({
+    summary: 'Состояние расчёта месяца',
+    description:
+      'Действующая версия, время последнего успешного обновления, сбой и ожидающие правки. Причины правок — с правом на основания.',
+  })
+  @ApiDataResponse(PayrollMonthStateResponse)
+  month(
+    @CurrentAccess() access: AccessContext,
+    @Param('month', ParseMonthPipe) month: string,
+    @Query() { directionId }: PayrollDirectionQueryDto,
+  ) {
+    return this.state.view(access, directionId, month);
+  }
 
   @Post('runs')
   @RequirePermission(P.ACCRUAL_CALCULATE)

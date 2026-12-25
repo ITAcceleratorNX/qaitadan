@@ -3,6 +3,7 @@ import { type AccessContext, P } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { ProjectDirectory } from '../../directory';
 import type { DocumentDeal, ContractRecord } from '../../documents';
+import { PayrollChanges } from '../../finance';
 import { launchStart } from '../domain/launch-readiness';
 import { periodDates, assertPeriodDates } from '../domain/project-policy';
 import { ProjectRepository } from './project.repository';
@@ -23,6 +24,7 @@ export class ProjectBootstrap {
     private readonly directory: ProjectDirectory,
     private readonly audit: ProjectAudit,
     private readonly sessions: StrategySessions,
+    private readonly payroll: PayrollChanges,
   ) {}
   async execute(
     access: AccessContext,
@@ -72,6 +74,12 @@ export class ProjectBootstrap {
     const after = await this.projects.get(access, head.id, P.PROJECT_CREATE);
     await this.audit.head(null, after);
     await this.sessions.sync(after);
+    if (!after.rules.adwavePay)
+      await this.payroll.inProject({
+        source: 'PROJECT',
+        sourceId: after.id,
+        projectId: after.id,
+      });
     return after;
   }
 }

@@ -6,6 +6,7 @@ import { inKzt } from '../domain/accruals/accrual-line';
 import { pieceLines } from '../domain/accruals/piece-line';
 import { AccrualRates } from './accrual-rates';
 import { AccrualStore, type CalculatedAccrual } from './accrual-store';
+import { PayrollChanges } from './production-payroll/payroll-changes';
 
 const RECALCULABLE = new Set(['DRAFT', 'NEEDS_REVIEW']);
 
@@ -20,12 +21,20 @@ export class PieceAccruals {
     private readonly store: AccrualStore,
     private readonly rates: AccrualRates,
     private readonly audit: AuditWriter,
+    private readonly changes: PayrollChanges,
   ) {}
 
   async onAccepted(acceptanceId: string, actorUserId: string): Promise<void> {
     const source = await this.store.pieceSource(acceptanceId);
     // Работа без проекта или единицы — не сдельная: начислять нечего
     if (!source?.projectId || !source.workUnitId) return;
+    // Принятый объём меняет и процент оплаты по выполнению, даже когда сдельной строки нет
+    await this.changes.inProject({
+      source: 'ACCEPTANCE',
+      sourceId: acceptanceId,
+      projectId: source.projectId,
+      employeeId: source.employeeId,
+    });
     const lines = pieceLines({
       acceptance: {
         id: source.acceptanceId,

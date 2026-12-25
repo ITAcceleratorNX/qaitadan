@@ -14,6 +14,7 @@ import {
 import { Clock } from '../../../platform/time/clock';
 import { type PayrollRules, pickPayrollRules } from '../domain/payroll-rules';
 import { PayrollRulesQuery, payrollDirection } from './payroll-rules-query';
+import { PayrollChanges } from './production-payroll/payroll-changes';
 
 const ENTITY = 'PayrollRuleSet';
 
@@ -40,6 +41,7 @@ export class PayrollRulesService {
     private readonly requests: IdempotentRequests,
     private readonly query: PayrollRulesQuery,
     private readonly clock: Clock,
+    private readonly changes: PayrollChanges,
   ) {}
 
   async create(
@@ -163,6 +165,11 @@ export class PayrollRulesService {
       before: auditState(draft),
       after: auditState(published),
       reason,
+    });
+    await this.changes.everywhere({
+      source: 'PAYROLL_RULES',
+      sourceId: id,
+      directionId: draft.directionId,
     });
     return { id };
   }

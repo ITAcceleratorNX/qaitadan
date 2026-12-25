@@ -87,7 +87,6 @@ export class SalaryAmountsService {
         source: 'SALARY_AMOUNT',
         sourceId: id,
         employeeId,
-        actorId: access.userId,
       });
     });
     return this.view(access, employeeId, month);

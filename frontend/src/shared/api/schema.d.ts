@@ -4100,6 +4100,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/production-payroll/months/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Состояние расчёта месяца
+         * @description Действующая версия, время последнего успешного обновления, сбой и ожидающие правки. Причины правок — с правом на основания.
+         */
+        get: operations["ProductionPayrollController_month"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/production-payroll/runs": {
         parameters: {
             query?: never;
@@ -10691,6 +10711,40 @@ export interface components {
             refreshedAt: string;
             supersededAt: string | null;
         };
+        ProductionPayrollChangeResponse: {
+            id: string;
+            /** @enum {string} */
+            source: "PROJECT" | "ASSIGNMENT" | "PAY_PERCENT" | "PAYMENT_TERM" | "ACCEPTANCE" | "WORK_CALENDAR" | "PAYROLL_RULES" | "COMMISSION" | "SALARY_AMOUNT" | "ADJUSTMENT";
+            projectId: string | null;
+            projectName: string | null;
+            employeeId: string | null;
+            employeeName: string | null;
+            actorName: string;
+            createdAt: string;
+            /** @description Когда правку учёл расчёт; null — ещё ждёт */
+            handledAt: string | null;
+        };
+        PayrollMonthStateResponse: {
+            directionId: string;
+            /** @example 2027-01-01 */
+            month: string;
+            /**
+             * @description NOT_CALCULATED — расчёта нет; CURRENT — актуален; UPDATING — правки ждут пересчёта; FAILED — обновить не удалось, показан прежний результат; LOCKED — месяц подтверждён или закрыт
+             * @enum {string}
+             */
+            state: "NOT_CALCULATED" | "CURRENT" | "UPDATING" | "STALE" | "FAILED" | "LOCKED";
+            /** @enum {string} */
+            periodStatus: "OPEN" | "CONFIRMED" | "CLOSED";
+            run: components["schemas"]["ProductionPayrollRunResponse"] | null;
+            /** @description Правок, которых ещё нет в расчёте */
+            pendingChanges: number;
+            errorCode: string | null;
+            nextAttemptAt: string | null;
+            canCalculate: boolean;
+            canAdjust: boolean;
+            /** @description Последние правки источников; без права на основания список пуст */
+            changes: components["schemas"]["ProductionPayrollChangeResponse"][];
+        };
         PayrollRunRequestDto: {
             /** Format: uuid */
             directionId: string;
@@ -13156,6 +13210,8 @@ export type PayrollInputSegmentResponse = components['schemas']['PayrollInputSeg
 export type PayrollInputResponse = components['schemas']['PayrollInputResponse'];
 export type EmployeePayrollInputResponse = components['schemas']['EmployeePayrollInputResponse'];
 export type ProductionPayrollRunResponse = components['schemas']['ProductionPayrollRunResponse'];
+export type ProductionPayrollChangeResponse = components['schemas']['ProductionPayrollChangeResponse'];
+export type PayrollMonthStateResponse = components['schemas']['PayrollMonthStateResponse'];
 export type PayrollRunRequestDto = components['schemas']['PayrollRunRequestDto'];
 export type ProductionAdjustmentResponse = components['schemas']['ProductionAdjustmentResponse'];
 export type PayrollAdjustmentDto = components['schemas']['PayrollAdjustmentDto'];
@@ -36721,6 +36777,89 @@ export interface operations {
                                 total: number;
                             };
                         };
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionPayrollController_month: {
+        parameters: {
+            query: {
+                directionId: string;
+            };
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PayrollMonthStateResponse"];
                     };
                 };
             };
