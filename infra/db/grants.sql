@@ -73,6 +73,9 @@ REVOKE DELETE ON adwave_payroll_refreshes FROM app_runtime;
 REVOKE UPDATE, DELETE ON adwave_payroll_changes FROM app_runtime;
 GRANT UPDATE (run_id) ON adwave_payroll_changes TO app_runtime;
 
+-- Ключ повтора запроса пишется один раз вместе с результатом (ADR-35).
+REVOKE UPDATE, DELETE ON idempotent_requests FROM app_runtime;
+
 -- История этапов неизменяема: исправления — новым событием.
 REVOKE UPDATE, DELETE ON "deal_stage_history", "deal_notes", "contract_approvals", "proposal_confirmations" FROM app_runtime;
 

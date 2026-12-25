@@ -71749,6 +71749,7 @@
                   "TASK_REASSIGN_ON_REVIEW",
                   "ROLE_NAME_TAKEN",
                   "EMPLOYEE_HAS_ASSIGNMENTS",
+                  "IDEMPOTENCY_KEY_REUSED",
                   "EXCHANGE_RATE_EXISTS",
                   "ACCOUNT_ALREADY_LINKED",
                   "PAYMENT_TERMS_EXIST",

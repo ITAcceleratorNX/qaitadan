@@ -315,3 +315,9 @@ DROP TYPE "AdwaveStatementStatus";
 DELETE FROM "_prisma_migrations" WHERE migration_name = '20261222100000_adwave_payroll_statements';
 COMMIT;
 ```
+
+## Production 3.1: повтор запроса
+
+`20261225100000_idempotent_requests` добавляет таблицу ключей повтора (ADR-35). Прежние таблицы
+не меняются. Строка пишется один раз в транзакции действия; `app_runtime` её не меняет и не
+удаляет. Откат — удалить таблицу: действия от неё не зависят.

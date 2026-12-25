@@ -99,6 +99,7 @@ model User {
   adwaveTerms                 AdwaveEmployeeTerm[]
   adwaveRatesFixed            AdwaveAssignmentRate[]
   adwaveTransfers             AdwaveTransfer[]
+  idempotentRequests          IdempotentRequest[]
   adwavePeriodFacts           AdwavePeriodFacts[]
   adwaveSchemes               AdwavePayScheme[]
   adwaveQualityCreated        AdwaveQualityEvaluation[] @relation("AdwaveQualityCreated")
@@ -3034,6 +3035,22 @@ model AdwaveTransfer {
   @@id([actorId, idempotencyKey])
   @@index([sourceAssignmentId], map: "ix_adwave_transfers_source")
   @@map("adwave_transfers")
+}
+
+/// Ключи повтора запросов (ADR-35): прежний результат вместо второй записи
+model IdempotentRequest {
+  actorId     String   @map("actor_id") @db.Uuid
+  /// Действие и его объект: один ключ в разных действиях — разные запросы
+  operation   String   @db.VarChar(100)
+  key         String   @map("idempotency_key") @db.VarChar(100)
+  requestHash String   @map("request_hash") @db.VarChar(64)
+  /// Только ссылки на записи: данные при повторе читаются заново по текущим правам
+  result      Json     @db.JsonB
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor       User     @relation(fields: [actorId], references: [id], onDelete: Restrict, map: "fk_idempotent_requests_actor")
+
+  @@id([actorId, operation, key])
+  @@map("idempotent_requests")
 }
 
 /// Данные периода AdWave: услуга, суммы договора, завершение. Исходный срок — в project_periods

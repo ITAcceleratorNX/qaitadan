@@ -6,6 +6,7 @@ import { LoggingModule } from './platform/logging/logging.module';
 import { RequestContextModule } from './platform/context/request-context.module';
 import { TimeModule } from './platform/time/time.module';
 import { AuditModule } from './platform/audit/audit.module';
+import { IdempotencyModule } from './platform/idempotency/idempotency.module';
 import { PrismaModule } from './platform/database/prisma.module';
 import { HealthModule } from './platform/health/health.module';
 import { MonitoringModule } from './platform/monitoring/monitoring.module';
@@ -26,6 +27,7 @@ import { DocumentsModule } from './modules/documents';
     RequestContextModule,
     TimeModule,
     AuditModule,
+    IdempotencyModule,
     PrismaModule,
     HealthModule,
     MonitoringModule,

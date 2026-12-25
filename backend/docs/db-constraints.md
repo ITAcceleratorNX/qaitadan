@@ -4,15 +4,15 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 104.
+Таблиц с ограничениями: 105.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 235 |
+| CHECK | 236 |
 | EXCLUDE | 14 |
 | UNIQUE | 2 |
 | UNIQUE (индекс) | 79 |
-| FK | 334 |
+| FK | 335 |
 | Триггер | 38 |
 
 ## accrual_periods
@@ -690,6 +690,13 @@
 | `financial_parameter_sets_created_by_id_fkey` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `financial_parameter_sets_direction_id_fkey` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `trg_fin_params_locked` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_financial_parameters()` |
+
+## idempotent_requests
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_idempotent_requests_key` | CHECK | `CHECK (((btrim((idempotency_key)::text) <> ''::text) AND (btrim((operation)::text) <> ''::text)))` |
+| `fk_idempotent_requests_actor` | FK | `FOREIGN KEY (actor_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 
 ## invoices
 
