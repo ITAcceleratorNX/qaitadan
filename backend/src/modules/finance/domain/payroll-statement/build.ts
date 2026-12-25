@@ -39,13 +39,17 @@ function ownLine(
   line: StatementSource,
   { month, partners, homes, settledElsewhere }: StatementInput,
 ): StatementLine {
-  const { source } = line.details as { source?: AdjustedLine | null };
+  const { source, corrects } = line.details as {
+    source?: AdjustedLine | null;
+    corrects?: Pick<AdjustedLine, 'month'>;
+  };
   const placed = {
     ...line,
     isPartner: partners.has(line.employeeId),
     salaryDirectionId: null,
     // Поздняя поправка относится к месяцу исходной строки, а выплачивается в этом
-    workMonth: (line.kind === 'ADJUSTMENT' && source?.month) || month,
+    workMonth:
+      (line.kind === 'ADJUSTMENT' && (source ?? corrects)?.month) || month,
   };
   if (line.projectId !== null)
     return { ...placed, section: rateSection(line, month) };

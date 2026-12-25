@@ -699,6 +699,7 @@ describe('ТЗ 3.2 §5: сдельная работа, оклад и комис�
       amount: '-5000.00',
       reason: 'Недоделка',
       isApproved: false,
+      corrects: null,
       source: {
         id: 'line',
         key: 'project:a1:period-1:2027-02-01:2027-02',

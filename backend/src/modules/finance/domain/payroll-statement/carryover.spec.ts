@@ -2,8 +2,11 @@ import { type CarryoverTarget, carryoverPlan, type FutureLine } from '.';
 
 const line = (percentApplied = false): FutureLine => ({
   key: 'project:a1:period:2026-11-13:2026-12',
+  kind: 'PROJECT_RATE',
   employeeId: 'e1',
   projectId: 'p1',
+  projectPeriodId: 'period',
+  assignmentId: 'a1',
   workMonth: '2026-12-01',
   amount: '36000.00',
   details: { formula: 'rate', paymentTermId: 'rate', percentApplied },
@@ -12,6 +15,7 @@ const target = (fields: Partial<CarryoverTarget> = {}): CarryoverTarget => ({
   statementId: 'december',
   status: 'APPROVED',
   amount: '36000.00',
+  accrualId: 'accrual',
   corrected: '0.00',
   ...fields,
 });
@@ -43,10 +47,18 @@ describe('Перенос остатка при закрытии месяца (Т
   });
 
   it('уже записанный перенос повторно не создаётся и сохраняет свою сумму', () => {
-    const recorded = { amount: '35000.00', isAmountFixed: true };
+    const recorded = {
+      statementId: 'november',
+      amount: '35000.00',
+      isAmountFixed: true,
+    };
     expect(
       carryoverPlan(line(), 'RECALCULATE', recorded, target()),
-    ).toMatchObject({ state: 'RECORDED', ...recorded });
+    ).toMatchObject({
+      state: 'RECORDED',
+      amount: '35000.00',
+      recordedBy: 'november',
+    });
   });
 
   it.each([

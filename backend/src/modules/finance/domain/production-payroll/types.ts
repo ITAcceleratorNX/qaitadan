@@ -118,6 +118,11 @@ export interface AdjustmentSource {
     /** Месяц исходной строки: за него и начислена поправка. */
     readonly month: BusinessDate;
   } | null;
+  /** Строка утверждённой ведомости, расхождение с которой закрывает поправка. */
+  readonly corrects: {
+    readonly key: string;
+    readonly month: BusinessDate;
+  } | null;
 }
 
 /** Производственный календарь: исключения и подтверждённые месяцы. */

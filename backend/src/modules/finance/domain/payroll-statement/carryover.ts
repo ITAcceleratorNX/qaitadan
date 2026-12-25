@@ -18,7 +18,14 @@ export type CarryoverState = (typeof CARRYOVER_STATES)[number];
 
 export type FutureLine = Pick<
   StatementLine,
-  'key' | 'employeeId' | 'projectId' | 'workMonth' | 'details'
+  | 'key'
+  | 'kind'
+  | 'employeeId'
+  | 'projectId'
+  | 'projectPeriodId'
+  | 'assignmentId'
+  | 'workMonth'
+  | 'details'
 > & { readonly amount: string };
 
 /** Что об этой части известно в целевом месяце. */
@@ -27,23 +34,29 @@ export interface CarryoverTarget {
   readonly status: StatementStatus;
   /** Сумма части в действующей версии; null — такой части в ней нет. */
   readonly amount: string | null;
+  /** Начисление этой части; null — в реестр она не попала. */
+  readonly accrualId: string | null;
   /** Оформленные поправки к этой части. */
   readonly corrected: string;
 }
 export interface RecordedCarryover {
+  /** Ведомость, закрытие которой передало часть. */
+  readonly statementId: string;
   readonly amount: string;
   readonly isAmountFixed: boolean;
 }
 
-export interface CarryoverPlan extends Pick<
+export interface CarryoverPlan extends Omit<
   FutureLine,
-  'key' | 'employeeId' | 'projectId' | 'amount'
+  'workMonth' | 'details'
 > {
   readonly targetMonth: BusinessDate;
   readonly state: CarryoverState;
   /** false — сумма зависит от процента, её посчитает целевой месяц. */
   readonly isAmountFixed: boolean;
-  readonly target: Pick<CarryoverTarget, 'statementId' | 'status'> | null;
+  readonly target: CarryoverTarget | null;
+  /** Ведомость, которая уже передала часть; null — ещё не передана. */
+  readonly recordedBy: string | null;
   /** Сколько не хватает в утверждённом целевом месяце; у остальных — ноль. */
   readonly difference: string;
 }
@@ -63,14 +76,16 @@ export function carryoverPlan(
     !(dependsOnPercent(line) && rule === 'RECALCULATE');
   const plan = {
     key: line.key,
+    kind: line.kind,
     employeeId: line.employeeId,
     projectId: line.projectId,
+    projectPeriodId: line.projectPeriodId,
+    assignmentId: line.assignmentId,
     targetMonth: line.workMonth,
     amount: recorded?.amount ?? line.amount,
     isAmountFixed,
-    target: target
-      ? { statementId: target.statementId, status: target.status }
-      : null,
+    target: target ?? null,
+    recordedBy: recorded?.statementId ?? null,
     difference: '0.00',
   };
   if (recorded) return { ...plan, state: 'RECORDED' };

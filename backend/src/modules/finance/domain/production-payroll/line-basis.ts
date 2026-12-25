@@ -149,6 +149,7 @@ type Snapshot = Partial<{
   amount: string;
   reason: string;
   source: AdjustmentSource['source'];
+  corrects: AdjustmentSource['corrects'];
   candidates: readonly string[];
   divergence: LineDivergence;
 }>;
@@ -203,7 +204,7 @@ export function lineBasis(
         ? {
             amount: d.amount,
             reason: d.reason ?? '',
-            sourceKey: d.source?.key ?? null,
+            sourceKey: d.source?.key ?? d.corrects?.key ?? null,
           }
         : null,
     candidateTermIds: d.candidates ?? [],

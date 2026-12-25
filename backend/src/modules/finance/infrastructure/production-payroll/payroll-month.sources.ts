@@ -342,6 +342,9 @@ export class PrismaPayrollMonthSources extends PayrollMonthSources {
         ],
       },
       include: {
+        correction: {
+          select: { lineKey: true, statement: { select: { month: true } } },
+        },
         adjusts: {
           select: {
             id: true,
@@ -370,6 +373,10 @@ export class PrismaPayrollMonthSources extends PayrollMonthSources {
         kind: row.adjusts.kind,
         status: row.adjusts.status,
         month: day(row.adjusts.accrualMonth),
+      },
+      corrects: row.correction && {
+        key: row.correction.lineKey,
+        month: day(row.correction.statement.month),
       },
     }));
   }

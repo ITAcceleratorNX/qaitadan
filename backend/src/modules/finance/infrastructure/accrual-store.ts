@@ -322,6 +322,7 @@ export class PrismaAdjustmentStore extends AdjustmentStore {
     return present(
       await this.txHost.tx.accrual.create({
         data: {
+          ...input.work,
           employeeId: input.employeeId,
           currency: 'KZT',
           amount: input.amount,

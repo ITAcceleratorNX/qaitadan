@@ -207,6 +207,12 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
     'accrual.period.close',
   'GET /finance/production-payroll/statements/:id/carryovers':
     'accrual.basis.read',
+  'GET /finance/production-payroll/statements/:id/discrepancies':
+    'accrual.basis.read',
+  'POST /finance/production-payroll/statements/:id/corrections':
+    'accrual.adjust',
+  'POST /finance/production-payroll/statements/:id/corrections/existing':
+    'accrual.adjust',
   'GET /finance/production-payroll/statements/:id/versions': 'accrual.read',
   'GET /finance/production-payroll/statements/:id/events': 'accrual.read',
   'GET /finance/production-payroll/statements/:id/recipients': 'accrual.read',

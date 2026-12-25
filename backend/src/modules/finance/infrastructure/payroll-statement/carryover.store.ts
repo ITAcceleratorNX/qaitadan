@@ -12,7 +12,6 @@ import type {
   CarryoverPlan,
   CarryoverTarget,
   FutureLine,
-  StatementStatus,
 } from '../../domain/payroll-statement';
 
 @Injectable()
@@ -30,8 +29,11 @@ export class PrismaCarryoverStore extends CarryoverStore {
     });
     return rows.map((row) => ({
       key: row.lineKey,
+      kind: row.kind,
       employeeId: row.employeeId,
       projectId: row.projectId,
+      projectPeriodId: row.projectPeriodId,
+      assignmentId: row.assignmentId,
       workMonth: day(row.workMonth),
       // Сумма будущей части есть всегда: ck_payroll_statement_lines_section
       amount: row.amount?.toFixed(2) ?? '0.00',
@@ -42,12 +44,17 @@ export class PrismaCarryoverStore extends CarryoverStore {
   async recorded(keys: readonly string[]) {
     const rows = await this.txHost.tx.payrollCarryover.findMany({
       where: { lineKey: { in: [...keys] } },
-      select: { lineKey: true, amount: true, isAmountFixed: true },
+      select: {
+        statementId: true,
+        lineKey: true,
+        amount: true,
+        isAmountFixed: true,
+      },
     });
     return new Map(
-      rows.map(({ lineKey, amount, isAmountFixed }) => [
+      rows.map(({ lineKey, amount, ...row }) => [
         lineKey,
-        { amount: amount.toFixed(2), isAmountFixed },
+        { ...row, amount: amount.toFixed(2) },
       ]),
     );
   }
@@ -56,56 +63,23 @@ export class PrismaCarryoverStore extends CarryoverStore {
     directionId: string,
     parts: readonly Pick<FutureLine, 'key' | 'workMonth'>[],
   ) {
-    const db = this.txHost.tx;
     const keys = parts.map(({ key }) => key);
-    const statements = await db.payrollStatement.findMany({
-      where: {
-        directionId,
-        month: {
-          in: parts.map(({ workMonth }) => businessDateToUtc(workMonth)),
-        },
-      },
-      select: { id: true, month: true, status: true },
-    });
-    const ids = statements.map(({ id }) => id);
+    const months = parts.map(({ workMonth }) => workMonth);
     // Поправку могли снять, пока её месяц открыт: такая ничего не исправляет
-    const [lines, corrections] = await Promise.all([
-      db.$queryRaw<{ id: string; key: string; amount: string | null }[]>`
-        SELECT l.statement_id AS id, l.line_key AS key, l.amount::text AS amount
-        FROM payroll_statement_lines l
-        JOIN payroll_statements s ON s.id = l.statement_id AND s.revision = l.revision
-        WHERE s.id = ANY(${ids}::uuid[]) AND l.line_key = ANY(${keys}::text[])
-          AND l.section IN ('CURRENT', 'INCOMING')`,
-      db.$queryRaw<{ id: string; key: string; amount: string }[]>`
-        SELECT c.statement_id AS id, c.line_key AS key, sum(c.amount)::text AS amount
-        FROM payroll_statement_corrections c JOIN accruals a ON a.id = c.accrual_id
-        WHERE c.statement_id = ANY(${ids}::uuid[]) AND c.line_key = ANY(${keys}::text[])
-          AND a.status <> 'CANCELLED'
-        GROUP BY c.statement_id, c.line_key`,
-    ]);
-    const amountOf = (
-      rows: readonly { id: string; key: string; amount: string | null }[],
-      id: string,
-      key: string,
-    ) => rows.find((row) => row.id === id && row.key === key)?.amount ?? null;
-    const byMonth = new Map(statements.map((row) => [day(row.month), row]));
-    return new Map(
-      parts.flatMap(({ key, workMonth }): [string, CarryoverTarget][] => {
-        const target = byMonth.get(workMonth);
-        if (!target) return [];
-        return [
-          [
-            key,
-            {
-              statementId: target.id,
-              status: target.status satisfies StatementStatus,
-              amount: amountOf(lines, target.id, key),
-              corrected: amountOf(corrections, target.id, key) ?? '0.00',
-            },
-          ],
-        ];
-      }),
-    );
+    const rows = await this.txHost.tx.$queryRaw<
+      (CarryoverTarget & { key: string })[]
+    >`
+      SELECT part.key, s.id::text AS "statementId", s.status::text AS status,
+        l.amount::text AS amount, l.accrual_id::text AS "accrualId",
+        (SELECT COALESCE(sum(c.amount), 0)::numeric(14, 2)::text
+          FROM payroll_statement_corrections c JOIN accruals a ON a.id = c.accrual_id
+          WHERE c.statement_id = s.id AND c.line_key = part.key AND a.status <> 'CANCELLED'
+        ) AS corrected
+      FROM unnest(${keys}::text[], ${months}::date[]) AS part (key, month)
+      JOIN payroll_statements s ON s.direction_id = ${directionId}::uuid AND s.month = part.month
+      LEFT JOIN payroll_statement_lines l ON l.statement_id = s.id AND l.revision = s.revision
+        AND l.line_key = part.key AND l.section IN ('CURRENT', 'INCOMING')`;
+    return new Map(rows.map(({ key, ...target }) => [key, target]));
   }
 
   async add(

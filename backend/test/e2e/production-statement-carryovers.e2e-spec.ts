@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { PayrollRefresher } from '../../src/modules/finance/application/production-payroll/payroll-refresher';
 import { type TestApp, createTestApp } from '../support/app';
 import { SettableClock } from '../support/clock';
@@ -30,7 +29,7 @@ describe('Ведомость Production: остаток и готовый чер
       payPercentSource: 'MANUAL',
       overLimitRule: 'ACTUAL',
     });
-    await setPercent('100');
+    await s.setPercent(measured, '100');
     november = await s.compose(NOVEMBER);
     december = await s.compose();
   });
@@ -38,22 +37,6 @@ describe('Ведомость Production: остаток и готовый чер
     await t.close();
   });
 
-  const setPercent = async (percent: string) => {
-    const { id } = measured.assignment;
-    const { version } = await t.prisma.projectAssignment.findUniqueOrThrow({
-      where: { id },
-    });
-    await s.ops
-      .put(`/project-assignments/${id}/pay-percent`, {
-        version,
-        projectPeriodId: measured.project.period.id,
-        source: 'MANUAL',
-        percent,
-        reason: 'Согласовано',
-        idempotencyKey: randomUUID(),
-      })
-      .expect(200);
-  };
   const refresh = () => t.app.get(PayrollRefresher, { strict: false }).drain();
   const lineOf = async (id: string, { worker }: Rate) =>
     (await s.lines(id, { employeeId: worker.employee.id }))[0];
@@ -63,7 +46,11 @@ describe('Ведомость Production: остаток и готовый чер
       expect.arrayContaining([
         expect.objectContaining({
           state: 'NEW',
-          target: { statementId: december.id, status: 'DRAFT' },
+          target: {
+            statementId: december.id,
+            status: 'DRAFT',
+            amount: '36000.00',
+          },
         }),
       ]),
     );
@@ -89,7 +76,7 @@ describe('Ведомость Production: остаток и готовый чер
       amount: '36000.00',
       carryover: { isAmountFixed: false },
     });
-    await setPercent('50');
+    await s.setPercent(measured, '50');
     await refresh();
     expect(await s.read<StatementView>(december.id)).toMatchObject({
       isCurrent: false,

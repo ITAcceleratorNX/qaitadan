@@ -20,13 +20,19 @@ export interface AdjustmentInput {
   readonly reason: string;
 }
 
-/** Поправка сотрудника за месяц без исходной строки, в тенге (ADR-36 п. 8). */
+/** Поправка за месяц без исходной строки, в тенге (ADR-36 п. 8, ADR-37 п. 9). */
 export interface GeneralAdjustment {
   readonly employeeId: string;
   readonly month: BusinessDate;
   readonly amount: string;
   readonly reason: string;
   readonly actorUserId: string;
+  /** Работа в проекте, начисление за которую в реестр не попало: месяц уже утвердили. */
+  readonly work?: {
+    readonly projectId: string | null;
+    readonly projectPeriodId: string | null;
+    readonly assignmentId: string | null;
+  };
 }
 
 /** Исходная строка вместе с тем, чья она: по этому находят ведомость месяца. */

@@ -80,6 +80,12 @@ class ProductionStatementMismatchResponse {
   reason!: 'MISSING' | 'DUPLICATE' | 'AMOUNT';
 }
 
+class ProductionStatementDiscrepancySummaryResponse {
+  @ApiProperty() count!: number;
+  @ApiProperty({ description: 'Строки, разницу которых пока не посчитать' })
+  unresolvedCount!: number;
+  @ApiProperty() difference!: string;
+}
 export class ProductionStatementResponse {
   @ApiProperty() id!: string;
   @ApiProperty() directionId!: string;
@@ -119,6 +125,12 @@ export class ProductionStatementResponse {
     description: 'Почему ведомость нельзя отправить или утвердить',
   })
   blockers!: StatementBlocker[];
+  @ApiProperty({
+    type: ProductionStatementDiscrepancySummaryResponse,
+    description:
+      'Чем утверждённая ведомость отличается от новых данных; до утверждения — нули',
+  })
+  discrepancies!: ProductionStatementDiscrepancySummaryResponse;
   @ApiProperty({ type: [ProductionStatementMismatchResponse] })
   mismatches!: ProductionStatementMismatchResponse[];
   @ApiProperty({

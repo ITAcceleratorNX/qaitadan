@@ -263,6 +263,7 @@ describe('ТЗ 3.3 §2: состав ведомости', () => {
             amount: '5000.00',
             reason: 'Работа принята позже',
             isApproved: false,
+            corrects: null,
             source,
           },
         ],

@@ -38,6 +38,8 @@ export function adjustmentLine(
       amount: source.amount,
       reason: source.reason,
       source: source.source,
+      // Исходной строки в реестре нет: месяц и основание известны из расхождения
+      ...(!source.source && source.corrects && { corrects: source.corrects }),
     },
     entry: null,
     accrualId: source.accrualId,

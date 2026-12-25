@@ -37,6 +37,11 @@ export interface StatementView {
     readonly difference: string;
   } | null;
   readonly blockers: string[];
+  readonly discrepancies: {
+    readonly count: number;
+    readonly unresolvedCount: number;
+    readonly difference: string;
+  };
   readonly mismatches: { readonly key: string; readonly reason: string }[];
   readonly isMonthOver: boolean;
   readonly isSelfApprovalForbidden: boolean;
@@ -98,6 +103,18 @@ export interface StatementRemainderView {
     readonly statementId: string;
     readonly status: string;
   } | null;
+}
+export interface StatementDiscrepancyView {
+  readonly key: string;
+  readonly reason: string;
+  readonly workMonth: string;
+  readonly approved: string;
+  readonly calculated: string | null;
+  readonly corrected: string;
+  readonly difference: string | null;
+  readonly correctionMonth: string;
+  readonly canCorrect: boolean;
+  readonly candidates: { readonly id: string }[];
 }
 export interface PageView<T> {
   readonly items: T[];
@@ -228,6 +245,35 @@ export async function statementStand(t: TestApp) {
   const remainders = async (id: string) =>
     (await read<PageView<StatementRemainderView>>(id, '/carryovers')).items;
 
+  const discrepancies = async (id: string, api: ApiClient = financier.api) =>
+    (
+      await read<PageView<StatementDiscrepancyView>>(
+        id,
+        '/discrepancies',
+        {},
+        api,
+      )
+    ).items;
+  /** Ручной процент участия: сумма утверждённого месяца меняется задним числом. */
+  const setPercent = async (
+    { project, assignment }: Awaited<ReturnType<typeof twoMonthRate>>,
+    percent: string,
+  ) => {
+    const { version } = await t.prisma.projectAssignment.findUniqueOrThrow({
+      where: { id: assignment.id },
+    });
+    await payroll.ops
+      .put(`/project-assignments/${assignment.id}/pay-percent`, {
+        version,
+        projectPeriodId: project.period.id,
+        source: 'MANUAL',
+        percent,
+        reason: 'Согласовано',
+        idempotencyKey: randomUUID(),
+      })
+      .expect(200);
+  };
+
   /** Доли периода считаются только по подтверждённым месяцам. */
   const confirmCalendar = async () => {
     for (const day of [NOVEMBER, DECEMBER])
@@ -264,6 +310,8 @@ export async function statementStand(t: TestApp) {
     month,
     events,
     remainders,
+    discrepancies,
+    setPercent,
     confirmCalendar,
     twoMonthRate,
     request,

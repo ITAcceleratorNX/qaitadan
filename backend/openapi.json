@@ -43767,6 +43767,443 @@
         ]
       }
     },
+    "/api/v1/finance/production-payroll/statements/{id}/discrepancies": {
+      "get": {
+        "description": "Суммы ведомости не меняются: каждую разницу закрывает поправка в открытом месяце.",
+        "operationId": "ProductionStatementSettlementController_differences",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProductionStatementDiscrepancyResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Чем утверждённая ведомость отличается от новых данных",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/production-payroll/statements/{id}/corrections": {
+      "post": {
+        "description": "Поправка входит в сумму открытого месяца и ссылается на строку утверждённой ведомости.",
+        "operationId": "ProductionStatementSettlementController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionStatementCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionStatementCorrectionResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Оформить поправку ровно на расхождение",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/production-payroll/statements/{id}/corrections/existing": {
+      "post": {
+        "operationId": "ProductionStatementSettlementController_linkCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionStatementCorrectionLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionStatementCorrectionResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Связать расхождение с уже оформленной поправкой",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -75719,6 +76156,26 @@
           "difference"
         ]
       },
+      "ProductionStatementDiscrepancySummaryResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "unresolvedCount": {
+            "type": "number",
+            "description": "Строки, разницу которых пока не посчитать"
+          },
+          "difference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "unresolvedCount",
+          "difference"
+        ]
+      },
       "ProductionStatementMismatchResponse": {
         "type": "object",
         "properties": {
@@ -75822,6 +76279,14 @@
               ]
             }
           },
+          "discrepancies": {
+            "description": "Чем утверждённая ведомость отличается от новых данных; до утверждения — нули",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductionStatementDiscrepancySummaryResponse"
+              }
+            ]
+          },
           "mismatches": {
             "type": "array",
             "items": {
@@ -75887,6 +76352,7 @@
           "isCurrent",
           "update",
           "blockers",
+          "discrepancies",
           "mismatches",
           "isMonthOver",
           "allowedActions",
@@ -76698,11 +77164,17 @@
               "APPROVED",
               "CLOSED"
             ]
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true,
+            "description": "Сумма части в этой ведомости; null — части в ней нет"
           }
         },
         "required": [
           "statementId",
-          "status"
+          "status",
+          "amount"
         ]
       },
       "ProductionStatementRemainderResponse": {
@@ -76769,6 +77241,238 @@
           "state",
           "target",
           "difference"
+        ]
+      },
+      "ProductionStatementCorrectionCandidateResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "amount",
+          "reason"
+        ]
+      },
+      "ProductionStatementDiscrepancyResponse": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "BONUS",
+              "MANUAL",
+              "ADJUSTMENT",
+              "COMMISSION"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "AMOUNT_CHANGED",
+              "NO_BASIS",
+              "MONTH_LOCKED",
+              "CARRYOVER"
+            ],
+            "description": "AMOUNT_CHANGED — сумма изменилась; NO_BASIS — основания больше нет; MONTH_LOCKED — основание появилось после утверждения; CARRYOVER — следующий месяц утверждён с другой суммой остатка"
+          },
+          "workMonth": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/PayrollLineRecipientResponse"
+          },
+          "project": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayrollLineProjectResponse"
+              }
+            ]
+          },
+          "approved": {
+            "type": "string",
+            "description": "Утверждено вместе с частями, переданными в следующие месяцы"
+          },
+          "calculated": {
+            "type": "string",
+            "nullable": true,
+            "description": "По новым данным; null — данных не хватает"
+          },
+          "corrected": {
+            "type": "string",
+            "description": "Уже исправлено поправками"
+          },
+          "difference": {
+            "type": "string",
+            "nullable": true,
+            "description": "Осталось исправить; null — пока не посчитать"
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "RATE_NOT_AGREED",
+                "RATE_CONFLICT",
+                "DURATION_MISSING",
+                "TIER_MISSING",
+                "UNIT_MISMATCH",
+                "CALENDAR_NOT_CONFIRMED",
+                "START_DATE_MISSING",
+                "SALARY_PARTIAL_MONTH",
+                "ASSIGNMENT_ENDS_IN_MONTH",
+                "TERMS_CHANGED_IN_MONTH",
+                "FX_RATE_MISSING",
+                "PRODUCTION_RUN_REQUIRED",
+                "TERM_NOT_SELECTED",
+                "TERM_AMBIGUOUS",
+                "RATE_BASIS_NOT_SET",
+                "PAY_PERCENT_SOURCE_NOT_SET",
+                "PAY_PERCENT_NOT_SET",
+                "PLAN_IS_ZERO",
+                "PERCENT_UNITS_DIFFER",
+                "OVER_LIMIT_RULE_NOT_SET",
+                "COMMISSION_BASE_NOT_SET",
+                "COMMISSION_EVENT_NOT_SET",
+                "COMMISSION_PROLONGATION_NOT_SET",
+                "COMMISSION_BASE_NOT_CONFIRMED",
+                "SALARY_END_NOT_SET",
+                "ADJUSTMENT_SOURCE_LOST",
+                "NO_WORKING_DAYS"
+              ]
+            }
+          },
+          "canCorrect": {
+            "type": "boolean"
+          },
+          "correctionMonth": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "Ближайший открытый месяц для поправки"
+          },
+          "candidates": {
+            "description": "Уже оформленные поправки с той же суммой, которые ещё ничего не закрыли",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionStatementCorrectionCandidateResponse"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "reason",
+          "workMonth",
+          "recipient",
+          "project",
+          "approved",
+          "calculated",
+          "corrected",
+          "difference",
+          "gaps",
+          "canCorrect",
+          "correctionMonth",
+          "candidates"
+        ]
+      },
+      "ProductionStatementCorrectionResponse": {
+        "type": "object",
+        "properties": {
+          "adjustmentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "adjustmentId"
+        ]
+      },
+      "ProductionStatementCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "lineKey": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Ключ строки из списка"
+          },
+          "amount": {
+            "type": "string",
+            "example": "-5000.00",
+            "description": "Разница на экране. Если она уже другая — 409 PAYROLL_CORRECTION_CHANGED"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "Открытый месяц после месяца расхождения, первое число"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "lineKey",
+          "amount",
+          "idempotencyKey",
+          "month",
+          "reason"
+        ]
+      },
+      "ProductionStatementCorrectionLinkDto": {
+        "type": "object",
+        "properties": {
+          "lineKey": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Ключ строки из списка"
+          },
+          "amount": {
+            "type": "string",
+            "example": "-5000.00",
+            "description": "Разница на экране. Если она уже другая — 409 PAYROLL_CORRECTION_CHANGED"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          },
+          "adjustmentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "lineKey",
+          "amount",
+          "idempotencyKey",
+          "adjustmentId"
         ]
       },
       "InvoiceResponse": {
@@ -83608,6 +84312,7 @@
                   "PAYROLL_STATEMENT_SELF_APPROVAL",
                   "PAYROLL_PART_ALREADY_COUNTED",
                   "PAYROLL_CARRYOVER_TARGET_LOCKED",
+                  "PAYROLL_CORRECTION_CHANGED",
                   "PAYROLL_CORRECTION_USED",
                   "IDEMPOTENCY_KEY_REUSED",
                   "EXCHANGE_RATE_EXISTS",
@@ -83761,6 +84466,8 @@
                   "EMPLOYEE_SPECIALIZATION_DUPLICATE",
                   "PAYROLL_RECIPIENT_UNAVAILABLE",
                   "SALARY_DIRECTION_INVALID",
+                  "PAYROLL_CORRECTION_MONTH_INVALID",
+                  "PAYROLL_CORRECTION_MISMATCH",
                   "COMMISSION_PAID_IN_FUTURE",
                   "TIER_DURATION_UNIT_INVALID",
                   "CURRENT_PASSWORD_INVALID",

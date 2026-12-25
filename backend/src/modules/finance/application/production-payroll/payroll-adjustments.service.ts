@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { type AccessContext, P } from '../../../../access/policy';
-import { AuditWriter } from '../../../../platform/audit/audit-writer';
 import { DomainError } from '../../../../platform/errors/domain-error';
 import { IdempotentRequests } from '../../../../platform/idempotency';
 import {
@@ -13,13 +12,9 @@ import {
 } from '../../../../platform/time/business-date';
 import { adjustment } from '../../domain/accruals/adjustment';
 import { AdjustmentStore } from '../accrual-adjustments.service';
-import { AccrualStore, type StoredAccrual } from '../accrual-store';
+import { AccrualStore } from '../accrual-store';
 import { payrollDirection } from '../payroll-rules-query';
-import {
-  type AccrualTarget,
-  StatementLocks,
-} from '../payroll-statement/statement-locks';
-import { PayrollChanges } from './payroll-changes';
+import { AdjustmentRecords } from './adjustment-records';
 
 export interface PayrollAdjustmentInput {
   readonly directionId: string;
@@ -44,9 +39,7 @@ export class PayrollAdjustmentsService {
     private readonly requests: IdempotentRequests,
     private readonly accruals: AccrualStore,
     private readonly adjustments: AdjustmentStore,
-    private readonly changes: PayrollChanges,
-    private readonly locks: StatementLocks,
-    private readonly audit: AuditWriter,
+    private readonly records: AdjustmentRecords,
   ) {}
 
   async create(
@@ -104,7 +97,7 @@ export class PayrollAdjustmentsService {
         )
       )
         throw new DomainError('NOT_FOUND');
-      await this.assertOpen(utcToBusinessDate(row.accrualMonth), {
+      await this.records.assertOpen(utcToBusinessDate(row.accrualMonth), {
         ...row,
         toSalary: row.adjusts?.kind === 'SALARY',
       });
@@ -113,7 +106,12 @@ export class PayrollAdjustmentsService {
       if (before?.status !== 'DRAFT')
         throw new DomainError('CONCURRENT_MODIFICATION');
       const after = await this.accruals.cancel(id);
-      await this.changed(before, after, reason, row.projectId ?? undefined);
+      await this.records.changed(
+        before,
+        after,
+        reason,
+        row.projectId ?? undefined,
+      );
     });
     return this.view(id);
   }
@@ -135,7 +133,7 @@ export class PayrollAdjustmentsService {
       employeeId,
       accrualId,
     );
-    await this.assertOpen(first, {
+    await this.records.assertOpen(first, {
       employeeId,
       projectId: line?.projectId ?? null,
       toSalary: line?.kind === 'SALARY',
@@ -154,7 +152,7 @@ export class PayrollAdjustmentsService {
       where: { id: after.id },
       select: { projectId: true },
     });
-    await this.changed(
+    await this.records.changed(
       null,
       { ...after, adjustsAccrualId: accrualId },
       reason,
@@ -231,39 +229,6 @@ export class PayrollAdjustmentsService {
     });
     if (!recipient) throw new DomainError('PAYROLL_RECIPIENT_UNAVAILABLE');
     return null;
-  }
-
-  /** Блокирует месяц до конца транзакции: идущий расчёт и подтверждение ждут поправку. */
-  private async assertOpen(
-    month: BusinessDate,
-    target: AccrualTarget,
-  ): Promise<void> {
-    if ((await this.accruals.lockMonth(month)) !== 'OPEN')
-      throw new DomainError('ACCRUAL_PERIOD_CLOSED');
-    await this.locks.assertOpen(month, target);
-  }
-
-  private async changed(
-    before: StoredAccrual | null,
-    after: StoredAccrual & { readonly adjustsAccrualId?: string | null },
-    reason: string,
-    projectId: string | undefined,
-  ): Promise<void> {
-    await this.audit.recordChange({
-      entityType: 'Accrual',
-      entityId: after.id,
-      before,
-      after,
-      reason,
-    });
-    const change = {
-      source: 'ADJUSTMENT',
-      sourceId: after.id,
-      employeeId: after.employeeId,
-    } as const;
-    await (projectId
-      ? this.changes.inProject({ ...change, projectId })
-      : this.changes.ofEmployee(change));
   }
 
   private async view(id: string) {

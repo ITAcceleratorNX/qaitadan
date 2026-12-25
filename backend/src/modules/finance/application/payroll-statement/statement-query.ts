@@ -16,6 +16,7 @@ import {
 import {
   allowedActions,
   changesDifference,
+  discrepancySummary,
   isLocked,
   statementBlockers,
   statementChanges,
@@ -33,6 +34,7 @@ import {
   type StatementRow,
 } from './statement-access';
 import { type StatementContent, StatementContents } from './statement-content';
+import { StatementDiscrepancies } from './statement-discrepancies';
 import { StatementRegistry } from './statement-registry';
 import { SelfApproval } from './statement-self-approval';
 
@@ -49,6 +51,7 @@ export class StatementQuery {
     private readonly contents: StatementContents,
     private readonly registry: StatementRegistry,
     private readonly selfApproval: SelfApproval,
+    private readonly discrepancies: StatementDiscrepancies,
     private readonly calendar: BusinessCalendar,
   ) {}
 
@@ -86,7 +89,7 @@ export class StatementQuery {
     const db = this.txHost.tx;
     const row = await accessibleStatement(db, access, P.ACCRUAL_READ, id);
     const month = utcToBusinessDate(row.month);
-    const [version, state, isApprovalForbidden] = await Promise.all([
+    const [version, state, isApprovalForbidden, found] = await Promise.all([
       db.payrollStatementVersion.findUniqueOrThrow({
         where: {
           statementId_revision: { statementId: id, revision: row.revision },
@@ -95,6 +98,7 @@ export class StatementQuery {
       }),
       isLocked(row.status) ? null : this.contents.build(row.directionId, month),
       this.selfApproval.isForbidden({ ...row, month }, access.userId),
+      this.discrepancies.of({ ...row, month }),
     ]);
     const totals = version.totals as unknown as StatementTotals;
     const isCurrent =
@@ -118,6 +122,7 @@ export class StatementQuery {
       isCurrent,
       update: state && !isCurrent ? await this.update(row, state) : null,
       blockers,
+      discrepancies: discrepancySummary(found),
       mismatches: access.allows(P.ACCRUAL_BASIS_READ, row.directionId, {})
         ? mismatches
         : [],

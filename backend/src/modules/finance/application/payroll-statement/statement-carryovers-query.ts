@@ -43,14 +43,25 @@ export class StatementCarryoversQuery {
       projects: shown.flatMap(({ projectId }) => projectId ?? []),
     });
     return toPage(
-      shown.flatMap(({ employeeId, projectId, ...plan }) => {
-        const recipient = recipients.get(employeeId);
+      shown.flatMap((plan) => {
+        const { target } = plan;
+        const recipient = recipients.get(plan.employeeId);
         return recipient
           ? [
               {
-                ...plan,
+                key: plan.key,
                 recipient,
-                project: projects.get(projectId ?? '') ?? null,
+                project: projects.get(plan.projectId ?? '') ?? null,
+                targetMonth: plan.targetMonth,
+                amount: plan.amount,
+                isAmountFixed: plan.isAmountFixed,
+                state: plan.state,
+                target: target && {
+                  statementId: target.statementId,
+                  status: target.status,
+                  amount: target.amount,
+                },
+                difference: plan.difference,
               },
             ]
           : [];

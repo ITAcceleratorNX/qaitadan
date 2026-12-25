@@ -13,6 +13,7 @@ export {
   registryMismatches,
   statementChanges,
 } from './changes';
+export * from './discrepancies';
 export * from './lifecycle';
 export { moneyText } from './money-text';
 export { changesDifference, outdatedReason } from './outdated-reason';

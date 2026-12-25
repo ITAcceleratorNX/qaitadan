@@ -14,6 +14,7 @@ import { PayrollMonthInputs } from './application/production-payroll/payroll-mon
 import { PayrollMonthSources } from './application/production-payroll/payroll-month-sources';
 import { PayrollRunStore } from './application/production-payroll/payroll-run-store';
 import { CommissionFactsService } from './application/production-payroll/commission-facts.service';
+import { AdjustmentRecords } from './application/production-payroll/adjustment-records';
 import { PayrollAdjustmentsService } from './application/production-payroll/payroll-adjustments.service';
 import { PayrollChanges } from './application/production-payroll/payroll-changes';
 import { SalaryAmountsService } from './application/production-payroll/salary-amounts.service';
@@ -31,29 +32,9 @@ import { PrismaPayrollMonthSources } from './infrastructure/production-payroll/p
 import { PrismaPayrollRegistry } from './infrastructure/production-payroll/payroll-registry';
 import { PrismaPayrollRunStore } from './infrastructure/production-payroll/payroll-run.store';
 import { ProductionStatementSettlementController } from './api/production-statement-settlement.controller';
+import { PRODUCTION_STATEMENT_PROVIDERS } from './production-statement.providers';
 import { ProductionStatementsController } from './api/production-statements.controller';
-import { PayrollStatementsService } from './application/payroll-statement/payroll-statements.service';
-import { CarryoverStore } from './application/payroll-statement/carryover-store';
-import { StatementCarryoversQuery } from './application/payroll-statement/statement-carryovers-query';
-import { StatementClosing } from './application/payroll-statement/statement-closing';
-import { StatementContents } from './application/payroll-statement/statement-content';
-import { StatementDecisions } from './application/payroll-statement/statement-decisions';
-import { StatementLinesQuery } from './application/payroll-statement/statement-lines-query';
-import { StatementLocks } from './application/payroll-statement/statement-locks';
-import { StatementMovesService } from './application/payroll-statement/statement-moves.service';
-import { StatementQuery } from './application/payroll-statement/statement-query';
-import { StatementRegistry } from './application/payroll-statement/statement-registry';
-import { SelfApproval } from './application/payroll-statement/statement-self-approval';
-import { StatementSources } from './application/payroll-statement/statement-sources';
-import { StatementStore } from './application/payroll-statement/statement-store';
-import { StatementWatch } from './application/payroll-statement/statement-watch';
-import { PrismaCarryoverStore } from './infrastructure/payroll-statement/carryover.store';
-import { PrismaStatementRegistry } from './infrastructure/payroll-statement/statement.registry';
-import { PrismaStatementSources } from './infrastructure/payroll-statement/statement.sources';
-import { PrismaStatementStore } from './infrastructure/payroll-statement/statement.store';
 import { SalaryDirectionsController } from './api/salary-directions.controller';
-import { EmployeeHomes } from './application/payroll-statement/employee-homes';
-import { SalaryDirectionsService } from './application/payroll-statement/salary-directions.service';
 import { PayrollRulesController } from './api/payroll-rules.controller';
 import { PayrollRulesQuery } from './application/payroll-rules-query';
 import { PayrollRulesService } from './application/payroll-rules.service';
@@ -188,6 +169,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollChanges,
   ],
   providers: [
+    ...PRODUCTION_STATEMENT_PROVIDERS,
     PayrollInputs,
     PayrollInputsQuery,
     PayrollReadiness,
@@ -202,23 +184,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollChanges,
     PayrollRefresher,
     PayrollAdjustmentsService,
-    EmployeeHomes,
-    SalaryDirectionsService,
-    StatementContents,
-    StatementQuery,
-    StatementLinesQuery,
-    PayrollStatementsService,
-    StatementMovesService,
-    StatementDecisions,
-    StatementClosing,
-    StatementCarryoversQuery,
-    StatementWatch,
-    StatementLocks,
-    SelfApproval,
-    { provide: StatementSources, useClass: PrismaStatementSources },
-    { provide: CarryoverStore, useClass: PrismaCarryoverStore },
-    { provide: StatementStore, useClass: PrismaStatementStore },
-    { provide: StatementRegistry, useClass: PrismaStatementRegistry },
+    AdjustmentRecords,
     CommissionFactsService,
     SalaryAmountsService,
     AccrualRates,

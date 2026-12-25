@@ -156,19 +156,58 @@ describe('Ведомость Production: закрытие месяца (e2e)', (
     await s.move(id, 'return');
   });
 
+  it('поздняя доплата 5 000 ₸ со ссылкой на ноябрь: декабрь 41 000 ₸, ноябрь прежний', async () => {
+    const source = await t.prisma.accrual.findFirstOrThrow({
+      where: {
+        employeeId: worker.employee.id,
+        accrualMonth: new Date(NOVEMBER),
+      },
+    });
+    const adjuster = await s.adjuster();
+    await adjuster
+      .post('/finance/production-payroll/adjustments', {
+        directionId: s.directionId,
+        month: DECEMBER,
+        employeeId: worker.employee.id,
+        accrualId: source.id,
+        amount: '5000.00',
+        reason: 'Недоплата за ноябрь',
+        idempotencyKey: randomUUID(),
+      })
+      .expect(201);
+    const december = await s.compose();
+    expect(await own(december.id)).toMatchObject({
+      incoming: HALVES.december,
+      payable: '41000.00',
+    });
+    expect(
+      (await s.lines(december.id, { employeeId: worker.employee.id })).find(
+        ({ kind }) => kind === 'ADJUSTMENT',
+      ),
+    ).toMatchObject({ workMonth: NOVEMBER, amount: '5000.00' });
+    expect(await own(november.id)).toMatchObject({
+      payable: HALVES.november,
+    });
+    // Доплату решил человек: с расчётом ноябрь по-прежнему сходится
+    expect(await s.discrepancies(november.id)).toEqual([]);
+  });
+
   it('даты периода сдвинули после закрытия: закреплённая часть прежняя, новая сумма — в пояснении', async () => {
     await s.movePeriod(project, '2026-11-13', '2026-12-17');
     const run = await s.calculate();
-    const [line] = await s.runLines(run.id, worker);
+    const line = (await s.runLines(run.id, worker)).find(
+      ({ kind }) => kind === 'PROJECT_RATE',
+    );
     expect(line).toMatchObject({
       amount: HALVES.december,
       details: { carryover: { amount: HALVES.december } },
     });
-    expect(await paid()).toEqual([HALVES.november, HALVES.december]);
+    expect(line?.calculatedAmount).toBeNull();
     await t.app.get(PayrollRefresher, { strict: false }).drain();
     expect(await own(november.id)).toMatchObject({
       payable: HALVES.november,
       future: HALVES.december,
     });
+    expect(await s.discrepancies(november.id)).toEqual([]);
   });
 });
