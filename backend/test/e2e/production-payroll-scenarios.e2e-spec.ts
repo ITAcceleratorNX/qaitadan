@@ -2,18 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { Role } from '../support/roles';
 import { type TestApp, createTestApp } from '../support/app';
 import { SettableClock } from '../support/clock';
-import { tableContents } from '../support/db-contents';
+import {
+  adwaveState,
+  calculateAdwave,
+  workerOfBothDirections,
+} from '../support/both-directions';
 import { type ApiClient, dataOf, errorOf } from '../support/http';
 import {
   type PayrollStand,
   DECEMBER,
   payrollStand,
 } from '../support/production-payroll';
-import {
-  assignProject,
-  projectActor,
-  signedProject,
-} from '../support/projects';
+import { assignProject } from '../support/projects';
 import { salesActor } from '../support/sales';
 import type { WorkTaskView } from '../support/work';
 
@@ -298,59 +298,19 @@ describe('Самопроверка расчёта Production (e2e)', () => {
   );
 
   it('расчёт Production не меняет суммы и статусы AdWave', async () => {
-    const both = await projectActor(t, Role.PERFORMER, {
-      directionId: t.directions.ADWAVE,
-      projectRoleCode: 'TARGETOLOGIST',
-    });
-    const { project: adwaveProject } = await signedProject(
-      t,
-      s.ops,
-      s.accountant,
-      { directionId: t.directions.ADWAVE },
-    );
-    await assignProject(s.ops, adwaveProject.id, both);
-    const smm = await s.person();
-    const { specializationId } = smm.projectRole;
-    if (!specializationId) throw new Error('No specialization');
-    await t.prisma.employee.update({
-      where: { id: both.employee.id },
-      data: {
-        directions: { create: { directionId: s.directionId } },
-        specializations: { create: { specializationId } },
-      },
-    });
-    await s.financier.api
-      .post('/adwave-payroll/runs', {
-        month: DECEMBER,
-        idempotencyKey: randomUUID(),
-      })
-      .expect(201);
-    const adwave = async () => ({
-      tables: await tableContents(t.prisma, 'adwave_%'),
-      accruals: await t.prisma.accrual.findMany({
-        where: { project: { directionId: t.directions.ADWAVE } },
-        orderBy: { id: 'asc' },
-      }),
-      month: dataOf<object>(
-        await s.financier.api
-          .get(`/adwave-payroll/months/${DECEMBER}`)
-          .expect(200),
-      ),
-    });
-    const before = await adwave();
+    const both = await workerOfBothDirections(t, s);
+    await calculateAdwave(s.financier.api);
+    const before = await adwaveState(t, s.financier.api);
     expect(before.tables.adwave_payroll_runs).toMatchObject({ rows: 1 });
 
     const project = await s.project();
-    const { id } = await assignProject(s.ops, project.id, {
-      ...both,
-      projectRole: smm.projectRole,
-    });
+    const { id } = await assignProject(s.ops, project.id, both);
     await s.agree(both, id, {
       perProjectAmount: '70000.00',
     });
     const run = await s.calculate();
     expect(await s.lines(run.id, both)).toMatchObject([{ amount: '70000.00' }]);
-    expect(await adwave()).toEqual(before);
+    expect(await adwaveState(t, s.financier.api)).toEqual(before);
   });
 
   it('условия без права на них недоступны: ставку в расчёт подставить нельзя', async () => {

@@ -174,7 +174,13 @@ export class StatementQuery {
       db.payrollStatementEvent.findMany({
         where,
         include: { actor: { select: { fullName: true } } },
-        orderBy: [{ revision: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        // При равном времени — по ходу согласования: порядок действий задан перечислением
+        orderBy: [
+          { revision: 'desc' },
+          { createdAt: 'desc' },
+          { action: 'desc' },
+          { id: 'desc' },
+        ],
         ...pageWindow(page),
       }),
       db.payrollStatementEvent.count({ where }),
