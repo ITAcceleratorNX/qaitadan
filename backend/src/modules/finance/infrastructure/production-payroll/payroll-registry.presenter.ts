@@ -55,7 +55,7 @@ export const LINE_INCLUDE = {
   paymentTerm: {
     select: { id: true, version: true, validFrom: true, scheme: true },
   },
-  accrual: { select: { status: true } },
+  accrual: { select: { status: true, version: true } },
 } as const satisfies Prisma.PayrollRunLineInclude;
 export type LineRow = Prisma.PayrollRunLineGetPayload<{
   include: typeof LINE_INCLUDE;
@@ -142,6 +142,7 @@ export function presentLine(
       validFrom: day(paymentTerm.validFrom),
     },
     accrualStatus: row.accrual?.status ?? null,
+    accrualVersion: row.accrual?.version ?? null,
     task: task ?? null,
     previous: previous
       ? {

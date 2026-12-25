@@ -217,6 +217,12 @@ export class ProductionPayrollLineResponse {
   @ApiProperty({ type: String, nullable: true }) accrualId!: string | null;
   @ApiProperty({ enum: enumCodes('accrualStatus'), nullable: true })
   accrualStatus!: EnumCode<'accrualStatus'> | null;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Версия начисления: нужна, чтобы снять поправку',
+  })
+  accrualVersion!: number | null;
   @ApiProperty({ description: 'Сумма утверждена, расчёт её не меняет' })
   isProtected!: boolean;
   @ApiProperty() diverges!: boolean;

@@ -72172,6 +72172,11 @@
             ],
             "nullable": true
           },
+          "accrualVersion": {
+            "type": "number",
+            "nullable": true,
+            "description": "Версия начисления: нужна, чтобы снять поправку"
+          },
           "isProtected": {
             "type": "boolean",
             "description": "Сумма утверждена, расчёт её не меняет"
@@ -72271,6 +72276,7 @@
           "gaps",
           "accrualId",
           "accrualStatus",
+          "accrualVersion",
           "isProtected",
           "diverges",
           "calculatedAmount",
@@ -72403,7 +72409,7 @@
           },
           "reason": {
             "type": "string",
-            "maxLength": 500
+            "maxLength": 1000
           }
         },
         "required": [

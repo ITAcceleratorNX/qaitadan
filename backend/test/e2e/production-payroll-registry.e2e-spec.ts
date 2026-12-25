@@ -52,6 +52,7 @@ interface Line {
   gaps: string[];
   accrualId: string | null;
   accrualStatus: string | null;
+  accrualVersion: number | null;
   project: { id: string } | null;
   assignment: { id: string; roleName: string } | null;
   term: { id: string; version: number } | null;
@@ -237,6 +238,8 @@ describe('Реестр начислений Production (e2e)', () => {
       expect.objectContaining({
         key: line?.key,
         accrualId: line?.accrualId,
+        // Версия начисления — для правки поверх того, что видно на экране
+        accrualVersion: (line?.accrualVersion ?? 0) + 1,
         amount: '66666.67',
         change: '6666.67',
         previous: {

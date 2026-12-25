@@ -46,7 +46,7 @@ export class PayrollAdjustmentDto implements PayrollAdjustmentInput {
 }
 
 export class CancelPayrollAdjustmentDto extends VersionDto {
-  @ApiProperty({ maxLength: 500 }) @Text(500) reason!: string;
+  @ApiProperty({ maxLength: 1000 }) @Text(1000) reason!: string;
 }
 
 export class ProductionAdjustmentResponse {

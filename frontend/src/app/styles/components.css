@@ -656,6 +656,8 @@ form > .check-line {
 
 .row-meta > * + *::before {
   content: '·';
+  /* Точка перед ссылкой — разделитель: подчёркивание ссылки на неё не заходит */
+  display: inline-block;
   margin-right: var(--space-2);
   color: var(--faint);
 }
@@ -1841,7 +1843,44 @@ button.section-tab {
   margin-bottom: var(--space-4);
 }
 
+.payroll-summary > :last-child {
+  margin-bottom: 0;
+}
+
 .payroll-summary .detail-grid dd {
   font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
+}
+
+/* Строка расчёта: название, сумма и состояние в одной линии, под ней — объяснение */
+.payroll-line {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.payroll-line:last-child {
+  border-bottom: 0;
+}
+
+.payroll-line > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink);
+}
+
+.payroll-line-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.payroll-line > summary strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.payroll-line > p,
+.payroll-line > .row-meta,
+.payroll-line > .button-row {
+  margin: 0 0 var(--space-3);
 }

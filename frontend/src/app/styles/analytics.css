@@ -73,6 +73,11 @@
   white-space: nowrap;
 }
 
+/* Пояснение под суммой переносится и колонку не растягивает */
+.report-table .data-table td.align-end .muted-line {
+  white-space: normal;
+}
+
 .report-table .payroll-summary-head {
   margin-bottom: var(--space-3);
 }

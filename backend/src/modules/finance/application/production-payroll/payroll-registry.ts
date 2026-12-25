@@ -90,6 +90,8 @@ export interface RegistryLine extends Omit<
   } | null;
   /** Текущее состояние начисления в реестре; null — начисления нет. */
   readonly accrualStatus: EnumCode<'accrualStatus'> | null;
+  /** Версия начисления: с ней снимают поправку. */
+  readonly accrualVersion: number | null;
   readonly task: { readonly id: string; readonly title: string } | null;
   /** Последняя версия, в которой строка была другой. */
   readonly previous: {

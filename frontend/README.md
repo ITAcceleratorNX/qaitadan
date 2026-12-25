@@ -47,6 +47,7 @@ npm run dev -w frontend
 | Документы | `/documents` | `contract.read`, `contract.scope.read` | реестр договоров, версии, файлы, согласование, подписание и запуск проекта; шаблоны — `document_templates.read` |
 | Финансы | `/finance/overview` | `accrual.read`, `invoice.read`, `project.finance.read`, `compensation.read` | в разработке |
 | | `/finance/accruals` | `accrual.read` | реестр начислений, расчётный месяц, детализация: `features/accruals/AccrualsPage`; расчёт — `accrual.calculate`, подтверждение и основание — `accrual.approve`, закрытие — `accrual.period.close`, корректировка — `accrual.adjust`, выгрузка CSV — `accrual.export`; поиск, направление и сравнение месяцев — с `accrual.read`; расчёт и история строки — только с `accrual.basis.read` |
+| | `/finance/production-payroll` | `accrual.read` по всем записям | расчёт зарплаты Production за месяц: `features/production-payroll/ProductionPayrollPage`; расчёт, оклад за неполный месяц, оплата клиента и база комиссии — `accrual.calculate`, поправки — `accrual.adjust`, расшифровка — только с `accrual.basis.read`; месяц, версия, получатель и фильтры — в адресе |
 | | `/finance/economics` | `project.finance.read` | план против расчётного факта по договорным периодам: `features/project-economics/ProjectEconomicsPage`; разбивка ФОТ и доли окладов — только с `accrual.basis.read` |
 | | `/finance/calendar` | `finance.calendar.read` | производственный календарь: `features/work-calendar/WorkCalendarPage`; исключения и подтверждение месяцев — `finance.calendar.write` |
 | | `/finance/settings` | `finance.parameters.read` | финансовый профиль агентства: `features/finance/FinanceSettingsPage`; черновики — `finance.parameters.write`, активация — `finance.parameters.activate` |
@@ -126,6 +127,7 @@ src/
 │   ├── employees/  сотрудники, учётная запись, обезличивание
 │   ├── compensation/  условия оплаты сотрудника (вкладка «Оплата»)
 │   ├── accruals/   начисления: реестр, расчётный месяц, детализация, вкладка сотрудника
+│   ├── production-payroll/  зарплата Production: месяц, реестр, расшифровка, поправки и комиссия
 │   ├── project-economics/  план против расчётного факта по договорным периодам
 │   ├── work-calendar/  производственный календарь
 │   ├── users/      учётные записи и выдача ролей

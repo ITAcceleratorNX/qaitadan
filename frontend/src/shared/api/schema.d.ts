@@ -11069,6 +11069,8 @@ export interface components {
             accrualId: string | null;
             /** @enum {string|null} */
             accrualStatus: "DRAFT" | "NEEDS_REVIEW" | "APPROVED" | "CANCELLED" | null;
+            /** @description Версия начисления: нужна, чтобы снять поправку */
+            accrualVersion: number | null;
             /** @description Сумма утверждена, расчёт её не меняет */
             isProtected: boolean;
             diverges: boolean;
