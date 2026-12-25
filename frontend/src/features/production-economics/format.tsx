@@ -46,8 +46,8 @@ export const pick = (values: object | null | undefined, metric: Metric) =>
 /** Где пользователь исправляет причину. */
 const FIX: Partial<Record<string, string>> = {
   CHECK_MISSING: 'договор проекта',
-  PARAMETERS_MISSING: 'Финансы → Финансовые настройки',
-  ADMIN_BASE_MISSING: 'Финансы → Финансовые настройки',
+  PARAMETERS_MISSING: 'Финансы → Настройки',
+  ADMIN_BASE_MISSING: 'Финансы → Настройки',
   COSTS_MISSING: 'вкладка «Команда» проекта, затем Финансы → Начисления',
   LINES_NEED_REVIEW: 'Финансы → Начисления',
   MONTH_NOT_CALCULATED: 'Финансы → Начисления → «Рассчитать»',

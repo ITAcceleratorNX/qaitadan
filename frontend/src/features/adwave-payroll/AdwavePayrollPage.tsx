@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { formatDateTime, formatMoney, today } from '../../shared/lib/format';
 import { Button } from '../../shared/ui/Button';
@@ -11,6 +10,7 @@ import { RecordTabs } from '../../shared/ui/RecordPage';
 import { Select } from '../../shared/ui/Select';
 import { useAuth } from '../auth/AuthContext';
 import { monthOf, monthOptions } from '../accruals/format';
+import { useReportParams } from '../adwave-report/useReportParams';
 import { AdjustmentModal } from './AdjustmentModal';
 import { payrollApi, payrollKey, type PayrollRun } from './api';
 import { EmployeeBreakdown } from './EmployeeBreakdown';
@@ -22,23 +22,17 @@ import { StatementsPanel } from './statements/StatementsPanel';
 type Row = Awaited<ReturnType<typeof payrollApi.employees>>['items'][number];
 
 /**
- * Финансы → Зарплата AdWave (ТЗ 2.2 §7): предварительный расчёт месяца, итоги, строка на
+ * Финансы → Зарплата → AdWave (ТЗ 2.2 §7): предварительный расчёт месяца, итоги, строка на
  * сотрудника с расшифровкой и поправки. Это черновик: выплаты и закрытие — вне экрана.
  */
 export default function AdwavePayrollPage() {
   const { can } = useAuth();
   const current = monthOf(today());
-  // Ссылка из экономики проекта открывает ведомость нужного месяца
-  const [params] = useSearchParams();
-  const linked = params.get('month') ?? '';
-  const [month, setMonth] = useState(
-    /^\d{4}-\d{2}-01$/.test(linked) ? linked : current,
-  );
+  // Месяц и вкладка — в адресе: по ссылке открывается ведомость нужного месяца
+  const { get, update } = useReportParams();
+  const month = /^\d{4}-\d{2}-01$/.test(get('month')) ? get('month') : current;
   const [opened, setOpened] = useState<string>();
   const [adjusting, setAdjusting] = useState(false);
-  const [tab, setTab] = useState(
-    params.get('tab') === 'statements' ? 'statements' : 'run',
-  );
   const cache = useQueryClient();
   const state = useQuery({
     ...SENSITIVE,
@@ -200,15 +194,19 @@ export default function AdwavePayrollPage() {
         <Select
           aria-label="Месяц"
           value={month}
-          onChange={setMonth}
+          onChange={(value) => {
+            update({ month: value });
+          }}
           options={monthOptions(current)}
         />
       </div>
       <RefreshStatus key={month} month={month} />
       <RecordTabs
         label="Зарплата AdWave"
-        active={tab}
-        onChange={setTab}
+        active={get('tab')}
+        onChange={(tab) => {
+          update({ tab });
+        }}
         tabs={[
           { id: 'run', label: 'Расчёт', content: calculation },
           {

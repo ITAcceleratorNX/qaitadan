@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useState } from 'react';
-import { Navigate, NavLink, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
 import { DirectionSwitcher } from '../features/references/DirectionSwitcher';
 import { ReferencesProvider } from '../features/references/ReferencesContext';
@@ -11,7 +11,8 @@ import { Loading } from '../shared/ui/QueryState';
 import { ProfileMenu } from './ProfileMenu';
 import { resolvePage, tabPath, type PageMatch } from './resolvePage';
 import { useAllows, visibleSections } from './allows';
-import type { Section } from './sections';
+import type { Section, Tab } from './sections';
+import { GroupNav, menuTabs } from './GroupNav';
 import { Sidebar, useSidebarCollapsed } from './Sidebar';
 import {
   ForbiddenPage,
@@ -27,23 +28,33 @@ const TITLES = {
 } as const;
 
 /** Вкладки раздела. Одну вкладку показывать незачем: её название — в заголовке страницы. */
-function SectionTabs({ section }: { section: Section }) {
-  if (!section.tabs || section.tabs.length < 2) return null;
+function SectionTabs({
+  section,
+  current,
+}: {
+  section: Section;
+  current?: Tab;
+}) {
+  const items = menuTabs(section);
+  if (items.length < 2) return null;
   return (
     <nav className="section-tabs" aria-label={`Вкладки: ${section.label}`}>
-      {section.tabs.map((tab) => (
-        <NavLink
-          key={tab.slug}
-          to={tabPath(section, tab)}
-          // Назначение вкладки — по наведению: на экране его не повторяем
-          title={tab.description}
-          className={({ isActive }) =>
-            `section-tab${isActive ? ' active' : ''}`
-          }
-        >
-          {tab.label}
-        </NavLink>
-      ))}
+      {items.map(({ label, description, tabs }) => {
+        const [first] = tabs;
+        const active = tabs.some((tab) => tab.slug === current?.slug);
+        return (
+          <Link
+            key={first.slug}
+            to={tabPath(section, first)}
+            // Назначение вкладки — по наведению: на экране его не повторяем
+            title={description}
+            aria-current={active ? 'page' : undefined}
+            className={`section-tab${active ? ' active' : ''}`}
+          >
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -61,21 +72,23 @@ function Workspace({
   if (Detail && recordId !== undefined)
     return (
       <>
-        <SectionTabs section={section} />
+        <SectionTabs section={section} current={tab} />
         <RecordIdProvider id={recordId}>
           <Detail />
         </RecordIdProvider>
       </>
     );
   const Page = (tab ?? section).page;
+  const hasTabs = menuTabs(section).length >= 2;
   return (
     <>
-      <SectionTabs section={section} />
+      <SectionTabs section={section} current={tab} />
       <PageHeader
-        title={tab?.label}
+        title={hasTabs ? (tab?.group?.label ?? tab?.label) : tab?.label}
         // Вкладка уже подчёркнута: второй раз её название видит только диктор
-        titleHidden={(section.tabs?.length ?? 0) >= 2}
+        titleHidden={hasTabs}
       />
+      {tab && <GroupNav section={section} current={tab} />}
       {Page ? <Page /> : <PlaceholderPage />}
     </>
   );

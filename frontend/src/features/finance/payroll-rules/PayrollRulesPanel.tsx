@@ -15,7 +15,7 @@ import { RulesHistory } from './RulesHistory';
 import { RulesChanges, RulesList } from './RulesList';
 
 /**
- * Финансовые настройки → «Правила зарплаты» (ADR-35): спорные случаи расчёта Production
+ * Финансы → Настройки → «Правила зарплаты» (ADR-35): спорные случаи расчёта Production
  * настраиваются по направлению, без правки кода. У AdWave свои схемы, её здесь нет.
  */
 export function PayrollRulesPanel() {

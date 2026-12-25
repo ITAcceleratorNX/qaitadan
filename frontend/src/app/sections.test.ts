@@ -7,11 +7,16 @@ import {
 } from '../test/profiles';
 import { resolvePage } from './resolvePage';
 import { allowsWith, visibleSections } from './allows';
+import { menuTabs } from './GroupNav';
 
 /** Меню профиля: «Раздел» или «Раздел: вкладка, вкладка». */
 function menuOf(grants: Parameters<typeof allowsWith>[0]) {
-  return visibleSections(allowsWith(grants)).map(({ label, tabs }) =>
-    tabs ? `${label}: ${tabs.map((tab) => tab.label).join(', ')}` : label,
+  return visibleSections(allowsWith(grants)).map((section) =>
+    section.tabs
+      ? `${section.label}: ${menuTabs(section)
+          .map((tab) => tab.label)
+          .join(', ')}`
+      : section.label,
   );
 }
 
@@ -26,7 +31,7 @@ describe('меню по правам', () => {
       'Команда: Сотрудники, Загрузка',
       'Календарь',
       'Документы',
-      'Финансы: Обзор, Начисления, Зарплата AdWave, Начисления Production, Ведомости Production, Экономика проектов, Сводный отчёт, Отчёт AdWave, Отчёт Production, Производственный календарь, Финансовые настройки',
+      'Финансы: Отчёты, Зарплата, Начисления, Экономика проектов, Настройки',
       'Справочники: Услуги, Пакеты, Направления, Единицы работ, Специализации, Ставки, Нормативы',
       'Настройки: Пользователи, Роли, Журнал доступов',
     ]);
@@ -42,7 +47,7 @@ describe('меню по правам', () => {
 
   it('финансист: финансовые настройки без реестра ставок и сотрудников-финансов', () => {
     expect(menuOf(FINANCIER)).toContain(
-      'Финансы: Обзор, Начисления, Зарплата AdWave, Начисления Production, Ведомости Production, Сводный отчёт, Отчёт AdWave, Производственный календарь, Финансовые настройки',
+      'Финансы: Отчёты, Зарплата, Начисления, Настройки',
     );
     expect(menuOf(FINANCIER)).toContain(
       'Справочники: Услуги, Пакеты, Направления, Единицы работ, Специализации',
@@ -61,7 +66,7 @@ describe('меню по правам', () => {
     // Схемы оплаты AdWave (ТЗ 2.1) — в финансовых настройках, по тому же праву
     expect(menuOf([{ permission: 'base_rates.read', scope: 'ALL' }])).toEqual([
       'Главная',
-      'Финансы: Финансовые настройки',
+      'Финансы: Настройки',
       'Справочники: Ставки',
     ]);
   });
@@ -82,7 +87,7 @@ describe('меню по правам', () => {
           scope: 'ALL',
         },
       ]),
-    ).toEqual(['Главная', 'Финансы: Финансовые настройки']);
+    ).toEqual(['Главная', 'Финансы: Настройки']);
   });
 
   it('администратор — учётные записи и справочники, без сделок и денег', () => {
@@ -102,7 +107,7 @@ describe('меню по правам', () => {
       'Задачи',
       'Команда: Сотрудники',
       'Документы',
-      'Финансы: Обзор, Начисления, Зарплата AdWave',
+      'Финансы: Зарплата, Начисления',
       'Справочники: Услуги, Пакеты, Направления, Единицы работ, Специализации',
     ]);
   });
@@ -205,7 +210,7 @@ describe('resolvePage', () => {
   it('финансы открывают первую доступную вкладку', () => {
     expect(resolvePage('/finance', allowsWith(FINANCIER))).toEqual({
       kind: 'redirect',
-      to: '/finance/overview',
+      to: '/finance/consolidated-report',
     });
     expect(
       resolvePage(
@@ -218,6 +223,21 @@ describe('resolvePage', () => {
         ]),
       ),
     ).toEqual({ kind: 'redirect', to: '/finance/settings' });
+  });
+
+  it('вкладки одной группы открываются по своим адресам', () => {
+    for (const slug of [
+      'adwave-report',
+      'production-report',
+      'adwave-payroll',
+      'production-payroll',
+      'production-statements',
+      'calendar',
+    ])
+      expect(resolvePage(`/finance/${slug}`, ops)).toMatchObject({
+        kind: 'page',
+        tab: { slug },
+      });
   });
 
   it('закрытый раздел или вкладка — 403', () => {

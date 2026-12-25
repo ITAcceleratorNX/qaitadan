@@ -22,7 +22,7 @@ export function DirectionSwitch({
   const [params] = useSearchParams();
   const { ownDirections } = useReferences();
   const production = ownDirections.filter((d) => !d.adwavePay);
-  if (ownDirections.length < 2) return null;
+  if (ownDirections.length === 0) return null;
   const link = (path: string, extra: Record<string, string> = {}) => {
     const next = new URLSearchParams({ tab, ...extra });
     for (const key of SHARED) {
@@ -32,7 +32,12 @@ export function DirectionSwitch({
     return `${path}?${next.toString()}`;
   };
   const items = [
-    { id: 'all', name: 'Оба направления', to: link(CONSOLIDATED) },
+    {
+      id: 'all',
+      // Доступно одно направление: рядом с его подробным отчётом — сводный вид
+      name: ownDirections.length > 1 ? 'Оба направления' : 'Сводный вид',
+      to: link(CONSOLIDATED),
+    },
     ...ownDirections.map((d) => {
       const own = d.adwavePay
         ? '/finance/adwave-report'

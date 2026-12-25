@@ -23,7 +23,7 @@ import { useStatementParams, type StatementParams } from './useStatementParams';
 import { StatementVersionSelect } from './StatementVersionSelect';
 
 /**
- * Финансы → Ведомости Production (ТЗ 3.3 §5): собрать из расчёта 3.2, проверить, утвердить
+ * Финансы → Зарплата → Production → Ведомости (ТЗ 3.3 §5): собрать из расчёта 3.2, проверить, утвердить
  * целиком, закрыть месяц и выгрузить. Итог вручную не вводится.
  */
 export default function ProductionStatementsPage() {

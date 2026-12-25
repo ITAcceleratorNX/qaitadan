@@ -27,11 +27,11 @@ export const NOT_CALCULATED: Record<
 /** Где пользователь исправляет причину. */
 export const FIX: Partial<Record<string, string>> = {
   CHECK_MISSING: 'договор или «Данные периода» на вкладке «Основное»',
-  PARAMETERS_MISSING: 'Финансы → финансовый профиль',
-  ADMIN_BASE_MISSING: 'Финансы → финансовый профиль',
+  PARAMETERS_MISSING: 'Финансы → Настройки',
+  ADMIN_BASE_MISSING: 'Финансы → Настройки',
   SALARY_BASE_MISSING: 'условия оплаты AdWave в карточке тимлида',
   LINES_NEED_REVIEW: 'вкладка «Команда» и данные периода',
-  MONTH_NOT_CALCULATED: 'Финансы → Зарплата AdWave → «Рассчитать»',
+  MONTH_NOT_CALCULATED: 'Финансы → Зарплата → AdWave → «Рассчитать»',
 };
 
 export const money = (value: string | null | undefined) =>

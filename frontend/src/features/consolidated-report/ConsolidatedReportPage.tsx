@@ -7,7 +7,7 @@ import { DirectionSwitch, type ReportTab } from './DirectionSwitch';
 import { ProjectsReport } from './ProjectsReport';
 
 /**
- * Финансы → Сводный отчёт (ТЗ 4.1): AdWave и Production вместе. Вкладку открывает право на её
+ * Финансы → Отчёты (ТЗ 4.1): AdWave и Production вместе. Вкладку открывает право на её
  * данные; какие направления вошли в отчёт, решает сервер.
  */
 export default function ConsolidatedReportPage() {
