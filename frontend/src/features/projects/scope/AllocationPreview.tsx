@@ -19,9 +19,9 @@ export function AllocationPreview({
   values: AllocationForm;
 }) {
   const volume = allocationVolume(values, item.plannedVolume ?? '0');
-  // Пока число не дописано, считать нечего
-  if (volume !== null && !isDecimal(volume)) return null;
-  if (values.mode === 'SHARE' && volume === null) return null;
+  // Число ещё не дописано: место подсказки сохраняется, чтобы окно не прыгало
+  if (volume === null ? values.mode === 'SHARE' : !isDecimal(volume))
+    return <div className="hint">Введите число — здесь появится остаток.</div>;
   const { rest, committed, belowCommitted } = checkAllocation(
     item,
     current,

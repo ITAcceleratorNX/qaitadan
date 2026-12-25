@@ -53,6 +53,8 @@ export function PayPercentModal({
     },
   });
   const source = useWatch({ control: form.control, name: 'source' });
+  const termHasNoSource =
+    row.payroll?.gaps?.includes('PAY_PERCENT_SOURCE_NOT_SET') ?? false;
   const save = useMutation({
     mutationFn: (values: PayPercentForm) => {
       const body = {
@@ -75,7 +77,11 @@ export function PayPercentModal({
   return (
     <Modal title={`Процент для оплаты: ${row.employeeName}`} onClose={onClose}>
       <Form form={form} onSubmit={save.mutateAsync}>
-        {volumes.length > 0 && <VolumeCell volumes={volumes} />}
+        {volumes.length > 0 && (
+          <div className="hint">
+            <VolumeCell volumes={volumes} />
+          </div>
+        )}
         <SelectField
           control={form.control}
           name="source"
@@ -86,6 +92,12 @@ export function PayPercentModal({
             ...options('payPercentSource'),
           ]}
         />
+        {source === '' && termHasNoSource && (
+          <p className="hint is-warning">
+            В условиях оплаты источник не выбран: процент останется
+            неуточнённым. Выберите источник здесь или в условиях.
+          </p>
+        )}
         {source === 'MANUAL' && (
           <DecimalField
             control={form.control}

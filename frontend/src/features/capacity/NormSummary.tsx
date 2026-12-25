@@ -31,7 +31,11 @@ export function NormSummary({
       (!directionId || row.direction.id === directionId),
   );
   return (
-    <div className="muted-line" aria-label="Нормативы" role="group">
+    <div
+      className="muted-line norm-summary"
+      aria-label="Нормативы"
+      role="group"
+    >
       <Link to="?tab=norms">Нормативы</Link>: {shown.length === 0 && <NotSet />}
       {shown.map(({ key, specialization, direction, sample, norm }) => (
         <div key={key}>

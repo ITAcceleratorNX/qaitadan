@@ -49,7 +49,9 @@ export function PayrollCell({
             {!fix ? (
               text
             ) : 'to' in fix ? (
-              <Link to={fix.to}>{text}</Link>
+              <Link to={fix.to} className="link-button">
+                {text}
+              </Link>
             ) : (
               <button
                 type="button"

@@ -271,6 +271,8 @@
 /* Поля форм */
 .field {
   display: grid;
+  /* Ошибка соседнего поля в ряду не сдвигает это поле */
+  align-content: start;
   gap: var(--space-2);
   margin-bottom: var(--space-5);
 }

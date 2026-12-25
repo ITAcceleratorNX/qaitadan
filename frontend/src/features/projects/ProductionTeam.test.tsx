@@ -320,6 +320,10 @@ describe('процент для оплаты', () => {
       within(row).getByRole('button', { name: 'Не выбран источник процента' }),
     );
     const dialog = await screen.findByRole('dialog');
+    // «Как в условиях» ничего не исправит, пока источника нет и там
+    expect(
+      within(dialog).getByText(/В условиях оплаты источник не выбран/),
+    ).toBeVisible();
     await user.click(
       within(dialog).getByRole('button', { name: /Откуда брать/ }),
     );
