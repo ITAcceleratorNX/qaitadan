@@ -15,6 +15,10 @@ import { adjustment } from '../../domain/accruals/adjustment';
 import { AdjustmentStore } from '../accrual-adjustments.service';
 import { AccrualStore, type StoredAccrual } from '../accrual-store';
 import { payrollDirection } from '../payroll-rules-query';
+import {
+  type AccrualTarget,
+  StatementLocks,
+} from '../payroll-statement/statement-locks';
 import { PayrollChanges } from './payroll-changes';
 
 export interface PayrollAdjustmentInput {
@@ -41,6 +45,7 @@ export class PayrollAdjustmentsService {
     private readonly accruals: AccrualStore,
     private readonly adjustments: AdjustmentStore,
     private readonly changes: PayrollChanges,
+    private readonly locks: StatementLocks,
     private readonly audit: AuditWriter,
   ) {}
 
@@ -83,8 +88,10 @@ export class PayrollAdjustmentsService {
         select: {
           accrualMonth: true,
           employeeId: true,
-          project: { select: { id: true, directionId: true } },
+          projectId: true,
+          project: { select: { directionId: true } },
           employee: { select: { directions: true } },
+          adjusts: { select: { kind: true } },
         },
       });
       const directions = row?.project
@@ -97,13 +104,16 @@ export class PayrollAdjustmentsService {
         )
       )
         throw new DomainError('NOT_FOUND');
-      await this.assertOpen(utcToBusinessDate(row.accrualMonth));
+      await this.assertOpen(utcToBusinessDate(row.accrualMonth), {
+        ...row,
+        toSalary: row.adjusts?.kind === 'SALARY',
+      });
       await this.accruals.claim(id, version);
       const before = await this.accruals.findById(id);
       if (before?.status !== 'DRAFT')
         throw new DomainError('CONCURRENT_MODIFICATION');
       const after = await this.accruals.cancel(id);
-      await this.changed(before, after, reason, row.project?.id);
+      await this.changed(before, after, reason, row.projectId ?? undefined);
     });
     return this.view(id);
   }
@@ -119,8 +129,17 @@ export class PayrollAdjustmentsService {
     }: PayrollAdjustmentInput,
   ): Promise<string> {
     const first = firstDayOfMonth(month);
-    await this.assertOpen(first);
-    await this.assertRecipient(directionId, first, employeeId, accrualId);
+    const line = await this.assertRecipient(
+      directionId,
+      first,
+      employeeId,
+      accrualId,
+    );
+    await this.assertOpen(first, {
+      employeeId,
+      projectId: line?.projectId ?? null,
+      toSalary: line?.kind === 'SALARY',
+    });
     const { amount, reason } = input;
     const after = accrualId
       ? await this.adjustLine(accrualId, first, input, actorUserId)
@@ -163,13 +182,16 @@ export class PayrollAdjustmentsService {
     );
   }
 
-  /** Человек и строка — из этого направления: право на другое поправку не открывает. */
+  /**
+   * Человек и строка — из этого направления: право на другое поправку не открывает. Возвращает
+   * исходную строку, если она есть.
+   */
   private async assertRecipient(
     directionId: string,
     month: BusinessDate,
     employeeId: string,
     accrualId: string | null,
-  ): Promise<void> {
+  ) {
     const db = this.txHost.tx;
     const member = { directions: { some: { directionId } } };
     if (accrualId) {
@@ -182,10 +204,10 @@ export class PayrollAdjustmentsService {
             { projectId: null, employee: member },
           ],
         },
-        select: { id: true },
+        select: { projectId: true, kind: true },
       });
       if (!line) throw new DomainError('NOT_FOUND');
-      return;
+      return line;
     }
     const recipient = await db.employee.findFirst({
       where: {
@@ -208,12 +230,17 @@ export class PayrollAdjustmentsService {
       select: { id: true },
     });
     if (!recipient) throw new DomainError('PAYROLL_RECIPIENT_UNAVAILABLE');
+    return null;
   }
 
   /** Блокирует месяц до конца транзакции: идущий расчёт и подтверждение ждут поправку. */
-  private async assertOpen(month: BusinessDate): Promise<void> {
+  private async assertOpen(
+    month: BusinessDate,
+    target: AccrualTarget,
+  ): Promise<void> {
     if ((await this.accruals.lockMonth(month)) !== 'OPEN')
       throw new DomainError('ACCRUAL_PERIOD_CLOSED');
+    await this.locks.assertOpen(month, target);
   }
 
   private async changed(

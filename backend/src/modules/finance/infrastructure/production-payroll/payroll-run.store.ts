@@ -6,8 +6,8 @@ import {
   businessDateToUtc,
   utcToBusinessDate as day,
 } from '../../../../platform/time/business-date';
-import type { AccrualPeriodState } from '../../application/accrual-store';
 import {
+  type MonthLock,
   type NewRun,
   PayrollRunStore,
 } from '../../application/production-payroll/payroll-run-store';
@@ -52,19 +52,34 @@ export class PrismaPayrollRunStore extends PayrollRunStore {
     return rows.map((row) => ({ ...row, month: day(row.month) }));
   }
 
-  async lockMonths(months: readonly string[]) {
+  async lockMonths(directionId: string, months: readonly string[]) {
     const days = [...months].sort().map(businessDateToUtc);
-    if (!days.length) return new Map<string, AccrualPeriodState>();
+    if (!days.length) return new Map<string, MonthLock>();
     await this.txHost.tx.accrualPeriod.createMany({
       data: days.map((month) => ({ month })),
       skipDuplicates: true,
     });
     const rows = await this.txHost.tx.$queryRaw<
-      { month: Date; status: AccrualPeriodState }[]
+      { month: Date; isOpen: boolean }[]
     >`
-      SELECT month, status::text AS status FROM accrual_periods
+      SELECT month, status = 'OPEN' AS "isOpen" FROM accrual_periods
       WHERE month = ANY(${days}::date[]) ORDER BY month FOR UPDATE`;
-    return new Map(rows.map((row) => [day(row.month), row.status]));
+    const statements = await this.txHost.tx.payrollStatement.findMany({
+      where: {
+        directionId,
+        month: { in: days },
+        status: { in: ['APPROVED', 'CLOSED'] },
+      },
+      select: { month: true },
+    });
+    const approved = new Set(statements.map(({ month }) => day(month)));
+    return new Map(
+      rows.map(({ month, isOpen }): [string, MonthLock] => {
+        const key = day(month);
+        if (!isOpen) return [key, 'PERIOD'];
+        return [key, approved.has(key) ? 'STATEMENT' : 'OPEN'];
+      }),
+    );
   }
 
   async confirm(id: string, at: Date) {

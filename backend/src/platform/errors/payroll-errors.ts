@@ -51,6 +51,21 @@ export const PAYROLL_ERRORS = {
     message:
       'Ведомость за этот месяц утверждена: суммы в ней не меняются. Оформите поправку в открытом месяце',
   },
+  PAYROLL_STATEMENT_OUTDATED: {
+    status: 409,
+    message:
+      'Данные расчёта изменились. Обновите ведомость и проверьте разницу',
+  },
+  PAYROLL_STATEMENT_BLOCKED: {
+    status: 409,
+    message:
+      'В ведомости есть строки, которые нужно исправить до отправки и утверждения',
+  },
+  PAYROLL_STATEMENT_SELF_APPROVAL: {
+    status: 409,
+    message:
+      'В ведомости есть ваша строка. По правилам направления её утверждает другой сотрудник',
+  },
   PAYROLL_PART_ALREADY_COUNTED: {
     status: 409,
     message:

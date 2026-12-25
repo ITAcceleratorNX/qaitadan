@@ -13,6 +13,7 @@ import {
   businessDateToUtc,
 } from '../../../../platform/time/business-date';
 import { AccrualStore } from '../accrual-store';
+import { StatementLocks } from '../payroll-statement/statement-locks';
 import { PayrollChanges } from './payroll-changes';
 
 export interface SalaryAmountInput {
@@ -33,6 +34,7 @@ export class SalaryAmountsService {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly accruals: AccrualStore,
     private readonly changes: PayrollChanges,
+    private readonly locks: StatementLocks,
     private readonly audit: AuditWriter,
   ) {}
 
@@ -62,6 +64,11 @@ export class SalaryAmountsService {
       await this.employee(access, P.ACCRUAL_CALCULATE, employeeId);
       if ((await this.accruals.lockMonth(month)) !== 'OPEN')
         throw new DomainError('ACCRUAL_PERIOD_CLOSED');
+      await this.locks.assertOpen(month, {
+        employeeId,
+        projectId: null,
+        toSalary: true,
+      });
       const [previous] = await this.versions(employeeId, month);
       if ((previous?.versionNo ?? null) !== expectedVersion)
         throw new DomainError('CONCURRENT_MODIFICATION');

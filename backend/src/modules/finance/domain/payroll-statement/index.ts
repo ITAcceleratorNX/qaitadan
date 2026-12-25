@@ -13,6 +13,7 @@ export {
   statementChanges,
 } from './changes';
 export * from './lifecycle';
+export { changesDifference, outdatedReason } from './outdated-reason';
 export {
   choiceFor,
   employeeHome,

@@ -5,7 +5,10 @@ import {
 } from '../../../../access/policy';
 import { DomainError } from '../../../../platform/errors/domain-error';
 import type { DatabaseClient } from '../../../../platform/records';
-import type { StatementRights } from '../../domain/payroll-statement';
+import type {
+  StatementMove,
+  StatementRights,
+} from '../../domain/payroll-statement';
 
 const INCLUDE = {
   direction: { select: { name: true } },
@@ -36,6 +39,14 @@ export async function accessibleStatement(
 }
 
 /** Каждое решение — отдельное право (ТЗ 3.3 §6). */
+export const MOVE_PERMISSION: Record<StatementMove, Permission> = {
+  SUBMIT: P.ACCRUAL_STATEMENT_SUBMIT,
+  RETURN: P.ACCRUAL_STATEMENT_RETURN,
+  APPROVE: P.ACCRUAL_APPROVE,
+  CLOSE: P.ACCRUAL_PERIOD_CLOSE,
+};
+
+/** Что может этот пользователь со всей ведомостью направления. */
 export function statementRights(
   access: AccessContext,
   directionId: string,
@@ -44,10 +55,10 @@ export function statementRights(
     access.allows(permission, directionId, {});
   return {
     FORM: can(P.ACCRUAL_CALCULATE),
-    SUBMIT: can(P.ACCRUAL_STATEMENT_SUBMIT),
-    RETURN: can(P.ACCRUAL_STATEMENT_RETURN),
-    APPROVE: can(P.ACCRUAL_APPROVE),
-    CLOSE: can(P.ACCRUAL_PERIOD_CLOSE),
+    SUBMIT: can(MOVE_PERMISSION.SUBMIT),
+    RETURN: can(MOVE_PERMISSION.RETURN),
+    APPROVE: can(MOVE_PERMISSION.APPROVE),
+    CLOSE: can(MOVE_PERMISSION.CLOSE),
     // В файле есть основания начислений, поэтому нужны оба права
     EXPORT: can(P.ACCRUAL_EXPORT) && can(P.ACCRUAL_BASIS_READ),
   };

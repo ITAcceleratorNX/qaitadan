@@ -6,6 +6,7 @@ import { inKzt } from '../domain/accruals/accrual-line';
 import { pieceLines } from '../domain/accruals/piece-line';
 import { AccrualRates } from './accrual-rates';
 import { AccrualStore, type CalculatedAccrual } from './accrual-store';
+import { StatementLocks } from './payroll-statement/statement-locks';
 import { PayrollChanges } from './production-payroll/payroll-changes';
 
 const RECALCULABLE = new Set(['DRAFT', 'NEEDS_REVIEW']);
@@ -22,6 +23,7 @@ export class PieceAccruals {
     private readonly rates: AccrualRates,
     private readonly audit: AuditWriter,
     private readonly changes: PayrollChanges,
+    private readonly locks: StatementLocks,
   ) {}
 
   async onAccepted(acceptanceId: string, actorUserId: string): Promise<void> {
@@ -53,6 +55,16 @@ export class PieceAccruals {
     const month = firstDayOfMonth(source.acceptedOn);
     if ((await this.store.lockMonth(month)) !== 'OPEN')
       throw new DomainError('ACCRUAL_PERIOD_CLOSED');
+    const { employeeId, projectId } = source;
+    // Ведомость месяца уже утверждена: работа принята, а сумма станет расхождением (ADR-37 п. 5)
+    if (
+      await this.locks.isLocked(month, {
+        employeeId,
+        projectId,
+        toSalary: false,
+      })
+    )
+      return;
     for (const { line, unitNo } of lines)
       await this.save({
         ...inKzt(line, fx),

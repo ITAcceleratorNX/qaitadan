@@ -23,6 +23,7 @@ import {
 } from '../../domain/production-payroll';
 import { FinanceMetrics } from '../finance-metrics';
 import { payrollDirection, PayrollRulesQuery } from '../payroll-rules-query';
+import { StatementWatch } from '../payroll-statement/statement-watch';
 import { PayrollEntries } from './payroll-entries';
 import {
   type MonthEvaluation,
@@ -81,6 +82,7 @@ export class PayrollRunsService {
     private readonly engine: PayrollMonthEngine,
     private readonly entries: PayrollEntries,
     private readonly rules: PayrollRulesQuery,
+    private readonly statements: StatementWatch,
     private readonly audit: AuditWriter,
     private readonly calendar: BusinessCalendar,
     private readonly clock: Clock,
@@ -152,6 +154,7 @@ export class PayrollRunsService {
         plans: item.evaluation.plans,
       });
     await this.runs.completeChanges(changes, this.clock.now());
+    await this.statements.returnOutdated(directionId, job.actorId);
     return results;
   }
 
@@ -163,11 +166,13 @@ export class PayrollRunsService {
     const active = new Map(
       (await this.runs.activeRuns(directionId)).map((run) => [run.month, run]),
     );
-    const states = await this.runs.lockMonths([
+    const states = await this.runs.lockMonths(directionId, [
       ...new Set([...active.keys(), ...(month ? [month] : [])]),
     ]);
-    if (month && states.get(month) !== 'OPEN')
-      throw new DomainError('ACCRUAL_PERIOD_CLOSED');
+    const requested = month ? states.get(month) : 'OPEN';
+    if (requested === 'STATEMENT')
+      throw new DomainError('PAYROLL_STATEMENT_LOCKED');
+    if (requested !== 'OPEN') throw new DomainError('ACCRUAL_PERIOD_CLOSED');
     if (month && expectedVersion !== undefined) {
       const currentVersion = active.get(month)?.versionNo ?? null;
       if (currentVersion !== expectedVersion)

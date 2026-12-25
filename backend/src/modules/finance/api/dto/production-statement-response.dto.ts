@@ -131,6 +131,11 @@ export class ProductionStatementResponse {
     description: 'Что этот пользователь может сделать сейчас',
   })
   allowedActions!: StatementAction[];
+  @ApiProperty({
+    description:
+      'true — утвердить должен другой: в ведомости есть строка этого пользователя, а правила направления это запрещают',
+  })
+  isSelfApprovalForbidden!: boolean;
   @ApiProperty({ type: String, nullable: true }) approvedByName!: string | null;
   @ApiProperty({ type: String, nullable: true }) approvedAt!: string | null;
   @ApiProperty({ type: String, nullable: true }) closedByName!: string | null;

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Metrics } from '../../../platform/monitoring/metrics';
+import type { StatementMove } from '../domain/payroll-statement';
 
 /** Бизнес-счётчики финансов (§13.2). Растут после фиксации транзакции. */
 @Injectable()
@@ -8,6 +9,7 @@ export class FinanceMetrics {
   private readonly exports;
   private readonly refreshes;
   private readonly productionRuns;
+  private readonly productionStatements;
 
   constructor(metrics: Metrics) {
     this.calculations = metrics.counter({
@@ -28,6 +30,11 @@ export class FinanceMetrics {
       help: 'Запуски расчёта зарплаты Production по способу и результату',
       labelNames: ['trigger', 'result'],
     });
+    this.productionStatements = metrics.counter({
+      name: 'production_payroll_statement_moves_total',
+      help: 'Решения по ведомостям Production: отправка, возврат, утверждение, закрытие',
+      labelNames: ['move'],
+    });
   }
 
   payrollRefreshed(result: 'succeeded' | 'failed'): void {
@@ -39,6 +46,10 @@ export class FinanceMetrics {
     result: 'succeeded' | 'failed',
   ): void {
     this.productionRuns.inc({ trigger, result });
+  }
+
+  productionStatement(move: StatementMove): void {
+    this.productionStatements.inc({ move });
   }
 
   monthCalculated(): void {

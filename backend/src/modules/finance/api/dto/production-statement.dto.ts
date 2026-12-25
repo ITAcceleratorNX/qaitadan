@@ -19,6 +19,7 @@ import {
   type ChangeBase,
   type VersionQuery,
 } from '../../application/payroll-statement/statement-lines-query';
+import type { StatementMoveRequest } from '../../application/payroll-statement/statement-moves.service';
 import type { StatementFilter } from '../../application/payroll-statement/statement-registry';
 import {
   RECIPIENT_TYPES,
@@ -50,6 +51,23 @@ export class ProductionStatementFormDto implements StatementFormRequest {
   @Min(1)
   expectedRevision!: number | null;
   @IdempotencyKey() idempotencyKey!: string;
+}
+
+export class ProductionStatementMoveDto implements StatementMoveRequest {
+  @ApiProperty({
+    minimum: 1,
+    description:
+      'Поле `version` ведомости на экране. Её успели изменить — 409 CONCURRENT_MODIFICATION',
+  })
+  @IsInt()
+  @Min(1)
+  version!: number;
+  @IdempotencyKey() idempotencyKey!: string;
+}
+export class ProductionStatementReturnDto extends ProductionStatementMoveDto {
+  @ApiProperty({ description: 'Что исправить: остаётся в истории' })
+  @Text(1000)
+  comment!: string;
 }
 
 export class ProductionStatementVersionQueryDto implements VersionQuery {

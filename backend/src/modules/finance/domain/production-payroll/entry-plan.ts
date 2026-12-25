@@ -45,6 +45,9 @@ export interface EntryPlan {
 }
 
 const RECALCULABLE = new Set(['DRAFT', 'NEEDS_REVIEW']);
+/** Начисление ещё можно пересчитать. */
+export const isRecalculable = ({ status }: Pick<StoredEntry, 'status'>) =>
+  RECALCULABLE.has(status);
 
 /** JSON из базы и из расчёта: порядок полей и пропущенные поля значения не имеют. */
 const sameJson = (a: unknown, b: unknown) =>
@@ -62,7 +65,7 @@ const sameResult = (
 
 function outcomeOf(line: EntryLine, stored: StoredEntry | undefined) {
   if (!stored || stored.status === 'CANCELLED') return 'NEW';
-  if (!RECALCULABLE.has(stored.status))
+  if (!isRecalculable(stored))
     return stored.amount === line.entry.line.amount ? 'UNCHANGED' : 'DIVERGES';
   return sameResult(line, stored) ? 'UNCHANGED' : 'CHANGED';
 }
@@ -83,7 +86,7 @@ export function planEntries(
       stored: row ?? null,
       detailsChanged:
         row !== undefined &&
-        RECALCULABLE.has(row.status) &&
+        isRecalculable(row) &&
         !sameJson(line.entry.line.breakdown, row.breakdown),
     };
   });
@@ -91,7 +94,7 @@ export function planEntries(
     if (row.status !== 'CANCELLED')
       plans.push({
         key: row.idempotencyKey,
-        outcome: RECALCULABLE.has(row.status) ? 'STALE' : 'DIVERGES',
+        outcome: isRecalculable(row) ? 'STALE' : 'DIVERGES',
         line: null,
         stored: row,
         detailsChanged: false,

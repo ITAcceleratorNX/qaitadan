@@ -198,6 +198,11 @@ const EXPECTED_ACCESS: Readonly<Record<string, string>> = {
   'GET /finance/production-payroll/statements/months/:month': 'accrual.read',
   'POST /finance/production-payroll/statements': 'accrual.calculate',
   'GET /finance/production-payroll/statements/:id': 'accrual.read',
+  'POST /finance/production-payroll/statements/:id/submit':
+    'accrual.statement.submit',
+  'POST /finance/production-payroll/statements/:id/return':
+    'accrual.statement.return',
+  'POST /finance/production-payroll/statements/:id/approve': 'accrual.approve',
   'GET /finance/production-payroll/statements/:id/versions': 'accrual.read',
   'GET /finance/production-payroll/statements/:id/events': 'accrual.read',
   'GET /finance/production-payroll/statements/:id/recipients': 'accrual.read',

@@ -33,11 +33,16 @@ import { PrismaPayrollRunStore } from './infrastructure/production-payroll/payro
 import { ProductionStatementsController } from './api/production-statements.controller';
 import { PayrollStatementsService } from './application/payroll-statement/payroll-statements.service';
 import { StatementContents } from './application/payroll-statement/statement-content';
+import { StatementDecisions } from './application/payroll-statement/statement-decisions';
 import { StatementLinesQuery } from './application/payroll-statement/statement-lines-query';
+import { StatementLocks } from './application/payroll-statement/statement-locks';
+import { StatementMovesService } from './application/payroll-statement/statement-moves.service';
 import { StatementQuery } from './application/payroll-statement/statement-query';
 import { StatementRegistry } from './application/payroll-statement/statement-registry';
+import { SelfApproval } from './application/payroll-statement/statement-self-approval';
 import { StatementSources } from './application/payroll-statement/statement-sources';
 import { StatementStore } from './application/payroll-statement/statement-store';
+import { StatementWatch } from './application/payroll-statement/statement-watch';
 import { PrismaStatementRegistry } from './infrastructure/payroll-statement/statement.registry';
 import { PrismaStatementSources } from './infrastructure/payroll-statement/statement.sources';
 import { PrismaStatementStore } from './infrastructure/payroll-statement/statement.store';
@@ -197,6 +202,11 @@ import { FinancialParametersService } from './application/financial-parameters.s
     StatementQuery,
     StatementLinesQuery,
     PayrollStatementsService,
+    StatementMovesService,
+    StatementDecisions,
+    StatementWatch,
+    StatementLocks,
+    SelfApproval,
     { provide: StatementSources, useClass: PrismaStatementSources },
     { provide: StatementStore, useClass: PrismaStatementStore },
     { provide: StatementRegistry, useClass: PrismaStatementRegistry },

@@ -12,6 +12,7 @@ import {
   type AdjustmentAmounts,
 } from '../domain/accruals/adjustment';
 import { AccrualStore, type StoredAccrual } from './accrual-store';
+import { StatementLocks } from './payroll-statement/statement-locks';
 
 export interface AdjustmentInput {
   /** Подписанная дельта в валюте исходной строки. */
@@ -28,10 +29,16 @@ export interface GeneralAdjustment {
   readonly actorUserId: string;
 }
 
+/** Исходная строка вместе с тем, чья она: по этому находят ведомость месяца. */
+export type LockedSource = AdjustedSource & {
+  readonly employeeId: string;
+  readonly projectId: string | null;
+};
+
 /** Корректировки утверждённых начислений (ADR-29 D6). */
 export abstract class AdjustmentStore {
   /** Исходная строка FOR UPDATE: номера корректировок и итог основания считаются по очереди. */
-  abstract lockSource(id: string): Promise<AdjustedSource | null>;
+  abstract lockSource(id: string): Promise<LockedSource | null>;
   abstract create(
     sourceId: string,
     month: BusinessDate,
@@ -49,6 +56,7 @@ export class AccrualAdjustmentsService {
     private readonly accruals: AccrualStore,
     private readonly audit: AuditWriter,
     private readonly calendar: BusinessCalendar,
+    private readonly locks: StatementLocks,
   ) {}
 
   /** Корректировка — черновик текущего открытого месяца; утверждается вместе с ним. */
@@ -59,6 +67,10 @@ export class AccrualAdjustmentsService {
       throw new DomainError('ACCRUAL_PERIOD_CLOSED');
     const source = await this.store.lockSource(id);
     if (!source) throw new DomainError('NOT_FOUND');
+    await this.locks.assertOpen(month, {
+      ...source,
+      toSalary: source.kind === 'SALARY',
+    });
     const amounts = adjustment(source, input.amount);
     if (typeof amounts === 'string') throw new DomainError(amounts);
     const after = await this.store.create(

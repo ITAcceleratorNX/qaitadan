@@ -1,8 +1,9 @@
 import type { BusinessDate } from '../../../../platform/time/business-date';
 import type { RunLine } from '../../domain/production-payroll';
-import type { AccrualPeriodState } from '../accrual-store';
 
 export type RunTrigger = 'MANUAL' | 'AUTO';
+/** OPEN — месяц считается; PERIOD — подтверждён по компании; STATEMENT — утверждена ведомость. */
+export type MonthLock = 'OPEN' | 'PERIOD' | 'STATEMENT';
 
 /** Действующая версия расчёта месяца. */
 export interface ActiveRun {
@@ -40,8 +41,9 @@ export abstract class PayrollRunStore {
    * ждут расчёт, а два расчёта не блокируют друг друга накрест.
    */
   abstract lockMonths(
+    directionId: string,
     months: readonly BusinessDate[],
-  ): Promise<ReadonlyMap<BusinessDate, AccrualPeriodState>>;
+  ): Promise<ReadonlyMap<BusinessDate, MonthLock>>;
   /** Результат прежний: отмечается только время проверки. */
   abstract confirm(id: string, at: Date): Promise<void>;
   /** Новая версия вместо действующей; прежняя остаётся в истории. */

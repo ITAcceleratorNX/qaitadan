@@ -7,7 +7,6 @@ import {
   pageWindow,
   toPage,
 } from '../../../../platform/http/page';
-import { MoneyDecimal } from '../../../../platform/money/money';
 import { BusinessCalendar } from '../../../../platform/time/business-calendar';
 import {
   type BusinessDate,
@@ -16,8 +15,8 @@ import {
 } from '../../../../platform/time/business-date';
 import {
   allowedActions,
+  changesDifference,
   isLocked,
-  type LineChange,
   statementBlockers,
   statementChanges,
   type StatementTotals,
@@ -35,17 +34,12 @@ import {
 } from './statement-access';
 import { type StatementContent, StatementContents } from './statement-content';
 import { StatementRegistry } from './statement-registry';
+import { SelfApproval } from './statement-self-approval';
 
 const VERSION_INCLUDE = {
   createdBy: { select: { fullName: true } },
   run: { select: { id: true, versionNo: true } },
 } as const;
-
-/** На сколько изменится выплата, если принять эти изменения. */
-export const changesDifference = (changes: readonly LineChange[]) =>
-  changes
-    .reduce((sum, { difference }) => sum.plus(difference), new MoneyDecimal(0))
-    .toFixed(2);
 
 /** Ведомость месяца: статус, актуальность, итоги целиком и доступные действия (ТЗ 3.3 §5). */
 @Injectable()
@@ -54,6 +48,7 @@ export class StatementQuery {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly contents: StatementContents,
     private readonly registry: StatementRegistry,
+    private readonly selfApproval: SelfApproval,
     private readonly calendar: BusinessCalendar,
   ) {}
 
@@ -91,7 +86,7 @@ export class StatementQuery {
     const db = this.txHost.tx;
     const row = await accessibleStatement(db, access, P.ACCRUAL_READ, id);
     const month = utcToBusinessDate(row.month);
-    const [version, state] = await Promise.all([
+    const [version, state, isApprovalForbidden] = await Promise.all([
       db.payrollStatementVersion.findUniqueOrThrow({
         where: {
           statementId_revision: { statementId: id, revision: row.revision },
@@ -99,6 +94,7 @@ export class StatementQuery {
         include: VERSION_INCLUDE,
       }),
       isLocked(row.status) ? null : this.contents.build(row.directionId, month),
+      this.selfApproval.isForbidden({ ...row, month }, access.userId),
     ]);
     const totals = version.totals as unknown as StatementTotals;
     const isCurrent =
@@ -112,6 +108,7 @@ export class StatementQuery {
           totals,
           mismatchCount: mismatches.length,
         });
+    const rights = statementRights(access, row.directionId);
     return {
       ...presentHead(row),
       run: version.run,
@@ -126,9 +123,11 @@ export class StatementQuery {
         : [],
       // Утвердить месяц до его конца можно, но поздние работы станут расхождениями
       isMonthOver: lastDayOfMonth(month) < this.calendar.today(),
+      // Кнопку скрываем вместе с причиной: в ведомости есть строка самого пользователя
+      isSelfApprovalForbidden: rights.APPROVE && isApprovalForbidden,
       allowedActions: allowedActions(
         row.status,
-        statementRights(access, row.directionId),
+        { ...rights, APPROVE: rights.APPROVE && !isApprovalForbidden },
         blockers,
       ),
     };

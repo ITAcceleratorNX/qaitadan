@@ -1,4 +1,4 @@
-import type { EntryPlan } from './entry-plan';
+import { type EntryPlan, isRecalculable } from './entry-plan';
 import type { PayrollLine } from './types';
 
 /** Почему утверждённая сумма отличается от нового расчёта. */
@@ -56,7 +56,10 @@ export function runLines(
     ...lines.map((line) => {
       const plan = byKey.get(line.key);
       if (plan?.stored?.status === 'APPROVED') return approvedLine(line, plan);
-      if (locked && line.entry && line.amount !== null) return lateLine(line);
+      // Черновик в закрытом месяце — оклад, который утвердит ведомость другого направления
+      const isOpen = plan?.stored && isRecalculable(plan.stored);
+      if (locked && !isOpen && line.entry && line.amount !== null)
+        return lateLine(line);
       return ownLine(line, approved.has(line.accrualId ?? ''));
     }),
     ...plans.flatMap(({ key, outcome, stored }) =>

@@ -50,4 +50,24 @@ export abstract class StatementStore {
     input: NewRevision,
   ): Promise<{ readonly id: string; readonly revision: number }>;
   abstract addEvent(event: StatementEvent): Promise<void>;
+  /** Ведомости направления на проверке, по месяцам. */
+  abstract lockOnReview(directionId: string): Promise<StatementHead[]>;
+  /** Новый статус; у утверждения и закрытия — автор и время. */
+  abstract changeStatus(
+    id: string,
+    change: {
+      readonly to: StatementStatus;
+      readonly actorId: string;
+      readonly at: Date;
+    },
+  ): Promise<void>;
+  /**
+   * Утверждает начисления и закрепляет их за ведомостью. Возвращает только те, что ещё ни за
+   * какой не закреплены: сколько их должно быть, знает вызывающий.
+   */
+  abstract approveAccruals(
+    statementId: string,
+    accrualIds: readonly string[],
+    by: { readonly actorId: string; readonly at: Date },
+  ): Promise<{ readonly id: string; readonly from: string }[]>;
 }

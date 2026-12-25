@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { TestApp } from './app';
 import { type ApiClient, dataOf } from './http';
 import { DECEMBER, payrollStand } from './production-payroll';
+import { createRole, loginWithRole } from './role-settings';
+import { Role } from './roles';
+import { salesActor } from './sales';
 
 export const STATEMENTS = '/finance/production-payroll/statements';
 
@@ -35,7 +38,16 @@ export interface StatementView {
   readonly blockers: string[];
   readonly mismatches: { readonly key: string; readonly reason: string }[];
   readonly isMonthOver: boolean;
+  readonly isSelfApprovalForbidden: boolean;
   readonly allowedActions: string[];
+  readonly approvedByName: string | null;
+}
+export interface StatementEventView {
+  readonly action: string;
+  readonly revision: number;
+  readonly fromStatus: string | null;
+  readonly toStatus: string;
+  readonly reason: string | null;
 }
 export interface StatementMonthView {
   readonly run: { readonly id: string; readonly versionNo: number } | null;
@@ -149,6 +161,73 @@ export async function statementStand(t: TestApp) {
   const lines = async (id: string, query: Record<string, string> = {}) =>
     (await read<PageView<StatementLineView>>(id, '/lines', query)).items;
 
-  return { ...payroll, month, request, form, compose, read, lines };
+  /** Роль с решениями по ведомости: по умолчанию утверждение никому не выдано. */
+  const decider = async (...resources: string[]) => {
+    const ceo = (await salesActor(t, [Role.CEO])).api;
+    const { id } = await createRole(ceo, {
+      grants: [
+        { resource: 'accruals', level: 'BASIS', scope: 'ALL' },
+        ...resources.map((resource) => ({
+          resource,
+          level: 'ALLOWED',
+          scope: 'ALL',
+        })),
+      ],
+    });
+    return loginWithRole(t, id);
+  };
+  const approver = await decider(
+    'accrual_calculation',
+    'accrual_approval',
+    'accrual_period_close',
+    'payroll_statement_return',
+  );
+  type Move = 'submit' | 'return' | 'approve' | 'close';
+  /** Решение по ведомости: по умолчанию — от того, кому оно положено, и по текущей версии. */
+  const decide = async (
+    id: string,
+    move: Move,
+    body: object = {},
+    api: ApiClient = move === 'submit' ? financier.api : approver.api,
+  ) =>
+    api.post(`${STATEMENTS}/${id}/${move}`, {
+      version: (
+        await t.prisma.payrollStatement.findUniqueOrThrow({ where: { id } })
+      ).version,
+      idempotencyKey: randomUUID(),
+      ...(move === 'return' ? { comment: 'Проверьте ставку' } : {}),
+      ...body,
+    });
+  const move = async (id: string, ...steps: Move[]) => {
+    let view: StatementView | undefined;
+    for (const step of steps) {
+      const response = await decide(id, step);
+      if (response.status !== 200)
+        throw new Error(`${step}: ${JSON.stringify(response.body)}`);
+      view = dataOf<StatementView>(response);
+    }
+    if (!view) throw new Error('No steps');
+    return view;
+  };
+
+  const events = async (id: string) =>
+    (await read<PageView<StatementEventView>>(id, '/events')).items;
+
+  return {
+    ...payroll,
+    /** Строки версии расчёта 3.2 по получателю. */
+    runLines: payroll.lines,
+    month,
+    events,
+    request,
+    form,
+    compose,
+    read,
+    lines,
+    decider,
+    approver,
+    decide,
+    move,
+  };
 }
 export type StatementStand = Awaited<ReturnType<typeof statementStand>>;

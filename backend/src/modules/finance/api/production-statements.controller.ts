@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -21,7 +22,12 @@ import {
 import { PageQueryDto } from '../../../platform/http/page';
 import { PayrollStatementsService } from '../application/payroll-statement/payroll-statements.service';
 import { StatementLinesQuery } from '../application/payroll-statement/statement-lines-query';
+import {
+  type StatementMoveRequest,
+  StatementMovesService,
+} from '../application/payroll-statement/statement-moves.service';
 import { StatementQuery } from '../application/payroll-statement/statement-query';
+import type { StatementMove } from '../domain/payroll-statement';
 import { PayrollDirectionQueryDto } from './dto/production-payroll.dto';
 import {
   ProductionStatementChangeResponse,
@@ -38,6 +44,8 @@ import {
   ProductionStatementChangesQueryDto,
   ProductionStatementFilterDto,
   ProductionStatementFormDto,
+  ProductionStatementMoveDto,
+  ProductionStatementReturnDto,
   ProductionStatementRowsQueryDto,
   ProductionStatementVersionQueryDto,
 } from './dto/production-statement.dto';
@@ -51,6 +59,7 @@ import { ParseMonthPipe } from './finance-params';
 export class ProductionStatementsController {
   constructor(
     private readonly statements: PayrollStatementsService,
+    private readonly moves: StatementMovesService,
     private readonly query: StatementQuery,
     private readonly rows: StatementLinesQuery,
   ) {}
@@ -185,5 +194,64 @@ export class ProductionStatementsController {
     @Query() query: ProductionStatementChangesQueryDto,
   ) {
     return this.rows.changes(access, id, query);
+  }
+
+  @Post(':id/submit')
+  @HttpCode(200)
+  @RequirePermission(P.ACCRUAL_STATEMENT_SUBMIT)
+  @ApiOperation({
+    summary: 'Отправить ведомость на проверку',
+    description:
+      'Сначала обновляет расчёт. Данные изменились — 409 PAYROLL_STATEMENT_OUTDATED, есть неисправленные строки — 409 PAYROLL_STATEMENT_BLOCKED с кодами причин.',
+  })
+  @ApiDataResponse(ProductionStatementResponse)
+  submit(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ProductionStatementMoveDto,
+  ) {
+    return this.move(access, id, 'SUBMIT', body);
+  }
+
+  @Post(':id/return')
+  @HttpCode(200)
+  @RequirePermission(P.ACCRUAL_STATEMENT_RETURN)
+  @ApiOperation({
+    summary: 'Вернуть ведомость в черновик с комментарием',
+  })
+  @ApiDataResponse(ProductionStatementResponse)
+  returnToDraft(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ProductionStatementReturnDto,
+  ) {
+    return this.move(access, id, 'RETURN', body);
+  }
+
+  @Post(':id/approve')
+  @HttpCode(200)
+  @RequirePermission(P.ACCRUAL_APPROVE)
+  @ApiOperation({
+    summary: 'Утвердить ведомость и её начисления',
+    description:
+      'Проверяет то же, что отправка. Если данные изменились, ведомость возвращается в черновик, а ответ — 409 PAYROLL_STATEMENT_OUTDATED.',
+  })
+  @ApiDataResponse(ProductionStatementResponse)
+  approve(
+    @CurrentAccess() access: AccessContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ProductionStatementMoveDto,
+  ) {
+    return this.move(access, id, 'APPROVE', body);
+  }
+
+  private async move(
+    access: AccessContext,
+    id: string,
+    move: StatementMove,
+    body: StatementMoveRequest,
+  ) {
+    await this.moves.move(access, id, move, body);
+    return this.query.view(access, id);
   }
 }

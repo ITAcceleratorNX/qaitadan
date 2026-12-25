@@ -19,11 +19,9 @@ import {
 import {
   AdjustmentStore,
   type GeneralAdjustment,
+  type LockedSource,
 } from '../application/accrual-adjustments.service';
-import type {
-  AdjustedSource,
-  AdjustmentAmounts,
-} from '../domain/accruals/adjustment';
+import type { AdjustmentAmounts } from '../domain/accruals/adjustment';
 
 const STORED = {
   id: true,
@@ -255,7 +253,7 @@ export class PrismaAdjustmentStore extends AdjustmentStore {
     super();
   }
 
-  async lockSource(id: string): Promise<AdjustedSource | null> {
+  async lockSource(id: string): Promise<LockedSource | null> {
     const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM accruals WHERE id = ${id}::uuid FOR UPDATE`;
     if (locked.length === 0) return null;
@@ -269,6 +267,8 @@ export class PrismaAdjustmentStore extends AdjustmentStore {
     ]);
     return {
       id: row.id,
+      employeeId: row.employeeId,
+      projectId: row.projectId,
       kind: row.kind,
       status: row.status,
       accrualMonth: utcToBusinessDate(row.accrualMonth),

@@ -14,8 +14,10 @@ import {
 } from '../domain/production-payroll';
 import { AccrualPeriodStore, type PeriodRow } from './accrual-period-store';
 import { FinanceMetrics } from './finance-metrics';
+import { StatementLocks } from './payroll-statement/statement-locks';
 import { PayrollEntries } from './production-payroll/payroll-entries';
 import { PayrollMonthEngine } from './production-payroll/payroll-month-engine';
+import { PayrollRunStore } from './production-payroll/payroll-run-store';
 import {
   PayrollRunsService,
   RUN_TRANSACTION,
@@ -98,8 +100,10 @@ export class AccrualPeriodsService {
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly periods: AccrualPeriodStore,
     private readonly runs: PayrollRunsService,
+    private readonly runStore: PayrollRunStore,
     private readonly engine: PayrollMonthEngine,
     private readonly entries: PayrollEntries,
+    private readonly locks: StatementLocks,
     private readonly audit: AuditWriter,
     private readonly calendar: BusinessCalendar,
     private readonly clock: Clock,
@@ -108,8 +112,11 @@ export class AccrualPeriodsService {
 
   @Transactional()
   async preview(month: string): Promise<MonthCalculation> {
-    const { plans } = await this.engine.evaluate('ALL', month);
-    return this.view(month, plans);
+    const plans: EntryPlan[] = [];
+    for (const directionId of await this.openDirections(month))
+      plans.push(...(await this.engine.evaluate({ directionId }, month)).plans);
+    const others = await this.engine.evaluate('OUTSIDE', month);
+    return this.view(month, withoutRepeats([...plans, ...others.plans]));
   }
 
   async calculate(
@@ -126,7 +133,10 @@ export class AccrualPeriodsService {
   private async write(access: AccessContext, month: string) {
     const actorId = access.userId;
     const plans: EntryPlan[] = [];
-    for (const directionId of await this.periods.productionDirections()) {
+    // Сразу все: иначе этот расчёт и запуск одного направления ждали бы друг друга
+    for (const directionId of await this.periods.productionDirections())
+      await this.runStore.lockDirection(directionId);
+    for (const directionId of await this.openDirections(month)) {
       const results = await this.runs.refresh({
         directionId,
         month,
@@ -142,6 +152,15 @@ export class AccrualPeriodsService {
     await this.entries.cancelStale(others.plans);
     await this.entries.save(others.plans, actorId);
     return this.view(month, withoutRepeats([...plans, ...others.plans]));
+  }
+
+  /** Месяц с утверждённой ведомостью направления расчёт компании не трогает. */
+  private async openDirections(month: string): Promise<string[]> {
+    const open: string[] = [];
+    for (const directionId of await this.periods.productionDirections())
+      if (!(await this.locks.isMonthLocked(directionId, month)))
+        open.push(directionId);
+    return open;
   }
 
   private async view(
@@ -162,6 +181,7 @@ export class AccrualPeriodsService {
   @Transactional()
   async confirm(access: AccessContext, month: string, version: number) {
     const period = await this.claim(month, version, 'OPEN');
+    await this.locks.assertNoStatements(month);
     if (this.calendar.today() <= lastDayOfMonth(month))
       throw new DomainError('ACCRUAL_PERIOD_NOT_ENDED');
     const readiness = await this.periods.readiness(month);
