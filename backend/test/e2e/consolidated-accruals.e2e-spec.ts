@@ -55,7 +55,11 @@ interface Row extends Amounts {
   employeeId: string;
   state: string;
   conflicts: string[];
-  directions: (Amounts & { directionId: string; salaryPlace: string })[];
+  directions: (Amounts & {
+    directionId: string;
+    salaryPlace: string;
+    accrued: string | null;
+  })[];
 }
 interface Recipient extends Row {
   detailed: boolean;
@@ -225,6 +229,9 @@ describe('Сводные начисления AdWave и Production (e2e)', () =>
         [adwave, 'ELSEWHERE'],
         ['420000.00', 'HERE'],
       ]),
+    );
+    expect(row?.directions.find((d) => d.salaryPlace === 'HERE')?.accrued).toBe(
+      '420000.00',
     );
     const { lines, detailed } = await recipient();
     expect(detailed).toBe(true);

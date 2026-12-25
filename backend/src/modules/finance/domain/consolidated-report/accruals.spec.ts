@@ -113,6 +113,24 @@ describe('сводные начисления месяца', () => {
     expect(preliminary).toBe(false);
   });
 
+  it('до ведомости выплаты нет, а начислено по направлению — вместе с окладом', () => {
+    const lines = [
+      salary(ADWAVE, '250000.00'),
+      line(ADWAVE, '45600.40'),
+      line(ADWAVE, '-100.00', { component: 'ADJUSTMENT', kind: 'PENALTY' }),
+      line(ADWAVE, '4000.00', { section: 'INCOMING' }),
+      line(ADWAVE, '9000.00', { section: 'FUTURE' }),
+    ];
+    const draft = source(ADWAVE, lines, { hasStatement: false, locked: false });
+    expect(report([draft]).rows[0]?.directions[0]).toMatchObject({
+      payable: null,
+      accrued: '295500',
+      salaryPlace: 'HERE',
+    });
+    const unknown = source(ADWAVE, [line(ADWAVE, null)]);
+    expect(report([unknown]).rows[0]?.directions[0]?.accrued).toBeNull();
+  });
+
   it('отбор по проекту: 70 000, а оклад и выплата месяца не раскрыты', () => {
     const { rows, employees } = report(BOTH, { projectId: 'first' });
     expect(rows[0]).toMatchObject({

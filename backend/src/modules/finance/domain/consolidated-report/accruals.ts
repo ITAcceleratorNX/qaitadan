@@ -55,6 +55,8 @@ export interface DirectionPay extends PayValues {
   readonly directionId: string;
   readonly state: AccrualState;
   readonly salaryPlace: SalaryPlace;
+  /** Оклад, переменная часть и поправки месяца без остатков: известно и до ведомости */
+  readonly accrued: string | null;
 }
 export interface PayRow extends PayValues {
   /** Сотрудник и партнёр с одним ID — разные строки */
@@ -278,6 +280,12 @@ function exactRow(
         ),
         state: stateOf(review(source.direction.id), source.locked),
         salaryPlace: byProject ? ('NONE' as const) : seenFrom(lines, own),
+        accrued: byProject
+          ? null
+          : text(
+              known(lines.filter((l) => l.section === 'CURRENT')),
+              source.direction.kind,
+            ),
       })),
       projects: [
         ...new Map(

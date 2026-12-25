@@ -76699,6 +76699,11 @@
               "UNDECIDED",
               "NONE"
             ]
+          },
+          "accrued": {
+            "type": "string",
+            "nullable": true,
+            "description": "Начислено за месяц без остатков: оклад, переменная часть и поправки. Есть и до ведомости; null — при отборе по проекту или если рассчитать нельзя"
           }
         },
         "required": [
@@ -76711,7 +76716,8 @@
           "projectAmount",
           "directionId",
           "state",
-          "salaryPlace"
+          "salaryPlace",
+          "accrued"
         ]
       },
       "PayIssueResponse": {
