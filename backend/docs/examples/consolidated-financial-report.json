@@ -1,0 +1,1592 @@
+{
+  "описание": "Ответы API сводного отчёта на вымышленных данных. Экономика: полный период, период без согласованной ставки, период AdWave. Начисления: сотрудник двух направлений, партнёр, отбор по проекту. Версии и ключи те же, что в файлах Consolidated_*.xlsx.",
+  "projects": {
+    "GET /analytics/consolidated-finance/projects/summary?from=2026-11-01&to=2026-11-30": {
+      "version": "5f982785a5549a1ab4de990cd12961f3",
+      "currency": "KZT",
+      "state": "CURRENT",
+      "updatedAt": "2026-12-25T15:42:59.118Z",
+      "unavailable": false,
+      "canExport": true,
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "available": 4,
+      "directions": [
+        {
+          "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+          "name": "Qaitadan",
+          "kind": "PRODUCTION",
+          "status": "OK",
+          "state": "CURRENT",
+          "updatedAt": "2026-12-25T15:42:59.118Z",
+          "version": "d61d71d31ae6265f51d9a8ae9f0c582e",
+          "periods": 3,
+          "incomplete": 1,
+          "totals": {
+            "check": {
+              "value": "1400000.00",
+              "included": 3,
+              "total": 3
+            },
+            "fot": {
+              "value": "369875.00",
+              "included": 2,
+              "total": 3
+            },
+            "contractors": {
+              "value": "40000.00",
+              "included": 3,
+              "total": 3
+            },
+            "tax": {
+              "value": "42000.00",
+              "included": 3,
+              "total": 3
+            },
+            "admin": {
+              "value": "481250.00",
+              "included": 3,
+              "total": 3
+            },
+            "cost": {
+              "value": "858375.00",
+              "included": 2,
+              "total": 3
+            },
+            "margin": {
+              "value": "341625.00",
+              "included": 2,
+              "total": 3
+            },
+            "marginPct": {
+              "value": "0.2846875000",
+              "included": 2,
+              "total": 3
+            }
+          },
+          "comparison": {
+            "check": {
+              "plan": "900000.00",
+              "fact": "900000.00",
+              "deviation": "0.00",
+              "included": 1
+            },
+            "fot": {
+              "plan": "142000.00",
+              "fact": "152000.00",
+              "deviation": "10000.00",
+              "included": 1
+            },
+            "contractors": {
+              "plan": "40000.00",
+              "fact": "40000.00",
+              "deviation": "0.00",
+              "included": 1
+            },
+            "tax": {
+              "plan": "27000.00",
+              "fact": "27000.00",
+              "deviation": "0.00",
+              "included": 1
+            },
+            "admin": {
+              "plan": "309375.00",
+              "fact": "309375.00",
+              "deviation": "0.00",
+              "included": 1
+            },
+            "cost": {
+              "plan": "518375.00",
+              "fact": "528375.00",
+              "deviation": "10000.00",
+              "included": 1
+            },
+            "margin": {
+              "plan": "381625.00",
+              "fact": "371625.00",
+              "deviation": "-10000.00",
+              "included": 1
+            },
+            "marginPct": {
+              "plan": "0.4240277778",
+              "fact": "0.4129166667",
+              "deviation": "-1.11",
+              "included": 1
+            }
+          },
+          "marginCheck": "1200000.00",
+          "unlinked": {
+            "count": 0,
+            "amount": "0.00"
+          }
+        },
+        {
+          "id": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+          "name": "Adwave",
+          "kind": "ADWAVE",
+          "status": "OK",
+          "state": "CURRENT",
+          "updatedAt": "2026-12-25T15:43:00.816Z",
+          "version": "df25c44bd67062db0ba132d49285813f",
+          "periods": 1,
+          "incomplete": 0,
+          "totals": {
+            "check": {
+              "value": "150.25",
+              "included": 1,
+              "total": 1
+            },
+            "fot": {
+              "value": "155000.00",
+              "included": 1,
+              "total": 1
+            },
+            "contractors": {
+              "value": null,
+              "included": 0,
+              "total": 0
+            },
+            "tax": {
+              "value": "4.51",
+              "included": 1,
+              "total": 1
+            },
+            "admin": {
+              "value": "51.65",
+              "included": 1,
+              "total": 1
+            },
+            "cost": {
+              "value": "155056.16",
+              "included": 1,
+              "total": 1
+            },
+            "margin": {
+              "value": "-154905.91",
+              "included": 1,
+              "total": 1
+            },
+            "marginPct": {
+              "value": "-1030.9877537438",
+              "included": 1,
+              "total": 1
+            }
+          },
+          "comparison": {
+            "check": {
+              "plan": null,
+              "fact": null,
+              "deviation": null,
+              "included": 0
+            },
+            "fot": {
+              "plan": null,
+              "fact": null,
+              "deviation": null,
+              "included": 0
+            },
+            "contractors": {
+              "plan": null,
+              "fact": null,
+              "deviation": null,
+              "included": 0
+            },
+            "tax": {
+              "plan": null,
+              "fact": null,
+              "deviation": null,
+              "included": 0
+            },
+            "admin": {
+              "plan": null,
+              "fact": null,
+              "deviation": null,
+              "included": 0
+            },
+            "cost": {
+              "plan": null,
+              "fact": null,
+              "deviation": null,
+              "included": 0
+            },
+            "margin": {
+              "plan": null,
+              "fact": null,
+              "deviation": null,
+              "included": 0
+            },
+            "marginPct": {
+              "plan": null,
+              "fact": null,
+              "deviation": null,
+              "included": 0
+            }
+          },
+          "marginCheck": "150.25",
+          "unlinked": null
+        }
+      ],
+      "total": {
+        "periods": 4,
+        "incomplete": 1,
+        "totals": {
+          "check": {
+            "value": "1400150.25",
+            "included": 4,
+            "total": 4
+          },
+          "fot": {
+            "value": "524875.00",
+            "included": 3,
+            "total": 4
+          },
+          "contractors": {
+            "value": "40000.00",
+            "included": 3,
+            "total": 3
+          },
+          "tax": {
+            "value": "42004.51",
+            "included": 4,
+            "total": 4
+          },
+          "admin": {
+            "value": "481301.65",
+            "included": 4,
+            "total": 4
+          },
+          "cost": {
+            "value": "1013431.16",
+            "included": 3,
+            "total": 4
+          },
+          "margin": {
+            "value": "186719.09",
+            "included": 3,
+            "total": 4
+          },
+          "marginPct": {
+            "value": "0.1555797618",
+            "included": 3,
+            "total": 4
+          }
+        },
+        "comparison": {
+          "check": {
+            "plan": "900000.00",
+            "fact": "900000.00",
+            "deviation": "0.00",
+            "included": 1
+          },
+          "fot": {
+            "plan": "142000.00",
+            "fact": "152000.00",
+            "deviation": "10000.00",
+            "included": 1
+          },
+          "contractors": {
+            "plan": "40000.00",
+            "fact": "40000.00",
+            "deviation": "0.00",
+            "included": 1
+          },
+          "tax": {
+            "plan": "27000.00",
+            "fact": "27000.00",
+            "deviation": "0.00",
+            "included": 1
+          },
+          "admin": {
+            "plan": "309375.00",
+            "fact": "309375.00",
+            "deviation": "0.00",
+            "included": 1
+          },
+          "cost": {
+            "plan": "518375.00",
+            "fact": "528375.00",
+            "deviation": "10000.00",
+            "included": 1
+          },
+          "margin": {
+            "plan": "381625.00",
+            "fact": "371625.00",
+            "deviation": "-10000.00",
+            "included": 1
+          },
+          "marginPct": {
+            "plan": "0.4240277778",
+            "fact": "0.4129166667",
+            "deviation": "-1.11",
+            "included": 1
+          }
+        },
+        "marginCheck": "1200150.25"
+      },
+      "projects": [
+        {
+          "id": "5dcba106-d741-4f33-8f2d-7ac585c5b0fb",
+          "name": "Test Deal 10"
+        },
+        {
+          "id": "cf697fe9-1a94-4d06-a5ba-25509104df32",
+          "name": "Test Deal 21"
+        },
+        {
+          "id": "430e688c-803c-4667-9f9d-6b81c2de27f7",
+          "name": "Test Deal 26"
+        },
+        {
+          "id": "74695340-30ba-4d81-bcbf-53ecaf1313ea",
+          "name": "Test Deal 41"
+        }
+      ],
+      "responsibles": [
+        {
+          "id": "7ae53de3-c47c-4241-9790-3e8a83269f81",
+          "name": "Test User 17"
+        },
+        {
+          "id": "4715f245-65ae-41fb-842e-8e9d38b8458b",
+          "name": "Test User 22"
+        },
+        {
+          "id": "7e376477-89f5-43aa-a517-5214a57abb5a",
+          "name": "Test User 44"
+        },
+        {
+          "id": "404ff1dd-4298-4ce5-a41a-884d65ab54a8",
+          "name": "Test User 6"
+        }
+      ]
+    },
+    "GET /analytics/consolidated-finance/projects?from=2026-11-01&to=2026-11-30&version=5f982785a5549a1ab4de990cd12961f3&sort=project&order=asc&limit=25": {
+      "items": [
+        {
+          "projectPeriodId": "3b520a87-209f-491f-b87c-8fecafbb1fe4",
+          "projectId": "5dcba106-d741-4f33-8f2d-7ac585c5b0fb",
+          "projectName": "Test Deal 10",
+          "seqNo": 1,
+          "startsOn": "2026-11-01",
+          "endsOn": "2026-11-30",
+          "responsible": {
+            "id": "404ff1dd-4298-4ce5-a41a-884d65ab54a8",
+            "name": "Test User 6"
+          },
+          "fact": {
+            "check": "900000.00",
+            "fot": "152000.00",
+            "contractors": "40000.00",
+            "tax": "27000.00",
+            "admin": "309375.00",
+            "cost": "528375.00",
+            "margin": "371625.00",
+            "marginPct": "0.4129166667"
+          },
+          "plan": {
+            "check": "900000.00",
+            "fot": "142000.00",
+            "contractors": "40000.00",
+            "tax": "27000.00",
+            "admin": "309375.00",
+            "cost": "518375.00",
+            "margin": "381625.00",
+            "marginPct": "0.4240277778"
+          },
+          "deviation": {
+            "check": "0.00",
+            "fot": "10000.00",
+            "contractors": "0.00",
+            "tax": "0.00",
+            "admin": "0.00",
+            "cost": "10000.00",
+            "margin": "-10000.00",
+            "marginPct": "-1.11"
+          },
+          "complete": true,
+          "reasons": [],
+          "direction": {
+            "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+            "name": "Qaitadan",
+            "kind": "PRODUCTION"
+          },
+          "refund": null,
+          "bonuses": null
+        },
+        {
+          "projectPeriodId": "a3867353-ba8c-4187-ad2c-7eb5f4904f0a",
+          "projectId": "cf697fe9-1a94-4d06-a5ba-25509104df32",
+          "projectName": "Test Deal 21",
+          "seqNo": 1,
+          "startsOn": "2026-11-01",
+          "endsOn": "2026-11-30",
+          "responsible": {
+            "id": "7ae53de3-c47c-4241-9790-3e8a83269f81",
+            "name": "Test User 17"
+          },
+          "fact": {
+            "check": "300000.00",
+            "fot": "217875.00",
+            "contractors": "0.00",
+            "tax": "9000.00",
+            "admin": "103125.00",
+            "cost": "330000.00",
+            "margin": "-30000.00",
+            "marginPct": "-0.1000000000"
+          },
+          "plan": null,
+          "deviation": null,
+          "complete": true,
+          "reasons": [],
+          "direction": {
+            "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+            "name": "Qaitadan",
+            "kind": "PRODUCTION"
+          },
+          "refund": null,
+          "bonuses": null
+        },
+        {
+          "projectPeriodId": "a17274ae-fa29-42ae-ac84-b523bec3bb48",
+          "projectId": "430e688c-803c-4667-9f9d-6b81c2de27f7",
+          "projectName": "Test Deal 26",
+          "seqNo": 1,
+          "startsOn": "2026-11-01",
+          "endsOn": "2026-11-30",
+          "responsible": {
+            "id": "4715f245-65ae-41fb-842e-8e9d38b8458b",
+            "name": "Test User 22"
+          },
+          "fact": {
+            "check": "200000.00",
+            "fot": null,
+            "contractors": "0.00",
+            "tax": "6000.00",
+            "admin": "68750.00",
+            "cost": null,
+            "margin": null,
+            "marginPct": null
+          },
+          "plan": null,
+          "deviation": null,
+          "complete": false,
+          "reasons": [
+            {
+              "code": "LINES_NEED_REVIEW",
+              "article": "FOT",
+              "month": "2026-11-01",
+              "issue": "RATE_NOT_AGREED"
+            }
+          ],
+          "direction": {
+            "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+            "name": "Qaitadan",
+            "kind": "PRODUCTION"
+          },
+          "refund": null,
+          "bonuses": null
+        },
+        {
+          "projectPeriodId": "0ed79e1f-18a1-4310-8b7c-509bce21f952",
+          "projectId": "74695340-30ba-4d81-bcbf-53ecaf1313ea",
+          "projectName": "Test Deal 41",
+          "seqNo": 1,
+          "startsOn": "2026-11-02",
+          "endsOn": "2026-12-01",
+          "responsible": {
+            "id": "7e376477-89f5-43aa-a517-5214a57abb5a",
+            "name": "Test User 44"
+          },
+          "fact": {
+            "check": "150.25",
+            "fot": "155000.00",
+            "contractors": null,
+            "tax": "4.51",
+            "admin": "51.65",
+            "cost": "155056.16",
+            "margin": "-154905.91",
+            "marginPct": "-1030.9877267055"
+          },
+          "plan": null,
+          "deviation": null,
+          "complete": true,
+          "reasons": [],
+          "direction": {
+            "id": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+            "name": "Adwave",
+            "kind": "ADWAVE"
+          },
+          "refund": null,
+          "bonuses": null
+        }
+      ],
+      "meta": {
+        "total": 4,
+        "page": 1,
+        "limit": 25
+      }
+    },
+    "GET /analytics/consolidated-finance/projects/metrics/margin?from=2026-11-01&to=2026-11-30&version=5f982785a5549a1ab4de990cd12961f3": {
+      "metric": "margin",
+      "value": "186719.09",
+      "included": 3,
+      "total": 4,
+      "items": [
+        {
+          "projectPeriodId": "3b520a87-209f-491f-b87c-8fecafbb1fe4",
+          "projectId": "5dcba106-d741-4f33-8f2d-7ac585c5b0fb",
+          "projectName": "Test Deal 10",
+          "startsOn": "2026-11-01",
+          "endsOn": "2026-11-30",
+          "direction": {
+            "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+            "name": "Qaitadan",
+            "kind": "PRODUCTION"
+          },
+          "included": true,
+          "value": "371625.00",
+          "reasons": []
+        },
+        {
+          "projectPeriodId": "a3867353-ba8c-4187-ad2c-7eb5f4904f0a",
+          "projectId": "cf697fe9-1a94-4d06-a5ba-25509104df32",
+          "projectName": "Test Deal 21",
+          "startsOn": "2026-11-01",
+          "endsOn": "2026-11-30",
+          "direction": {
+            "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+            "name": "Qaitadan",
+            "kind": "PRODUCTION"
+          },
+          "included": true,
+          "value": "-30000.00",
+          "reasons": []
+        },
+        {
+          "projectPeriodId": "a17274ae-fa29-42ae-ac84-b523bec3bb48",
+          "projectId": "430e688c-803c-4667-9f9d-6b81c2de27f7",
+          "projectName": "Test Deal 26",
+          "startsOn": "2026-11-01",
+          "endsOn": "2026-11-30",
+          "direction": {
+            "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+            "name": "Qaitadan",
+            "kind": "PRODUCTION"
+          },
+          "included": false,
+          "value": null,
+          "reasons": [
+            {
+              "code": "LINES_NEED_REVIEW",
+              "article": "FOT",
+              "month": "2026-11-01",
+              "issue": "RATE_NOT_AGREED"
+            }
+          ]
+        },
+        {
+          "projectPeriodId": "0ed79e1f-18a1-4310-8b7c-509bce21f952",
+          "projectId": "74695340-30ba-4d81-bcbf-53ecaf1313ea",
+          "projectName": "Test Deal 41",
+          "startsOn": "2026-11-02",
+          "endsOn": "2026-12-01",
+          "direction": {
+            "id": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+            "name": "Adwave",
+            "kind": "ADWAVE"
+          },
+          "included": true,
+          "value": "-154905.91",
+          "reasons": []
+        }
+      ]
+    },
+    "GET /analytics/consolidated-finance/projects/3b520a87-209f-491f-b87c-8fecafbb1fe4/metrics/margin?from=2026-11-01&to=2026-11-30&version=5f982785a5549a1ab4de990cd12961f3": {
+      "metric": "margin",
+      "projectPeriodId": "3b520a87-209f-491f-b87c-8fecafbb1fe4",
+      "projectId": "5dcba106-d741-4f33-8f2d-7ac585c5b0fb",
+      "projectName": "Test Deal 10",
+      "direction": {
+        "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+        "name": "Qaitadan",
+        "kind": "PRODUCTION"
+      },
+      "value": "371625.00",
+      "plan": "381625.00",
+      "deviation": "-10000.00",
+      "reasons": [],
+      "parts": [
+        {
+          "metric": "check",
+          "value": "900000.00",
+          "plan": "900000.00",
+          "deviation": "0.00"
+        },
+        {
+          "metric": "fot",
+          "value": "152000.00",
+          "plan": "142000.00",
+          "deviation": "10000.00"
+        },
+        {
+          "metric": "contractors",
+          "value": "40000.00",
+          "plan": "40000.00",
+          "deviation": "0.00"
+        },
+        {
+          "metric": "tax",
+          "value": "27000.00",
+          "plan": "27000.00",
+          "deviation": "0.00"
+        },
+        {
+          "metric": "admin",
+          "value": "309375.00",
+          "plan": "309375.00",
+          "deviation": "0.00"
+        }
+      ],
+      "detailed": true,
+      "lines": [
+        {
+          "key": "03afbfeb-7d92-4623-b4a8-0fa20e0326d5/ADJUSTMENT/2026-11-01",
+          "article": "CONTRACTORS",
+          "component": "ADJUSTMENT",
+          "employeeId": "d3f117c4-481c-47f4-aeea-7e87dd54d0db",
+          "month": "2026-11-01",
+          "amount": "-5000",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "03afbfeb-7d92-4623-b4a8-0fa20e0326d5",
+          "runId": null,
+          "employeeName": "Test Employee 16"
+        },
+        {
+          "key": "80bcff46-8256-488f-8867-54600b74a69f/MANUAL/2026-11-01",
+          "article": "CONTRACTORS",
+          "component": "MANUAL",
+          "employeeId": "d3f117c4-481c-47f4-aeea-7e87dd54d0db",
+          "month": "2026-11-01",
+          "amount": "45000",
+          "confirmed": true,
+          "exclusion": null,
+          "accrualId": "80bcff46-8256-488f-8867-54600b74a69f",
+          "runId": null,
+          "employeeName": "Test Employee 16"
+        },
+        {
+          "key": "8ea1274a-2d79-4da9-afcb-26daf0909f6f/MANUAL/2026-11-01",
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "3c638b2f-a4c6-484c-855e-9c8d60669989",
+          "month": "2026-11-01",
+          "amount": "5500",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "8ea1274a-2d79-4da9-afcb-26daf0909f6f",
+          "runId": null,
+          "employeeName": "Test Employee 14"
+        },
+        {
+          "key": "92f97678-db2d-48df-b758-36319e790dbb/MANUAL/2026-11-01",
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "3c638b2f-a4c6-484c-855e-9c8d60669989",
+          "month": "2026-11-01",
+          "amount": "5500",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "92f97678-db2d-48df-b758-36319e790dbb",
+          "runId": null,
+          "employeeName": "Test Employee 14"
+        },
+        {
+          "key": "99e2c5e0-aa8b-4a86-92ca-9e4bbb1cc6b0/MANUAL/2026-11-01",
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "3c638b2f-a4c6-484c-855e-9c8d60669989",
+          "month": "2026-11-01",
+          "amount": "3500",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "99e2c5e0-aa8b-4a86-92ca-9e4bbb1cc6b0",
+          "runId": null,
+          "employeeName": "Test Employee 14"
+        },
+        {
+          "key": "a602d5f3-cba9-4f7e-aaeb-1ff6f6b89040/MANUAL/2026-11-01",
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "3c638b2f-a4c6-484c-855e-9c8d60669989",
+          "month": "2026-11-01",
+          "amount": "7500",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "a602d5f3-cba9-4f7e-aaeb-1ff6f6b89040",
+          "runId": null,
+          "employeeName": "Test Employee 14"
+        },
+        {
+          "key": "c7c25b65-a911-4885-9e78-dd39b97480b2/PROJECT_RATE/2026-11-01",
+          "article": "FOT",
+          "component": "PROJECT_RATE",
+          "employeeId": "4e1b2644-6bd9-4c6d-b005-7b2f4eb70393",
+          "month": "2026-11-01",
+          "amount": "70000",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "c7c25b65-a911-4885-9e78-dd39b97480b2",
+          "runId": null,
+          "employeeName": "Test Employee 12"
+        },
+        {
+          "key": "ec3cd1bb-4aa5-4b19-a3e2-aae5a97f7832/SALARY/2026-11-01",
+          "article": "FOT",
+          "component": "SALARY",
+          "employeeId": "4e1b2644-6bd9-4c6d-b005-7b2f4eb70393",
+          "month": "2026-11-01",
+          "amount": "60000",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "ec3cd1bb-4aa5-4b19-a3e2-aae5a97f7832",
+          "runId": null,
+          "employeeName": "Test Employee 12"
+        }
+      ]
+    },
+    "GET /analytics/consolidated-finance/projects/3b520a87-209f-491f-b87c-8fecafbb1fe4/metrics/fot?from=2026-11-01&to=2026-11-30&version=5f982785a5549a1ab4de990cd12961f3": {
+      "metric": "fot",
+      "projectPeriodId": "3b520a87-209f-491f-b87c-8fecafbb1fe4",
+      "projectId": "5dcba106-d741-4f33-8f2d-7ac585c5b0fb",
+      "projectName": "Test Deal 10",
+      "direction": {
+        "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+        "name": "Qaitadan",
+        "kind": "PRODUCTION"
+      },
+      "value": "152000.00",
+      "plan": "142000.00",
+      "deviation": "10000.00",
+      "reasons": [],
+      "parts": [],
+      "detailed": true,
+      "lines": [
+        {
+          "key": "8ea1274a-2d79-4da9-afcb-26daf0909f6f/MANUAL/2026-11-01",
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "3c638b2f-a4c6-484c-855e-9c8d60669989",
+          "month": "2026-11-01",
+          "amount": "5500",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "8ea1274a-2d79-4da9-afcb-26daf0909f6f",
+          "runId": null,
+          "employeeName": "Test Employee 14"
+        },
+        {
+          "key": "92f97678-db2d-48df-b758-36319e790dbb/MANUAL/2026-11-01",
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "3c638b2f-a4c6-484c-855e-9c8d60669989",
+          "month": "2026-11-01",
+          "amount": "5500",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "92f97678-db2d-48df-b758-36319e790dbb",
+          "runId": null,
+          "employeeName": "Test Employee 14"
+        },
+        {
+          "key": "99e2c5e0-aa8b-4a86-92ca-9e4bbb1cc6b0/MANUAL/2026-11-01",
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "3c638b2f-a4c6-484c-855e-9c8d60669989",
+          "month": "2026-11-01",
+          "amount": "3500",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "99e2c5e0-aa8b-4a86-92ca-9e4bbb1cc6b0",
+          "runId": null,
+          "employeeName": "Test Employee 14"
+        },
+        {
+          "key": "a602d5f3-cba9-4f7e-aaeb-1ff6f6b89040/MANUAL/2026-11-01",
+          "article": "FOT",
+          "component": "MANUAL",
+          "employeeId": "3c638b2f-a4c6-484c-855e-9c8d60669989",
+          "month": "2026-11-01",
+          "amount": "7500",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "a602d5f3-cba9-4f7e-aaeb-1ff6f6b89040",
+          "runId": null,
+          "employeeName": "Test Employee 14"
+        },
+        {
+          "key": "c7c25b65-a911-4885-9e78-dd39b97480b2/PROJECT_RATE/2026-11-01",
+          "article": "FOT",
+          "component": "PROJECT_RATE",
+          "employeeId": "4e1b2644-6bd9-4c6d-b005-7b2f4eb70393",
+          "month": "2026-11-01",
+          "amount": "70000",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "c7c25b65-a911-4885-9e78-dd39b97480b2",
+          "runId": null,
+          "employeeName": "Test Employee 12"
+        },
+        {
+          "key": "ec3cd1bb-4aa5-4b19-a3e2-aae5a97f7832/SALARY/2026-11-01",
+          "article": "FOT",
+          "component": "SALARY",
+          "employeeId": "4e1b2644-6bd9-4c6d-b005-7b2f4eb70393",
+          "month": "2026-11-01",
+          "amount": "60000",
+          "confirmed": false,
+          "exclusion": null,
+          "accrualId": "ec3cd1bb-4aa5-4b19-a3e2-aae5a97f7832",
+          "runId": null,
+          "employeeName": "Test Employee 12"
+        }
+      ]
+    },
+    "GET /analytics/consolidated-finance/projects/a17274ae-fa29-42ae-ac84-b523bec3bb48/metrics/cost?from=2026-11-01&to=2026-11-30&version=5f982785a5549a1ab4de990cd12961f3": {
+      "metric": "cost",
+      "projectPeriodId": "a17274ae-fa29-42ae-ac84-b523bec3bb48",
+      "projectId": "430e688c-803c-4667-9f9d-6b81c2de27f7",
+      "projectName": "Test Deal 26",
+      "direction": {
+        "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+        "name": "Qaitadan",
+        "kind": "PRODUCTION"
+      },
+      "value": null,
+      "plan": null,
+      "deviation": null,
+      "reasons": [
+        {
+          "code": "LINES_NEED_REVIEW",
+          "article": "FOT",
+          "month": "2026-11-01",
+          "issue": "RATE_NOT_AGREED"
+        }
+      ],
+      "parts": [
+        {
+          "metric": "fot",
+          "value": null,
+          "plan": null,
+          "deviation": null
+        },
+        {
+          "metric": "contractors",
+          "value": "0.00",
+          "plan": null,
+          "deviation": null
+        },
+        {
+          "metric": "tax",
+          "value": "6000.00",
+          "plan": null,
+          "deviation": null
+        },
+        {
+          "metric": "admin",
+          "value": "68750.00",
+          "plan": null,
+          "deviation": null
+        }
+      ],
+      "detailed": true,
+      "lines": []
+    }
+  },
+  "accruals": {
+    "GET /analytics/consolidated-finance/accruals/summary?month=2026-11-01": {
+      "version": "241097751e0afbc3125080369a16ac1a",
+      "currency": "KZT",
+      "state": "CURRENT",
+      "updatedAt": "2026-12-02T08:00:00.000Z",
+      "unavailable": false,
+      "canExport": true,
+      "month": "2026-11-01",
+      "available": 3,
+      "byProject": false,
+      "directions": [
+        {
+          "id": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+          "name": "Qaitadan",
+          "kind": "PRODUCTION",
+          "status": "OK",
+          "state": "CURRENT",
+          "updatedAt": "2026-12-02T08:00:00.000Z",
+          "version": "258c9565e40e028a1f13058be8816650",
+          "statement": {
+            "id": "5605b8d7-a7e4-43a9-91dd-858732170a4d",
+            "status": "CLOSED",
+            "revision": 2
+          },
+          "runVersion": 1
+        },
+        {
+          "id": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+          "name": "Adwave",
+          "kind": "ADWAVE",
+          "status": "OK",
+          "state": "CURRENT",
+          "updatedAt": "2026-12-02T08:00:00.000Z",
+          "version": "85bbfc452f0f38376d86c8dea7cf1ff3",
+          "statement": {
+            "id": "d4e6cd76-19d3-4042-9ed8-0f09fb266766",
+            "status": "DRAFT",
+            "revision": 1
+          },
+          "runVersion": 1
+        }
+      ],
+      "statementMissing": false,
+      "preliminary": true,
+      "conflicts": 0,
+      "employees": {
+        "total": {
+          "salary": {
+            "value": "550000.00",
+            "included": 2,
+            "total": 2
+          },
+          "variable": {
+            "value": "220227.27",
+            "included": 2,
+            "total": 2
+          },
+          "adjustments": {
+            "value": "0.00",
+            "included": 2,
+            "total": 2
+          },
+          "incoming": {
+            "value": "0.00",
+            "included": 2,
+            "total": 2
+          },
+          "future": {
+            "value": "4772.73",
+            "included": 2,
+            "total": 2
+          },
+          "payable": {
+            "value": "770227.27",
+            "included": 2,
+            "total": 2
+          },
+          "projectAmount": {
+            "value": null,
+            "included": 0,
+            "total": 2
+          },
+          "recipients": 2,
+          "incomplete": 0
+        },
+        "directions": [
+          {
+            "directionId": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+            "salary": {
+              "value": "300000.00",
+              "included": 1,
+              "total": 1
+            },
+            "variable": {
+              "value": "120000.00",
+              "included": 1,
+              "total": 1
+            },
+            "adjustments": {
+              "value": "0.00",
+              "included": 1,
+              "total": 1
+            },
+            "incoming": {
+              "value": "0.00",
+              "included": 1,
+              "total": 1
+            },
+            "future": {
+              "value": "0.00",
+              "included": 1,
+              "total": 1
+            },
+            "payable": {
+              "value": "420000.00",
+              "included": 1,
+              "total": 1
+            },
+            "projectAmount": {
+              "value": null,
+              "included": 0,
+              "total": 1
+            },
+            "recipients": 1,
+            "incomplete": 0
+          },
+          {
+            "directionId": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+            "salary": {
+              "value": "250000",
+              "included": 2,
+              "total": 2
+            },
+            "variable": {
+              "value": "100227",
+              "included": 2,
+              "total": 2
+            },
+            "adjustments": {
+              "value": "0",
+              "included": 2,
+              "total": 2
+            },
+            "incoming": {
+              "value": "0",
+              "included": 2,
+              "total": 2
+            },
+            "future": {
+              "value": "4773",
+              "included": 2,
+              "total": 2
+            },
+            "payable": {
+              "value": "350227",
+              "included": 2,
+              "total": 2
+            },
+            "projectAmount": {
+              "value": null,
+              "included": 0,
+              "total": 2
+            },
+            "recipients": 2,
+            "incomplete": 0
+          }
+        ]
+      },
+      "partners": {
+        "total": {
+          "salary": {
+            "value": "0.00",
+            "included": 1,
+            "total": 1
+          },
+          "variable": {
+            "value": "40000.00",
+            "included": 1,
+            "total": 1
+          },
+          "adjustments": {
+            "value": "0.00",
+            "included": 1,
+            "total": 1
+          },
+          "incoming": {
+            "value": "0.00",
+            "included": 1,
+            "total": 1
+          },
+          "future": {
+            "value": "0.00",
+            "included": 1,
+            "total": 1
+          },
+          "payable": {
+            "value": "40000.00",
+            "included": 1,
+            "total": 1
+          },
+          "projectAmount": {
+            "value": null,
+            "included": 0,
+            "total": 1
+          },
+          "recipients": 1,
+          "incomplete": 0
+        },
+        "directions": [
+          {
+            "directionId": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+            "salary": {
+              "value": "0.00",
+              "included": 1,
+              "total": 1
+            },
+            "variable": {
+              "value": "40000.00",
+              "included": 1,
+              "total": 1
+            },
+            "adjustments": {
+              "value": "0.00",
+              "included": 1,
+              "total": 1
+            },
+            "incoming": {
+              "value": "0.00",
+              "included": 1,
+              "total": 1
+            },
+            "future": {
+              "value": "0.00",
+              "included": 1,
+              "total": 1
+            },
+            "payable": {
+              "value": "40000.00",
+              "included": 1,
+              "total": 1
+            },
+            "projectAmount": {
+              "value": null,
+              "included": 0,
+              "total": 1
+            },
+            "recipients": 1,
+            "incomplete": 0
+          },
+          {
+            "directionId": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+            "salary": {
+              "value": null,
+              "included": 0,
+              "total": 0
+            },
+            "variable": {
+              "value": null,
+              "included": 0,
+              "total": 0
+            },
+            "adjustments": {
+              "value": null,
+              "included": 0,
+              "total": 0
+            },
+            "incoming": {
+              "value": null,
+              "included": 0,
+              "total": 0
+            },
+            "future": {
+              "value": null,
+              "included": 0,
+              "total": 0
+            },
+            "payable": {
+              "value": null,
+              "included": 0,
+              "total": 0
+            },
+            "projectAmount": {
+              "value": null,
+              "included": 0,
+              "total": 0
+            },
+            "recipients": 0,
+            "incomplete": 0
+          }
+        ]
+      },
+      "recipients": [
+        {
+          "id": "d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "name": "Test Employee 14"
+        },
+        {
+          "id": "ab3d4686-8f73-4887-8d31-5d466c90e00e",
+          "name": "Test Employee 16"
+        },
+        {
+          "id": "892d568e-557b-41e2-bf2f-10309981b887",
+          "name": "Test Employee 36"
+        }
+      ],
+      "projects": [
+        {
+          "id": "ce6567ea-01bd-451d-afd6-d94eba838782",
+          "name": "Test Deal 12"
+        },
+        {
+          "id": "6c686df5-d300-494a-91db-82009ad45403",
+          "name": "Test Deal 29"
+        },
+        {
+          "id": "0fcefbb2-007c-451e-8a46-3b0cf5bed7b9",
+          "name": "Test Deal 34"
+        },
+        {
+          "id": "6e5c6b82-bda7-429d-bb11-4e81e83d7f44",
+          "name": "Test Deal 41"
+        }
+      ]
+    },
+    "GET /analytics/consolidated-finance/accruals?month=2026-11-01&version=241097751e0afbc3125080369a16ac1a": {
+      "items": [
+        {
+          "key": "EMPLOYEE:d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "employeeId": "d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "employeeName": "Test Employee 14",
+          "recipientType": "EMPLOYEE",
+          "state": "PRELIMINARY",
+          "salary": "300000.00",
+          "variable": "186818.18",
+          "adjustments": "0.00",
+          "incoming": "0.00",
+          "future": "3181.82",
+          "payable": "486818.18",
+          "projectAmount": null,
+          "directions": [
+            {
+              "directionId": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+              "salary": "300000.00",
+              "variable": "120000.00",
+              "adjustments": "0.00",
+              "incoming": "0.00",
+              "future": "0.00",
+              "payable": "420000.00",
+              "projectAmount": null,
+              "state": "CONFIRMED",
+              "salaryPlace": "HERE"
+            },
+            {
+              "directionId": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+              "salary": "0",
+              "variable": "66818",
+              "adjustments": "0",
+              "incoming": "0",
+              "future": "3182",
+              "payable": "66818",
+              "projectAmount": null,
+              "state": "PRELIMINARY",
+              "salaryPlace": "ELSEWHERE"
+            }
+          ],
+          "projects": [
+            {
+              "id": "0fcefbb2-007c-451e-8a46-3b0cf5bed7b9",
+              "name": "Test Deal 34"
+            },
+            {
+              "id": "6c686df5-d300-494a-91db-82009ad45403",
+              "name": "Test Deal 29"
+            },
+            {
+              "id": "ce6567ea-01bd-451d-afd6-d94eba838782",
+              "name": "Test Deal 12"
+            }
+          ],
+          "conflicts": [],
+          "issues": []
+        },
+        {
+          "key": "EMPLOYEE:ab3d4686-8f73-4887-8d31-5d466c90e00e",
+          "employeeId": "ab3d4686-8f73-4887-8d31-5d466c90e00e",
+          "employeeName": "Test Employee 16",
+          "recipientType": "EMPLOYEE",
+          "state": "PRELIMINARY",
+          "salary": "250000.00",
+          "variable": "33409.09",
+          "adjustments": "0.00",
+          "incoming": "0.00",
+          "future": "1590.91",
+          "payable": "283409.09",
+          "projectAmount": null,
+          "directions": [
+            {
+              "directionId": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+              "salary": "250000",
+              "variable": "33409",
+              "adjustments": "0",
+              "incoming": "0",
+              "future": "1591",
+              "payable": "283409",
+              "projectAmount": null,
+              "state": "PRELIMINARY",
+              "salaryPlace": "HERE"
+            }
+          ],
+          "projects": [
+            {
+              "id": "ce6567ea-01bd-451d-afd6-d94eba838782",
+              "name": "Test Deal 12"
+            }
+          ],
+          "conflicts": [],
+          "issues": []
+        }
+      ],
+      "meta": {
+        "total": 2,
+        "page": 1,
+        "limit": 20
+      }
+    },
+    "GET /analytics/consolidated-finance/accruals?month=2026-11-01&version=241097751e0afbc3125080369a16ac1a&group=PARTNER": {
+      "items": [
+        {
+          "key": "PARTNER:892d568e-557b-41e2-bf2f-10309981b887",
+          "employeeId": "892d568e-557b-41e2-bf2f-10309981b887",
+          "employeeName": "Test Employee 36",
+          "recipientType": "PARTNER",
+          "state": "CONFIRMED",
+          "salary": "0.00",
+          "variable": "40000.00",
+          "adjustments": "0.00",
+          "incoming": "0.00",
+          "future": "0.00",
+          "payable": "40000.00",
+          "projectAmount": null,
+          "directions": [
+            {
+              "directionId": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+              "salary": "0.00",
+              "variable": "40000.00",
+              "adjustments": "0.00",
+              "incoming": "0.00",
+              "future": "0.00",
+              "payable": "40000.00",
+              "projectAmount": null,
+              "state": "CONFIRMED",
+              "salaryPlace": "NONE"
+            }
+          ],
+          "projects": [
+            {
+              "id": "6e5c6b82-bda7-429d-bb11-4e81e83d7f44",
+              "name": "Test Deal 41"
+            }
+          ],
+          "conflicts": [],
+          "issues": []
+        }
+      ],
+      "meta": {
+        "total": 1,
+        "page": 1,
+        "limit": 20
+      }
+    },
+    "GET /analytics/consolidated-finance/accruals/d137b283-b6ba-4b1a-af74-1f1825f328dc?month=2026-11-01&version=241097751e0afbc3125080369a16ac1a": {
+      "key": "EMPLOYEE:d137b283-b6ba-4b1a-af74-1f1825f328dc",
+      "employeeId": "d137b283-b6ba-4b1a-af74-1f1825f328dc",
+      "employeeName": "Test Employee 14",
+      "recipientType": "EMPLOYEE",
+      "state": "PRELIMINARY",
+      "salary": "300000.00",
+      "variable": "186818.18",
+      "adjustments": "0.00",
+      "incoming": "0.00",
+      "future": "3181.82",
+      "payable": "486818.18",
+      "projectAmount": null,
+      "directions": [
+        {
+          "directionId": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+          "salary": "300000.00",
+          "variable": "120000.00",
+          "adjustments": "0.00",
+          "incoming": "0.00",
+          "future": "0.00",
+          "payable": "420000.00",
+          "projectAmount": null,
+          "state": "CONFIRMED",
+          "salaryPlace": "HERE"
+        },
+        {
+          "directionId": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+          "salary": "0",
+          "variable": "66818",
+          "adjustments": "0",
+          "incoming": "0",
+          "future": "3182",
+          "payable": "66818",
+          "projectAmount": null,
+          "state": "PRELIMINARY",
+          "salaryPlace": "ELSEWHERE"
+        }
+      ],
+      "projects": [
+        {
+          "id": "0fcefbb2-007c-451e-8a46-3b0cf5bed7b9",
+          "name": "Test Deal 34"
+        },
+        {
+          "id": "6c686df5-d300-494a-91db-82009ad45403",
+          "name": "Test Deal 29"
+        },
+        {
+          "id": "ce6567ea-01bd-451d-afd6-d94eba838782",
+          "name": "Test Deal 12"
+        }
+      ],
+      "conflicts": [],
+      "issues": [],
+      "detailed": true,
+      "lines": [
+        {
+          "key": "project:b8824ca9-8f39-468c-8574-9c3b269445c9:1d3ba443-e6e4-4f73-a9f3-581a9d6f74d4:2026-11-01:2026-11",
+          "directionId": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+          "employeeId": "d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "recipientType": "EMPLOYEE",
+          "section": "CURRENT",
+          "component": "VARIABLE",
+          "kind": "PROJECT_RATE",
+          "projectId": "0fcefbb2-007c-451e-8a46-3b0cf5bed7b9",
+          "projectName": "Test Deal 34",
+          "projectPeriodId": "1d3ba443-e6e4-4f73-a9f3-581a9d6f74d4",
+          "assignmentId": "b8824ca9-8f39-468c-8574-9c3b269445c9",
+          "roleName": "SMM-специалист",
+          "workMonth": "2026-11-01",
+          "amount": "50000.00",
+          "issues": [],
+          "salaryDirectionId": null,
+          "paymentTermId": "b341ce37-fa06-48d4-bd8c-9a59ae9466f9",
+          "accrualId": "a4abbda9-4d5d-4f94-bced-b3567bd1aad5",
+          "carry": null
+        },
+        {
+          "key": "project:e40d2a9e-8290-404c-a3f5-a67e25ea92b8:1c45bfaf-ab5e-49e8-b004-5c776ebb5eda:2026-11-01:2026-11",
+          "directionId": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+          "employeeId": "d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "recipientType": "EMPLOYEE",
+          "section": "CURRENT",
+          "component": "VARIABLE",
+          "kind": "PROJECT_RATE",
+          "projectId": "6c686df5-d300-494a-91db-82009ad45403",
+          "projectName": "Test Deal 29",
+          "projectPeriodId": "1c45bfaf-ab5e-49e8-b004-5c776ebb5eda",
+          "assignmentId": "e40d2a9e-8290-404c-a3f5-a67e25ea92b8",
+          "roleName": "SMM-специалист",
+          "workMonth": "2026-11-01",
+          "amount": "70000.00",
+          "issues": [],
+          "salaryDirectionId": null,
+          "paymentTermId": "287acf4d-17ac-4691-af10-13572f2bcc63",
+          "accrualId": "fd958b7a-5b3a-47c5-90dd-a8d4b3d031f4",
+          "carry": null
+        },
+        {
+          "key": "salary:d137b283-b6ba-4b1a-af74-1f1825f328dc:2026-11",
+          "directionId": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+          "employeeId": "d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "recipientType": "EMPLOYEE",
+          "section": "CURRENT",
+          "component": "SALARY",
+          "kind": "SALARY",
+          "projectId": null,
+          "projectName": null,
+          "projectPeriodId": null,
+          "assignmentId": null,
+          "roleName": null,
+          "workMonth": "2026-11-01",
+          "amount": "300000.00",
+          "issues": [],
+          "salaryDirectionId": null,
+          "paymentTermId": "86d229a5-4e12-4845-b14c-608b21678e8c",
+          "accrualId": "2fe09173-745a-4ad7-81d7-4246966d87b9",
+          "carry": null
+        },
+        {
+          "directionId": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+          "employeeId": "d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "recipientType": "EMPLOYEE",
+          "section": "CURRENT",
+          "projectId": "ce6567ea-01bd-451d-afd6-d94eba838782",
+          "projectName": "Test Deal 12",
+          "projectPeriodId": "6a2d5ee2-dbfb-4bd4-959e-94fde4efe78b",
+          "assignmentId": "0630fd5a-9483-4c42-a0a8-8453696885c9",
+          "roleName": "Таргетолог",
+          "workMonth": "2026-11-01",
+          "issues": [],
+          "salaryDirectionId": null,
+          "paymentTermId": null,
+          "accrualId": null,
+          "carry": null,
+          "component": "VARIABLE",
+          "kind": "PART",
+          "key": "part/6a2d5ee2-dbfb-4bd4-959e-94fde4efe78b/0630fd5a-9483-4c42-a0a8-8453696885c9/2026-11-01/0",
+          "amount": "66818.1818181818"
+        },
+        {
+          "directionId": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
+          "employeeId": "d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "recipientType": "EMPLOYEE",
+          "section": "FUTURE",
+          "projectId": "ce6567ea-01bd-451d-afd6-d94eba838782",
+          "projectName": "Test Deal 12",
+          "projectPeriodId": "6a2d5ee2-dbfb-4bd4-959e-94fde4efe78b",
+          "assignmentId": "0630fd5a-9483-4c42-a0a8-8453696885c9",
+          "roleName": "Таргетолог",
+          "workMonth": "2026-12-01",
+          "issues": [],
+          "salaryDirectionId": null,
+          "paymentTermId": null,
+          "accrualId": null,
+          "carry": {
+            "sourceMonth": "2026-11-01",
+            "targetMonth": "2026-12-01",
+            "statementId": "d4e6cd76-19d3-4042-9ed8-0f09fb266766",
+            "state": "SOURCE_NOT_CLOSED"
+          },
+          "component": "VARIABLE",
+          "kind": "PART",
+          "key": "part/6a2d5ee2-dbfb-4bd4-959e-94fde4efe78b/0630fd5a-9483-4c42-a0a8-8453696885c9/2026-12-01/1",
+          "amount": "3181.8181818182"
+        }
+      ]
+    },
+    "GET /analytics/consolidated-finance/accruals?month=2026-11-01&projectId=6c686df5-d300-494a-91db-82009ad45403&version=36700fade62cd030fdfd7830492f0023": {
+      "items": [
+        {
+          "key": "EMPLOYEE:d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "employeeId": "d137b283-b6ba-4b1a-af74-1f1825f328dc",
+          "employeeName": "Test Employee 14",
+          "recipientType": "EMPLOYEE",
+          "state": "CONFIRMED",
+          "salary": null,
+          "variable": "70000.00",
+          "adjustments": "0.00",
+          "incoming": "0.00",
+          "future": "0.00",
+          "payable": null,
+          "projectAmount": "70000.00",
+          "directions": [
+            {
+              "directionId": "6e558573-89be-4782-a8d0-db3b1002d5b2",
+              "salary": null,
+              "variable": "70000.00",
+              "adjustments": "0.00",
+              "incoming": "0.00",
+              "future": "0.00",
+              "payable": null,
+              "projectAmount": "70000.00",
+              "state": "CONFIRMED",
+              "salaryPlace": "NONE"
+            }
+          ],
+          "projects": [
+            {
+              "id": "6c686df5-d300-494a-91db-82009ad45403",
+              "name": "Test Deal 29"
+            }
+          ],
+          "conflicts": [],
+          "issues": []
+        }
+      ],
+      "meta": {
+        "total": 1,
+        "page": 1,
+        "limit": 20
+      }
+    }
+  }
+}

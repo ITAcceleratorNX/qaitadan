@@ -72,7 +72,7 @@ export class AdwaveAccrualReport {
 
   @Transactional<TransactionalAdapterPrisma>(SNAPSHOT)
   async summary(access: AccessContext, query: AccrualReportQuery) {
-    return (await this.load(access, query)).head;
+    return (await this.collect(access, query)).head;
   }
 
   @Transactional<TransactionalAdapterPrisma>(SNAPSHOT)
@@ -81,7 +81,7 @@ export class AdwaveAccrualReport {
     query: AccrualReportQuery & AccrualReportOrder & { version: string },
     page: PageRequest,
   ) {
-    const { head, rows } = await this.load(access, query);
+    const { head, rows } = await this.collect(access, query);
     assertVersion(query.version, head.version);
     const { skip, take } = pageWindow(page);
     return toPage(
@@ -98,7 +98,7 @@ export class AdwaveAccrualReport {
     query: AccrualReportQuery & { version: string },
     employeeId: string,
   ) {
-    const { head, rows, source, snapshot } = await this.load(access, query);
+    const { head, rows, source, snapshot } = await this.collect(access, query);
     assertVersion(query.version, head.version);
     const row = rows.find((r) => r.employeeId === employeeId);
     const full = source.employees.find((e) => e.employeeId === employeeId);
@@ -123,7 +123,7 @@ export class AdwaveAccrualReport {
     access: AccessContext,
     query: AccrualReportQuery & AccrualReportOrder & { version: string },
   ) {
-    const { head, rows, source } = await this.load(access, query, true);
+    const { head, rows, source } = await this.collect(access, query, true);
     assertVersion(query.version, head.version);
     assertExportable(head.state);
     const sorted = sortAccruals(rows, query.sort, query.order);
@@ -149,7 +149,8 @@ export class AdwaveAccrualReport {
     return { incomingLines: incoming, futureLines: future };
   }
 
-  private async load(
+  /** Начисления месяца целиком: их же читает сводный отчёт двух направлений (ТЗ 4.1). */
+  async collect(
     access: AccessContext,
     query: AccrualReportQuery,
     exporting = false,

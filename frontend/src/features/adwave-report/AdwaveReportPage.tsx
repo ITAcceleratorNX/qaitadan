@@ -1,6 +1,7 @@
 import { EmptyState } from '../../shared/ui/Feedback';
 import { RecordTabs } from '../../shared/ui/RecordPage';
 import { useAuth } from '../auth/AuthContext';
+import { DirectionSwitch } from '../consolidated-report/DirectionSwitch';
 import { AccrualsReport } from './AccrualsReport';
 import { ProjectsReport } from './ProjectsReport';
 import { useReportParams } from './useReportParams';
@@ -34,14 +35,21 @@ export default function AdwaveReportPage() {
         description="Нужны право «Управленческая аналитика» и доступ к марже проектов или основаниям начислений."
       />
     );
+  const active = tabs.find((t) => t.id === get('tab')) ?? tabs[0];
   return (
-    <RecordTabs
-      label="Отчёт AdWave"
-      tabs={tabs}
-      active={get('tab')}
-      onChange={(tab) => {
-        update({ tab });
-      }}
-    />
+    <>
+      <DirectionSwitch
+        tab={active?.id === 'accruals' ? 'accruals' : 'projects'}
+        current="ADWAVE"
+      />
+      <RecordTabs
+        label="Отчёт AdWave"
+        tabs={tabs}
+        active={get('tab')}
+        onChange={(tab) => {
+          update({ tab });
+        }}
+      />
+    </>
   );
 }

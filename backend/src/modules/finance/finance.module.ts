@@ -46,6 +46,12 @@ import { ProductionEconomicsSources } from './application/production-economics-s
 import { ProductionReport } from './application/production-report';
 import { ProductionReportExport } from './application/production-report-export';
 import { PrismaProductionEconomicsSources } from './infrastructure/production-economics.sources';
+import { ConsolidatedReportController } from './api/consolidated-report.controller';
+import { ConsolidatedAccruals } from './application/consolidated/consolidated-accruals';
+import { ConsolidatedExport } from './application/consolidated/consolidated-export';
+import { ConsolidatedProjects } from './application/consolidated/consolidated-projects';
+import { PaySources } from './application/consolidated/pay-sources';
+import { ReportDirections } from './application/consolidated/report-directions';
 import { AdwaveReportController } from './api/adwave-report.controller';
 import { AdwaveAccrualReport } from './application/adwave-accrual-report';
 import { AdwaveProjectReport } from './application/adwave-project-report';
@@ -140,6 +146,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveStatementsController,
     AdwaveReportController,
     ProductionReportController,
+    ConsolidatedReportController,
     PayrollRulesController,
     PayrollInputsController,
     ProductionPayrollController,
@@ -235,6 +242,11 @@ import { FinancialParametersService } from './application/financial-parameters.s
     ProductionCostsBreakdown,
     ProductionReport,
     ProductionReportExport,
+    ReportDirections,
+    PaySources,
+    ConsolidatedProjects,
+    ConsolidatedAccruals,
+    ConsolidatedExport,
     {
       provide: ProductionEconomicsSources,
       useClass: PrismaProductionEconomicsSources,

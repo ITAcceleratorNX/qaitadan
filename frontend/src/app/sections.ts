@@ -196,6 +196,22 @@ export const SECTIONS: readonly Section[] = [
         ),
       },
       {
+        slug: 'consolidated-report',
+        label: 'Сводный отчёт',
+        description:
+          'AdWave и Production вместе: маржа проектов и начисления за месяц, состав итогов и выгрузка в Excel.',
+        requires: 'analytics.read',
+        anyOf: [
+          'project.finance.read',
+          'accrual.basis.read',
+          { permission: 'accrual.read', scopes: ['ALL'] },
+        ],
+        page: lazy(
+          () =>
+            import('../features/consolidated-report/ConsolidatedReportPage'),
+        ),
+      },
+      {
         slug: 'adwave-report',
         label: 'Отчёт AdWave',
         description:

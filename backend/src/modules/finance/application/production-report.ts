@@ -65,7 +65,7 @@ export class ProductionReport {
 
   @Transactional<TransactionalAdapterPrisma>(SNAPSHOT)
   async summary(access: AccessContext, query: ProductionReportQuery) {
-    return (await this.load(access, query)).head;
+    return (await this.collect(access, query)).head;
   }
 
   @Transactional<TransactionalAdapterPrisma>(SNAPSHOT)
@@ -74,7 +74,7 @@ export class ProductionReport {
     query: ProductionReportQuery & ProductionReportOrder & Versioned,
     page: PageRequest,
   ) {
-    const { head, rows } = await this.load(access, query);
+    const { head, rows } = await this.collect(access, query);
     assertVersion(query.version, head.version);
     const { skip, take } = pageWindow(page);
     return toPage(
@@ -91,7 +91,7 @@ export class ProductionReport {
     query: ProductionReportQuery & Versioned,
     metric: ProductionMetric,
   ) {
-    const { head, rows } = await this.load(access, query);
+    const { head, rows } = await this.collect(access, query);
     assertVersion(query.version, head.version);
     return {
       metric,
@@ -118,7 +118,7 @@ export class ProductionReport {
     access: AccessContext,
     query: ProductionReportQuery & ProductionReportOrder & Versioned,
   ) {
-    const { head, rows, views } = await this.load(access, query, true);
+    const { head, rows, views } = await this.collect(access, query, true);
     assertVersion(query.version, head.version);
     assertExportable(head.state);
     const sorted = sortPeriods(rows, query.sort, query.order);
@@ -156,7 +156,8 @@ export class ProductionReport {
     return row;
   }
 
-  private async load(
+  /** Отчёт целиком: сводный отчёт двух направлений (ТЗ 4.1) читает его в своей транзакции. */
+  async collect(
     access: AccessContext,
     query: ProductionReportQuery,
     exporting = false,
