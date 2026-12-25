@@ -146,6 +146,11 @@ export const PROJECT_ERRORS = {
     status: 409,
     message: 'Проект уже взял в работу другой тимлид',
   },
+  ADWAVE_ROLE_NOT_ALLOWED: {
+    status: 422,
+    message:
+      'В проекте AdWave участвуют только таргетолог, тимлид и копирайтер: оплату других ролей AdWave не считает',
+  },
   ASSIGNMENT_EMPLOYEE_INVALID: {
     status: 422,
     message:

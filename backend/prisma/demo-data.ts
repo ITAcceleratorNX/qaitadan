@@ -81,7 +81,7 @@ async function ensureEmployee(
     specializations: readonly string[];
     /** Коды направлений. */
     directions: readonly string[];
-    paymentTerm: DemoTeamMember['paymentTerm'];
+    paymentTerm?: DemoTeamMember['paymentTerm'];
     userId?: string;
     isActive?: boolean;
     isOrganization?: boolean;
@@ -95,13 +95,15 @@ async function ensureEmployee(
   return prisma.employee.create({
     data: {
       ...data,
-      paymentTerms: {
-        create: {
-          ...resolvePayRules(paymentTerm.scheme, {}),
-          ...paymentTerm,
-          validFrom: new Date('2026-01-01'),
+      ...(paymentTerm && {
+        paymentTerms: {
+          create: {
+            ...resolvePayRules(paymentTerm.scheme, {}),
+            ...paymentTerm,
+            validFrom: new Date('2026-01-01'),
+          },
         },
-      },
+      }),
       directions: {
         create: directions.map((code) => ({
           direction: { connect: { code } },
@@ -228,7 +230,7 @@ export async function seedDemoData(
     phone: '+7 700 000 00 02',
     managerUserId: null,
     specializations: ['Дизайнер'],
-    directions: ['ADWAVE'],
+    directions: ['QAITADAN'],
     paymentTerm: {
       scheme: PaymentScheme.PER_PROJECT,
       perProjectAmount: '180000.00',
@@ -239,14 +241,17 @@ export async function seedDemoData(
     serviceEmployeeId: smm.id,
     packageEmployeeId: designer.id,
   });
-  const adwave = await ensureAdwaveCatalog(prisma, designer.id);
   await ensureDemoTeam(prisma, accounts);
+  const targetologist = await prisma.employee.findFirstOrThrow({
+    where: { email: 'daniyar@example.com' },
+  });
+  const adwave = await ensureAdwaveCatalog(prisma, targetologist.id);
   await ensureDemoEconomics(prisma, admin.id);
   await ensureDemoCalendar(prisma, admin.id);
   await ensureDemoNorms(prisma, admin.id);
   await ensureDemoCatalogExtras(prisma, {
     qaitadan: smm.id,
-    adwave: designer.id,
+    adwave: targetologist.id,
   });
   const project = await ensureDemoProject(prisma, {
     createdById: admin.id,
@@ -260,11 +265,11 @@ export async function seedDemoData(
     createdById: admin.id,
     serviceId: adwave.service.id,
     packageId: adwave.pkg.id,
-    employeeId: designer.id,
+    employeeId: targetologist.id,
     name: 'Демо-проект Adwave (таргет)',
     code: 'DEMO-ADWAVE',
     directionCode: 'ADWAVE',
-    projectRoleCode: 'DESIGNER',
+    projectRoleCode: 'TARGETOLOGIST',
   });
 
   const editorAccount = accounts.get('editor');
@@ -273,8 +278,8 @@ export async function seedDemoData(
   });
   if (editorAccount && editor)
     await ensureDemoTasks(prisma, {
-      projectId: adwaveProject.id,
-      assignerUserId: teamLead.id,
+      projectId: project.id,
+      assignerUserId: ops.id,
       employeeId: editor.id,
       employeeUserId: editorAccount.id,
     });

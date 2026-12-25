@@ -356,6 +356,10 @@ export class PaymentTermsService {
       )
     )
       return null;
+    const adwave = await this.txHost.tx.direction.count({
+      where: { id: directionId, adwavePay: true },
+    });
+    if (adwave) return null;
     const incompatible = await this.txHost.tx.specialization.count({
       where: {
         id: specializationId,
@@ -682,8 +686,13 @@ export class PaymentTermsService {
     validFrom: BusinessDate,
   ) {
     const [row] = await this.txHost.tx.$queryRaw<
-      { valid_from: Date; valid_to: Date | null; end_reason: string | null }[]
-    >`SELECT valid_from, valid_to, end_reason FROM project_assignments
+      {
+        valid_from: Date;
+        valid_to: Date | null;
+        end_reason: string | null;
+        project_id: string | null;
+      }[]
+    >`SELECT valid_from, valid_to, end_reason, project_id FROM project_assignments
       WHERE id = ${assignmentId}::uuid AND employee_id = ${employeeId}::uuid
       FOR SHARE`;
     const day = businessDateToUtc(validFrom);
@@ -698,6 +707,13 @@ export class PaymentTermsService {
       fields.directionId
     )
       throw new DomainError('PAYMENT_TERMS_ASSIGNMENT_INVALID');
+    if (
+      row.project_id &&
+      (await this.txHost.tx.project.count({
+        where: { id: row.project_id, direction: { adwavePay: true } },
+      }))
+    )
+      throw new DomainError('ADWAVE_TERMS_ONLY');
   }
 
   private async assertScope(
@@ -724,10 +740,23 @@ export class PaymentTermsService {
       select: {
         isActive: true,
         isProjectPerformer: true,
-        directions: { select: { directionId: true } },
+        directions: {
+          select: {
+            directionId: true,
+            direction: { select: { adwavePay: true } },
+          },
+        },
         specializations: { select: { specializationId: true } },
       },
     });
+    // Обычные условия читает только расчёт Production: в AdWave — свои (ТЗ 2.1)
+    const own = employee?.directions ?? [];
+    const adwave = own.filter(({ direction }) => direction.adwavePay);
+    if (
+      (own.length > 0 && adwave.length === own.length) ||
+      adwave.some(({ directionId }) => directionId === fields.directionId)
+    )
+      throw new DomainError('ADWAVE_TERMS_ONLY');
     if (
       !employee?.isActive ||
       // Комиссию платят и тем, кто сам на проектах не работает

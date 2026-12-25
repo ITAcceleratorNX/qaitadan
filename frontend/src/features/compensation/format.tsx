@@ -8,10 +8,13 @@ import { isSalary } from './schema';
 /** Кому и где действуют условия: у оклада области нет, он один на сотрудника. */
 export function scopeText(term: PaymentTermResponse) {
   if (isSalary(term.scheme)) return 'Оклад сотрудника';
+  // Без направления — весь Production: «все направления» читалось бы как «и AdWave»
   return [
     term.specialization?.name ?? 'Все специализации',
-    term.direction?.name ?? 'все направления',
-  ].join(' · ');
+    term.direction?.name,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** Суммы условий одной строкой; пустая — сумм нет (ставка по диапазонам или не задана). */

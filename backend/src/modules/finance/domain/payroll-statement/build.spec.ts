@@ -122,7 +122,7 @@ const line = (fields: Partial<StatementSource> = {}): StatementSource => ({
 });
 
 describe('ТЗ 3.3 §2: состав ведомости', () => {
-  it('оклад 300 000 и ставки 70 000 и 50 000 — одна сумма 420 000; оклад AdWave не попадает', () => {
+  it('оклад 300 000 и ставки 70 000 и 50 000 — одна сумма 420 000; оклад другого направления не попадает', () => {
     const lines = [
       line(),
       line({ key: 'project:a1', projectId: 'p1', amount: '70000.00' }),
@@ -138,9 +138,9 @@ describe('ТЗ 3.3 §2: состав ведомости', () => {
           NOVEMBER,
           [
             { directionId: 'dir', adwavePay: false },
-            { directionId: 'adwave', adwavePay: true },
+            { directionId: 'other', adwavePay: false },
           ],
-          [{ directionId: 'adwave', effectiveMonth: NOVEMBER, versionNo: 1 }],
+          [{ directionId: 'other', effectiveMonth: NOVEMBER, versionNo: 1 }],
         ),
       ],
     ]);
@@ -155,7 +155,7 @@ describe('ТЗ 3.3 §2: состав ведомости', () => {
       built.lines.find(({ employeeId }) => employeeId === 'e2'),
     ).toMatchObject({
       section: 'SEPARATE',
-      salaryDirectionId: 'adwave',
+      salaryDirectionId: 'other',
     });
   });
 
@@ -410,19 +410,14 @@ describe('ADR-37 п. 3: где учитывается оклад', () => {
     ]);
   });
 
-  it('оклад в AdWave: общую поправку учитывает ровно одно направление Production', () => {
-    const general = ['b', 'c'].map(
-      (directionId) =>
-        employeeHome(
-          directionId,
-          NOVEMBER,
-          [SECOND, ADWAVE, PRODUCTION],
-          [choose('a', NOVEMBER)],
-        ).general,
-    );
-    expect(general).toEqual([
-      { kind: 'HERE' },
-      { kind: 'ELSEWHERE', directionId: 'b' },
-    ]);
+  it('AdWave обычный оклад не платит: рядом с одним Production выбор не нужен', () => {
+    // Прежняя запись «оклад в AdWave» ничего не меняет
+    for (const choices of [[], [choose('a', NOVEMBER)]])
+      expect(
+        employeeHome('b', NOVEMBER, [ADWAVE, PRODUCTION], choices),
+      ).toEqual({ salary: { kind: 'HERE' }, general: { kind: 'HERE' } });
+    expect(
+      salaries([SECOND, ADWAVE, PRODUCTION], [choose('a', NOVEMBER)]),
+    ).toEqual(['UNDECIDED', 'UNDECIDED']);
   });
 });

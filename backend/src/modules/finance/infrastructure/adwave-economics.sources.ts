@@ -280,8 +280,8 @@ export class PrismaAdwaveEconomicsSources extends AdwaveEconomicsSources {
   }
 
   /**
-   * Подтверждённые участники, которых не считает ни 2.2 (роль вне ADWAVE_ROLES), ни
-   * приёмка (нет сдельных условий), и периоды, где строка общего реестра уже есть.
+   * Подтверждённые участники, которых не считает 2.2 (роль вне ADWAVE_ROLES; назначены до
+   * запрета), и периоды, где строка общего реестра уже есть.
    */
   private async outsiders(
     projectIds: string[],
@@ -292,7 +292,6 @@ export class PrismaAdwaveEconomicsSources extends AdwaveEconomicsSources {
         projectId: { in: projectIds },
         stage: 'CONFIRMED',
         projectRole: { code: { notIn: [...ADWAVE_ROLES] } },
-        terms: { none: { paymentTerm: { scheme: 'PER_UNIT' } } },
       },
       select: {
         id: true,

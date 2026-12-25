@@ -14,6 +14,9 @@ const employee = employeeFixture({
   specializations: [{ id: 's-1', name: 'Моушн', level: null }],
   directions: [QAITADAN, ADWAVE],
 });
+/** Второе направление с обычной оплатой: сейчас такое одно, но справочник открыт */
+const SECOND = { ...QAITADAN, id: 'd-3', code: 'SECOND', name: 'Второе' };
+const SHARED = { ...employee, directions: [QAITADAN, SECOND] };
 const SALARY = termFixture({ plannedProjectsPerPerson: 4 });
 const PER_PROJECT = termFixture({
   ...USUAL_RATE,
@@ -73,8 +76,8 @@ const salaryDirections = (
   employeeId: employee.id,
   month: '2026-12-01',
   directions: [
-    { id: QAITADAN.id, name: QAITADAN.name, adwavePay: false },
-    { id: ADWAVE.id, name: ADWAVE.name, adwavePay: true },
+    { id: QAITADAN.id, name: QAITADAN.name },
+    { id: SECOND.id, name: SECOND.name },
   ],
   isRequired: true,
   currentDirectionId: null,
@@ -105,7 +108,7 @@ function setup(
     http.get(`${API}/references/directions`, () =>
       ok(
         page(
-          [QAITADAN, ADWAVE].map((d) => ({
+          [QAITADAN, ADWAVE, SECOND].map((d) => ({
             ...d,
             isActive: true,
             adwavePay: d === ADWAVE,
@@ -237,7 +240,7 @@ describe('вкладка «Оплата»', () => {
   it('отбор по направлению берётся из ссылки и показывает общие условия', async () => {
     const { user, lists } = setup(
       ['compensation.read'],
-      employee,
+      SHARED,
       undefined,
       `&direction=${QAITADAN.id}`,
     );
@@ -306,7 +309,7 @@ describe('вкладка «Оплата»', () => {
     await user.click(
       await screen.findByRole('option', {
         // Суммы в подписи отличают ставки разных ролей с одной схемой
-        name: /^Моушн · все направления · Оклад \+ за проект · оклад 300\s000\s₸ \+ 25\s000\s₸ за проект$/,
+        name: /^Моушн · Оклад \+ за проект · оклад 300\s000\s₸ \+ 25\s000\s₸ за проект$/,
       }),
     );
     expect(
@@ -348,13 +351,13 @@ describe('вкладка «Оплата»', () => {
     // Своя роль есть; дизайнер (чужая специализация) и тимлид (без специализации) скрыты
     expect(names).toEqual([
       'Без шаблона',
-      'Моушн · все направления · Оклад + за проект · оклад 300\u00a0000\u00a0₸ + 25\u00a0000\u00a0₸ за проект',
-      expect.stringMatching(/^Моушн-дизайнер · все направления/),
+      'Моушн · Оклад + за проект · оклад 300\u00a0000\u00a0₸ + 25\u00a0000\u00a0₸ за проект',
+      expect.stringMatching(/^Моушн-дизайнер · Оклад/),
     ]);
   });
 
   describe('специализация и направление', () => {
-    const one = { ...employee, directions: [ADWAVE] };
+    const one = { ...employee, directions: [QAITADAN] };
     const openPerProject = async (
       who: typeof employee,
       terms: (typeof SALARY)[],
@@ -413,10 +416,18 @@ describe('вкладка «Оплата»', () => {
       ).toBeVisible();
     });
 
-    it('два направления — спрашиваем только направление', async () => {
-      const { dialog } = await openPerProject(employee, [SALARY]);
+    it('два направления с обычной оплатой — спрашиваем только направление', async () => {
+      const { dialog } = await openPerProject(SHARED, [SALARY]);
       expect(field(dialog, /Направление/)).toBeVisible();
       expect(field(dialog, /Специализация/)).toBeNull();
+    });
+
+    it('Qaitadan и AdWave — выбирать нечего: условия только для Qaitadan', async () => {
+      const { dialog } = await openPerProject(employee, [SALARY]);
+      expect(field(dialog, /Направление/)).toBeNull();
+      expect(
+        within(dialog).getByText(/Действуют только в проектах Qaitadan/),
+      ).toBeVisible();
     });
 
     it('уже есть узкая ставка — поля остаются, иначе её не заменить', async () => {
@@ -563,7 +574,10 @@ describe('вкладка «Оплата»', () => {
   });
 
   it('место общего оклада: предупреждает, пока не выбрано, и сохраняет выбор', async () => {
-    const { user, chosen } = setup(['compensation.read', 'compensation.write']);
+    const { user, chosen } = setup(
+      ['compensation.read', 'compensation.write'],
+      SHARED,
+    );
     const block = await screen.findByRole('region', {
       name: 'Кто выплачивает оклад',
     });
@@ -580,10 +594,7 @@ describe('вкладка «Оплата»', () => {
       );
       await user.click(within(dialog).getByRole('option', { name }));
     };
-    await choose('Adwave');
-    expect(
-      within(dialog).getByText(/только оклад по шкале проектов/),
-    ).toBeInTheDocument();
+    await choose('Второе');
     await choose('Qaitadan');
     await user.type(within(dialog).getByLabelText(/Основание/), 'Решение CEO');
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
@@ -601,7 +612,7 @@ describe('вкладка «Оплата»', () => {
   });
 
   it('место оклада видно и без права менять его; одному направлению выбор не нужен', async () => {
-    const view = setup(['compensation.read'], employee, [SALARY], '', {
+    const view = setup(['compensation.read'], SHARED, [SALARY], '', {
       currentDirectionId: QAITADAN.id,
     });
     const block = await screen.findByRole('region', {
@@ -612,10 +623,31 @@ describe('вкладка «Оплата»', () => {
     ).toBeInTheDocument();
     expect(within(block).queryByRole('button')).not.toBeInTheDocument();
     view.unmount();
-    setup(['compensation.read'], { ...employee, directions: [QAITADAN] });
+    // AdWave обычный оклад не платит: рядом с одним Qaitadan выбирать не из чего
+    setup(['compensation.read'], employee);
     await table();
     expect(
       screen.queryByRole('region', { name: 'Кто выплачивает оклад' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('только AdWave: обычных условий не задать, прежние видны как история', async () => {
+    const rights: Permission[] = ['compensation.read', 'compensation.write'];
+    const who = { ...employee, directions: [ADWAVE] };
+    const view = setup(rights, who, []);
+    expect(
+      await screen.findByText(/Сотрудник работает только в AdWave/),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Новые условия' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Версии условий' })).toBeNull();
+    view.unmount();
+    setup(rights, who, [SALARY]);
+    const rows = await table();
+    expect(await within(rows).findByText(/Оклад 250 000/)).toBeVisible();
+    expect(screen.getByText(/остались для истории/)).toBeVisible();
+    expect(within(rows).getByText('В AdWave не действует')).toBeVisible();
+    expect(
+      within(rows).queryByRole('button', { name: 'Ещё действия' }),
+    ).toBeNull();
   });
 });

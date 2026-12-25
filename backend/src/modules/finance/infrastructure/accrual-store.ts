@@ -97,7 +97,12 @@ export class PrismaAccrualStore extends AccrualStore {
         acceptedAt: true,
         acceptedVolume: true,
         workUnitId: true,
-        task: { select: { projectId: true } },
+        task: {
+          select: {
+            projectId: true,
+            project: { select: { direction: { select: { adwavePay: true } } } },
+          },
+        },
         submission: {
           select: {
             items: {
@@ -125,6 +130,7 @@ export class PrismaAccrualStore extends AccrualStore {
       acceptanceId: row.id,
       employeeId: row.employeeId,
       projectId: row.task.projectId,
+      adwavePay: row.task.project?.direction.adwavePay ?? false,
       projectPeriodId: row.projectPeriodId,
       assignmentId: row.assignmentId,
       acceptedOn: toBusinessDate(row.acceptedAt),

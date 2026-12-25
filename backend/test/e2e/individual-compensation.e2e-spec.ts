@@ -109,9 +109,8 @@ describe('Области и версии индивидуальной оплат
     expect(await applicable('2026-04-01', t.directions.QAITADAN)).toMatchObject(
       { perProjectAmount: '70000.00' },
     );
-    expect(await applicable('2026-04-01', t.directions.ADWAVE)).toMatchObject({
-      perProjectAmount: '60000.00',
-    });
+    // В AdWave обычные условия не действуют (ADR-39)
+    expect(await applicable('2026-04-01', t.directions.ADWAVE)).toBeNull();
     expect(
       dataOf(await ops.get(`${path()}/${salary.id}`).expect(200)),
     ).toMatchObject({

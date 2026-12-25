@@ -52,6 +52,7 @@ export function TeamDialogs({
       return (
         <ReplaceModal
           row={row}
+          adwave={project.rules?.adwavePay === true}
           volumes={volumesOf(row)}
           target={target}
           onClose={onClose}

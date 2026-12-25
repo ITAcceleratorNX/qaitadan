@@ -4,6 +4,7 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import type { AccessContext } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { assertSelectable } from '../../../platform/records';
+import { isAdwaveRole } from '../domain/adwave-roles';
 import { CapacityNormsService } from './capacity-norms.service';
 
 /** Кандидат в команду: действующий исполнитель направления со специализацией роли. */
@@ -50,6 +51,8 @@ export class ProjectDirectory {
       role.specialization?.directions.length &&
       !role.specialization.directions.some((d) => d.directionId === directionId)
     )
+      return [];
+    if (!isAdwaveRole(role.code) && (await this.paysAdwave(directionId)))
       return [];
     const rows = await this.txHost.tx.employee.findMany({
       where: {
@@ -158,6 +161,8 @@ export class ProjectDirectory {
         ))
     )
       throw new DomainError('ASSIGNMENT_EMPLOYEE_INVALID');
+    if (!isAdwaveRole(role.code) && (await this.paysAdwave(directionId)))
+      throw new DomainError('ADWAVE_ROLE_NOT_ALLOWED');
     if (role.code === 'TEAM_LEAD' || role.code === 'OPERATIONS_MARKETER')
       await this.responsible(employee.userId, directionId, role.code);
     return {
@@ -167,6 +172,13 @@ export class ProjectDirectory {
       roleCode: role.code,
       specializationId: role.specializationId,
     };
+  }
+  private async paysAdwave(directionId: string) {
+    const { adwavePay } = await this.txHost.tx.direction.findUniqueOrThrow({
+      where: { id: directionId },
+      select: { adwavePay: true },
+    });
+    return adwavePay;
   }
   async responsible(
     userId: string | null,

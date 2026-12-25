@@ -29,7 +29,8 @@ export interface SalaryDirectionInput {
 }
 
 /**
- * В чьей ведомости учитывается общий оклад сотрудника нескольких направлений (ADR-37 п. 3).
+ * В чьей ведомости учитывается общий оклад сотрудника нескольких направлений Production
+ * (ADR-37 п. 3).
  * Записи только добавляются. За месяц, где оклад уже попал в утверждённую ведомость, выбор не
  * меняется: иначе оклад заплатили бы дважды или не заплатили совсем.
  */
@@ -49,8 +50,8 @@ export class SalaryDirectionsService {
     await this.employees.assertInScope(access, P.COMPENSATION_READ, employeeId);
     const [directions, versions] = await Promise.all([
       this.txHost.tx.direction.findMany({
-        where: { employees: { some: { employeeId } } },
-        select: { id: true, name: true, adwavePay: true },
+        where: { adwavePay: false, employees: { some: { employeeId } } },
+        select: { id: true, name: true },
         orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
       }),
       this.versions(employeeId),
@@ -86,14 +87,14 @@ export class SalaryDirectionsService {
       const directionId = input.directionId.toLowerCase();
       const effectiveMonth = firstDayOfMonth(input.effectiveMonth);
       const found = (await this.homes.choices([employeeId])).get(employeeId);
-      const memberships = found?.memberships ?? [];
+      // AdWave обычный оклад не платит
+      const memberships = (found?.memberships ?? []).filter(
+        ({ adwavePay }) => !adwavePay,
+      );
       if (!memberships.some((own) => own.directionId === directionId))
         throw new DomainError('SALARY_DIRECTION_INVALID');
       // Утверждение ведомости держит ту же блокировку: выбор не изменится посередине
-      for (const own of memberships
-        .filter(({ adwavePay }) => !adwavePay)
-        .map((item) => item.directionId)
-        .sort())
+      for (const own of memberships.map((item) => item.directionId).sort())
         await this.runs.lockDirection(own);
       const versions = await this.versions(employeeId);
       const previous = versions[0] ?? null;

@@ -1,6 +1,7 @@
 import { type TestApp, createTestApp } from '../support/app';
 import { SettableClock } from '../support/clock';
 import { type ApiClient, dataOf, errorOf } from '../support/http';
+import { secondProduction } from '../support/payroll-statements';
 import { projectActor } from '../support/projects';
 import { createRole, loginWithRole } from '../support/role-settings';
 import { Role } from '../support/roles';
@@ -9,7 +10,7 @@ import { salesActor } from '../support/sales';
 interface View {
   readonly isRequired: boolean;
   readonly currentDirectionId: string | null;
-  readonly directions: { readonly id: string; readonly adwavePay: boolean }[];
+  readonly directions: { readonly id: string }[];
   readonly versions: {
     readonly versionNo: number;
     readonly directionId: string;
@@ -24,6 +25,7 @@ describe('Направление общего оклада (e2e)', () => {
   let t: TestApp;
   let ops: ApiClient;
   let actorId: string;
+  let second: string;
   beforeAll(async () => {
     t = await createTestApp({
       clock: new SettableClock(new Date('2026-12-10T05:00:00Z')),
@@ -31,16 +33,17 @@ describe('Направление общего оклада (e2e)', () => {
     const actor = await salesActor(t, [Role.OPERATIONS_DIRECTOR]);
     ops = actor.api;
     actorId = actor.user.id;
+    second = (await secondProduction(t)).id;
   });
   afterAll(async () => {
     await t.close();
   });
 
-  const person = async (shared = true) => {
+  const person = async (shared = true, other = second) => {
     const { employee } = await projectActor(t, Role.PERFORMER);
     if (shared)
       await t.prisma.employeeDirection.create({
-        data: { employeeId: employee.id, directionId: t.directions.ADWAVE },
+        data: { employeeId: employee.id, directionId: other },
       });
     return employee.id;
   };
@@ -70,30 +73,42 @@ describe('Направление общего оклада (e2e)', () => {
     expect((await choose(id)).status).toBe(201);
     const next = await choose(id, {
       expectedVersion: 1,
-      directionId: t.directions.ADWAVE,
+      directionId: second,
       effectiveMonth: JANUARY,
     });
     // Январская запись декабрь не меняет, прежняя остаётся в истории
     expect(dataOf<View>(next)).toMatchObject({
       currentDirectionId: t.directions.QAITADAN,
       versions: [
-        { versionNo: 2, directionId: t.directions.ADWAVE },
+        { versionNo: 2, directionId: second },
         { versionNo: 1, effectiveMonth: DECEMBER },
       ],
     });
     const changes = await t.prisma.payrollChange.count({
       where: { source: 'SALARY_DIRECTION', employeeId: id },
     });
-    expect(changes).toBe(2);
+    // Две записи, и каждая касается обоих направлений
+    expect(changes).toBe(4);
     const [entry] = await t.prisma.auditLog.findMany({
       where: { entityType: 'SalaryStatementDirection' },
     });
     expect(entry).toMatchObject({ action: 'CREATE', actorUserId: actorId });
   });
 
+  it('AdWave обычный оклад не платит: рядом с ним выбирать не нужно и нельзя', async () => {
+    const id = await person(true, t.directions.ADWAVE);
+    expect(await view(id)).toMatchObject({
+      isRequired: false,
+      currentDirectionId: t.directions.QAITADAN,
+      directions: [{ id: t.directions.QAITADAN }],
+    });
+    const refused = await choose(id, { directionId: t.directions.ADWAVE });
+    expect(errorOf(refused).code).toBe('SALARY_DIRECTION_INVALID');
+  });
+
   it('чужое направление, устаревшая запись и пустая причина отклонены', async () => {
     const single = await person(false);
-    const foreign = await choose(single, { directionId: t.directions.ADWAVE });
+    const foreign = await choose(single, { directionId: second });
     expect(foreign.status).toBe(422);
     expect(errorOf(foreign).code).toBe('SALARY_DIRECTION_INVALID');
     const id = await person();
@@ -170,8 +185,8 @@ describe('Направление общего оклада (e2e)', () => {
         where: { id: statement.id },
         data,
       });
-    const toAdwave = { expectedVersion: 1, directionId: t.directions.ADWAVE };
-    const locked = await choose(id, toAdwave);
+    const toSecond = { expectedVersion: 1, directionId: second };
+    const locked = await choose(id, toSecond);
     expect(locked.status).toBe(409);
     expect(errorOf(locked)).toMatchObject({
       code: 'SALARY_DIRECTION_MONTH_LOCKED',
@@ -182,7 +197,7 @@ describe('Направление общего оклада (e2e)', () => {
     expect(
       (
         await choose(id, {
-          ...toAdwave,
+          ...toSecond,
           expectedVersion: 2,
           effectiveMonth: JANUARY,
         })

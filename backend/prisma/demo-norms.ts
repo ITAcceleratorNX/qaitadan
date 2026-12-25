@@ -40,7 +40,7 @@ const NORMS: readonly DemoNorm[] = [
   { specialization: 'Монтажёр', metric: 'MAX_ACTIVE_PROJECTS', value: '8' },
   {
     specialization: 'Монтажёр',
-    direction: 'ADWAVE',
+    direction: 'QAITADAN',
     metric: 'UNITS_PER_MONTH',
     workUnit: 'VIDEO',
     minValue: '20',

@@ -69,6 +69,7 @@ export function AssignModal({
         <CandidatePicker
           control={form.control}
           projectId={project.id}
+          adwave={project.rules?.adwavePay === true}
           target={target}
         />
         <DateField control={form.control} name="validFrom" label="С даты" />

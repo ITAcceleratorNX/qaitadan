@@ -7,6 +7,8 @@ export interface PieceSource {
   readonly acceptanceId: string;
   readonly employeeId: string;
   readonly projectId: string | null;
+  /** Работу проекта с оплатой AdWave сдельно не начисляют: там только условия AdWave */
+  readonly adwavePay: boolean;
   readonly projectPeriodId: string | null;
   readonly assignmentId: string | null;
   readonly acceptedOn: BusinessDate;

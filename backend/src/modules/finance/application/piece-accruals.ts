@@ -28,8 +28,8 @@ export class PieceAccruals {
 
   async onAccepted(acceptanceId: string, actorUserId: string): Promise<void> {
     const source = await this.store.pieceSource(acceptanceId);
-    // Работа без проекта или единицы — не сдельная: начислять нечего
-    if (!source?.projectId || !source.workUnitId) return;
+    // Без проекта, без единицы или в проекте AdWave работа не сдельная: начислять нечего
+    if (!source?.projectId || !source.workUnitId || source.adwavePay) return;
     // Принятый объём меняет и процент оплаты по выполнению, даже когда сдельной строки нет
     await this.changes.inProject({
       source: 'ACCEPTANCE',

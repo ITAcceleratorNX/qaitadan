@@ -506,7 +506,17 @@ describe('AdWave 2.2: расчёт зарплаты за месяц', () => {
       ).actual.reasons;
     expect(await uncovered()).toEqual([]);
     expect(await reasons()).not.toContain('ROLE_NOT_CALCULATED');
-    await assign(designer);
+    // Сейчас такую роль не назначить (ADR-39): участник остался с прежних времён
+    await t.prisma.projectAssignment.create({
+      data: {
+        projectId: project.id,
+        employeeId: designer.employee.id,
+        projectRoleId: designer.projectRole.id,
+        stage: 'CONFIRMED',
+        validFrom: new Date('2026-11-02'),
+        assignedById: ceoUserId,
+      },
+    });
     expect(await uncovered()).toEqual([
       expect.objectContaining({
         code: 'ROLE_NOT_CALCULATED',

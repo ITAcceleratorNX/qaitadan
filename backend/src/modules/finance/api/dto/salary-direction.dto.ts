@@ -37,11 +37,6 @@ export class SalaryDirectionDto implements SalaryDirectionInput {
 class SalaryDirectionOptionResponse {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
-  @ApiProperty({
-    description:
-      'Зарплату считает AdWave: его ведомость пока учитывает только оклад по шкале проектов',
-  })
-  adwavePay!: boolean;
 }
 class SalaryDirectionVersionResponse {
   @ApiProperty() versionNo!: number;
@@ -59,10 +54,15 @@ export class SalaryDirectionsResponse {
     description: 'Текущий месяц, к которому относится currentDirectionId',
   })
   month!: string;
-  @ApiProperty({ type: [SalaryDirectionOptionResponse] })
+  @ApiProperty({
+    type: [SalaryDirectionOptionResponse],
+    description:
+      'Направления с обычными условиями оплаты; AdWave сюда не входит',
+  })
   directions!: SalaryDirectionOptionResponse[];
   @ApiProperty({
-    description: 'false — направление одно, выбирать не нужно',
+    description:
+      'false — такое направление одно или его нет, выбирать не нужно',
   })
   isRequired!: boolean;
   @ApiProperty({
