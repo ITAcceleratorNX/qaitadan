@@ -174,6 +174,31 @@ describe('Строки версии расчёта', () => {
     ]);
   });
 
+  it('утверждённая комиссия, событие которой перенесли, остаётся одной строкой', () => {
+    const key = 'commission:pp1:CLIENT_PAID:e1:2026-12';
+    const awaiting = informationLine(
+      { employeeId: 'e1', projectId: 'p1', projectPeriodId: 'pp1' },
+      { key, kind: 'COMMISSION', state: 'AWAITING_EVENT', details: breakdown },
+    );
+    const approved = stored('20000.00', {
+      idempotencyKey: key,
+      kind: 'COMMISSION',
+      status: 'APPROVED',
+    });
+    expect(lines([awaiting], [approved])).toEqual([
+      expect.objectContaining({
+        key,
+        state: 'CALCULATED',
+        amount: '20000.00',
+        diverges: true,
+        calculatedAmount: null,
+        details: expect.objectContaining({
+          divergence: { reason: 'NO_BASIS', gaps: [] },
+        }) as object,
+      }),
+    ]);
+  });
+
   it('закрытый месяц: позднее основание не начисляется, а показывается расхождением', () => {
     expect(lines([salary('90000')], [], { ...open, locked: true })).toEqual([
       expect.objectContaining({

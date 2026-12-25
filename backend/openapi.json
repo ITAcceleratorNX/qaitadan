@@ -39192,6 +39192,776 @@
         ]
       }
     },
+    "/api/v1/finance/production-payroll/adjustments": {
+      "post": {
+        "operationId": "ProductionPayrollSourcesController_adjust",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionAdjustmentResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Поправка сотрудника или его начисления в открытом месяце",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/production-payroll/adjustments/{id}/cancel": {
+      "post": {
+        "operationId": "ProductionPayrollSourcesController_cancelAdjustment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelPayrollAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProductionAdjustmentResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Снять поправку, пока месяц открыт",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/production-payroll/commissions/{periodId}": {
+      "get": {
+        "operationId": "ProductionPayrollSourcesController_commission",
+        "parameters": [
+          {
+            "name": "periodId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommissionFactsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Оплата клиента и база комиссии договора",
+        "tags": [
+          "finance"
+        ]
+      },
+      "put": {
+        "operationId": "ProductionPayrollSourcesController_confirmCommission",
+        "parameters": [
+          {
+            "name": "periodId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionFactsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommissionFactsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Подтвердить оплату клиента и базу комиссии",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/production-payroll/salaries/{employeeId}/{month}": {
+      "get": {
+        "operationId": "ProductionPayrollSourcesController_salary",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryAmountResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Внесённый оклад за неполный месяц",
+        "tags": [
+          "finance"
+        ]
+      },
+      "put": {
+        "description": "Действует, когда по правилам направления сумму вносит финансист",
+        "operationId": "ProductionPayrollSourcesController_enterSalary",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryAmountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryAmountResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Внести или отменить оклад за неполный месяц",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -56858,6 +57628,36 @@
               }
             }
           },
+          "payrollChangeSource": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "PROJECT",
+                    "ASSIGNMENT",
+                    "PAY_PERCENT",
+                    "PAYMENT_TERM",
+                    "ACCEPTANCE",
+                    "WORK_CALENDAR",
+                    "PAYROLL_RULES",
+                    "COMMISSION",
+                    "SALARY_AMOUNT",
+                    "ADJUSTMENT"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "payrollReadiness": {
             "type": "array",
             "items": {
@@ -57140,6 +57940,7 @@
           "payrollLineState",
           "payrollRunStatus",
           "payrollRunTrigger",
+          "payrollChangeSource",
           "payrollReadiness",
           "payrollCalendar",
           "partialMonthSalary",
@@ -69151,6 +69952,339 @@
           "idempotencyKey"
         ]
       },
+      "ProductionAdjustmentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "accrualId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "NEEDS_REVIEW",
+              "APPROVED",
+              "CANCELLED"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "employeeId",
+          "accrualId",
+          "status",
+          "currency",
+          "amount",
+          "reason",
+          "createdByName",
+          "createdAt",
+          "version"
+        ]
+      },
+      "PayrollAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "directionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "Открытый месяц, в сумму которого войдёт поправка"
+          },
+          "employeeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accrualId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Начисление, которое исправляет поправка: утверждённое или черновик того же месяца; null — общая поправка сотрудника"
+          },
+          "amount": {
+            "type": "string",
+            "example": "-5000.00",
+            "description": "Со знаком, не ноль; у начисления — в его валюте, у общей поправки — в тенге"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "directionId",
+          "month",
+          "employeeId",
+          "accrualId",
+          "amount",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
+      "CancelPayrollAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ]
+      },
+      "CommissionFactsVersionResponse": {
+        "type": "object",
+        "properties": {
+          "versionNo": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "clientPaidOn": {
+            "type": "string",
+            "nullable": true
+          },
+          "baseAmount": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "versionNo",
+          "reason",
+          "createdByName",
+          "createdAt",
+          "clientPaidOn",
+          "baseAmount"
+        ]
+      },
+      "CommissionFactsResponse": {
+        "type": "object",
+        "properties": {
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string"
+          },
+          "endsOn": {
+            "type": "string"
+          },
+          "contractAmount": {
+            "type": "string",
+            "nullable": true,
+            "description": "Сумма договора в тенге: подсказка, а не база комиссии"
+          },
+          "current": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionFactsVersionResponse"
+              }
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionFactsVersionResponse"
+            }
+          }
+        },
+        "required": [
+          "projectPeriodId",
+          "projectId",
+          "projectName",
+          "startsOn",
+          "endsOn",
+          "contractAmount",
+          "current",
+          "versions"
+        ]
+      },
+      "CommissionFactsDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "description": "versionNo действующей записи; null — записи ещё нет"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Основание"
+          },
+          "clientPaidOn": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-01-15",
+            "description": "День, когда клиент оплатил; null — оплаты ещё не было"
+          },
+          "baseAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": "400000.00",
+            "description": "База комиссии в тенге; null — не подтверждена"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reason",
+          "clientPaidOn",
+          "baseAmount"
+        ]
+      },
+      "SalaryAmountVersionResponse": {
+        "type": "object",
+        "properties": {
+          "versionNo": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "versionNo",
+          "reason",
+          "createdByName",
+          "createdAt",
+          "amount"
+        ]
+      },
+      "SalaryAmountResponse": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "current": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalaryAmountVersionResponse"
+              }
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryAmountVersionResponse"
+            }
+          }
+        },
+        "required": [
+          "employeeId",
+          "employeeName",
+          "month",
+          "current",
+          "versions"
+        ]
+      },
+      "SalaryAmountDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "description": "versionNo действующей записи; null — записи ещё нет"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Основание"
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true,
+            "example": "150000.00",
+            "description": "Оклад за неполный месяц в тенге; null — отменить внесённую сумму"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reason",
+          "amount"
+        ]
+      },
       "InvoiceResponse": {
         "type": "object",
         "properties": {
@@ -76127,6 +77261,8 @@
                   "EMPLOYEE_PROJECT_QUALIFICATION_REQUIRED",
                   "EMPLOYEE_SPECIALIZATION_DIRECTION_INVALID",
                   "EMPLOYEE_SPECIALIZATION_DUPLICATE",
+                  "PAYROLL_RECIPIENT_UNAVAILABLE",
+                  "COMMISSION_PAID_IN_FUTURE",
                   "TIER_DURATION_UNIT_INVALID",
                   "CURRENT_PASSWORD_INVALID",
                   "PASSWORD_LENGTH_INVALID",

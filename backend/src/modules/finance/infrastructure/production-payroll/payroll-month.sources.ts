@@ -293,6 +293,18 @@ export class PrismaPayrollMonthSources extends PayrollMonthSources {
     });
   }
 
+  async contractAmount(projectPeriodId: string) {
+    const period = await this.txHost.tx.projectPeriod.findUnique({
+      where: { id: projectPeriodId },
+      select: {
+        contractVersion: {
+          select: { amount: true, currency: true, fxRate: true },
+        },
+      },
+    });
+    return checkKzt(period?.contractVersion ?? null);
+  }
+
   async adjustments(
     directionId: string,
     month: string,
@@ -307,15 +319,20 @@ export class PrismaPayrollMonthSources extends PayrollMonthSources {
           { project: { directionId } },
           {
             projectId: null,
-            OR: [
-              { employeeId: among(employeeIds) },
-              { employee: { directions: { some: { directionId } } } },
-            ],
+            employee: { directions: { some: { directionId } } },
+          },
+          // Поправка к окладу видна там же, где сам оклад, — у сотрудников направления
+          {
+            projectId: null,
+            adjustsAccrualId: null,
+            employeeId: among(employeeIds),
           },
         ],
       },
       include: {
-        adjusts: { select: { id: true, idempotencyKey: true, status: true } },
+        adjusts: {
+          select: { id: true, idempotencyKey: true, kind: true, status: true },
+        },
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
@@ -332,7 +349,8 @@ export class PrismaPayrollMonthSources extends PayrollMonthSources {
       source: row.adjusts && {
         id: row.adjusts.id,
         key: row.adjusts.idempotencyKey,
-        cancelled: row.adjusts.status === 'CANCELLED',
+        kind: row.adjusts.kind,
+        status: row.adjusts.status,
       },
     }));
   }

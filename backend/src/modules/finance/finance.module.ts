@@ -13,6 +13,11 @@ import { PayrollMonthEngine } from './application/production-payroll/payroll-mon
 import { PayrollMonthInputs } from './application/production-payroll/payroll-month-inputs';
 import { PayrollMonthSources } from './application/production-payroll/payroll-month-sources';
 import { PayrollRunStore } from './application/production-payroll/payroll-run-store';
+import { CommissionFactsService } from './application/production-payroll/commission-facts.service';
+import { PayrollAdjustmentsService } from './application/production-payroll/payroll-adjustments.service';
+import { PayrollChanges } from './application/production-payroll/payroll-changes';
+import { SalaryAmountsService } from './application/production-payroll/salary-amounts.service';
+import { ProductionPayrollSourcesController } from './api/production-payroll-sources.controller';
 import { PayrollRunsQuery } from './application/production-payroll/payroll-runs-query';
 import { ProductionPayrollController } from './api/production-payroll.controller';
 import { PayrollRunsService } from './application/production-payroll/payroll-runs.service';
@@ -126,6 +131,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollRulesController,
     PayrollInputsController,
     ProductionPayrollController,
+    ProductionPayrollSourcesController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -156,6 +162,10 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollEntries,
     PayrollRunsService,
     PayrollRunsQuery,
+    PayrollChanges,
+    PayrollAdjustmentsService,
+    CommissionFactsService,
+    SalaryAmountsService,
     AccrualRates,
     { provide: PayrollMonthSources, useClass: PrismaPayrollMonthSources },
     { provide: PayrollEntryStore, useClass: PrismaPayrollEntryStore },

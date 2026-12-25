@@ -276,6 +276,18 @@ export const ENUM_LABELS = {
     MANUAL: 'Вручную',
     AUTO: 'Автоматически',
   },
+  payrollChangeSource: {
+    PROJECT: 'Проект',
+    ASSIGNMENT: 'Назначение',
+    PAY_PERCENT: 'Процент оплаты',
+    PAYMENT_TERM: 'Условия оплаты',
+    ACCEPTANCE: 'Приёмка работы',
+    WORK_CALENDAR: 'Производственный календарь',
+    PAYROLL_RULES: 'Правила зарплаты',
+    COMMISSION: 'Оплата клиента и база комиссии',
+    SALARY_AMOUNT: 'Оклад за неполный месяц',
+    ADJUSTMENT: 'Поправка',
+  },
   payrollReadiness: {
     READY: 'Готово',
     NEEDS_CLARIFICATION: 'Требует уточнения',

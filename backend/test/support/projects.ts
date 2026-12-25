@@ -141,6 +141,8 @@ export async function signedProject(
   options: {
     directionId?: string;
     responsibleUserId?: string;
+    /** Менеджер сделки: по его условиям считается комиссия. */
+    ownerId?: string;
     scope?: ScopeLine[];
   } = {},
 ) {

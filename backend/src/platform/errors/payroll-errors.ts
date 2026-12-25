@@ -20,6 +20,14 @@ export const PAYROLL_ERRORS = {
     message:
       'Расчёт уже обновили. Посмотрите новую версию и при необходимости пересчитайте',
   },
+  PAYROLL_RECIPIENT_UNAVAILABLE: {
+    status: 422,
+    message: 'Этот человек не относится к выбранному направлению',
+  },
+  COMMISSION_PAID_IN_FUTURE: {
+    status: 422,
+    message: 'Оплату клиента отмечают, когда она уже поступила',
+  },
   TIER_DURATION_UNIT_INVALID: {
     status: 422,
     message:

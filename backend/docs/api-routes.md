@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 362.
+Всего маршрутов: 368.
 
 ## analytics
 
@@ -275,6 +275,12 @@
 | `GET /finance/payroll-inputs/employees` | `accrual.basis.read` | Оклад и комиссия сотрудников направления: один раз на человека |
 | `POST /finance/production-payroll/runs` | `accrual.calculate` | Рассчитать или пересчитать месяц направления |
 | `GET /finance/production-payroll/runs/:id` | `accrual.basis.read` | Версия расчёта |
+| `POST /finance/production-payroll/adjustments` | `accrual.adjust` | Поправка сотрудника или его начисления в открытом месяце |
+| `POST /finance/production-payroll/adjustments/:id/cancel` | `accrual.adjust` | Снять поправку, пока месяц открыт |
+| `GET /finance/production-payroll/commissions/:periodId` | `accrual.basis.read` | Оплата клиента и база комиссии договора |
+| `PUT /finance/production-payroll/commissions/:periodId` | `accrual.calculate` | Подтвердить оплату клиента и базу комиссии |
+| `GET /finance/production-payroll/salaries/:employeeId/:month` | `accrual.basis.read` | Внесённый оклад за неполный месяц |
+| `PUT /finance/production-payroll/salaries/:employeeId/:month` | `accrual.calculate` | Внести или отменить оклад за неполный месяц |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -552,7 +558,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 276.
+Всего кодов: 278.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -628,6 +634,7 @@
 | `CLIENT_IDENTIFIER_EXISTS` | 409 | Клиент с таким БИН уже существует |
 | `CLIENT_IDENTIFIER_INVALID` | 422 | Проверьте БИН/ИИН: нужны 12 цифр с верной контрольной суммой |
 | `CLIENT_NOT_AVAILABLE` | 422 | Выберите действующего клиента, к которому у вас есть доступ |
+| `COMMISSION_PAID_IN_FUTURE` | 422 | Оплату клиента отмечают, когда она уже поступила |
 | `CONCURRENT_MODIFICATION` | 409 | Запись изменил другой пользователь. Обновите страницу |
 | `CONFLICT` | 409 | Действие конфликтует с текущими данными |
 | `CONTACT_ACTIVE` | 422 | Сначала отправьте контакт в архив |
@@ -710,6 +717,7 @@
 | `PAYMENT_TERMS_ASSIGNMENT_INVALID` | 422 | Индивидуальную ставку можно задать только действующему назначению этого сотрудника, с даты в пределах назначения и без области |
 | `PAYMENT_TERMS_EXIST` | 409 | Оклад или тариф этой области уже действует в указанном периоде. Выберите другую дату или область |
 | `PAYMENT_TERMS_FIELDS_INVALID` | 422 | Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий |
+| `PAYROLL_RECIPIENT_UNAVAILABLE` | 422 | Этот человек не относится к выбранному направлению |
 | `PAYROLL_RULES_DRAFT_EXISTS` | 409 | У направления уже есть черновик правил. Измените или опубликуйте его |
 | `PAYROLL_RULES_MONTH_LOCKED` | 409 | Этот или более поздний месяц уже подтверждён или закрыт. Выберите месяц после него |
 | `PAYROLL_RULES_PUBLISHED` | 409 | Опубликованные правила не меняются. Создайте новую версию с нужного месяца |

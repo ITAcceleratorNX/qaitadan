@@ -8,6 +8,7 @@ import {
   projectActor,
   signedProject,
 } from './projects';
+import { createRole, loginWithRole } from './role-settings';
 import { Role } from './roles';
 import { salesActor } from './sales';
 import { type WorkTaskView, submitTask } from './work';
@@ -56,11 +57,15 @@ export async function payrollStand(t: TestApp) {
     ).id;
 
   /** Проект с одной позицией объёма и ответственным на окладе 100 000 ₸. */
-  const project = async (scope: Partial<ScopeLine> = {}) => {
+  const project = async (
+    scope: Partial<ScopeLine> = {},
+    options: { readonly managerId?: string } = {},
+  ) => {
     const owner = await projectActor(t, Role.OPERATIONS_MARKETER);
     await term(owner, { scheme: 'FIXED', fixedAmount: '100000.00' });
     const { project: created } = await signedProject(t, ops, accountant, {
       responsibleUserId: owner.user.id,
+      ...(options.managerId ? { ownerId: options.managerId } : {}),
       scope: [{ name: 'Ролики', workUnitId: unit.id, volume: '20', ...scope }],
     });
     await assignProject(ops, created.id, owner);
@@ -98,6 +103,29 @@ export async function payrollStand(t: TestApp) {
       .expect(200);
     return task;
   };
+
+  /** Поправки по умолчанию никому не выданы: роль с ними создаёт компания. */
+  const adjuster = async () => {
+    const ceo = (await salesActor(t, [Role.CEO])).api;
+    const role = await createRole(ceo, {
+      grants: [
+        { resource: 'accruals', level: 'BASIS', scope: 'ALL' },
+        { resource: 'accrual_adjustments', level: 'ALLOWED', scope: 'ALL' },
+      ],
+    });
+    return (await loginWithRole(t, role.id)).api;
+  };
+
+  /** Договорный период переехал на другие даты: основание месяца появляется или исчезает. */
+  const movePeriod = ({ period }: Project, startsOn: string, endsOn: string) =>
+    t.prisma.projectPeriod.updateMany({
+      where: { id: period.id },
+      data: {
+        startsOn: new Date(startsOn),
+        endsOn: new Date(endsOn),
+        prolongationDueOn: new Date(startsOn),
+      },
+    });
 
   const active = (month = DECEMBER) =>
     t.prisma.payrollRun.findFirst({
@@ -146,6 +174,8 @@ export async function payrollStand(t: TestApp) {
     project,
     join,
     accept,
+    adjuster,
+    movePeriod,
     active,
     request,
     calculate,

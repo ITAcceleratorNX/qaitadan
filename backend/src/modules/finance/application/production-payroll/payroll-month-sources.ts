@@ -63,6 +63,8 @@ export abstract class PayrollMonthSources {
     directionId: string | undefined,
     month: BusinessDate,
   ): Promise<CommissionRow[]>;
+  /** Сумма договора периода в тенге; null — договора или курса нет. */
+  abstract contractAmount(projectPeriodId: string): Promise<string | null>;
   /** Поправки к строкам направления и общие поправки его людей. */
   abstract adjustments(
     directionId: string,

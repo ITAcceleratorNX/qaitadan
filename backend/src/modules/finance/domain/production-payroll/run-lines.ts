@@ -49,6 +49,7 @@ export function runLines(
   { locked, approved }: RunContext,
 ): RunLine[] {
   const byKey = new Map(plans.map((plan) => [plan.key, plan]));
+  const calculated = new Set(lines.map(({ key }) => key));
   return [
     ...lines.map((line) => {
       const plan = byKey.get(line.key);
@@ -56,8 +57,10 @@ export function runLines(
       if (locked && line.entry && line.amount !== null) return lateLine(line);
       return ownLine(line, approved.has(line.accrualId ?? ''));
     }),
-    ...plans.flatMap(({ line, outcome, stored }) =>
-      !line && stored && outcome === 'DIVERGES' ? [baselessLine(stored)] : [],
+    ...plans.flatMap(({ key, outcome, stored }) =>
+      !calculated.has(key) && stored && outcome === 'DIVERGES'
+        ? [baselessLine(stored)]
+        : [],
     ),
   ].sort((a, b) => (a.key < b.key ? -1 : 1));
 }
@@ -94,7 +97,10 @@ function approvedLine(line: PayrollLine, plan: EntryPlan): RunLine {
     accrualId: plan.stored?.id ?? null,
     diverges,
     calculatedAmount: diverges ? line.amount : null,
-    details: diverges ? explained(line, 'AMOUNT_CHANGED') : line.details,
+    // Комиссию утвердили, а событие перенесли: строка снова ждёт его, основания для суммы нет
+    details: diverges
+      ? explained(line, line.entry ? 'AMOUNT_CHANGED' : 'NO_BASIS')
+      : line.details,
   };
 }
 

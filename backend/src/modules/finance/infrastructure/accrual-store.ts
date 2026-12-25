@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -15,7 +16,10 @@ import {
   type PieceSource,
   type StoredAccrual,
 } from '../application/accrual-store';
-import { AdjustmentStore } from '../application/accrual-adjustments.service';
+import {
+  AdjustmentStore,
+  type GeneralAdjustment,
+} from '../application/accrual-adjustments.service';
 import type {
   AdjustedSource,
   AdjustmentAmounts,
@@ -267,6 +271,7 @@ export class PrismaAdjustmentStore extends AdjustmentStore {
       id: row.id,
       kind: row.kind,
       status: row.status,
+      accrualMonth: utcToBusinessDate(row.accrualMonth),
       amount: row.amount?.toFixed(2) ?? null,
       currency: row.currency,
       fxRate: row.fxRate?.toString() ?? null,
@@ -307,6 +312,26 @@ export class PrismaAdjustmentStore extends AdjustmentStore {
           amountKzt: amounts.amountKzt,
           comment: reason,
           createdById: actorUserId,
+        },
+        select: STORED,
+      }),
+    );
+  }
+
+  async createGeneral(input: GeneralAdjustment) {
+    return present(
+      await this.txHost.tx.accrual.create({
+        data: {
+          employeeId: input.employeeId,
+          currency: 'KZT',
+          amount: input.amount,
+          amountKzt: input.amount,
+          kind: 'ADJUSTMENT',
+          status: 'DRAFT',
+          idempotencyKey: `adjust:${randomUUID()}`,
+          accrualMonth: businessDateToUtc(input.month),
+          comment: input.reason,
+          createdById: input.actorUserId,
         },
         select: STORED,
       }),

@@ -113,7 +113,8 @@ export interface AdjustmentSource {
   readonly source: {
     readonly id: string;
     readonly key: string;
-    readonly cancelled: boolean;
+    readonly kind: EnumCode<'accrualKind'>;
+    readonly status: EnumCode<'accrualStatus'>;
   } | null;
 }
 

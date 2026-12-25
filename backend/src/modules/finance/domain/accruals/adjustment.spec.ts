@@ -4,6 +4,7 @@ const approved: AdjustedSource = {
   id: 'a1',
   kind: 'PROJECT_RATE',
   status: 'APPROVED',
+  accrualMonth: '2026-12-01',
   amount: '70000.00',
   currency: 'KZT',
   fxRate: null,
@@ -50,5 +51,19 @@ describe('Корректировка начисления', () => {
       'ACCRUAL_ADJUSTMENT_INVALID',
     );
     expect(adjustment(approved, '-70000')).toMatchObject({ total: '0.00' });
+  });
+
+  it('черновик своего месяца в расчёте Production: итог может быть отрицательным', () => {
+    const draft = { ...approved, status: 'DRAFT' };
+    expect(
+      adjustment(draft, '-70000.01', { draftsOf: '2026-12-01' }),
+    ).toMatchObject({ amount: '-70000.01', total: '-0.01' });
+    expect(adjustment(draft, '1', { draftsOf: '2027-01-01' })).toBe(
+      'ACCRUAL_NOT_APPROVED',
+    );
+    // Сумма ещё не известна: поправлять нечего
+    expect(
+      adjustment({ ...draft, amount: null }, '1', { draftsOf: '2026-12-01' }),
+    ).toBe('ACCRUAL_NOT_APPROVED');
   });
 });

@@ -172,27 +172,17 @@ describe('Запуски расчёта Production (e2e)', () => {
   it('основание снято — черновик отменён, вернулось — прежняя строка с тем же ID', async () => {
     const f = await editor('9');
     const { accrualId } = await rate((await s.calculate()).id, f.worker);
-    const period = { projectPeriodId: f.project.period.id };
-    const move = (startsOn: string, endsOn: string) =>
-      t.prisma.projectPeriod.updateMany({
-        where: { id: period.projectPeriodId },
-        data: {
-          startsOn: new Date(startsOn),
-          endsOn: new Date(endsOn),
-          prolongationDueOn: new Date(startsOn),
-        },
-      });
     const status = async () =>
       (
         await t.prisma.accrual.findUniqueOrThrow({
           where: { id: accrualId ?? '' },
         })
       ).status;
-    await move('2027-02-01', '2027-02-28');
+    await s.movePeriod(f.project, '2027-02-01', '2027-02-28');
     const gone = await s.calculate();
     expect(await s.lines(gone.id, f.worker)).toEqual([]);
     expect(await status()).toBe('CANCELLED');
-    await move('2026-12-01', '2026-12-31');
+    await s.movePeriod(f.project, '2026-12-01', '2026-12-31');
     const back = await s.calculate();
     expect((await rate(back.id, f.worker)).accrualId).toBe(accrualId);
     expect(await status()).toBe('DRAFT');

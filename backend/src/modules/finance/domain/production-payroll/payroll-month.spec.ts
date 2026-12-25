@@ -698,7 +698,12 @@ describe('ТЗ 3.2 §5: сдельная работа, оклад и комис�
       amount: '-5000.00',
       reason: 'Недоделка',
       isApproved: false,
-      source: { id: 'line', key: 'project:a1', cancelled: false },
+      source: {
+        id: 'line',
+        key: 'project:a1:period-1:2027-02-01:2027-02',
+        kind: 'PROJECT_RATE' as const,
+        status: 'DRAFT' as const,
+      },
     };
     const participations = [
       part({
@@ -708,12 +713,15 @@ describe('ТЗ 3.2 §5: сдельная работа, оклад и комис�
     expect(
       total(calculate({ participations, adjustments: [adjustment] })),
     ).toBe('40000.00');
+    // Участия больше нет: строку снимет этот же расчёт, хотя в реестре она ещё черновик
+    expect(only({ adjustments: [adjustment] })).toMatchObject({
+      amount: null,
+      gaps: ['ADJUSTMENT_SOURCE_LOST'],
+    });
+    // Премию вносит человек: пока её не сняли, поправка к ней действует
+    const bonus = { ...adjustment.source, kind: 'BONUS' as const };
     expect(
-      only({
-        adjustments: [
-          { ...adjustment, source: { ...adjustment.source, cancelled: true } },
-        ],
-      }),
-    ).toMatchObject({ amount: null, gaps: ['ADJUSTMENT_SOURCE_LOST'] });
+      only({ adjustments: [{ ...adjustment, source: bonus }] }),
+    ).toMatchObject({ amount: '-5000.00' });
   });
 });

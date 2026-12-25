@@ -176,7 +176,7 @@ export const OPERATIONS_RESOURCES: readonly AccessResource[] = [
     'MONEY',
     'Расчёт начислений',
     {
-      name: 'Предпросмотр и запуск расчёта месяца (черновики)',
+      name: 'Расчёт месяца (черновики), база комиссии и оклад за неполный месяц',
       adds: [P.ACCRUAL_CALCULATE],
       scopes: ['ALL'],
       sensitive: true,

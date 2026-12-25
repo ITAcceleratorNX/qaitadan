@@ -23,7 +23,7 @@ export function payrollMonth(
   const { month, calendar } = input;
   const scope: MonthScope = { month, last: lastDayOfMonth(month), calendar };
   const conflicts = rateConflicts(input.participations);
-  const lines: readonly (PayrollLine | null)[] = [
+  const lines = [
     ...input.salaries.map((source) => salaryLine(source, scope)),
     ...input.participations.flatMap((part) =>
       part.segments.map((segment) =>
@@ -43,7 +43,10 @@ export function payrollMonth(
       ),
     ),
     ...input.commissions.map((source) => commissionLine(source, scope)),
-    ...input.adjustments.map(adjustmentLine),
+  ].filter((line) => line !== null);
+  const keys = new Set(lines.flatMap(({ key, entry }) => (entry ? [key] : [])));
+  return [
+    ...lines,
+    ...input.adjustments.map((source) => adjustmentLine(source, keys)),
   ];
-  return lines.filter((line) => line !== null);
 }

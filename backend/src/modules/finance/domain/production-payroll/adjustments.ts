@@ -1,11 +1,23 @@
 import type { AdjustmentSource, PayrollLine } from './types';
 
+/** Эти начисления создаёт и снимает сам расчёт; остальные вносит человек. */
+const CALCULATED_KINDS = new Set<string>([
+  'SALARY',
+  'PROJECT_RATE',
+  'PER_UNIT',
+  'COMMISSION',
+]);
+
 /**
  * Поправка входит в расчёт готовой суммой и один раз. Если строку, к которой она относилась,
- * сняли, поправка ждёт решения: к чему её отнести, система не знает.
+ * сняли, поправка ждёт решения: к чему её отнести, система не знает. Строка может исчезнуть и в
+ * этом же расчёте, поэтому сверяются его основания `keys`, а не прежний статус в реестре.
  */
-export function adjustmentLine(source: AdjustmentSource): PayrollLine {
-  const lost = !source.isApproved && (source.source?.cancelled ?? false);
+export function adjustmentLine(
+  source: AdjustmentSource,
+  keys: ReadonlySet<string>,
+): PayrollLine {
+  const lost = !source.isApproved && isLost(source.source, keys);
   return {
     employeeId: source.employeeId,
     projectId: source.projectId,
@@ -30,4 +42,14 @@ export function adjustmentLine(source: AdjustmentSource): PayrollLine {
     entry: null,
     accrualId: source.accrualId,
   };
+}
+
+function isLost(
+  line: AdjustmentSource['source'],
+  keys: ReadonlySet<string>,
+): boolean {
+  if (!line || line.status === 'APPROVED') return false;
+  return CALCULATED_KINDS.has(line.kind)
+    ? !keys.has(line.key)
+    : line.status === 'CANCELLED';
 }

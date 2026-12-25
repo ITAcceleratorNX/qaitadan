@@ -19,6 +19,15 @@ export interface AdjustmentInput {
   readonly reason: string;
 }
 
+/** Поправка сотрудника за месяц без исходной строки, в тенге (ADR-36 п. 8). */
+export interface GeneralAdjustment {
+  readonly employeeId: string;
+  readonly month: BusinessDate;
+  readonly amount: string;
+  readonly reason: string;
+  readonly actorUserId: string;
+}
+
 /** Корректировки утверждённых начислений (ADR-29 D6). */
 export abstract class AdjustmentStore {
   /** Исходная строка FOR UPDATE: номера корректировок и итог основания считаются по очереди. */
@@ -30,6 +39,7 @@ export abstract class AdjustmentStore {
     reason: string,
     actorUserId: string,
   ): Promise<StoredAccrual>;
+  abstract createGeneral(input: GeneralAdjustment): Promise<StoredAccrual>;
 }
 
 @Injectable()
