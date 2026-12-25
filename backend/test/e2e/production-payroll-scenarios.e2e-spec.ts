@@ -46,26 +46,6 @@ describe('Самопроверка расчёта Production (e2e)', () => {
       })
     ).map(({ id, amount }) => [id, amount?.toFixed(2) ?? null]);
   /** Условия именно этого назначения, выбранные в команде проекта. */
-  const agree = async (worker: Actor, assignmentId: string, fields: object) => {
-    const paymentTermId = await s.term(worker, {
-      scheme: 'PER_PROJECT',
-      assignmentId,
-      ...fields,
-    });
-    const { version, validFrom } =
-      await t.prisma.projectAssignment.findUniqueOrThrow({
-        where: { id: assignmentId },
-      });
-    await s.ops
-      .put(`/project-assignments/${assignmentId}/payment-term`, {
-        version,
-        paymentTermId,
-        validFrom: validFrom.toISOString().slice(0, 10),
-        reason: 'Согласовано',
-      })
-      .expect(200);
-  };
-
   describe('Тариф и повторная приёмка', () => {
     let project: Project;
     let reels: string;
@@ -239,7 +219,7 @@ describe('Самопроверка расчёта Production (e2e)', () => {
     it('ставка за месяц: 10 рабочих дней из 20 — 35 000 ₸ из 70 000 ₸', async () => {
       const [project, worker] = [await s.project(), await s.person()];
       const { id } = await joinLate(project, worker);
-      await agree(worker, id, {
+      await s.agree(worker, id, {
         perProjectAmount: '70000.00',
         rateBasis: 'MONTH',
         validFrom: '2026-12-18',
@@ -253,7 +233,7 @@ describe('Самопроверка расчёта Production (e2e)', () => {
       const [project, worker] = [await s.project(), await s.person()];
       await s.movePeriod(project, '2026-12-18', '2027-01-17');
       const { id } = await joinLate(project, worker);
-      await agree(worker, id, {
+      await s.agree(worker, id, {
         perProjectAmount: '90000.00',
         rateBasis: 'CONTRACT_PERIOD',
         validFrom: '2026-12-18',
@@ -310,7 +290,7 @@ describe('Самопроверка расчёта Production (e2e)', () => {
         { amount: null, gaps: ['OVER_LIMIT_RULE_NOT_SET'], ...measured },
       ]);
 
-      await agree(worker, id, { ...rate, overLimitRule });
+      await s.agree(worker, id, { ...rate, overLimitRule });
       expect(await s.lines((await s.calculate()).id, worker)).toMatchObject([
         { amount, gaps: [], ...measured },
       ]);
@@ -365,7 +345,7 @@ describe('Самопроверка расчёта Production (e2e)', () => {
       ...both,
       projectRole: smm.projectRole,
     });
-    await agree(both, id, {
+    await s.agree(both, id, {
       perProjectAmount: '70000.00',
     });
     const run = await s.calculate();

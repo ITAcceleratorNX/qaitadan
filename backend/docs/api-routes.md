@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 394.
+Всего маршрутов: 396.
 
 ## analytics
 
@@ -307,6 +307,8 @@
 | `GET /finance/production-payroll/statements/:id/discrepancies` | `accrual.basis.read` | Чем утверждённая ведомость отличается от новых данных |
 | `POST /finance/production-payroll/statements/:id/corrections` | `accrual.adjust` | Оформить поправку ровно на расхождение |
 | `POST /finance/production-payroll/statements/:id/corrections/existing` | `accrual.adjust` | Связать расхождение с уже оформленной поправкой |
+| `GET /finance/production-payroll/statements/:id/export` | `accrual.export` | Выгрузить версию ведомости в Excel (XLSX) |
+| `GET /finance/production-payroll/parts` | `accrual.basis.read` | Части расхода из ведомостей направления для экономики проектов |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |

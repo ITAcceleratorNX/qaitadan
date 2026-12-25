@@ -89,6 +89,27 @@ export async function payrollStand(t: TestApp) {
     return assignment;
   };
 
+  /** Ставка проекта, выбранная в назначении: сама она к роли не прикрепляется. */
+  const agree = async (worker: Actor, assignmentId: string, fields: object) => {
+    const paymentTermId = await term(worker, {
+      scheme: 'PER_PROJECT',
+      assignmentId,
+      ...fields,
+    });
+    const { version, validFrom } =
+      await t.prisma.projectAssignment.findUniqueOrThrow({
+        where: { id: assignmentId },
+      });
+    await ops
+      .put(`/project-assignments/${assignmentId}/payment-term`, {
+        version,
+        paymentTermId,
+        validFrom: validFrom.toISOString().slice(0, 10),
+        reason: 'Согласовано',
+      })
+      .expect(200);
+  };
+
   const accept = async (to: Project, worker: Actor, volume: string) => {
     const task = dataOf<WorkTaskView>(
       await to.owner.api
@@ -178,6 +199,7 @@ export async function payrollStand(t: TestApp) {
     term,
     project,
     join,
+    agree,
     accept,
     adjuster,
     movePeriod,

@@ -11,7 +11,7 @@ import type {
 } from '../../domain/payroll-statement';
 
 const INCLUDE = {
-  direction: { select: { name: true } },
+  direction: { select: { name: true, code: true } },
   approvedBy: { select: { fullName: true } },
   closedBy: { select: { fullName: true } },
 } as const;

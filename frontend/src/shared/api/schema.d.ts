@@ -4653,6 +4653,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/production-payroll/statements/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Выгрузить версию ведомости в Excel (XLSX)
+         * @description Листы «Свод», «Начисления», «Переносы», «Партнёры»: вся версия без фильтров экрана. Нужен и просмотр оснований.
+         */
+        get: operations["ProductionStatementReportsController_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/production-payroll/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Части расхода из ведомостей направления для экономики проектов
+         * @description Каждое основание — один раз, переносы расход не повторяют. Подтверждённые отделены от предварительных полем confirmation.
+         */
+        get: operations["ProductionStatementReportsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/invoices": {
         parameters: {
             query?: never;
@@ -11999,6 +12039,45 @@ export interface components {
             /** Format: uuid */
             adjustmentId: string;
         };
+        ProductionStatementPartResponse: {
+            /** @description ID основания: один и тот же в расчёте, ведомости и переносе */
+            key: string;
+            statementId: string;
+            /** @example 2026-11-01 */
+            statementMonth: string;
+            /** @enum {string} */
+            statementStatus: "DRAFT" | "ON_REVIEW" | "APPROVED" | "CLOSED";
+            /** @description Версия ведомости */
+            revision: number;
+            /** @enum {string} */
+            kind: "SALARY" | "PROJECT_RATE" | "PER_UNIT" | "BONUS" | "MANUAL" | "ADJUSTMENT" | "COMMISSION";
+            employeeId: string;
+            /** @description Внешний исполнитель */
+            isPartner: boolean;
+            projectId: string | null;
+            projectPeriodId: string | null;
+            assignmentId: string | null;
+            /**
+             * @description Месяц, за который начислено: по нему группируют расход
+             * @example 2026-12-01
+             */
+            workMonth: string;
+            /** @description В тенге, со знаком */
+            amount: string;
+            /**
+             * @description CONFIRMED — выплата утверждённой ведомости; FIXED — будущая часть с закреплённой суммой; PRELIMINARY — ещё может измениться
+             * @enum {string}
+             */
+            confirmation: "CONFIRMED" | "FIXED" | "PRELIMINARY";
+            /** @description Начисление; null — будущая часть, его создаст её месяц */
+            accrualId: string | null;
+            accrualVersion: number | null;
+            /**
+             * @description Какой месяц передал часть; это тот же расход, а не ещё один
+             * @example 2026-11-01
+             */
+            carriedFrom: string | null;
+        };
         InvoiceResponse: {
             id: string;
             projectId: string;
@@ -14413,6 +14492,7 @@ export type ProductionStatementDiscrepancyResponse = components['schemas']['Prod
 export type ProductionStatementCorrectionResponse = components['schemas']['ProductionStatementCorrectionResponse'];
 export type ProductionStatementCorrectionDto = components['schemas']['ProductionStatementCorrectionDto'];
 export type ProductionStatementCorrectionLinkDto = components['schemas']['ProductionStatementCorrectionLinkDto'];
+export type ProductionStatementPartResponse = components['schemas']['ProductionStatementPartResponse'];
 export type InvoiceResponse = components['schemas']['InvoiceResponse'];
 export type PaymentResponse = components['schemas']['PaymentResponse'];
 export type ScheduleResponse = components['schemas']['ScheduleResponse'];
@@ -40949,6 +41029,182 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["ProductionStatementCorrectionResponse"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementReportsController_export: {
+        parameters: {
+            query?: {
+                /** @description Версия ведомости; по умолчанию — действующая */
+                revision?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Файл XLSX */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError400"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError401"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError403"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError404"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError409"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError422"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError429"];
+                };
+            };
+        };
+    };
+    ProductionStatementReportsController_list: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                directionId: string;
+                projectId?: string;
+                projectPeriodId?: string;
+                /** @description Месяц работы, первое число */
+                workMonth?: string;
+                confirmation?: "CONFIRMED" | "FIXED" | "PRELIMINARY";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: {
+                            items: components["schemas"]["ProductionStatementPartResponse"][];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                            };
+                        };
                     };
                 };
             };

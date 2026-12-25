@@ -44204,6 +44204,340 @@
         ]
       }
     },
+    "/api/v1/finance/production-payroll/statements/{id}/export": {
+      "get": {
+        "description": "Листы «Свод», «Начисления», «Переносы», «Партнёры»: вся версия без фильтров экрана. Нужен и просмотр оснований.",
+        "operationId": "ProductionStatementReportsController_export",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "required": false,
+            "in": "query",
+            "description": "Версия ведомости; по умолчанию — действующая",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Файл XLSX",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Выгрузить версию ведомости в Excel (XLSX)",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/production-payroll/parts": {
+      "get": {
+        "description": "Каждое основание — один раз, переносы расход не повторяют. Подтверждённые отделены от предварительных полем confirmation.",
+        "operationId": "ProductionStatementReportsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectPeriodId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "workMonth",
+            "required": false,
+            "in": "query",
+            "description": "Месяц работы, первое число",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "confirmation",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CONFIRMED",
+                "FIXED",
+                "PRELIMINARY"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ProductionStatementPartResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Части расхода из ведомостей направления для экономики проектов",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -77473,6 +77807,118 @@
           "amount",
           "idempotencyKey",
           "adjustmentId"
+        ]
+      },
+      "ProductionStatementPartResponse": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "ID основания: один и тот же в расчёте, ведомости и переносе"
+          },
+          "statementId": {
+            "type": "string"
+          },
+          "statementMonth": {
+            "type": "string",
+            "example": "2026-11-01"
+          },
+          "statementStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ON_REVIEW",
+              "APPROVED",
+              "CLOSED"
+            ]
+          },
+          "revision": {
+            "type": "number",
+            "description": "Версия ведомости"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "PROJECT_RATE",
+              "PER_UNIT",
+              "BONUS",
+              "MANUAL",
+              "ADJUSTMENT",
+              "COMMISSION"
+            ]
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "isPartner": {
+            "type": "boolean",
+            "description": "Внешний исполнитель"
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectPeriodId": {
+            "type": "string",
+            "nullable": true
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "workMonth": {
+            "type": "string",
+            "example": "2026-12-01",
+            "description": "Месяц, за который начислено: по нему группируют расход"
+          },
+          "amount": {
+            "type": "string",
+            "description": "В тенге, со знаком"
+          },
+          "confirmation": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "FIXED",
+              "PRELIMINARY"
+            ],
+            "description": "CONFIRMED — выплата утверждённой ведомости; FIXED — будущая часть с закреплённой суммой; PRELIMINARY — ещё может измениться"
+          },
+          "accrualId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Начисление; null — будущая часть, его создаст её месяц"
+          },
+          "accrualVersion": {
+            "type": "number",
+            "nullable": true
+          },
+          "carriedFrom": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11-01",
+            "description": "Какой месяц передал часть; это тот же расход, а не ещё один"
+          }
+        },
+        "required": [
+          "key",
+          "statementId",
+          "statementMonth",
+          "statementStatus",
+          "revision",
+          "kind",
+          "employeeId",
+          "isPartner",
+          "projectId",
+          "projectPeriodId",
+          "assignmentId",
+          "workMonth",
+          "amount",
+          "confirmation",
+          "accrualId",
+          "accrualVersion",
+          "carriedFrom"
         ]
       },
       "InvoiceResponse": {
