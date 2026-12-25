@@ -134,6 +134,7 @@ const BASIS: Line['basis'] = {
   part: { from: '2026-12-01', to: '2026-12-31' },
   workingDays: 23,
   wholeDays: 23,
+  months: [],
   percent: null,
   volumes: [],
   acceptedOn: null,

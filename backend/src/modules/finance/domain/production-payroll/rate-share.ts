@@ -43,30 +43,38 @@ export const shareFactor = ({ days, wholeDays }: RateShare): Decimal =>
 
 const round = (value: Decimal) => value.toDecimalPlaces(2);
 
+/** Часть отрезка в одном месяце. */
+export interface MonthShare extends DateRange {
+  readonly month: BusinessDate;
+  readonly workingDays: number;
+  readonly amount: Decimal;
+}
+
 /**
- * Часть суммы за договорный период, которая приходится на месяц. Копейки округления достаются
- * последней части отрезка, поэтому месяцы вместе дают ровно сумму отрезка (ТЗ 3.2 §6).
+ * Сумма за договорный период по месяцам отрезка. Копейки округления достаются последней части,
+ * поэтому месяцы вместе дают ровно сумму отрезка (ТЗ 3.2 §6).
  */
-export function monthPart(
+export function monthShares(
   amount: Decimal,
   segment: DateRange,
   whole: DateRange,
-  month: BusinessDate,
   count: (range: DateRange) => number,
-): Decimal {
+): MonthShare[] {
   const wholeDays = count(whole);
   const part = (days: number) => round(amount.times(days).div(wholeDays));
   const months = monthsOf(segment)
-    .map((range) => ({ range, days: count(range) }))
-    .filter(({ days }) => days > 0);
-  const total = months.reduce((sum, { days }) => sum + days, 0);
-  const last = months.at(-1);
-  const own = months.find(({ range }) => firstDayOfMonth(range.from) === month);
-  if (!own) return new MoneyDecimal(0);
-  if (own !== last) return part(own.days);
-  return months
-    .slice(0, -1)
-    .reduce((rest, { days }) => rest.minus(part(days)), part(total));
+    .map((range) => ({
+      ...range,
+      month: firstDayOfMonth(range.from),
+      workingDays: count(range),
+    }))
+    .filter(({ workingDays }) => workingDays > 0);
+  let left = part(months.reduce((sum, own) => sum + own.workingDays, 0));
+  return months.map((own, index) => {
+    const share = index === months.length - 1 ? left : part(own.workingDays);
+    left = left.minus(share);
+    return { ...own, amount: share };
+  });
 }
 
 function monthsOf(range: DateRange): DateRange[] {

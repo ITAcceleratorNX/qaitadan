@@ -10979,6 +10979,16 @@ export interface components {
             /** @example 2027-01-31 */
             to: string;
         };
+        PayrollBasisMonthResponse: {
+            /** @example 2027-01-01 */
+            from: string;
+            /** @example 2027-01-31 */
+            to: string;
+            /** @example 2027-01-01 */
+            month: string;
+            workingDays: number | null;
+            amount: string;
+        };
         PayrollBasisPercentResponse: {
             /** @enum {string|null} */
             source: "NOT_APPLIED" | "PLAN_COMPLETION" | "VOLUME_SHARE" | "MANUAL" | null;
@@ -11045,6 +11055,8 @@ export interface components {
             part: components["schemas"]["PayrollDatesResponse"] | null;
             workingDays: number | null;
             wholeDays: number | null;
+            /** @description Ставка за договорный период по месяцам */
+            months: components["schemas"]["PayrollBasisMonthResponse"][];
             percent: components["schemas"]["PayrollBasisPercentResponse"] | null;
             volumes: components["schemas"]["PayrollBasisVolumeResponse"][];
             acceptedOn: string | null;
@@ -13158,7 +13170,7 @@ export interface components {
             success: false;
             error: {
                 /** @enum {string} */
-                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCE_REPORT_CHANGED" | "FINANCE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "PAYROLL_RULES_DRAFT_EXISTS" | "PAYROLL_RULES_MONTH_LOCKED" | "PAYROLL_RULES_PUBLISHED" | "PAYROLL_RUN_OUTDATED" | "PAYROLL_STATEMENT_LOCKED" | "PAYROLL_PART_ALREADY_COUNTED" | "PAYROLL_CORRECTION_USED" | "IDEMPOTENCY_KEY_REUSED" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
+                code: "PACKAGE_SERVICE_DUPLICATE" | "CATALOG_PRICE_PERIOD_EXISTS" | "FINANCE_REPORT_CHANGED" | "FINANCE_REPORT_OUTDATED" | "ADWAVE_PERIOD_CONFLICT" | "ADWAVE_TERMS_PERIOD_CONFLICT" | "ADWAVE_PAYROLL_CONFLICT" | "ADWAVE_PAYROLL_MONTH_LOCKED" | "ADWAVE_STATEMENT_TRANSITION" | "ADWAVE_STATEMENT_CONFLICT" | "ADWAVE_STATEMENT_BLOCKED" | "ADWAVE_STATEMENT_NO_RUN" | "ADWAVE_STATEMENT_LOCKED" | "ADWAVE_STATEMENT_TARGET_LOCKED" | "FINANCIAL_RECORD_IMMUTABLE" | "ACCRUAL_PERIOD_CLOSED" | "ACCRUAL_PERIOD_STATUS_INVALID" | "ACCRUAL_PERIOD_NOT_ENDED" | "ACCRUAL_STATUS_INVALID" | "ACCRUAL_PERIOD_HAS_BLOCKERS" | "ACCRUAL_BASIS_NOT_CONFIRMED" | "ACCRUAL_NOT_APPROVED" | "CALENDAR_MONTH_CONFIRMED" | "PROJECT_ALREADY_EXISTS_FOR_DEAL" | "PROJECT_PERIOD_OVERLAP" | "STRATEGY_SESSION_EXISTS" | "PROJECT_ALREADY_CLAIMED" | "ASSIGNMENT_OVERLAP" | "ASSIGNMENT_SHARE_EXCEEDED" | "TRANSFER_KEY_REUSED" | "TASK_ACCEPTANCE_IMMUTABLE" | "TASK_SUBMISSION_IMMUTABLE" | "TASK_FIELDS_LOCKED" | "TASK_REASSIGN_ON_REVIEW" | "ROLE_NAME_TAKEN" | "EMPLOYEE_HAS_ASSIGNMENTS" | "PAYROLL_RULES_DRAFT_EXISTS" | "PAYROLL_RULES_MONTH_LOCKED" | "PAYROLL_RULES_PUBLISHED" | "PAYROLL_RUN_OUTDATED" | "PAYROLL_STATEMENT_TRANSITION" | "PAYROLL_STATEMENT_LOCKED" | "PAYROLL_PART_ALREADY_COUNTED" | "PAYROLL_CORRECTION_USED" | "IDEMPOTENCY_KEY_REUSED" | "EXCHANGE_RATE_EXISTS" | "ACCOUNT_ALREADY_LINKED" | "PAYMENT_TERMS_EXIST" | "CAPACITY_NORM_EXISTS" | "BASE_RATE_EXISTS" | "CLIENT_IDENTIFIER_EXISTS" | "CLIENT_DUPLICATE_HIDDEN" | "CONTACT_PRIMARY_EXISTS" | "CONTRACT_NUMBER_EXISTS" | "CONFLICT" | "CONCURRENT_MODIFICATION" | "UNIQUE_VIOLATION" | "REFERENCE_VIOLATION" | "EXCLUSION_VIOLATION";
                 message: string;
                 requestId?: string;
                 details?: unknown;
@@ -13574,6 +13586,7 @@ export type PayrollLineAssignmentResponse = components['schemas']['PayrollLineAs
 export type PayrollLineTermResponse = components['schemas']['PayrollLineTermResponse'];
 export type PayrollLineTaskResponse = components['schemas']['PayrollLineTaskResponse'];
 export type PayrollDatesResponse = components['schemas']['PayrollDatesResponse'];
+export type PayrollBasisMonthResponse = components['schemas']['PayrollBasisMonthResponse'];
 export type PayrollBasisPercentResponse = components['schemas']['PayrollBasisPercentResponse'];
 export type PayrollBasisVolumeResponse = components['schemas']['PayrollBasisVolumeResponse'];
 export type PayrollBasisSalaryPartResponse = components['schemas']['PayrollBasisSalaryPartResponse'];

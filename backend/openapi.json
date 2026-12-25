@@ -71774,6 +71774,37 @@
           "to"
         ]
       },
+      "PayrollBasisMonthResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "to": {
+            "type": "string",
+            "example": "2027-01-31"
+          },
+          "month": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "workingDays": {
+            "type": "number",
+            "nullable": true
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "month",
+          "workingDays",
+          "amount"
+        ]
+      },
       "PayrollBasisPercentResponse": {
         "type": "object",
         "properties": {
@@ -72035,6 +72066,13 @@
             "type": "number",
             "nullable": true
           },
+          "months": {
+            "description": "Ставка за договорный период по месяцам",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollBasisMonthResponse"
+            }
+          },
           "percent": {
             "nullable": true,
             "type": "object",
@@ -72114,6 +72152,7 @@
           "part",
           "workingDays",
           "wholeDays",
+          "months",
           "percent",
           "volumes",
           "acceptedOn",
@@ -79537,6 +79576,7 @@
                   "PAYROLL_RULES_MONTH_LOCKED",
                   "PAYROLL_RULES_PUBLISHED",
                   "PAYROLL_RUN_OUTDATED",
+                  "PAYROLL_STATEMENT_TRANSITION",
                   "PAYROLL_STATEMENT_LOCKED",
                   "PAYROLL_PART_ALREADY_COUNTED",
                   "PAYROLL_CORRECTION_USED",

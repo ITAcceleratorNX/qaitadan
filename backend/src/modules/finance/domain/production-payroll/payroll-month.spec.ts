@@ -703,6 +703,7 @@ describe('ТЗ 3.2 §5: сдельная работа, оклад и комис�
         key: 'project:a1:period-1:2027-02-01:2027-02',
         kind: 'PROJECT_RATE' as const,
         status: 'DRAFT' as const,
+        month: FEBRUARY,
       },
     };
     const participations = [

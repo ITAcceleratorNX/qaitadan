@@ -46,6 +46,11 @@ class PayrollBasisPercentResponse {
   overLimitRule!: EnumCode<'overLimitRule'> | null;
   @ApiProperty({ type: String, nullable: true }) choiceReason!: string | null;
 }
+class PayrollBasisMonthResponse extends PayrollDatesResponse {
+  @ApiProperty({ example: '2027-01-01' }) month!: string;
+  @ApiProperty({ type: Number, nullable: true }) workingDays!: number | null;
+  @ApiProperty() amount!: string;
+}
 class PayrollBasisSalaryPartResponse extends PayrollDatesResponse {
   @ApiProperty() paymentTermId!: string;
   @ApiProperty({ type: String, nullable: true }) fixedAmount!: string | null;
@@ -107,6 +112,11 @@ export class PayrollLineBasisResponse implements LineBasis {
   part!: PayrollDatesResponse | null;
   @ApiProperty({ type: Number, nullable: true }) workingDays!: number | null;
   @ApiProperty({ type: Number, nullable: true }) wholeDays!: number | null;
+  @ApiProperty({
+    type: [PayrollBasisMonthResponse],
+    description: 'Ставка за договорный период по месяцам',
+  })
+  months!: PayrollBasisMonthResponse[];
   @ApiProperty({ type: PayrollBasisPercentResponse, nullable: true })
   percent!: PayrollBasisPercentResponse | null;
   @ApiProperty({ type: [PayrollBasisVolumeResponse] })

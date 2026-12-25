@@ -331,7 +331,13 @@ export class PrismaPayrollMonthSources extends PayrollMonthSources {
       },
       include: {
         adjusts: {
-          select: { id: true, idempotencyKey: true, kind: true, status: true },
+          select: {
+            id: true,
+            idempotencyKey: true,
+            kind: true,
+            status: true,
+            accrualMonth: true,
+          },
         },
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -351,6 +357,7 @@ export class PrismaPayrollMonthSources extends PayrollMonthSources {
         key: row.adjusts.idempotencyKey,
         kind: row.adjusts.kind,
         status: row.adjusts.status,
+        month: day(row.adjusts.accrualMonth),
       },
     }));
   }

@@ -20,5 +20,6 @@ export {
   lineBasis,
   type LineBasis,
   lineDivergence,
+  type RateMonth,
 } from './line-basis';
 export type * from './types';

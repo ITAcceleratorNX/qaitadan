@@ -24,6 +24,11 @@ export const PAYROLL_ERRORS = {
     status: 422,
     message: 'Этот человек не относится к выбранному направлению',
   },
+  PAYROLL_STATEMENT_TRANSITION: {
+    status: 409,
+    message:
+      'Это действие недоступно в текущем статусе ведомости. Обновите страницу',
+  },
   PAYROLL_STATEMENT_LOCKED: {
     status: 409,
     message:

@@ -115,6 +115,8 @@ export interface AdjustmentSource {
     readonly key: string;
     readonly kind: EnumCode<'accrualKind'>;
     readonly status: EnumCode<'accrualStatus'>;
+    /** Месяц исходной строки: за него и начислена поправка. */
+    readonly month: BusinessDate;
   } | null;
 }
 

@@ -7,6 +7,7 @@ import {
   when,
   type PayrollTerm,
 } from '../payroll-components';
+import type { RateMonth } from './line-basis';
 import { countDays, overlap } from './month-calendar';
 import { partPercent } from './part-percent';
 import {
@@ -16,7 +17,7 @@ import {
   type Refs,
 } from './payroll-line';
 import {
-  monthPart,
+  monthShares,
   shareFactor,
   shareOf,
   type RateShare,
@@ -132,24 +133,27 @@ function agreedRate(
     term,
     input.scope,
   );
+  const gaps = [
+    ...when(conflict, 'RATE_CONFLICT'),
+    ...when(rate === null, 'RATE_NOT_AGREED'),
+    ...when(term.rateBasis === null, 'RATE_BASIS_NOT_SET'),
+    ...(percent.readiness === 'NEEDS_CLARIFICATION' ? [percent.reason] : []),
+    ...(problem ? [problem] : []),
+    ...(typeof share === 'string' ? [share] : []),
+  ];
+  const base = financeDecimal(rate ?? '0').times(factor);
+  const months =
+    term.rateBasis === 'CONTRACT_PERIOD' && known && !gaps.length
+      ? periodMonths(base, known, input)
+      : [];
   return settledLine(
     refs,
     head,
-    [
-      ...when(conflict, 'RATE_CONFLICT'),
-      ...when(rate === null, 'RATE_NOT_AGREED'),
-      ...when(term.rateBasis === null, 'RATE_BASIS_NOT_SET'),
-      ...(percent.readiness === 'NEEDS_CLARIFICATION' ? [percent.reason] : []),
-      ...(problem ? [problem] : []),
-      ...(typeof share === 'string' ? [share] : []),
-    ],
+    gaps,
     () =>
-      partAmount(
-        financeDecimal(rate ?? '').times(factor),
-        known ?? WHOLE,
-        input,
-        term,
-      ),
+      term.rateBasis === 'CONTRACT_PERIOD'
+        ? (months.find(({ month }) => month === input.scope.month)?.amount ?? 0)
+        : base.times(shareFactor(known ?? WHOLE)),
     {
       unitRate: rate,
       factor: known && shareFactor(known).toFixed(FACTOR_SCALE),
@@ -164,6 +168,8 @@ function agreedRate(
         ...dates,
         // По отрезкам экономика 3.4 относит ставку к договорному периоду
         slices: known ? slices(input.own, known) : [],
+        // Из частей других месяцев ведомость 3.3 берёт остаток
+        months,
         percent,
         percentChoice: input.part.percentChoice,
         overLimitRule: term.overLimitRule,
@@ -205,18 +211,23 @@ function rateShare(
   }
 }
 
-function partAmount(
+/** Сумма за договорный период по месяцам: своя часть, прошедшие и будущие (ADR-37 п. 2). */
+function periodMonths(
   base: Decimal,
   share: RateShare,
-  { part, segment, scope }: ShareInput,
-  { rateBasis }: PayrollTerm,
-): Decimal {
-  if (rateBasis !== 'CONTRACT_PERIOD' || share.days === null)
-    return base.times(shareFactor(share));
+  { part, segment, own, scope }: ShareInput,
+): RateMonth[] {
+  // Период целиком внутри месяца: делить нечего, календарь не нужен
+  if (share.days === null)
+    return [
+      { month: scope.month, ...own, workingDays: null, amount: money(base) },
+    ];
   const rule = part.periodRules.periodRateCalendar;
-  return monthPart(base, segment, part.period, scope.month, (range) => {
+  return monthShares(base, segment, part.period, (range) => {
     // Доля уже посчитана, значит, все месяцы периода подтверждены
     const days = countDays(scope.calendar, rule, range);
     return typeof days === 'number' ? days : 0;
-  });
+  }).map(({ amount, ...month }) => ({ ...month, amount: money(amount) }));
 }
+
+const money = (value: Decimal) => value.toDecimalPlaces(2).toFixed(2);

@@ -26,6 +26,14 @@ export interface BasisPercent {
   /** Причина решения по назначению, если оно заменило правило условий. */
   readonly choiceReason: string | null;
 }
+/** Часть ставки за договорный период, которая приходится на месяц. */
+export interface RateMonth extends DateRange {
+  /** Первое число месяца. */
+  readonly month: BusinessDate;
+  /** null — период целиком внутри месяца. */
+  readonly workingDays: number | null;
+  readonly amount: string;
+}
 export interface BasisSalaryPart extends DateRange {
   readonly paymentTermId: string;
   readonly fixedAmount: string | null;
@@ -64,6 +72,8 @@ export interface LineBasis {
   /** Рабочие дни части и целого; null — часть и есть целое. */
   readonly workingDays: number | null;
   readonly wholeDays: number | null;
+  /** Ставка за договорный период по месяцам; у остальных строк пусто. */
+  readonly months: readonly RateMonth[];
   readonly percent: BasisPercent | null;
   readonly volumes: readonly BasisVolume[];
   readonly acceptedOn: BusinessDate | null;
@@ -103,6 +113,7 @@ type Snapshot = Partial<{
   fxRateDate: BusinessDate;
   quantity: string | null;
   period: DateRange;
+  months: readonly RateMonth[];
   part: DateRange;
   workingDays: number | null;
   wholeDays: number | null;
@@ -158,6 +169,7 @@ export function lineBasis(
     part: d.part ?? null,
     workingDays: d.workingDays ?? null,
     wholeDays: d.wholeDays ?? null,
+    months: d.months ?? [],
     percent: percentOf(d),
     volumes: (d.volumes ?? []).map((volume) => ({
       itemName: volume.itemName,
