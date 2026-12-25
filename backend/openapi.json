@@ -74663,7 +74663,7 @@
               "FAILED",
               "LOCKED"
             ],
-            "description": "NOT_CALCULATED — расчёта нет; CURRENT — актуален; UPDATING — правки ждут пересчёта; FAILED — обновить не удалось, показан прежний результат; LOCKED — месяц подтверждён или закрыт"
+            "description": "NOT_CALCULATED — расчёта нет; CURRENT — актуален; UPDATING — правки ждут пересчёта; FAILED — обновить не удалось, показан прежний результат; LOCKED — месяц подтверждён или его ведомость утверждена"
           },
           "periodStatus": {
             "type": "string",
@@ -74672,6 +74672,21 @@
               "CONFIRMED",
               "CLOSED"
             ]
+          },
+          "statementStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ON_REVIEW",
+              "APPROVED",
+              "CLOSED"
+            ],
+            "nullable": true,
+            "description": "Ведомость месяца; null — её ещё нет"
+          },
+          "isMonthOpen": {
+            "type": "boolean",
+            "description": "false — месяц подтверждён или его ведомость утверждена: суммы не пересчитываются"
           },
           "run": {
             "nullable": true,
@@ -74713,6 +74728,8 @@
           "month",
           "state",
           "periodStatus",
+          "statementStatus",
+          "isMonthOpen",
           "run",
           "pendingChanges",
           "errorCode",

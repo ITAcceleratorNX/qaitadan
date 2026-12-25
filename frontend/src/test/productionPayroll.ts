@@ -61,6 +61,8 @@ export const monthOfRun = (
   month: '2026-12-01',
   state: run ? 'CURRENT' : 'NOT_CALCULATED',
   periodStatus: 'OPEN',
+  statementStatus: null,
+  isMonthOpen: true,
   run,
   pendingChanges: 0,
   errorCode: null,

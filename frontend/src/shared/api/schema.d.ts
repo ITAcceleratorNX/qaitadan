@@ -11207,12 +11207,19 @@ export interface components {
             /** @example 2027-01-01 */
             month: string;
             /**
-             * @description NOT_CALCULATED — расчёта нет; CURRENT — актуален; UPDATING — правки ждут пересчёта; FAILED — обновить не удалось, показан прежний результат; LOCKED — месяц подтверждён или закрыт
+             * @description NOT_CALCULATED — расчёта нет; CURRENT — актуален; UPDATING — правки ждут пересчёта; FAILED — обновить не удалось, показан прежний результат; LOCKED — месяц подтверждён или его ведомость утверждена
              * @enum {string}
              */
             state: "NOT_CALCULATED" | "CURRENT" | "UPDATING" | "STALE" | "FAILED" | "LOCKED";
             /** @enum {string} */
             periodStatus: "OPEN" | "CONFIRMED" | "CLOSED";
+            /**
+             * @description Ведомость месяца; null — её ещё нет
+             * @enum {string|null}
+             */
+            statementStatus: "DRAFT" | "ON_REVIEW" | "APPROVED" | "CLOSED" | null;
+            /** @description false — месяц подтверждён или его ведомость утверждена: суммы не пересчитываются */
+            isMonthOpen: boolean;
             run: components["schemas"]["ProductionPayrollRunResponse"] | null;
             /** @description Правок, которых ещё нет в расчёте */
             pendingChanges: number;

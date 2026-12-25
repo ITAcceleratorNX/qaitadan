@@ -88,11 +88,22 @@ export class PayrollMonthStateResponse {
   @ApiProperty({
     enum: REFRESH_STATES,
     description:
-      'NOT_CALCULATED — расчёта нет; CURRENT — актуален; UPDATING — правки ждут пересчёта; FAILED — обновить не удалось, показан прежний результат; LOCKED — месяц подтверждён или закрыт',
+      'NOT_CALCULATED — расчёта нет; CURRENT — актуален; UPDATING — правки ждут пересчёта; FAILED — обновить не удалось, показан прежний результат; LOCKED — месяц подтверждён или его ведомость утверждена',
   })
   state!: (typeof REFRESH_STATES)[number];
   @ApiProperty({ enum: enumCodes('accrualPeriodStatus') })
   periodStatus!: EnumCode<'accrualPeriodStatus'>;
+  @ApiProperty({
+    enum: enumCodes('payrollStatementStatus'),
+    nullable: true,
+    description: 'Ведомость месяца; null — её ещё нет',
+  })
+  statementStatus!: EnumCode<'payrollStatementStatus'> | null;
+  @ApiProperty({
+    description:
+      'false — месяц подтверждён или его ведомость утверждена: суммы не пересчитываются',
+  })
+  isMonthOpen!: boolean;
   @ApiProperty({ type: ProductionPayrollRunResponse, nullable: true })
   run!: ProductionPayrollRunResponse | null;
   @ApiProperty({ description: 'Правок, которых ещё нет в расчёте' })

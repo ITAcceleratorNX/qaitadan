@@ -3,7 +3,7 @@ import { PayrollRefresher } from '../../src/modules/finance/application/producti
 import { CarryoverStore } from '../../src/modules/finance/application/payroll-statement/carryover-store';
 import { type TestApp, createTestApp } from '../support/app';
 import { SettableClock } from '../support/clock';
-import { errorOf } from '../support/http';
+import { dataOf, errorOf } from '../support/http';
 import {
   NOVEMBER,
   type StatementStand,
@@ -74,7 +74,27 @@ describe('Ведомость Production: закрытие месяца (e2e)', (
   });
 
   it('сбой записи переноса: ведомость остаётся утверждённой, частичных записей нет', async () => {
+    const month = async () =>
+      dataOf<object>(
+        await s.financier.api
+          .get(
+            `/finance/production-payroll/months/${NOVEMBER}?directionId=${s.directionId}`,
+          )
+          .expect(200),
+      );
+    expect(await month()).toMatchObject({
+      state: 'CURRENT',
+      statementStatus: 'DRAFT',
+      isMonthOpen: true,
+    });
     await s.move(november.id, 'submit', 'approve');
+    // Экран «Начисления» узнаёт, что пересчитывать месяц уже нельзя
+    expect(await month()).toMatchObject({
+      state: 'LOCKED',
+      periodStatus: 'OPEN',
+      statementStatus: 'APPROVED',
+      isMonthOpen: false,
+    });
     const before = await s.events(november.id);
     const store = t.app.get(CarryoverStore, { strict: false });
     const add = store.add.bind(store);

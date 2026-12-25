@@ -6,6 +6,7 @@ import {
   type BusinessDate,
   businessDateToUtc,
 } from '../../../../platform/time/business-date';
+import { isLocked } from '../../domain/payroll-statement';
 import { freshnessOf } from '../adwave-payroll-refresh-query';
 import { payrollDirection } from '../payroll-rules-query';
 import { activeRun, presentRun } from './payroll-runs-query';
@@ -22,10 +23,16 @@ export class PayrollMonthStateQuery {
   async view(access: AccessContext, directionId: string, month: BusinessDate) {
     const db = this.txHost.tx;
     await payrollDirection(db, access, P.ACCRUAL_READ, directionId);
-    const [run, period, waiting] = await Promise.all([
+    const [run, period, statement, waiting] = await Promise.all([
       activeRun(db, directionId, month),
       db.accrualPeriod.findUnique({
         where: { month: businessDateToUtc(month) },
+        select: { status: true },
+      }),
+      db.payrollStatement.findUnique({
+        where: {
+          directionId_month: { directionId, month: businessDateToUtc(month) },
+        },
         select: { status: true },
       }),
       db.payrollChange.findMany({
@@ -35,6 +42,9 @@ export class PayrollMonthStateQuery {
       }),
     ]);
     const periodStatus = period?.status ?? 'OPEN';
+    // Месяц закрывает и прежнее подтверждение по компании, и утверждённая ведомость направления
+    const isMonthOpen =
+      periodStatus === 'OPEN' && !(statement && isLocked(statement.status));
     const failed = waiting.find(({ errorCode }) => errorCode !== null);
     // Новая правка после сбоя уже запускает следующую попытку
     const isFailed = waiting.length > 0 && waiting.every((c) => c.errorCode);
@@ -44,10 +54,12 @@ export class PayrollMonthStateQuery {
       state: freshnessOf({
         hasRun: run !== null,
         stale: false,
-        locked: periodStatus !== 'OPEN',
+        locked: !isMonthOpen,
         jobState: isFailed ? 'FAILED' : waiting.length ? 'PENDING' : null,
       }),
       periodStatus,
+      statementStatus: statement?.status ?? null,
+      isMonthOpen,
       run: run && presentRun(run),
       pendingChanges: waiting.length,
       errorCode: failed?.errorCode ?? null,
