@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 369.
+Всего маршрутов: 374.
 
 ## analytics
 
@@ -274,8 +274,13 @@
 | `GET /finance/payroll-inputs` | `accrual.basis.read` | Участия в проектах направления: условия по отрезкам, объёмы, процент и готовность |
 | `GET /finance/payroll-inputs/employees` | `accrual.basis.read` | Оклад и комиссия сотрудников направления: один раз на человека |
 | `GET /finance/production-payroll/months/:month` | `accrual.read` | Состояние расчёта месяца |
+| `GET /finance/production-payroll/runs` | `accrual.read` | Версии расчёта месяца, новые сверху |
 | `POST /finance/production-payroll/runs` | `accrual.calculate` | Рассчитать или пересчитать месяц направления |
-| `GET /finance/production-payroll/runs/:id` | `accrual.basis.read` | Версия расчёта |
+| `GET /finance/production-payroll/runs/:id` | `accrual.read` | Версия расчёта |
+| `GET /finance/production-payroll/runs/:id/recipients` | `accrual.read` | Реестр начислений: одна строка на получателя |
+| `GET /finance/production-payroll/runs/:id/totals` | `accrual.read` | Итоги по всей выборке реестра |
+| `GET /finance/production-payroll/runs/:id/options` | `accrual.read` | Проекты и получатели версии для фильтров |
+| `GET /finance/production-payroll/runs/:id/lines` | `accrual.basis.read` | Расшифровка: строки версии с основаниями |
 | `POST /finance/production-payroll/adjustments` | `accrual.adjust` | Поправка сотрудника или его начисления в открытом месяце |
 | `POST /finance/production-payroll/adjustments/:id/cancel` | `accrual.adjust` | Снять поправку, пока месяц открыт |
 | `GET /finance/production-payroll/commissions/:periodId` | `accrual.basis.read` | Оплата клиента и база комиссии договора |

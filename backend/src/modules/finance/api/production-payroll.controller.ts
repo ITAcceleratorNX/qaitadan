@@ -27,7 +27,7 @@ import {
   PayrollRunRequestDto,
   ProductionPayrollRunResponse,
 } from './dto/production-payroll.dto';
-
+import { PayrollRunsQueryDto } from './dto/production-payroll-registry.dto';
 import { ParseMonthPipe } from './finance-params';
 
 /** Расчёт зарплаты Production (ТЗ 3.2 §6): запуск месяца и его версии. */
@@ -73,8 +73,19 @@ export class ProductionPayrollController {
     return this.query.run(access, await this.runs.calculate(access, body));
   }
 
+  @Get('runs')
+  @RequirePermission(P.ACCRUAL_READ)
+  @ApiOperation({ summary: 'Версии расчёта месяца, новые сверху' })
+  @ApiDataResponse(ProductionPayrollRunResponse, 'page')
+  versions(
+    @CurrentAccess() access: AccessContext,
+    @Query() query: PayrollRunsQueryDto,
+  ) {
+    return this.query.list(access, query);
+  }
+
   @Get('runs/:id')
-  @RequirePermission(P.ACCRUAL_BASIS_READ)
+  @RequirePermission(P.ACCRUAL_READ)
   @ApiOperation({ summary: 'Версия расчёта' })
   @ApiDataResponse(ProductionPayrollRunResponse)
   run(

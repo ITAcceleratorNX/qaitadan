@@ -1,14 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { type AccessContext, P } from '../../../../access/policy';
+import {
+  type AccessContext,
+  P,
+  type Permission,
+} from '../../../../access/policy';
 import { DomainError } from '../../../../platform/errors/domain-error';
+import {
+  type PageRequest,
+  pageWindow,
+  toPage,
+} from '../../../../platform/http/page';
 import type { DatabaseClient } from '../../../../platform/records';
 import {
   type BusinessDate,
   businessDateToUtc,
   utcToBusinessDate,
 } from '../../../../platform/time/business-date';
+import { payrollDirection } from '../payroll-rules-query';
 
 const INCLUDE = { actor: { select: { fullName: true } } } as const;
 
@@ -45,20 +55,56 @@ export function presentRun(run: RunRow) {
   };
 }
 
+/** Чужая и несуществующая версия отвечают одинаково: по ID нельзя узнать о чужом расчёте. */
+export async function accessibleRun(
+  db: DatabaseClient,
+  access: AccessContext,
+  permission: Permission,
+  id: string,
+): Promise<RunRow> {
+  const run = await db.payrollRun.findUnique({
+    where: { id },
+    include: INCLUDE,
+  });
+  if (!run || !access.allows(permission, run.directionId, {}))
+    throw new DomainError('NOT_FOUND');
+  return run;
+}
+
+export interface PayrollRunsFilter extends PageRequest {
+  readonly directionId: string;
+  readonly month: BusinessDate;
+}
+
+/** Версии расчёта: действующая и история месяца. */
 @Injectable()
 export class PayrollRunsQuery {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
   ) {}
 
-  /** Чужая и несуществующая версия отвечают одинаково: по ID нельзя узнать о чужом расчёте. */
   async run(access: AccessContext, id: string) {
-    const run = await this.txHost.tx.payrollRun.findUnique({
-      where: { id },
-      include: INCLUDE,
-    });
-    if (!run || !access.allows(P.ACCRUAL_BASIS_READ, run.directionId, {}))
-      throw new DomainError('NOT_FOUND');
-    return presentRun(run);
+    return presentRun(
+      await accessibleRun(this.txHost.tx, access, P.ACCRUAL_READ, id),
+    );
+  }
+
+  async list(
+    access: AccessContext,
+    { directionId, month, ...page }: PayrollRunsFilter,
+  ) {
+    const db = this.txHost.tx;
+    await payrollDirection(db, access, P.ACCRUAL_READ, directionId);
+    const where = { directionId, month: businessDateToUtc(month) };
+    const [rows, total] = await Promise.all([
+      db.payrollRun.findMany({
+        where,
+        include: INCLUDE,
+        orderBy: { versionNo: 'desc' },
+        ...pageWindow(page),
+      }),
+      db.payrollRun.count({ where }),
+    ]);
+    return toPage(rows.map(presentRun), total, page);
   }
 }

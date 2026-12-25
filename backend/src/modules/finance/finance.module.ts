@@ -20,11 +20,15 @@ import { SalaryAmountsService } from './application/production-payroll/salary-am
 import { ProductionPayrollSourcesController } from './api/production-payroll-sources.controller';
 import { PayrollMonthStateQuery } from './application/production-payroll/payroll-month-state-query';
 import { PayrollRefresher } from './application/production-payroll/payroll-refresher';
+import { PayrollRegistry } from './application/production-payroll/payroll-registry';
+import { PayrollRegistryQuery } from './application/production-payroll/payroll-registry-query';
 import { PayrollRunsQuery } from './application/production-payroll/payroll-runs-query';
+import { ProductionPayrollRegistryController } from './api/production-payroll-registry.controller';
 import { ProductionPayrollController } from './api/production-payroll.controller';
 import { PayrollRunsService } from './application/production-payroll/payroll-runs.service';
 import { PrismaPayrollEntryStore } from './infrastructure/production-payroll/payroll-entry.store';
 import { PrismaPayrollMonthSources } from './infrastructure/production-payroll/payroll-month.sources';
+import { PrismaPayrollRegistry } from './infrastructure/production-payroll/payroll-registry';
 import { PrismaPayrollRunStore } from './infrastructure/production-payroll/payroll-run.store';
 import { PayrollRulesController } from './api/payroll-rules.controller';
 import { PayrollRulesQuery } from './application/payroll-rules-query';
@@ -133,6 +137,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollRulesController,
     PayrollInputsController,
     ProductionPayrollController,
+    ProductionPayrollRegistryController,
     ProductionPayrollSourcesController,
     FinanceController,
     PaymentTermsController,
@@ -165,6 +170,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     PayrollEntries,
     PayrollRunsService,
     PayrollRunsQuery,
+    PayrollRegistryQuery,
     PayrollMonthStateQuery,
     PayrollChanges,
     PayrollRefresher,
@@ -175,6 +181,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     { provide: PayrollMonthSources, useClass: PrismaPayrollMonthSources },
     { provide: PayrollEntryStore, useClass: PrismaPayrollEntryStore },
     { provide: PayrollRunStore, useClass: PrismaPayrollRunStore },
+    { provide: PayrollRegistry, useClass: PrismaPayrollRegistry },
     AdwaveSchemesService,
     AdwaveEmployeeTermsService,
     AdwaveRates,

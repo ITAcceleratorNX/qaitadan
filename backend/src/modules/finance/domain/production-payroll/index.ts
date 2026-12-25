@@ -9,9 +9,16 @@ export {
 } from './entry-plan';
 export { type FxLookup, payrollMonth } from './payroll-month';
 export {
+  DIVERGENCE_REASONS,
   type DivergenceReason,
   runCounts,
   type RunLine,
   runLines,
 } from './run-lines';
+export {
+  acceptanceId,
+  lineBasis,
+  type LineBasis,
+  lineDivergence,
+} from './line-basis';
 export type * from './types';

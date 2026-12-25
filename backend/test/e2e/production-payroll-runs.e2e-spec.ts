@@ -232,7 +232,7 @@ describe('Запуски расчёта Production (e2e)', () => {
     const { id } = await s.calculate();
     await s.financier.api.get(`${RUNS}/${randomUUID()}`).expect(404);
     const worker = await s.person();
-    await worker.api.get(`${RUNS}/${id}`).expect(403);
+    await worker.api.get(`${RUNS}/${id}`).expect(404);
     expect((await s.request({}, worker.api)).status).toBe(403);
     expect((await s.request({}, s.accountant)).status).toBe(403);
     expect((await s.request({ directionId: t.directions.ADWAVE })).status).toBe(

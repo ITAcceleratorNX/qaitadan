@@ -8,6 +8,7 @@ import {
   inKzt,
   type LineDetails,
   type LineHead,
+  type LineInKzt,
   reviewLine,
 } from '../accruals/accrual-line';
 import type { PayrollGap } from '../payroll-components';
@@ -40,11 +41,25 @@ export function accrualLine(
     state: calculated ? 'CALCULATED' : 'NEEDS_CLARIFICATION',
     amount: entry.amountKzt,
     gaps: entry.line.breakdown.blockers,
-    details: entry.line.breakdown,
+    details: { ...entry.line.breakdown, ...inputs(entry, refs) },
     entry,
     accrualId: null,
   };
 }
+
+/** Что в начислении лежит в колонках, строка версии хранит в снимке: он описывает её целиком. */
+const inputs = (
+  { line, fxRate, fxRateDate }: LineInKzt,
+  { taskAcceptanceId }: Refs,
+) => ({
+  quantity: line.quantity,
+  unitRate: line.unitRate,
+  workingDays: line.workingDays,
+  wholeDays: line.monthWorkingDays,
+  currency: line.currency,
+  ...(fxRate !== null && { amountInCurrency: line.amount, fxRate, fxRateDate }),
+  ...(taskAcceptanceId && { taskAcceptanceId }),
+});
 
 /**
  * Строка только в расчёте, без начисления: событие не наступило, правило ещё не выбрано или

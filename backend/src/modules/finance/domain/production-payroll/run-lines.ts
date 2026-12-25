@@ -2,13 +2,15 @@ import type { EntryPlan } from './entry-plan';
 import type { PayrollLine } from './types';
 
 /** Почему утверждённая сумма отличается от нового расчёта. */
-export type DivergenceReason =
+export const DIVERGENCE_REASONS = [
   /** Новый расчёт даёт другую сумму или ждёт уточнения. */
-  | 'AMOUNT_CHANGED'
+  'AMOUNT_CHANGED',
   /** Основания больше нет: назначение снято, условия или дата события изменились. */
-  | 'NO_BASIS'
+  'NO_BASIS',
   /** Основание появилось, когда месяц уже подтвердили. */
-  | 'MONTH_LOCKED';
+  'MONTH_LOCKED',
+] as const;
+export type DivergenceReason = (typeof DIVERGENCE_REASONS)[number];
 
 /** Строка версии расчёта: снимок того, что показывают получателю и передают в 3.3. */
 export interface RunLine extends Pick<
