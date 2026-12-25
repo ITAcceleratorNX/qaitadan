@@ -1254,7 +1254,8 @@
               "payable": "420000.00",
               "projectAmount": null,
               "state": "CONFIRMED",
-              "salaryPlace": "HERE"
+              "salaryPlace": "HERE",
+              "accrued": "420000.00"
             },
             {
               "directionId": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
@@ -1266,7 +1267,8 @@
               "payable": "66818",
               "projectAmount": null,
               "state": "PRELIMINARY",
-              "salaryPlace": "ELSEWHERE"
+              "salaryPlace": "ELSEWHERE",
+              "accrued": "66818"
             }
           ],
           "projects": [
@@ -1310,7 +1312,8 @@
               "payable": "283409",
               "projectAmount": null,
               "state": "PRELIMINARY",
-              "salaryPlace": "HERE"
+              "salaryPlace": "HERE",
+              "accrued": "283409"
             }
           ],
           "projects": [
@@ -1355,7 +1358,8 @@
               "payable": "40000.00",
               "projectAmount": null,
               "state": "CONFIRMED",
-              "salaryPlace": "NONE"
+              "salaryPlace": "NONE",
+              "accrued": "40000.00"
             }
           ],
           "projects": [
@@ -1398,7 +1402,8 @@
           "payable": "420000.00",
           "projectAmount": null,
           "state": "CONFIRMED",
-          "salaryPlace": "HERE"
+          "salaryPlace": "HERE",
+          "accrued": "420000.00"
         },
         {
           "directionId": "c5e3f23d-5b7a-4b44-a63d-d139f495f658",
@@ -1410,7 +1415,8 @@
           "payable": "66818",
           "projectAmount": null,
           "state": "PRELIMINARY",
-          "salaryPlace": "ELSEWHERE"
+          "salaryPlace": "ELSEWHERE",
+          "accrued": "66818"
         }
       ],
       "projects": [
@@ -1569,7 +1575,8 @@
               "payable": null,
               "projectAmount": "70000.00",
               "state": "CONFIRMED",
-              "salaryPlace": "NONE"
+              "salaryPlace": "NONE",
+              "accrued": null
             }
           ],
           "projects": [

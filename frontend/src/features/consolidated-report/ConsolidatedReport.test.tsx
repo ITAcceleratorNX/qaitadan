@@ -169,6 +169,7 @@ const WORKER = {
       directionId: ADWAVE.id,
       state: 'PRELIMINARY',
       salaryPlace: 'ELSEWHERE',
+      accrued: '60000',
     },
     {
       ...pay({
@@ -179,6 +180,7 @@ const WORKER = {
       directionId: PRODUCTION.id,
       state: 'CONFIRMED',
       salaryPlace: 'HERE',
+      accrued: '420000.00',
     },
   ],
   projects: [],
@@ -555,6 +557,31 @@ describe('Сводный отчёт: начисления', () => {
     expect(screen.getByRole('region', { name: 'AdWave' })).toHaveTextContent(
       'Ставка за период · Проект А',
     );
+  });
+
+  it('до ведомости под именем — начисленное с окладом, а не одна переменная часть', async () => {
+    open(ROUTE);
+    server.use(
+      http.get(`${BASE}/accruals`, () =>
+        ok(
+          page([
+            {
+              ...WORKER,
+              payable: null,
+              conflicts: ['STATEMENT_MISSING'],
+              directions: [
+                WORKER.directions[0],
+                { ...WORKER.directions[1], payable: null },
+              ],
+            },
+          ]),
+        ),
+      ),
+    );
+    const row = within(await table('Сотрудники')).getAllByRole('row')[1];
+    expect(digits(row)).toContain('начислено420000');
+    expect(digits(row)).toContain('квыплате60000');
+    expect(row).toHaveTextContent('оклад учтён здесь');
   });
 
   it('конфликт оклада назван, а сумма к выплате не показана', async () => {

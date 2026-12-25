@@ -362,6 +362,14 @@ class DirectionPayResponse extends PayValuesResponse {
   @ApiProperty({ enum: ACCRUAL_STATES }) state!: string;
   @ApiProperty({ enum: ['HERE', 'ELSEWHERE', 'UNDECIDED', 'NONE'] })
   salaryPlace!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Начислено за месяц без остатков: оклад, переменная часть и поправки. Есть и до ведомости; null — при отборе по проекту или если рассчитать нельзя',
+  })
+  accrued!: string | null;
 }
 class PayIssueResponse {
   @ApiProperty() directionId!: string;

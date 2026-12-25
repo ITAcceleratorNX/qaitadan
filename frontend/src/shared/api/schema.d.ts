@@ -11326,6 +11326,8 @@ export interface components {
             state: "CONFIRMED" | "PRELIMINARY" | "NEEDS_REVIEW";
             /** @enum {string} */
             salaryPlace: "HERE" | "ELSEWHERE" | "UNDECIDED" | "NONE";
+            /** @description Начислено за месяц без остатков: оклад, переменная часть и поправки. Есть и до ведомости; null — при отборе по проекту или если рассчитать нельзя */
+            accrued: string | null;
         };
         PayIssueResponse: {
             directionId: string;

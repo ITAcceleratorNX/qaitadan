@@ -30,6 +30,7 @@ import {
   PAY_STATES,
   PayState,
   SALARY_PLACE,
+  directionAmount,
   SourceProblem,
 } from './format';
 import { RecipientModal } from './RecipientModal';
@@ -322,10 +323,7 @@ const columns = (
           </button>
           {r.directions.map((d) => (
             <div className="muted-line" key={d.directionId}>
-              {names.get(d.directionId)}:{' '}
-              {money(
-                head.byProject ? d.projectAmount : (d.payable ?? d.variable),
-              )}
+              {names.get(d.directionId)}: {directionAmount(d, head.byProject)}
               {SALARY_PLACE[d.salaryPlace] &&
                 ` · ${SALARY_PLACE[d.salaryPlace] ?? ''}`}
             </div>

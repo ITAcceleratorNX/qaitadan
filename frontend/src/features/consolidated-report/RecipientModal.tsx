@@ -15,7 +15,7 @@ import {
   type PayRow,
   type Recipient,
 } from './api';
-import { CONFLICT_TEXT, SALARY_PLACE } from './format';
+import { CONFLICT_TEXT, SALARY_PLACE, directionAmount } from './format';
 import { sourceStatementLink } from './links';
 
 type Line = Recipient['lines'][number];
@@ -117,7 +117,7 @@ export function RecipientModal({
               >
                 <h3>{source.name}</h3>
                 <p className="muted-line">
-                  {!byProject && <>К выплате {money(own.payable)} · </>}
+                  {!byProject && <>{directionAmount(own, false)} · </>}
                   {place && `${place} · `}
                   {source.statement ? (
                     <Link to={sourceStatementLink(source, month)}>

@@ -2,6 +2,7 @@ import { Button } from '../../shared/ui/Button';
 import { StatusBadge, type Tone } from '../../shared/ui/Feedback';
 import { Reasons as AdwaveReasons } from '../adwave-report/format';
 import { Reasons as ProductionReasons } from '../production-economics/format';
+import { money } from '../project-economics/format';
 import type { Direction, PayRow, Reason } from './api';
 
 const CONFLICT = 'PERIOD_IN_TWO_DIRECTIONS';
@@ -76,6 +77,16 @@ export const CONFLICT_TEXT: Record<PayRow['conflicts'][number], string> = {
     'Оклад закреплён за направлением, но в его ведомости оклада нет. Проверьте направление оклада в карточке сотрудника.',
   STATEMENT_MISSING:
     'Нет ведомости одного из направлений: сумма к выплате появится вместе с ней.',
+};
+/** Сумма направления под именем: до ведомости — начисленное, а не выплата. */
+export const directionAmount = (
+  own: PayRow['directions'][number],
+  byProject: boolean,
+) => {
+  if (byProject) return money(own.projectAmount);
+  return own.payable === null
+    ? `начислено ${money(own.accrued)}`
+    : `к выплате ${money(own.payable)}`;
 };
 export const SALARY_PLACE: Record<
   PayRow['directions'][number]['salaryPlace'],
