@@ -82,13 +82,18 @@ describe('Повтор запроса (ADR-35)', () => {
 
   it('одновременный повтор ждёт первый запрос и получает его результат', async () => {
     let finish = () => {};
-    const started = new Promise<void>((resolve) => {
+    const finished = new Promise<void>((resolve) => {
       finish = resolve;
     });
     const second = jest.fn();
-    const first = requests.run(request('race'), async () => {
-      await started;
-      return { id: 'first' };
+    let first = Promise.resolve({ id: '' });
+    // Повтор начинается, когда блокировка уже у первого: иначе он может его обогнать
+    await new Promise<void>((lockTaken) => {
+      first = requests.run(request('race'), async () => {
+        lockTaken();
+        await finished;
+        return { id: 'first' };
+      });
     });
     const repeated = requests.run(request('race'), second);
     await waitForLock();
@@ -106,7 +111,8 @@ describe('Повтор запроса (ADR-35)', () => {
     for (;;) {
       const [row] = await t.prisma.$queryRaw<{ waiting: boolean }[]>`
         SELECT count(*) > 0 AS waiting FROM pg_locks
-        WHERE locktype = 'advisory' AND NOT granted`;
+        WHERE locktype = 'advisory' AND NOT granted
+          AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`;
       if (row?.waiting) return;
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
