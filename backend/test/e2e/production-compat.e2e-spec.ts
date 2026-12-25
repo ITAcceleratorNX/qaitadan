@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Role } from '../support/roles';
 import { type TestApp, createTestApp } from '../support/app';
 import { SettableClock } from '../support/clock';
+import { tableContents } from '../support/db-contents';
 import { type ApiClient, dataOf } from '../support/http';
 import { salesActor } from '../support/sales';
 import {
@@ -120,24 +121,7 @@ describe('Совместимость Production 3.1 (e2e)', () => {
       ({ component }) => component === 'PROJECT_RATE',
     );
 
-  /** Содержимое таблиц, а не число строк: видно и правку существующей записи. */
-  const contents = async () => {
-    const adwave = await t.prisma.$queryRaw<{ name: string }[]>`
-      SELECT table_name AS name FROM information_schema.tables
-      WHERE table_schema = 'public' AND table_name LIKE 'adwave_%'`;
-    const tables = [...MONEY_TABLES, ...adwave.map(({ name }) => name)];
-    const rows = await Promise.all(
-      tables.map(async (table) => {
-        const [row] = await t.prisma.$queryRawUnsafe<
-          { rows: number; hash: string | null }[]
-        >(
-          `SELECT count(*)::int AS rows, md5(string_agg(t::text, '|' ORDER BY t::text)) AS hash FROM "${table}" t`,
-        );
-        return [table, row] as const;
-      }),
-    );
-    return Object.fromEntries(rows);
-  };
+  const contents = () => tableContents(t.prisma, 'adwave_%', MONEY_TABLES);
 
   it('настройка Production не создаёт финансовых строк и не меняет AdWave', async () => {
     // Один человек работает в обоих направлениях: его условия Production не должны задеть AdWave
