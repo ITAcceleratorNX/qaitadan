@@ -51,4 +51,30 @@ describe('реестр проектов', () => {
       expect(queries.at(-1)?.has('responsibleUserId')).toBe(false);
     });
   });
+
+  it('скрытый правами ответственный — «Нет доступа», неназначенный — «Не задано»', async () => {
+    // undefined в JSON не попадает: так сервер скрывает поле
+    const hidden = projectFixture({
+      id: 'p-hidden',
+      name: 'Чужой проект',
+      responsibleName: undefined,
+    });
+    const empty = projectFixture({
+      id: 'p-empty',
+      name: 'Без ответственного',
+      responsibleName: null,
+    });
+    server.use(
+      http.get(`${API}/project-responsibles`, () => ok([])),
+      http.get(`${API}/projects`, () => ok(page([hidden, empty]))),
+    );
+    renderWithProviders(<App />, {
+      route: '/projects/list',
+      session: sessionWith(['references.read', 'project.read']),
+    });
+    const row = async (name: string) =>
+      (await screen.findByRole('link', { name })).closest('tr');
+    expect(await row('Чужой проект')).toHaveTextContent('Нет доступа');
+    expect(await row('Без ответственного')).toHaveTextContent('Не задано');
+  });
 });

@@ -85,6 +85,24 @@ export async function calculationSetup(t: TestApp) {
   return { roleId };
 }
 
+/** Индивидуальное КП из расчёта, отправленное клиенту: без него на 1.6 не перейти. */
+export async function sentIndividual(
+  api: ApiClient,
+  dealId: string,
+  calculationId: string,
+) {
+  const proposal = dataOf<{ id: string }>(
+    await api
+      .post(`/deals/${dealId}/proposals/from-calculation`, {
+        calculationId,
+        kind: 'INDIVIDUAL',
+      })
+      .expect(201),
+  );
+  await api.post(`/proposals/${proposal.id}/send`, { version: 1 }).expect(200);
+  return proposal;
+}
+
 /** Черновик с одной услугой и одним ресурсом, сразу зафиксированный. */
 export async function fixedCalculation(
   t: TestApp,

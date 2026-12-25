@@ -194,7 +194,8 @@ export const SECTIONS: readonly Section[] = [
         label: 'Зарплата AdWave',
         description:
           'Предварительный расчёт зарплаты AdWave за месяц: итоги, расшифровка до источников и поправки.',
-        anyOf: ['accrual.basis.read'],
+        // С доступом «только свои» реестр направления сервер не отдаёт
+        anyOf: [{ permission: 'accrual.basis.read', scopes: ['ALL'] }],
         page: lazy(
           () => import('../features/adwave-payroll/AdwavePayrollPage'),
         ),

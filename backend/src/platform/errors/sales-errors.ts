@@ -98,6 +98,11 @@ export const SALES_ERRORS = {
     status: 422,
     message: 'Укажите причину отказа и комментарий',
   },
+  SENT_PROPOSAL_REQUIRED: {
+    status: 422,
+    message:
+      'Отправьте клиенту индивидуальное КП или отметьте «КП подготовлено вне CRM»',
+  },
   FINAL_PROPOSAL_REQUIRED: {
     status: 422,
     message: 'Перед согласованием договора согласуйте финальное КП',

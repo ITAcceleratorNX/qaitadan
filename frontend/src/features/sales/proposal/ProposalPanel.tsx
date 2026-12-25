@@ -4,7 +4,11 @@ import type {
   DealResponse,
   ProposalResponse,
 } from '../../../shared/api/schema';
-import { formatDateTime, formatMoney } from '../../../shared/lib/format';
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+} from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
 import { ErrorBanner, Loading } from '../../../shared/ui/QueryState';
 import { useAuth } from '../../auth/AuthContext';
@@ -115,8 +119,8 @@ export function ProposalPanel({
             </p>
             {p.confirmation && (
               <p>
-                Подтверждение клиента: {p.confirmation.confirmedOn} ·{' '}
-                {p.confirmation.comment}
+                Подтверждение клиента: {formatDate(p.confirmation.confirmedOn)}{' '}
+                · {p.confirmation.comment}
               </p>
             )}
             {p.documentInfo && (

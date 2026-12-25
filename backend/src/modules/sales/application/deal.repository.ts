@@ -75,6 +75,8 @@ export abstract class DealRepository {
   /** Код действующей причины проигрыша; архивную выбрать нельзя. */
   abstract lossReasonCode(id: string): Promise<string>;
   abstract hasApprovedFinal(deal: DealRecord): Promise<boolean>;
+  /** Индивидуальное КП отправлено клиенту — из CRM или с отметкой «вне CRM» на 1.5. */
+  abstract hasSentIndividual(dealId: string): Promise<boolean>;
   abstract recordStage(
     before: DealRecord | null,
     after: DealRecord,
