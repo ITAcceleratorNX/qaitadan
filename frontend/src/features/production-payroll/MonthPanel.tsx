@@ -24,7 +24,7 @@ export function MonthPanel({
   return (
     <section className="payroll-summary" aria-label="Состояние расчёта">
       <div className="payroll-summary-head">
-        {state.state === 'LOCKED' ? (
+        {state.periodStatus !== 'OPEN' ? (
           <PeriodStatus status={state.periodStatus} />
         ) : (
           <Freshness state={state.state} />

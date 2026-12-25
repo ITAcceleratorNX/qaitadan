@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { today } from '../../shared/lib/format';
-import { Button } from '../../shared/ui/Button';
+import { Link } from 'react-router-dom';
+import { Button, buttonClass } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/Feedback';
 import {
   ErrorBanner,
   Loading,
   ProtectedError,
 } from '../../shared/ui/QueryState';
-import { Select } from '../../shared/ui/Select';
-import { formatMonth, monthOf, monthOptions } from '../accruals/format';
+import { formatMonth } from '../accruals/format';
 import { AdjustmentDialog } from './AdjustmentDialog';
 import type { MonthState } from './api';
+import { statementLink } from './links';
+import { MonthFields } from './MonthFields';
 import { MonthPanel } from './MonthPanel';
 import { Registry } from './Registry';
 import { useCalculate, usePayrollMonth } from './usePayrollMonth';
@@ -19,7 +20,7 @@ import { VersionSelect } from './VersionSelect';
 
 /**
  * Финансы → Начисления Production (ТЗ 3.2 §7): расчёт месяца, реестр получателей и расшифровка
- * до источника. Выплаты и закрытие ведомости — этап 3.3.
+ * до источника. Согласование и закрытие месяца — на соседнем экране «Ведомости».
  */
 export default function ProductionPayrollPage() {
   const params = useRegistryParams();
@@ -57,23 +58,13 @@ function DirectionPayroll({
     <div>
       <div className="filter-bar">
         <div className="filter-bar-fields">
-          <Select
-            aria-label="Месяц"
-            value={month}
-            onChange={params.setMonth}
-            options={monthOptions(monthOf(today()))}
+          <MonthFields
+            month={month}
+            directionId={directionId}
+            directions={params.directions}
+            onMonth={params.setMonth}
+            onDirection={params.setDirection}
           />
-          {params.directions.length > 1 && (
-            <Select
-              aria-label="Направление"
-              value={directionId}
-              onChange={params.setDirection}
-              options={params.directions.map(({ id, name }) => ({
-                value: id,
-                label: name,
-              }))}
-            />
-          )}
           {run && (
             <VersionSelect
               active={run}
@@ -143,9 +134,19 @@ function MonthActions({
   calculate: ReturnType<typeof useCalculate>;
 }) {
   const [isAdjusting, setIsAdjusting] = useState(false);
-  if (state.periodStatus !== 'OPEN') return null;
+  const statement = (
+    <Link
+      className={buttonClass({ variant: 'secondary' })}
+      to={statementLink(state.directionId, state.month)}
+    >
+      К ведомости
+    </Link>
+  );
+  if (!state.isMonthOpen)
+    return <div className="filter-bar-actions">{statement}</div>;
   return (
     <div className="filter-bar-actions">
+      {state.run && statement}
       {state.canAdjust && state.run && (
         <Button
           variant="secondary"

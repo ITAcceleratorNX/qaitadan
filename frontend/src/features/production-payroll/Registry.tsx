@@ -88,7 +88,7 @@ export function Registry({
           projectId={filter.projectId}
           recipient={opened}
           access={state}
-          canEdit={isCurrent && state.periodStatus === 'OPEN'}
+          canEdit={isCurrent && state.isMonthOpen}
           canAdjust={isCurrent && state.canAdjust}
           onClose={() => {
             setOpened(undefined);

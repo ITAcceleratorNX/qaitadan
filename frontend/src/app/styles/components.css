@@ -1847,6 +1847,22 @@ button.section-tab {
   margin-bottom: 0;
 }
 
+.payroll-summary > .detail-grid + .hint {
+  margin-top: var(--space-4);
+}
+
+.hint .plain-list > li:last-child {
+  border-bottom: 0;
+}
+
+/* Раскрываемые блоки после таблицы не прилипают к ней */
+.report-table + .disclosure,
+.report-table + .filter-bar,
+.disclosure[open] + .disclosure,
+.disclosure + .filter-bar {
+  margin-top: var(--space-4);
+}
+
 .payroll-summary .detail-grid dd {
   font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
@@ -1873,6 +1889,10 @@ button.section-tab {
   flex: 1 1 12rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.payroll-line-title > small {
+  display: block;
 }
 
 .payroll-line > summary strong {

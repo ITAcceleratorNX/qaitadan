@@ -1,8 +1,5 @@
-import { today } from '../../shared/lib/format';
-import { monthOf } from '../accruals/format';
-import { useReportParams } from '../adwave-report/useReportParams';
-import { useReferences } from '../references/ReferencesContext';
 import type { LineState, RegistryFilter } from './api';
+import { useProductionMonth } from './useProductionMonth';
 
 /** Пункт того же списка статусов: утверждённая сумма разошлась с новым расчётом. */
 export const DIVERGES = 'DIVERGES';
@@ -13,16 +10,7 @@ const FILTERS = { project: '', person: '', state: '' };
  * расчёта человек возвращается к тому же отбору (ТЗ 3.2 §7).
  */
 export function useRegistryParams() {
-  const { get, update } = useReportParams();
-  const { ownDirections, directionId: chosen } = useReferences();
-  // У AdWave свои схемы и свой экран
-  const directions = ownDirections.filter((d) => !d.adwavePay);
-  const direction =
-    directions.find((d) => d.id === (get('direction') || chosen)) ??
-    directions[0];
-  const month = /^\d{4}-\d{2}-01$/.test(get('month'))
-    ? get('month')
-    : monthOf(today());
+  const { get, update, directions, direction, month } = useProductionMonth();
   const [project, person, state] = [
     get('project'),
     get('person'),

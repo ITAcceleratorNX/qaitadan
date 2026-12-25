@@ -483,6 +483,7 @@ describe('Начисления Production', () => {
       month: monthOfRun(runOf(), {
         state: 'LOCKED',
         periodStatus: 'CONFIRMED',
+        isMonthOpen: false,
       }),
     });
     open();

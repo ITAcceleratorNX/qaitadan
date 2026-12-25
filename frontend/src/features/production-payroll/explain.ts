@@ -6,7 +6,7 @@ import {
   signedMoney,
 } from '../../shared/lib/format';
 import type { EnumName } from '../references/ReferencesContext';
-import type { Basis, Line } from './api';
+import type { Basis, BasisLine, Line } from './api';
 
 type Label = (name: EnumName, code: string) => string;
 type Sentences = (string | false | null)[];
@@ -19,7 +19,10 @@ const same = (a: string | null, b: string | null) =>
   a !== null && b !== null && compare(a, b) === 0;
 
 /** Название строки: по нему её узнают в расшифровке и в причине поправки. */
-export function lineTitle(line: Line, label: Label): string {
+export function lineTitle(
+  line: Pick<BasisLine, 'kind' | 'basis' | 'task'>,
+  label: Label,
+): string {
   const { basis } = line;
   if (line.kind !== 'PER_UNIT') return label('accrualKind', line.kind);
   const name = line.task?.title ?? label('accrualKind', line.kind);
@@ -70,7 +73,7 @@ function percentText(basis: Basis, label: Label): Sentences {
   ];
 }
 
-function projectText({ basis, state }: Line, label: Label): Sentences {
+function projectText({ basis, state }: BasisLine, label: Label): Sentences {
   if (state === 'NOT_APPLICABLE')
     return ['Участие в этом проекте отдельно не оплачивается.'];
   const { rate, rateBasis, currency, part } = basis;
@@ -85,7 +88,7 @@ function projectText({ basis, state }: Line, label: Label): Sentences {
   ];
 }
 
-function pieceText({ basis }: Line): Sentences {
+function pieceText({ basis }: BasisLine): Sentences {
   const { acceptedOn, quantity, rate, currency, durationSeconds } = basis;
   return [
     acceptedOn && `Работа принята ${formatDate(acceptedOn)}.`,
@@ -97,7 +100,7 @@ function pieceText({ basis }: Line): Sentences {
   ];
 }
 
-function salaryText({ basis }: Line): Sentences {
+function salaryText({ basis }: BasisLine): Sentences {
   const { rate, currency, enteredAmount, salaryParts } = basis;
   if (enteredAmount !== null)
     return [
@@ -119,7 +122,7 @@ function salaryText({ basis }: Line): Sentences {
   );
 }
 
-function commissionText({ basis }: Line, label: Label): Sentences {
+function commissionText({ basis }: BasisLine, label: Label): Sentences {
   const { commission: c } = basis;
   if (!c) return [];
   return [
@@ -138,7 +141,7 @@ function commissionText({ basis }: Line, label: Label): Sentences {
   ];
 }
 
-const adjustmentText = ({ basis: { adjustment } }: Line): Sentences =>
+const adjustmentText = ({ basis: { adjustment } }: BasisLine): Sentences =>
   adjustment
     ? [
         adjustment.sourceKey
@@ -148,15 +151,16 @@ const adjustmentText = ({ basis: { adjustment } }: Line): Sentences =>
       ]
     : [];
 
-const TEXT: Record<Line['kind'], (line: Line, label: Label) => Sentences> = {
-  SALARY: salaryText,
-  PROJECT_RATE: projectText,
-  PER_UNIT: pieceText,
-  COMMISSION: commissionText,
-  ADJUSTMENT: adjustmentText,
-  BONUS: () => [],
-  MANUAL: () => [],
-};
+const TEXT: Record<Line['kind'], (line: BasisLine, label: Label) => Sentences> =
+  {
+    SALARY: salaryText,
+    PROJECT_RATE: projectText,
+    PER_UNIT: pieceText,
+    COMMISSION: commissionText,
+    ADJUSTMENT: adjustmentText,
+    BONUS: () => [],
+    MANUAL: () => [],
+  };
 
 function currencyText({
   amountInCurrency,
@@ -187,20 +191,40 @@ export function changeText(
   return state === 'CALCULATED' ? null : `${before}.`;
 }
 
+/** Остаток закрепило закрытие прошлого месяца: новые данные его уже не меняют. */
+const carryoverText = ({ carryover }: Basis) =>
+  carryover &&
+  `Сумму закрепило закрытие прошлого месяца${
+    same(carryover.amount, carryover.calculatedAmount)
+      ? ''
+      : `, по новым данным было бы ${formatMoney(carryover.calculatedAmount)}`
+  }.`;
+
 /**
  * Объяснение суммы словами (ТЗ 3.2 §7): тариф, условие, объёмы, дни и результат. Числа — из
- * снимка расчёта, здесь ничего не вычисляется.
+ * снимка расчёта, здесь ничего не вычисляется. `result` — как назвать сумму: будущую часть ещё
+ * не начислили.
  */
-export function explainLine(line: Line, label: Label): string[] {
+export function explainBasis(
+  line: BasisLine,
+  label: Label,
+  result = 'Начислено',
+): string[] {
   return [
     ...TEXT[line.kind](line, label),
     currencyText(line.basis),
+    carryoverText(line.basis),
     line.amount !== null &&
       line.kind !== 'ADJUSTMENT' &&
-      `Начислено ${formatMoney(line.amount)}.`,
-    changeText(line, label),
+      `${result} ${formatMoney(line.amount)}.`,
   ].filter((text): text is string => Boolean(text));
 }
+
+/** Строка расчёта: ещё и чем она отличается от прежней версии. */
+export const explainLine = (line: Line, label: Label): string[] => [
+  ...explainBasis(line, label),
+  ...[changeText(line, label)].flatMap((text) => text ?? []),
+];
 
 /** Почему утверждённая сумма разошлась с новым расчётом и что с этим делать. */
 export function divergenceText(

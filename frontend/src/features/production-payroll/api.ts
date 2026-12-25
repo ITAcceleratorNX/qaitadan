@@ -18,6 +18,16 @@ export type Run = ProductionPayrollRunResponse;
 export type Recipient = PayrollRecipientResponse;
 export type Totals = PayrollRegistryTotalsResponse;
 export type Line = ProductionPayrollLineResponse;
+/** Общее у строки расчёта и строки ведомости: основание, источники и ссылки. */
+export type BasisLine = Omit<
+  Line,
+  | 'isProtected'
+  | 'diverges'
+  | 'calculatedAmount'
+  | 'divergence'
+  | 'previous'
+  | 'change'
+>;
 export type Basis = Line['basis'];
 export type LineState = Line['state'];
 export type CommissionFacts = CommissionFactsResponse;

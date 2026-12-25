@@ -3,9 +3,10 @@ import { SENSITIVE } from '../../shared/api/sensitive';
 import { FilterBar, FilterSelect } from '../../shared/ui/FilterBar';
 import { useReferences } from '../references/ReferencesContext';
 import { productionPayrollApi, runKey } from './api';
+import { SourceFilters } from './SourceFilters';
 import { DIVERGES, type RegistryParams } from './useRegistryParams';
 
-/** Проект, получатель и статус. Варианты — из самой версии: пустых отборов в них нет. */
+/** Проект, получатель и статус начислений. */
 export function RegistryFilters({
   runId,
   params,
@@ -21,29 +22,11 @@ export function RegistryFilters({
   });
   return (
     <FilterBar onReset={params.isFiltered ? params.reset : undefined}>
-      <FilterSelect
-        label="Проект"
-        any="Все проекты"
-        value={params.project}
-        onChange={(project) => {
-          params.set({ project });
-        }}
-        options={(data?.projects ?? []).map(({ id, name }) => ({
-          value: id,
-          label: name,
-        }))}
-      />
-      <FilterSelect
-        label="Сотрудник или партнёр"
-        any="Все получатели"
-        value={params.person}
-        onChange={(person) => {
-          params.set({ person });
-        }}
-        options={(data?.recipients ?? []).map(({ id, name, type }) => ({
-          value: id,
-          label: type === 'PARTNER' ? `${name} (партнёр)` : name,
-        }))}
+      <SourceFilters
+        options={data}
+        project={params.project}
+        person={params.person}
+        onChange={params.set}
       />
       <FilterSelect
         label="Статус начислений"

@@ -1,9 +1,9 @@
 import { usePagedQuery } from '../../shared/api/usePagedQuery';
-import { compare } from '../../shared/lib/decimal';
-import { formatMoney, signedMoney } from '../../shared/lib/format';
+import { signedMoney } from '../../shared/lib/format';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { ProtectedError } from '../../shared/ui/QueryState';
+import { amountOrDash, isZero } from './Amount';
 import {
   productionPayrollApi,
   runKey,
@@ -11,14 +11,6 @@ import {
   type RegistryFilter,
 } from './api';
 import { calculatedTotal, RecipientStatus } from './LineState';
-
-/** Ноль показываем чертой: в широкой таблице видны только настоящие суммы. */
-const amount = (value: string) =>
-  compare(value, '0') === 0 ? (
-    <span className="muted-line">—</span>
-  ) : (
-    formatMoney(value)
-  );
 
 const columns = (
   hasSalary: boolean,
@@ -50,8 +42,8 @@ const columns = (
           align: 'end' as const,
           render: (row: Recipient) => (
             <>
-              {amount(row.salary)}
-              {row.isSalaryShared && compare(row.salary, '0') !== 0 && (
+              {amountOrDash(row.salary)}
+              {row.isSalaryShared && !isZero(row.salary) && (
                 <div className="muted-line">общий с другим направлением</div>
               )}
             </>
@@ -63,27 +55,27 @@ const columns = (
     key: 'projects',
     header: 'Проекты',
     align: 'end',
-    render: (row) => amount(row.projectRate),
+    render: (row) => amountOrDash(row.projectRate),
   },
   {
     key: 'pieces',
     header: 'Сдельно',
     align: 'end',
-    render: (row) => amount(row.pieces),
+    render: (row) => amountOrDash(row.pieces),
   },
   {
     key: 'commission',
     header: 'Комиссия',
     align: 'end',
-    render: (row) => amount(row.commission),
+    render: (row) => amountOrDash(row.commission),
   },
   {
     key: 'adjustments',
     header: 'Поправки',
     align: 'end',
     render: (row) =>
-      compare(row.adjustments, '0') === 0
-        ? amount(row.adjustments)
+      isZero(row.adjustments)
+        ? amountOrDash(row.adjustments)
         : signedMoney(row.adjustments),
   },
   {
@@ -93,7 +85,7 @@ const columns = (
     render: (row) => (
       <>
         <strong>{calculatedTotal(row)}</strong>
-        {row.change !== null && compare(row.change, '0') !== 0 && (
+        {row.change !== null && !isZero(row.change) && (
           <div className="muted-line">
             <span className="visually-hidden">Изменение: </span>
             {signedMoney(row.change)}

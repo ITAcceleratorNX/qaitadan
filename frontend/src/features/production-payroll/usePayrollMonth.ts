@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
-import { ApiError } from '../../shared/api/errors';
 import { SENSITIVE } from '../../shared/api/sensitive';
+import { useAttemptKey } from '../../shared/lib/requestKey';
 import {
   monthKey,
   productionPayrollApi,
@@ -26,30 +25,28 @@ export const usePayrollMonth = (directionId: string, month: string) =>
       state.data?.state === 'UPDATING' ? 2_000 : 30_000,
   });
 
-/**
- * Запуск расчёта. Ключ повтора живёт, пока ответа не было: запрос мог выполниться, и второй
- * его не повторит. После ответа новое нажатие — новый расчёт.
- */
+/** Запуск расчёта: потерянный ответ повторяет тот же запрос, новое нажатие — новый расчёт. */
 export function useCalculate(
   directionId: string,
   month: string,
   run: Run | null,
 ) {
   const refresh = useRefreshPayroll();
-  const key = useRef<string>(undefined);
+  const { keyOf, settle } = useAttemptKey();
   return useMutation({
     mutationFn: () => {
-      key.current ??= crypto.randomUUID();
-      return productionPayrollApi.calculate({
+      const body = {
         directionId,
         month,
         expectedVersion: run?.versionNo ?? null,
-        idempotencyKey: key.current,
+      };
+      return productionPayrollApi.calculate({
+        ...body,
+        idempotencyKey: keyOf(body),
       });
     },
     onSettled: (_, error) => {
-      if (!error || (error instanceof ApiError && error.status < 500))
-        key.current = undefined;
+      settle(error);
       return refresh();
     },
   });

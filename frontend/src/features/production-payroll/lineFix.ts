@@ -7,7 +7,7 @@ import {
   type Gap,
   type GapSource,
 } from '../projects/team/payrollGaps';
-import type { Line } from './api';
+import type { BasisLine, Line } from './api';
 
 /** Название места, где исправляют причину: его видно и тем, кому оно закрыто. */
 export const PLACE: Record<GapSource, string> = {
@@ -36,7 +36,7 @@ export type FixAccess = {
  */
 export function lineFix(
   gap: Gap,
-  { links, period }: Line,
+  { links, period }: Pick<BasisLine, 'links' | 'period'>,
   { directionId, canCalculate, can }: FixAccess,
 ): LineFix {
   const project = (tab: string): LineFix =>
