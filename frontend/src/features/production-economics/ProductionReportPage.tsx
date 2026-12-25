@@ -14,6 +14,7 @@ import {
 import { ReportShell } from '../adwave-report/ReportShell';
 import { nextSort, pageOf, sortOf } from '../adwave-report/useReportParams';
 import { useAuth } from '../auth/AuthContext';
+import { DirectionSwitch } from '../consolidated-report/DirectionSwitch';
 import { EconomicsDetailsModal } from '../project-economics/EconomicsDetailsModal';
 import { productionApi, type Metric, type Row, type Summary } from './api';
 import { columns } from './columns';
@@ -43,7 +44,12 @@ export default function ProductionReportPage() {
         description="Нужны право «Управленческая аналитика» и доступ к марже проектов."
       />
     );
-  return <Report />;
+  return (
+    <>
+      <DirectionSwitch tab="projects" current="PRODUCTION" />
+      <Report />
+    </>
+  );
 }
 
 function Report() {

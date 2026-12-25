@@ -14,6 +14,7 @@ import { EmptyState } from '../../shared/ui/Feedback';
 import { FilterBar } from '../../shared/ui/FilterBar';
 import { ErrorBanner, Loading } from '../../shared/ui/QueryState';
 import { HomeFinance } from '../adwave-report/HomeFinance';
+import { HomeConsolidated } from '../consolidated-report/HomeConsolidated';
 import { useAuth } from '../auth/AuthContext';
 import { useReferences } from '../references/ReferencesContext';
 import {
@@ -101,7 +102,14 @@ export default function HomePage() {
   const data = overview.data;
   // У AdWave своя экономика по фактическим начислениям: плановый блок её не заменяет
   const adwave = directions.some((d) => d.id === directionId && d.adwavePay);
-  const report = adwave && can('project.finance.read');
+  // Направление не выбрано — итоги всех доступных (ТЗ 4.1)
+  const finance =
+    can('project.finance.read') &&
+    (adwave ? (
+      <HomeFinance from={from} to={to} />
+    ) : (
+      !directionId && <HomeConsolidated from={from} to={to} />
+    ));
   return (
     <div>
       <FilterBar>
@@ -133,7 +141,7 @@ export default function HomePage() {
       {data && (
         <OverviewBlocks
           data={data}
-          finance={report && <HomeFinance from={from} to={to} />}
+          finance={finance}
           accrualsLink={adwave && can('accrual.basis.read')}
         />
       )}
@@ -147,7 +155,7 @@ function OverviewBlocks({
   accrualsLink,
 }: {
   data: Overview;
-  /** Финансовый блок AdWave вместо общего */
+  /** Блок фактических итогов вместо общего планового */
   finance: ReactNode;
   accrualsLink: boolean;
 }) {

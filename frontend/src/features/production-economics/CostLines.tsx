@@ -25,7 +25,7 @@ export const COMPONENT: Record<Line['component'], string> = {
   BONUS: 'Премия',
   COMMISSION: 'Комиссия',
 };
-const EXCLUSION: Record<NonNullable<Line['exclusion']>, string> = {
+export const EXCLUSION: Record<NonNullable<Line['exclusion']>, string> = {
   SHARED_MONTH: 'Не вошла: оклад делят два периода месяца',
   ADMIN_EXPENSES: 'Не вошла: оклад уже в административных расходах',
   ADMIN_SPLIT_MISSING: 'Не вошла: часть оклада уже в административных расходах',
