@@ -4,16 +4,16 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 105.
+Таблиц с ограничениями: 106.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 236 |
+| CHECK | 240 |
 | EXCLUDE | 14 |
 | UNIQUE | 2 |
-| UNIQUE (индекс) | 79 |
-| FK | 335 |
-| Триггер | 38 |
+| UNIQUE (индекс) | 82 |
+| FK | 338 |
+| Триггер | 39 |
 
 ## accrual_periods
 
@@ -783,6 +783,22 @@
 | `payments_invoice_id_fkey` | FK | `FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `payments_period_id_fkey` | FK | `FOREIGN KEY (period_id) REFERENCES reporting_periods(id) ON UPDATE CASCADE ON DELETE SET NULL` |
 | `payments_project_id_fkey` | FK | `FOREIGN KEY (project_id) REFERENCES projects(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## payroll_rule_sets
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_payroll_rules_month` | CHECK | `CHECK ((EXTRACT(day FROM effective_month) = (1)::numeric))` |
+| `ck_payroll_rules_publication` | CHECK | `CHECK ((((status = 'DRAFT'::"PayrollRuleStatus") AND (published_by_id IS NULL) AND (published_at IS NULL)) OR ((status <> 'DRAFT'::"PayrollRuleStatus") AND (published_by_id IS NOT NULL) AND (published_at IS NOT NULL))))` |
+| `ck_payroll_rules_reason` | CHECK | `CHECK ((btrim((reason)::text) <> ''::text))` |
+| `ck_payroll_rules_versions` | CHECK | `CHECK (((version_no >= 1) AND (version >= 1)))` |
+| `uq_payroll_rules_draft` | UNIQUE (индекс) | `(direction_id) WHERE (status = 'DRAFT'::"PayrollRuleStatus")` |
+| `uq_payroll_rules_published_month` | UNIQUE (индекс) | `(direction_id, effective_month) WHERE (status = 'PUBLISHED'::"PayrollRuleStatus")` |
+| `uq_payroll_rules_version_no` | UNIQUE (индекс) | `(direction_id, version_no)` |
+| `fk_payroll_rules_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_rules_direction` | FK | `FOREIGN KEY (direction_id) REFERENCES directions(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_payroll_rules_published_by` | FK | `FOREIGN KEY (published_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `trg_payroll_rules_locked` | Триггер | `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_payroll_rules()` |
 
 ## period_prolongations
 

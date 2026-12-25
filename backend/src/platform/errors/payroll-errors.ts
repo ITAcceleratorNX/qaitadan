@@ -1,0 +1,18 @@
+/** Правила и расчёт зарплаты Production (ТЗ 3.1–3.3). */
+export const PAYROLL_ERRORS = {
+  PAYROLL_RULES_DRAFT_EXISTS: {
+    status: 409,
+    message:
+      'У направления уже есть черновик правил. Измените или опубликуйте его',
+  },
+  PAYROLL_RULES_MONTH_LOCKED: {
+    status: 409,
+    message:
+      'Этот или более поздний месяц уже подтверждён или закрыт. Выберите месяц после него',
+  },
+  PAYROLL_RULES_PUBLISHED: {
+    status: 409,
+    message:
+      'Опубликованные правила не меняются. Создайте новую версию с нужного месяца',
+  },
+} as const;

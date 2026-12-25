@@ -53,6 +53,7 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   adwave_payroll_refreshes: ['SELECT', 'INSERT', 'UPDATE'],
   adwave_payroll_changes: ['SELECT', 'INSERT'],
   idempotent_requests: ['SELECT', 'INSERT'],
+  payroll_rule_sets: ['SELECT', 'INSERT', 'UPDATE'],
   projects: ['SELECT', 'INSERT', 'UPDATE'],
   project_periods: ['SELECT', 'INSERT', 'UPDATE'],
   project_assignments: ['SELECT', 'INSERT', 'UPDATE'],

@@ -122,7 +122,7 @@ REVOKE DELETE ON tasks, events, communication_channels FROM app_runtime;
 
 -- Неизменяемые снимки экономики и журнал начислений (PR-7).
 REVOKE UPDATE, DELETE ON economics_calculations, economics_fot_lines FROM app_runtime;
-REVOKE DELETE ON accruals, financial_parameter_sets FROM app_runtime;
+REVOKE DELETE ON accruals, financial_parameter_sets, payroll_rule_sets FROM app_runtime;
 -- Расчётные месяцы и подтверждённые месяцы календаря не удаляются приложением (ADR-29);
 -- подтверждение месяца календаря не меняется, его только снимают.
 REVOKE DELETE ON accrual_periods FROM app_runtime;

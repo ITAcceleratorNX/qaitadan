@@ -398,6 +398,7 @@ erDiagram
 erDiagram
   Direction |o--o{ FinancialParameterSet : optional_scope
   FinancialParameterSet ||--o{ AdminExpenseItem : contains
+  Direction ||--o{ PayrollRuleSet : payroll_rules
   Employee |o--o{ AdminExpenseItem : optional_employee
   FinancialParameterSet ||--o{ EconomicsCalculation : input_source
   Proposal |o--o| EconomicsCalculation : proposal_snapshot
@@ -474,6 +475,7 @@ erDiagram
 | Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
 | Работа | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | Задачи, неизменяемый факт, календарь и ссылки чатов |
 | Финансы | `financial_parameter_sets`, `admin_expense_items`, `economics_calculations`, `economics_fot_lines`, `accruals`, `expenses`, `invoices`, `payments`, `payment_schedule_items` | Общий профиль хранит версии числа проектов, среднего чека, налога и агрегата ежемесячных административных расходов с основанием версии; выручка вычисляется, история выбирается на дату |
+| Правила зарплаты | `payroll_rule_sets` | Версии правил направления с начала месяца: один черновик, одна опубликованная на месяц, опубликованная неизменяема ([ADR-35](adr/0035-production-payroll-terms-and-rules.md)) |
 | Отчётность | `reporting_periods`, `reports`, `report_confirmations` | Каркас: месяц отчёта связан с периодом сотрудничества (`reporting_periods.project_period_id`). Отчёты и их подтверждение — следующее ТЗ |
 
 ## Инварианты справочников

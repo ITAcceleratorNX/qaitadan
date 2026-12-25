@@ -210,6 +210,27 @@ export const ENUM_LABELS = {
     ACTIVE: 'Действует',
     ARCHIVED: 'Архив',
   },
+  payrollRuleStatus: {
+    DRAFT: 'Черновик',
+    PUBLISHED: 'Опубликована',
+    ARCHIVED: 'Архив',
+  },
+  payrollCalendar: {
+    WEEKDAYS: 'Все будни, праздники не вычитаются',
+    PRODUCTION_CALENDAR: 'По производственному календарю, без праздников',
+  },
+  partialMonthSalary: {
+    WORKING_DAYS: 'Пропорционально рабочим дням',
+    MANUAL: 'Сумму вносит финансист',
+  },
+  percentCarryover: {
+    RECALCULATE: 'Сумму посчитать в месяце выплаты по итоговому проценту',
+    FIX_AT_CLOSE: 'Зафиксировать сумму при закрытии месяца',
+  },
+  manualPercentNextPeriod: {
+    REENTER: 'Вносить заново',
+    CARRY_OVER: 'Переносить прежний',
+  },
   auditAction: {
     CREATE: 'Создание',
     UPDATE: 'Изменение',

@@ -5,6 +5,7 @@ import { DOCUMENT_ERRORS } from './document-errors';
 import { SALES_ERRORS } from './sales-errors';
 import { ROLE_ERRORS } from './role-errors';
 import { EMPLOYEE_ERRORS } from './employee-errors';
+import { PAYROLL_ERRORS } from './payroll-errors';
 import { REQUEST_ERRORS } from './request-errors';
 /**
  * Единый каталог кодов ошибок API (§11.3 плана).
@@ -40,6 +41,7 @@ export const ERRORS = {
   ...WORK_ERRORS,
   ...ROLE_ERRORS,
   ...EMPLOYEE_ERRORS,
+  ...PAYROLL_ERRORS,
   ...REQUEST_ERRORS,
   INTERNAL_ERROR: {
     status: 500,

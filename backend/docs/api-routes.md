@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 351.
+Всего маршрутов: 356.
 
 ## analytics
 
@@ -266,6 +266,11 @@
 | `POST /adwave-payroll/statements/:id/approve` | `accrual.approve` | Утвердить ведомость целиком |
 | `POST /adwave-payroll/statements/:id/close` | `accrual.period.close` | Закрыть месяц |
 | `GET /adwave-payroll/statements/:id/export` | `accrual.export` | Выгрузить ведомость в Excel (XLSX) |
+| `GET /finance/payroll-rules` | `finance.parameters.read` | Версии правил зарплаты направления |
+| `POST /finance/payroll-rules` | `finance.parameters.write` | Создать черновик правил зарплаты |
+| `GET /finance/payroll-rules/effective` | `finance.parameters.read` | Правила зарплаты месяца и черновик направления |
+| `PUT /finance/payroll-rules/:id` | `finance.parameters.write` | Изменить черновик правил зарплаты |
+| `POST /finance/payroll-rules/:id/publish` | `finance.parameters.activate` | Опубликовать правила зарплаты с выбранного месяца |
 | `GET /finance/invoices` | `invoice.read` | Счета клиентов |
 | `GET /finance/payments` | `invoice.read` | Оплаты клиентов |
 | `GET /finance/schedule` | `invoice.read` | График оплат клиентов |
@@ -541,7 +546,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 266.
+Всего кодов: 269.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -694,6 +699,9 @@
 | `PAYMENT_TERMS_ASSIGNMENT_INVALID` | 422 | Индивидуальную ставку можно задать только действующему назначению этого сотрудника, с даты в пределах назначения и без области |
 | `PAYMENT_TERMS_EXIST` | 409 | Оклад или тариф этой области уже действует в указанном периоде. Выберите другую дату или область |
 | `PAYMENT_TERMS_FIELDS_INVALID` | 422 | Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий |
+| `PAYROLL_RULES_DRAFT_EXISTS` | 409 | У направления уже есть черновик правил. Измените или опубликуйте его |
+| `PAYROLL_RULES_MONTH_LOCKED` | 409 | Этот или более поздний месяц уже подтверждён или закрыт. Выберите месяц после него |
+| `PAYROLL_RULES_PUBLISHED` | 409 | Опубликованные правила не меняются. Создайте новую версию с нужного месяца |
 | `PERIOD_FACTS_INVALID` | 422 | Проверьте указанное поле данных периода |
 | `PERIOD_TERMINATION_OUTSIDE` | 422 | Дата расторжения должна быть внутри периода проекта. Исправьте дату |
 | `PRODUCTION_DIRECTION_UNAVAILABLE` | 422 | Выберите действующее направление Production |

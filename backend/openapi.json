@@ -37536,6 +37536,694 @@
         ]
       }
     },
+    "/api/v1/finance/payroll-rules": {
+      "get": {
+        "operationId": "PayrollRulesController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "directionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PayrollRulesVersionResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Версии правил зарплаты направления",
+        "tags": [
+          "finance"
+        ]
+      },
+      "post": {
+        "operationId": "PayrollRulesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePayrollRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayrollRulesVersionResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Создать черновик правил зарплаты",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/payroll-rules/effective": {
+      "get": {
+        "operationId": "PayrollRulesController_effective",
+        "parameters": [
+          {
+            "name": "directionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "description": "Первое число месяца",
+            "schema": {
+              "example": "2027-01-01",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EffectivePayrollRulesResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Правила зарплаты месяца и черновик направления",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/payroll-rules/{id}": {
+      "put": {
+        "operationId": "PayrollRulesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePayrollRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayrollRulesVersionResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Изменить черновик правил зарплаты",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/v1/finance/payroll-rules/{id}/publish": {
+      "post": {
+        "operationId": "PayrollRulesController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPayrollRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayrollRulesVersionResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Опубликовать правила зарплаты с выбранного месяца",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "get": {
         "operationId": "FinanceController_invoices",
@@ -54931,6 +55619,117 @@
               }
             }
           },
+          "payrollRuleStatus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "DRAFT",
+                    "PUBLISHED",
+                    "ARCHIVED"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "payrollCalendar": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "WEEKDAYS",
+                    "PRODUCTION_CALENDAR"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "partialMonthSalary": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "WORKING_DAYS",
+                    "MANUAL"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "percentCarryover": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "RECALCULATE",
+                    "FIX_AT_CLOSE"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "manualPercentNextPeriod": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "labelRu"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "REENTER",
+                    "CARRY_OVER"
+                  ]
+                },
+                "labelRu": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "auditAction": {
             "type": "array",
             "items": {
@@ -55092,6 +55891,11 @@
           "accrualPeriodStatus",
           "paymentTierBasis",
           "financialParameterStatus",
+          "payrollRuleStatus",
+          "payrollCalendar",
+          "partialMonthSalary",
+          "percentCarryover",
+          "manualPercentNextPeriod",
           "auditAction",
           "capacityLevel",
           "capacityContext",
@@ -65479,6 +66283,279 @@
           "items"
         ]
       },
+      "PayrollRulesDto": {
+        "type": "object",
+        "properties": {
+          "periodRateCalendar": {
+            "type": "string",
+            "enum": [
+              "WEEKDAYS",
+              "PRODUCTION_CALENDAR"
+            ],
+            "description": "Дни, по которым делится ставка за договорный период"
+          },
+          "monthlyRateCalendar": {
+            "type": "string",
+            "enum": [
+              "WEEKDAYS",
+              "PRODUCTION_CALENDAR"
+            ],
+            "description": "Дни, по которым делится ставка за месяц"
+          },
+          "salaryHireMonth": {
+            "type": "string",
+            "enum": [
+              "WORKING_DAYS",
+              "MANUAL"
+            ],
+            "description": "Оклад в месяц приёма"
+          },
+          "salaryDismissalMonth": {
+            "type": "string",
+            "enum": [
+              "WORKING_DAYS",
+              "MANUAL"
+            ],
+            "description": "Оклад в месяц увольнения"
+          },
+          "salaryChangeMonth": {
+            "type": "string",
+            "enum": [
+              "WORKING_DAYS",
+              "MANUAL"
+            ],
+            "description": "Оклад, изменённый внутри месяца"
+          },
+          "percentCarryover": {
+            "type": "string",
+            "enum": [
+              "RECALCULATE",
+              "FIX_AT_CLOSE"
+            ],
+            "description": "Остаток, который зависит от ещё неизвестного процента"
+          },
+          "manualPercentNextPeriod": {
+            "type": "string",
+            "enum": [
+              "REENTER",
+              "CARRY_OVER"
+            ],
+            "description": "Ручной процент в следующем договорном периоде"
+          },
+          "statementSelfApproval": {
+            "type": "boolean",
+            "description": "Можно ли утвердить ведомость, в которой есть своя строка"
+          }
+        },
+        "required": [
+          "periodRateCalendar",
+          "monthlyRateCalendar",
+          "salaryHireMonth",
+          "salaryDismissalMonth",
+          "salaryChangeMonth",
+          "percentCarryover",
+          "manualPercentNextPeriod",
+          "statementSelfApproval"
+        ]
+      },
+      "PayrollRulesVersionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "directionId": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number"
+          },
+          "effectiveMonth": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ]
+          },
+          "rules": {
+            "$ref": "#/components/schemas/PayrollRulesDto"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "publishedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "directionId",
+          "versionNo",
+          "effectiveMonth",
+          "status",
+          "rules",
+          "reason",
+          "version",
+          "createdByName",
+          "createdAt",
+          "publishedByName",
+          "publishedAt"
+        ]
+      },
+      "EffectivePayrollRulesResponse": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/PayrollRulesDto"
+          },
+          "version": {
+            "nullable": true,
+            "description": "null — версий ещё нет, действуют начальные правила",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayrollRulesVersionResponse"
+              }
+            ]
+          },
+          "draft": {
+            "nullable": true,
+            "description": "Черновик направления; он на расчёт не влияет",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayrollRulesVersionResponse"
+              }
+            ]
+          },
+          "earliestMonth": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-01-01",
+            "description": "Первый месяц для новой версии: более ранние подтверждены или закрыты. null — ограничений нет"
+          }
+        },
+        "required": [
+          "month",
+          "rules",
+          "version",
+          "draft",
+          "earliestMonth"
+        ]
+      },
+      "CreatePayrollRulesDto": {
+        "type": "object",
+        "properties": {
+          "effectiveMonth": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "С какого месяца действует версия: первое число"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/PayrollRulesDto"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Основание"
+          },
+          "directionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "effectiveMonth",
+          "rules",
+          "reason",
+          "directionId",
+          "idempotencyKey"
+        ]
+      },
+      "UpdatePayrollRulesDto": {
+        "type": "object",
+        "properties": {
+          "effectiveMonth": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "С какого месяца действует версия: первое число"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/PayrollRulesDto"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Основание"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          }
+        },
+        "required": [
+          "effectiveMonth",
+          "rules",
+          "reason",
+          "version"
+        ]
+      },
+      "PublishPayrollRulesDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Причина публикации"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "version",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
       "InvoiceResponse": {
         "type": "object",
         "properties": {
@@ -71749,6 +72826,9 @@
                   "TASK_REASSIGN_ON_REVIEW",
                   "ROLE_NAME_TAKEN",
                   "EMPLOYEE_HAS_ASSIGNMENTS",
+                  "PAYROLL_RULES_DRAFT_EXISTS",
+                  "PAYROLL_RULES_MONTH_LOCKED",
+                  "PAYROLL_RULES_PUBLISHED",
                   "IDEMPOTENCY_KEY_REUSED",
                   "EXCHANGE_RATE_EXISTS",
                   "ACCOUNT_ALREADY_LINKED",

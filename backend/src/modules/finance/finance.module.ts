@@ -1,3 +1,6 @@
+import { PayrollRulesController } from './api/payroll-rules.controller';
+import { PayrollRulesQuery } from './application/payroll-rules-query';
+import { PayrollRulesService } from './application/payroll-rules.service';
 import { ProductionReportController } from './api/production-report.controller';
 import { ProductionCostsBreakdown } from './application/production-costs';
 import { ProductionEconomics } from './application/production-economics';
@@ -99,6 +102,7 @@ import { FinancialParametersService } from './application/financial-parameters.s
     AdwaveStatementsController,
     AdwaveReportController,
     ProductionReportController,
+    PayrollRulesController,
     FinanceController,
     PaymentTermsController,
     // Раньше AccrualsController: иначе /accruals/comparison попадёт в /accruals/:id
@@ -154,6 +158,8 @@ import { FinancialParametersService } from './application/financial-parameters.s
       provide: AdwaveEconomicsSources,
       useClass: PrismaAdwaveEconomicsSources,
     },
+    PayrollRulesQuery,
+    PayrollRulesService,
     ProductionEconomics,
     ProductionCostsBreakdown,
     ProductionReport,

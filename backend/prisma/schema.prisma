@@ -100,6 +100,8 @@ model User {
   adwaveRatesFixed            AdwaveAssignmentRate[]
   adwaveTransfers             AdwaveTransfer[]
   idempotentRequests          IdempotentRequest[]
+  payrollRulesCreated         PayrollRuleSet[]          @relation("PayrollRulesCreated")
+  payrollRulesPublished       PayrollRuleSet[]          @relation("PayrollRulesPublished")
   adwavePeriodFacts           AdwavePeriodFacts[]
   adwaveSchemes               AdwavePayScheme[]
   adwaveQualityCreated        AdwaveQualityEvaluation[] @relation("AdwaveQualityCreated")
@@ -1201,6 +1203,7 @@ model Direction {
   adwavePayrollStatements  AdwavePayrollStatement[]
   adwavePayrollCarryovers  AdwavePayrollCarryover[]
   adwavePayrollRefreshes   AdwavePayrollRefresh[]
+  payrollRules             PayrollRuleSet[]
 
   @@index([prolongationOwnerRoleId], map: "ix_directions_prolongation_owner_project_role_id")
   @@map("directions")
@@ -1884,6 +1887,71 @@ model AccrualPeriod {
   @@index([confirmedById], map: "ix_accrual_periods_confirmed_by")
   @@index([closedById], map: "ix_accrual_periods_closed_by")
   @@map("accrual_periods")
+}
+
+enum PayrollRuleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PayrollCalendar {
+  WEEKDAYS
+  PRODUCTION_CALENDAR
+}
+
+enum PartialMonthSalary {
+  WORKING_DAYS
+  MANUAL
+}
+
+enum PercentCarryover {
+  RECALCULATE
+  FIX_AT_CLOSE
+}
+
+enum ManualPercentNextPeriod {
+  REENTER
+  CARRY_OVER
+}
+
+/// Версия правил зарплаты направления (ADR-35). Правило месяца — последняя опубликованная
+/// с началом не позже этого месяца. Опубликованная неизменяема, кроме перехода в ARCHIVED.
+model PayrollRuleSet {
+  id                      String                  @id @default(uuid()) @db.Uuid
+  directionId             String                  @map("direction_id") @db.Uuid
+  versionNo               Int                     @map("version_no")
+  /// Первое число месяца
+  effectiveMonth          DateTime                @map("effective_month") @db.Date
+  status                  PayrollRuleStatus       @default(DRAFT)
+  /// По каким дням делится ставка за договорный период
+  periodRateCalendar      PayrollCalendar         @map("period_rate_calendar")
+  /// По каким дням делится ставка за месяц
+  monthlyRateCalendar     PayrollCalendar         @map("monthly_rate_calendar")
+  salaryHireMonth         PartialMonthSalary      @map("salary_hire_month")
+  salaryDismissalMonth    PartialMonthSalary      @map("salary_dismissal_month")
+  salaryChangeMonth       PartialMonthSalary      @map("salary_change_month")
+  percentCarryover        PercentCarryover        @map("percent_carryover")
+  manualPercentNextPeriod ManualPercentNextPeriod @map("manual_percent_next_period")
+  /// Можно ли утвердить ведомость со своей строкой
+  statementSelfApproval   Boolean                 @map("statement_self_approval")
+  /// Основание версии: после публикации — причина публикации
+  reason                  String                  @db.VarChar(1000)
+  createdById             String                  @map("created_by_id") @db.Uuid
+  publishedById           String?                 @map("published_by_id") @db.Uuid
+  publishedAt             DateTime?               @map("published_at") @db.Timestamptz(3)
+  version                 Int                     @default(1)
+  createdAt               DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  direction               Direction               @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_payroll_rules_direction")
+  createdBy               User                    @relation("PayrollRulesCreated", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_payroll_rules_created_by")
+  publishedBy             User?                   @relation("PayrollRulesPublished", fields: [publishedById], references: [id], onDelete: Restrict, map: "fk_payroll_rules_published_by")
+
+  // Частичные UNIQUE — в миграции: uq_payroll_rules_draft, uq_payroll_rules_published_month
+  @@unique([directionId, versionNo], map: "uq_payroll_rules_version_no")
+  @@index([createdById], map: "ix_payroll_rules_created_by")
+  @@index([publishedById], map: "ix_payroll_rules_published_by")
+  @@map("payroll_rule_sets")
 }
 
 /// Исключение производственного календаря: праздник в будний день или рабочий выходной.

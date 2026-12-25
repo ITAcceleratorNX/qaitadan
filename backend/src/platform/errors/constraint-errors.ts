@@ -10,6 +10,10 @@ import type { ErrorCode } from './error-catalog';
  */
 export const CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {
   'Role(name)': 'ROLE_NAME_TAKEN',
+  trg_payroll_rules_locked: 'PAYROLL_RULES_PUBLISHED',
+  'PayrollRuleSet(direction_id)': 'PAYROLL_RULES_DRAFT_EXISTS',
+  'PayrollRuleSet(direction_id,effective_month)': 'CONCURRENT_MODIFICATION',
+  'PayrollRuleSet(direction_id,version_no)': 'CONCURRENT_MODIFICATION',
   trg_roles_protected: 'ROLE_SYSTEM_READONLY',
   ck_role_grants_codes: 'ROLE_RESOURCE_UNKNOWN',
   ck_role_directions_fixed: 'ROLE_DIRECTIONS_INVALID',
