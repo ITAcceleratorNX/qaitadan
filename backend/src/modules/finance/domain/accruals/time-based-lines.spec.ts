@@ -79,7 +79,7 @@ describe('Оклад за месяц', () => {
       amount: '300000.00',
       idempotencyKey: 'salary:e1:2027-02',
       accrualMonth: '2027-02-01',
-      formulaVersion: 'accruals-v2',
+      formulaVersion: 'accruals-v3',
       breakdown: { paymentTermId: 't1', blockers: [] },
     });
   });

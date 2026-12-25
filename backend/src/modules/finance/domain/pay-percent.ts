@@ -44,7 +44,7 @@ export type PayPercent =
       readonly source: PayPercentSource;
       /** Измеренное значение без обрезки. */
       readonly measured: string;
-      /** На сколько умножается ставка. */
+      /** На сколько умножается ставка; для показа, точный множитель — в `factor`. */
       readonly payable: string;
     }
   | {
@@ -57,39 +57,54 @@ export type PayPercent =
 const FULL = 100;
 const DIGITS = 4;
 
+/** Процент для показа и точный множитель ставки: 10 из 12 — это 83.3333 %, но × 10 / 12. */
+export interface MeasuredPercent {
+  readonly percent: PayPercent;
+  /** 1 — ставка целиком; у строки с пропуском не используется. */
+  readonly factor: InstanceType<typeof MoneyDecimal>;
+}
+
 /**
  * Процент, на который умножается ставка (ТЗ Production 3.1 §4). Доля работ и выполнение
  * плана берутся, только если так выбрано; пустое значение нулём не становится.
  */
-export function payPercent(
+export function measurePercent(
   rule: PercentRule,
   choice: PercentChoice | null,
   volumes: readonly PercentVolume[],
-): PayPercent {
+): MeasuredPercent {
+  const whole = new MoneyDecimal(1);
   const source = choice?.source ?? rule.payPercentSource;
-  const gap = (reason: PercentGap, measured: string | null = null) =>
-    ({
+  const gap = (reason: PercentGap, measured: string | null = null) => ({
+    percent: {
       readiness: 'NEEDS_CLARIFICATION',
       reason,
       source,
       measured,
-    }) as const;
+    } as const,
+    factor: whole,
+  });
   if (source === null) return gap('PAY_PERCENT_SOURCE_NOT_SET');
-  if (source === 'NOT_APPLIED') return { readiness: 'NOT_APPLICABLE' };
+  if (source === 'NOT_APPLIED')
+    return { percent: { readiness: 'NOT_APPLICABLE' }, factor: whole };
   const value = measure(source, choice, volumes);
   if (typeof value === 'string') return gap(value);
   const measured = value.toDecimalPlaces(DIGITS).toString();
-  if (value.lte(FULL))
-    return { readiness: 'READY', source, measured, payable: measured };
+  const ready = (payable: string, factor: MeasuredPercent['factor']) => ({
+    percent: { readiness: 'READY', source, measured, payable } as const,
+    factor,
+  });
+  if (value.lte(FULL)) return ready(measured, value.div(FULL));
   if (rule.overLimitRule === null)
     return gap('OVER_LIMIT_RULE_NOT_SET', measured);
-  return {
-    readiness: 'READY',
-    source,
-    measured,
-    payable: rule.overLimitRule === 'CAP_AT_100' ? String(FULL) : measured,
-  };
+  return rule.overLimitRule === 'CAP_AT_100'
+    ? ready(String(FULL), whole)
+    : ready(measured, value.div(FULL));
 }
+
+export const payPercent = (
+  ...input: Parameters<typeof measurePercent>
+): PayPercent => measurePercent(...input).percent;
 
 function measure(
   source: Exclude<PayPercentSource, 'NOT_APPLIED'>,

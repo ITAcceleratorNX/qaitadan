@@ -3,25 +3,16 @@ import {
   type MoneyValue,
 } from '../../../../platform/money/money';
 import type { BusinessDate } from '../../../../platform/time/business-date';
+import type { EnumCode } from '../../../directory';
 
 /** Версия правил расчёта строки; хранится в `accruals.formula_version`. */
-export const ACCRUAL_FORMULA_VERSION = 'accruals-v2';
+export const ACCRUAL_FORMULA_VERSION = 'accruals-v3';
 
-export type AccrualBlockerCode =
-  | 'RATE_NOT_AGREED'
-  | 'RATE_CONFLICT'
-  | 'DURATION_MISSING'
-  | 'TIER_MISSING'
-  | 'UNIT_MISMATCH'
-  | 'CALENDAR_NOT_CONFIRMED'
-  | 'START_DATE_MISSING'
-  | 'SALARY_PARTIAL_MONTH'
-  | 'ASSIGNMENT_ENDS_IN_MONTH'
-  | 'TERMS_CHANGED_IN_MONTH'
-  | 'FX_RATE_MISSING'
-  | 'PRODUCTION_RUN_REQUIRED';
+export type AccrualBlockerCode = EnumCode<'accrualBlocker'>;
 
-export type CalculatedKind = 'SALARY' | 'PROJECT_RATE' | 'PER_UNIT';
+/** Что считает система; премии и поправки вносит человек. */
+export type CalculatedKind =
+  'SALARY' | 'PROJECT_RATE' | 'PER_UNIT' | 'COMMISSION';
 
 /** Что расчёт сохраняет в `breakdown`: формула, входы и, для роликов, каждая штука. */
 export interface BreakdownDetails {

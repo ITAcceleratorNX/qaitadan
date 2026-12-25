@@ -1,6 +1,6 @@
 import type { EnumCode, PayRules } from '../../directory';
 import {
-  pieceLine,
+  pieceLines,
   type PieceInput,
   type PieceTerm,
 } from './accruals/piece-line';
@@ -54,7 +54,8 @@ const notApplicable = (
   ...component(code, null, []),
   readiness: 'NOT_APPLICABLE',
 });
-const when = (missing: boolean, gap: PayrollGap): PayrollGap[] =>
+/** Причина, если условие выполнено: списки причин собираются без ветвлений. */
+export const when = (missing: boolean, gap: PayrollGap): PayrollGap[] =>
   missing ? [gap] : [];
 
 /** Оклад сотрудника на дату: один, сколько бы ролей у него ни было. */
@@ -119,7 +120,9 @@ function missingTerm(candidates: number): PayrollGap {
 }
 
 /** undefined — в этой схеме нет ставки за проект. */
-function rateAmount(term: PayrollTerm): string | null | undefined {
+export function projectRateAmount(
+  term: Pick<PayrollTerm, 'scheme' | 'perProjectAmount' | 'fixedAmount'>,
+): string | null | undefined {
   switch (term.scheme) {
     case 'PER_PROJECT':
     case 'FIXED_PLUS_PER_PROJECT':
@@ -135,7 +138,7 @@ function projectRate(
   term: PayrollTerm,
   { choice, volumes }: AssignmentPay,
 ): PayrollComponent {
-  const amount = rateAmount(term);
+  const amount = projectRateAmount(term);
   if (amount === undefined) return notApplicable('PROJECT_RATE');
   const percent = payPercent(term, choice, volumes);
   return component(
@@ -171,18 +174,8 @@ function perUnit(
   return component('PER_UNIT', term.id, [...gaps], { amount: term.unitRate });
 }
 
-const PIECE_GAPS: ReadonlySet<string> = new Set<PayrollGap>([
-  'RATE_NOT_AGREED',
-  'RATE_CONFLICT',
-  'DURATION_MISSING',
-  'TIER_MISSING',
-  'UNIT_MISMATCH',
-]);
-const isPieceGap = (code: string): code is PayrollGap => PIECE_GAPS.has(code);
 const pieceGaps = (input: PieceInput): PayrollGap[] =>
-  (pieceLine(input)?.breakdown.blockers ?? []).flatMap((code) =>
-    isPieceGap(code) ? [code] : [],
-  );
+  pieceLines(input).flatMap(({ line }) => line.breakdown.blockers);
 
 /** Одна пометка для команды и загрузки: пропуск важнее готовности. */
 export function overallReadiness(
