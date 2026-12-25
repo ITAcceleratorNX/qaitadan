@@ -4,7 +4,7 @@
 
 Пути — без префикса `/api/v1`. Доступ — правило маршрута (§6 плана): `public` — без входа, `authenticated` — любой вошедший, иначе — разрешение из `access/policy`. Форматы, страницы и ошибки — [api.md](api.md), схемы ответов — Swagger `/api/docs` и `backend/openapi.json`.
 
-Всего маршрутов: 356.
+Всего маршрутов: 358.
 
 ## analytics
 
@@ -365,6 +365,8 @@
 | `POST /project-assignments/:id/transfer-target` | `project.target.assign` | Тимлид: передать участие своего таргетолога другому из своей команды |
 | `POST /project-assignments/:id/end` | `project.team.write` | Опер. директор: закрыть назначение с причиной |
 | `POST /project-assignments/:id/end-target` | `project.target.assign` | Тимлид: снять своего таргетолога, сохранив историю |
+| `GET /project-assignments/:id/pay-percents` | `compensation.read` | Процент для оплаты: решения по договорным периодам, новые первыми |
+| `PUT /project-assignments/:id/pay-percent` | `compensation.write` | Выбрать источник процента или ввести его вручную за период |
 
 ## projects
 
@@ -546,7 +548,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 271.
+Всего кодов: 274.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -586,6 +588,9 @@
 | `ASSIGNMENT_OUTSIDE_PERIOD` | 422 | Даты участия должны лежать внутри периода проекта |
 | `ASSIGNMENT_OVERLAP` | 409 | У сотрудника уже есть назначение на эту роль в указанный срок |
 | `ASSIGNMENT_PAYMENT_TERM_INVALID` | 422 | Выберите условия оплаты этого сотрудника, действующие на дату назначения |
+| `ASSIGNMENT_PAY_PERCENT_INVALID` | 422 | Значение процента нужно только при ручном вводе: число от 0, до четырёх знаков после точки |
+| `ASSIGNMENT_PAY_PERCENT_NOT_USED` | 422 | Зарплата этого направления считается по схемам AdWave: процент назначения не используется |
+| `ASSIGNMENT_PAY_PERCENT_PERIOD_INVALID` | 422 | Выберите договорный период, в котором сотрудник участвует в проекте |
 | `ASSIGNMENT_PERIOD_INVALID` | 422 | Проверьте срок назначения |
 | `ASSIGNMENT_REPLACEMENT_REASON_REQUIRED` | 422 | Укажите причину замены |
 | `ASSIGNMENT_SHARE_EXCEEDED` | 409 | Сумма долей по роли превышает 100 %. Уменьшите долю или измените даты |

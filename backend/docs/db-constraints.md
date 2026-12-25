@@ -4,15 +4,15 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 107.
+Таблиц с ограничениями: 108.
 
 | Вид | Сколько |
 |---|---|
-| CHECK | 245 |
+| CHECK | 248 |
 | EXCLUDE | 14 |
 | UNIQUE | 2 |
-| UNIQUE (индекс) | 83 |
-| FK | 340 |
+| UNIQUE (индекс) | 84 |
+| FK | 343 |
 | Триггер | 41 |
 
 ## accrual_periods
@@ -299,6 +299,18 @@
 |---|---|---|
 | `fk_adwave_transfers_actor` | FK | `FOREIGN KEY (actor_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_adwave_transfers_source` | FK | `FOREIGN KEY (source_assignment_id) REFERENCES project_assignments(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+
+## assignment_pay_percents
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `ck_assignment_percents_reason` | CHECK | `CHECK ((btrim((reason)::text) <> ''::text))` |
+| `ck_assignment_percents_value` | CHECK | `CHECK ((((NOT (source IS DISTINCT FROM 'MANUAL'::"PayPercentSource")) = (percent IS NOT NULL)) AND ((percent IS NULL) OR (percent >= (0)::numeric))))` |
+| `ck_assignment_percents_version` | CHECK | `CHECK ((version_no >= 1))` |
+| `uq_assignment_percents_version_no` | UNIQUE (индекс) | `(assignment_id, project_period_id, version_no)` |
+| `fk_assignment_percents_assignment` | FK | `FOREIGN KEY (assignment_id, project_id) REFERENCES project_assignments(id, project_id) ON DELETE RESTRICT` |
+| `fk_assignment_percents_created_by` | FK | `FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
+| `fk_assignment_percents_period` | FK | `FOREIGN KEY (project_period_id, project_id) REFERENCES project_periods(id, project_id) ON DELETE RESTRICT` |
 
 ## auth_sessions
 

@@ -15,6 +15,12 @@ export const CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {
   'ProjectAssignmentTerm(assignment_id,valid_from)': 'CONCURRENT_MODIFICATION',
   fk_assignment_terms_assignment: 'ASSIGNMENT_PAYMENT_TERM_INVALID',
   fk_assignment_terms_payment_term: 'ASSIGNMENT_PAYMENT_TERM_INVALID',
+  'AssignmentPayPercent(assignment_id,project_period_id,version_no)':
+    'CONCURRENT_MODIFICATION',
+  ck_assignment_percents_value: 'ASSIGNMENT_PAY_PERCENT_INVALID',
+  ck_assignment_percents_reason: 'ASSIGNMENT_PAY_PERCENT_INVALID',
+  fk_assignment_percents_assignment: 'ASSIGNMENT_PAY_PERCENT_PERIOD_INVALID',
+  fk_assignment_percents_period: 'ASSIGNMENT_PAY_PERCENT_PERIOD_INVALID',
   'PayrollRuleSet(direction_id)': 'PAYROLL_RULES_DRAFT_EXISTS',
   'PayrollRuleSet(direction_id,effective_month)': 'CONCURRENT_MODIFICATION',
   'PayrollRuleSet(direction_id,version_no)': 'CONCURRENT_MODIFICATION',

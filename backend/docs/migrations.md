@@ -364,3 +364,11 @@ SELECT count(*) FROM role_rate_cards WHERE scheme = 'COMMISSION';
 ```sql
 SELECT assignment_id FROM project_assignment_terms WHERE valid_from > current_date;
 ```
+
+## Production 3.1: процент для оплаты
+
+`20261225140000_assignment_pay_percents` создаёт пустую таблицу решений о проценте по назначению и
+договорному периоду (ADR-35 п. 5). Действующие данные не меняются. Версии только добавляются:
+`UPDATE` и `DELETE` приложению закрыты в `infra/db/grants.sql`.
+
+Откат: выкатить предыдущий образ, он таблицу не читает; схему не трогать.

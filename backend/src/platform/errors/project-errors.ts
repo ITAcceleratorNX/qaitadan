@@ -104,6 +104,21 @@ export const PROJECT_ERRORS = {
     message:
       'Дата смены условий — не раньше последней смены и до конца участия в проекте',
   },
+  ASSIGNMENT_PAY_PERCENT_INVALID: {
+    status: 422,
+    message:
+      'Значение процента нужно только при ручном вводе: число от 0, до четырёх знаков после точки',
+  },
+  ASSIGNMENT_PAY_PERCENT_PERIOD_INVALID: {
+    status: 422,
+    message:
+      'Выберите договорный период, в котором сотрудник участвует в проекте',
+  },
+  ASSIGNMENT_PAY_PERCENT_NOT_USED: {
+    status: 422,
+    message:
+      'Зарплата этого направления считается по схемам AdWave: процент назначения не используется',
+  },
   ASSIGNMENT_REPLACEMENT_REASON_REQUIRED: {
     status: 422,
     message: 'Укажите причину замены',

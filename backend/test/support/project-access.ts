@@ -29,6 +29,8 @@ export const PROJECT_ACCESS = {
   'POST /projects/:id/target-assignments': 'project.target.assign',
   'POST /project-assignments/:id/replace': 'project.team.write',
   'PUT /project-assignments/:id/payment-term': 'compensation.write',
+  'GET /project-assignments/:id/pay-percents': 'compensation.read',
+  'PUT /project-assignments/:id/pay-percent': 'compensation.write',
   'GET /projects/:id/candidates': 'project.team.write',
   'GET /projects/:id/target-candidates': 'project.target.assign',
   'POST /project-assignments/:id/end': 'project.team.write',

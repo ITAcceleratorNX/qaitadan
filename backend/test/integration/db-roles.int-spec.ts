@@ -33,6 +33,7 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   project_scope_items: ['SELECT', 'INSERT'],
   // UPDATE — только условия последнего отрезка
   project_assignment_terms: ['SELECT', 'INSERT'],
+  assignment_pay_percents: ['SELECT', 'INSERT'],
   adwave_pay_schemes: ['SELECT', 'INSERT', 'UPDATE'],
   adwave_period_facts: ['SELECT', 'INSERT', 'UPDATE'],
   adwave_employee_terms: ['SELECT', 'INSERT'],

@@ -101,6 +101,7 @@ model User {
   adwaveTransfers             AdwaveTransfer[]
   idempotentRequests          IdempotentRequest[]
   payrollRulesCreated         PayrollRuleSet[]          @relation("PayrollRulesCreated")
+  payPercentsCreated          AssignmentPayPercent[]    @relation("PayPercentCreatedBy")
   payrollRulesPublished       PayrollRuleSet[]          @relation("PayrollRulesPublished")
   adwavePeriodFacts           AdwavePeriodFacts[]
   adwaveSchemes               AdwavePayScheme[]
@@ -1790,6 +1791,7 @@ model ProjectAssignment {
   adwaveCarryovers       AdwavePayrollCarryover[]
   /// Отрезки условий; payment_term_id равен последнему (ADR-35)
   terms                  ProjectAssignmentTerm[]
+  payPercents            AssignmentPayPercent[]
 
   @@unique([id, employeeId], map: "uq_project_assignments_id_employee_id")
   @@unique([id, projectId], map: "uq_assignments_id_project_id")
@@ -1821,6 +1823,31 @@ model ProjectAssignmentTerm {
   @@index([assignmentId, employeeId], map: "ix_assignment_terms_assignment")
   @@index([paymentTermId, employeeId], map: "ix_assignment_terms_payment_term")
   @@map("project_assignment_terms")
+}
+
+/// Процент для оплаты за договорный период (ADR-35 п. 5): версии только добавляются
+model AssignmentPayPercent {
+  id              String            @id @default(uuid()) @db.Uuid
+  projectId       String            @map("project_id") @db.Uuid
+  assignmentId    String            @map("assignment_id") @db.Uuid
+  projectPeriodId String            @map("project_period_id") @db.Uuid
+  versionNo       Int               @map("version_no")
+  /// NULL — действует правило из условий оплаты
+  source          PayPercentSource?
+  /// В процентных пунктах, только при ручном вводе; может быть больше 100
+  percent         Decimal?          @db.Decimal(7, 4)
+  reason          String            @db.VarChar(1000)
+  createdById     String            @map("created_by_id") @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  assignment      ProjectAssignment @relation(fields: [assignmentId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_assignment_percents_assignment")
+  period          ProjectPeriod     @relation(fields: [projectPeriodId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: NoAction, map: "fk_assignment_percents_period")
+  createdBy       User              @relation("PayPercentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, map: "fk_assignment_percents_created_by")
+
+  @@unique([assignmentId, projectPeriodId, versionNo], map: "uq_assignment_percents_version_no")
+  @@index([assignmentId, projectId], map: "ix_assignment_percents_assignment")
+  @@index([projectPeriodId, projectId], map: "ix_assignment_percents_period")
+  @@index([createdById], map: "ix_assignment_percents_created_by")
+  @@map("assignment_pay_percents")
 }
 
 // ─── Reporting ───────────────────────────────────────────────────────────────
@@ -2290,6 +2317,7 @@ model ProjectPeriod {
   reportingPeriods      ReportingPeriod[]
   prolongation          PeriodProlongation?
   adwaveCarryovers      AdwavePayrollCarryover[]
+  payPercents           AssignmentPayPercent[]
 
   @@unique([projectId, seqNo], map: "uq_periods_project_seq")
   @@unique([id, projectId], map: "uq_periods_id_project_id")

@@ -86,6 +86,9 @@ REVOKE DELETE ON projects, project_periods, project_assignments, project_strateg
 REVOKE UPDATE, DELETE ON project_assignment_terms FROM app_runtime;
 GRANT UPDATE (payment_term_id, updated_at) ON project_assignment_terms TO app_runtime;
 
+-- Процент для оплаты: новая версия вместо исправления (ADR-35).
+REVOKE UPDATE, DELETE ON assignment_pay_percents FROM app_runtime;
+
 -- Роли только архивируются: у их держателей и в журнале остаются ссылки (ADR-26).
 -- Системные роли не меняются и через UPDATE — это запрещает триггер trg_roles_protected.
 REVOKE DELETE ON roles FROM app_runtime;

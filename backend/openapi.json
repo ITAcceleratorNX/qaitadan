@@ -25327,6 +25327,312 @@
         ]
       }
     },
+    "/api/v1/project-assignments/{id}/pay-percents": {
+      "get": {
+        "description": "В периоде действует последняя версия. Нет ни одной — действует правило из условий оплаты.",
+        "operationId": "AssignmentPayPercentsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PayPercentResponse"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Процент для оплаты: решения по договорным периодам, новые первыми",
+        "tags": [
+          "project-team"
+        ]
+      }
+    },
+    "/api/v1/project-assignments/{id}/pay-percent": {
+      "put": {
+        "description": "Создаёт новую версию с причиной, прежние остаются. version — назначения. Начисления не создаются.",
+        "operationId": "AssignmentPayPercentsController_choose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayPercentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayPercentResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError400"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError401"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError404"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError409"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError422"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError429"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Выбрать источник процента или ввести его вручную за период",
+        "tags": [
+          "project-team"
+        ]
+      }
+    },
     "/api/v1/preliminary-teams": {
       "get": {
         "operationId": "PreliminaryTeamController_teams",
@@ -60398,6 +60704,106 @@
           "version"
         ]
       },
+      "PayPercentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectPeriodId": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "number",
+            "description": "Номер решения в этом периоде"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "null — действует правило из условий оплаты"
+          },
+          "percent": {
+            "type": "string",
+            "nullable": true,
+            "description": "Процентные пункты: 60 — это 60 %"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "projectPeriodId",
+          "versionNo",
+          "source",
+          "percent",
+          "reason",
+          "createdByName",
+          "createdAt"
+        ]
+      },
+      "PayPercentDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "version из последнего ответа. Если запись уже изменили — 409 CONCURRENT_MODIFICATION"
+          },
+          "projectPeriodId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Договорный период"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true,
+            "description": "Источник процента; null — как в условиях оплаты"
+          },
+          "percent": {
+            "type": "string",
+            "nullable": true,
+            "example": "60",
+            "description": "Процентные пункты: 60 — это 60 %. Только при MANUAL, может быть больше 100"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Основание"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Ключ повтора: тот же ключ и то же тело вернут прежний результат, другое тело — 409 IDEMPOTENCY_KEY_REUSED",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "version",
+          "projectPeriodId",
+          "source",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
       "PreliminaryTeamResponse": {
         "type": "object",
         "properties": {
@@ -73759,6 +74165,9 @@
                   "PROJECT_RESPONSIBLE_INVALID",
                   "ASSIGNMENT_PAYMENT_TERM_INVALID",
                   "ASSIGNMENT_TERM_DATE_INVALID",
+                  "ASSIGNMENT_PAY_PERCENT_INVALID",
+                  "ASSIGNMENT_PAY_PERCENT_PERIOD_INVALID",
+                  "ASSIGNMENT_PAY_PERCENT_NOT_USED",
                   "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED",
                   "STRATEGY_SESSION_STATE_INVALID",
                   "STRATEGY_SESSION_OWNER_REQUIRED",
