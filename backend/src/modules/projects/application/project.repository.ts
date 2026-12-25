@@ -110,6 +110,13 @@ export abstract class ProjectRepository {
     reason: AssignmentEnd,
     comment?: string | null,
   ): Promise<AssignmentRecord>;
+  /** Условия с даты: прежний отрезок заканчивается накануне. */
+  abstract addTermSegment(
+    assignment: AssignmentRecord,
+    paymentTermId: string | null,
+    validFrom: string,
+  ): Promise<AssignmentRecord>;
+  /** Исправляет условия последнего отрезка. */
   abstract setPaymentTerm(
     id: string,
     paymentTermId: string | null,

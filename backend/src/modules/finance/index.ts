@@ -4,6 +4,12 @@ export {
   PaymentTermPins,
   type PinnedPaymentTerm,
 } from './application/payment-term-pins';
+// Отрезки условий внутри назначения: одно правило границ для команды, приёмки и расчёта
+export {
+  boundedSegments,
+  segmentOn,
+  type TermSegment,
+} from './domain/term-segments';
 // Новые условия сотрудника: проекты закрепляют их в назначениях без ставки
 export {
   PaymentTermHook,

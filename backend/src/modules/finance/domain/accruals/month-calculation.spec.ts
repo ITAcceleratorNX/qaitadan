@@ -32,6 +32,7 @@ const sources: MonthSources = {
       rateBasis: 'CONTRACT_PERIOD' as const,
       payPercentSource: 'NOT_APPLIED' as const,
     },
+    termsChanged: false,
     periods: [
       { id: `${projectId}-1`, startsOn: '2027-02-01', endsOn: '2027-04-30' },
     ],

@@ -66,6 +66,14 @@ export class PaymentTermChoiceDto extends VersionDto {
   @IsOptional()
   @IsUUID()
   paymentTermId!: string | null;
+  @ApiPropertyOptional({
+    format: 'date',
+    description:
+      'С какой даты: прежние условия остаются до неё. Без даты исправляются условия с последней смены',
+  })
+  @Omittable()
+  @IsBusinessDate()
+  validFrom?: string;
   @ApiProperty({ description: 'Основание изменения' })
   @Text(1000)
   reason!: string;

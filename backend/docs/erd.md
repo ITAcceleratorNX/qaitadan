@@ -471,6 +471,7 @@ erDiagram
 | Проекты | `projects`, `project_periods`, `project_scope_items`, `project_scope_item_assignments` | Периоды, неизменяемые снимки и распределение объёма |
 | Команда | `employees`, `employee_directions`, `specializations`, `specialization_directions`, `employee_specializations`, `project_assignments` | Сотрудники и внешние исполнители; история предподбора, конвертации и замен |
 | Условия оплаты | `payment_terms`, `payment_term_tiers` | Версии оклада и переменных тарифов с областями, диапазонами и ссылкой на базовую ставку |
+| Отрезки условий | `project_assignment_terms` | Условия назначения с даты; `project_assignments.payment_term_id` равен последнему отрезку ([ADR-35](adr/0035-production-payroll-terms-and-rules.md)) |
 | Нормативы и базовые ставки | `capacity_norms`, `role_rate_cards`, `role_rate_card_tiers` | Контекстные нормативы и версионируемые базовые ставки по специализации и направлению |
 | Документы | `contracts`, `contract_versions`, `contract_items`, `contract_approvals`, `document_counters`, `documents` | Версии условий, приложения, согласование, подписание и файлы |
 | Работа | `tasks`, `task_status_history`, `task_acceptances`, `events`, `event_participants`, `communication_channels` | Задачи, неизменяемый факт, календарь и ссылки чатов |

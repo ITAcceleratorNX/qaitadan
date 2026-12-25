@@ -30,6 +30,7 @@ const FIELDS: Record<string, string> = {
   endReason: 'Причина окончания',
   endComment: 'Комментарий',
   paymentTermId: 'Условия оплаты',
+  paymentTermFrom: 'Условия действуют с',
 };
 
 /** Журнал проекта: кто, когда и что изменил. Новые события сверху. */

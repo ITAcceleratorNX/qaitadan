@@ -13,7 +13,7 @@ export interface AssignmentState {
   readonly employeeId: string;
   /** Подтверждённое назначение действует на дату: `[valid_from, valid_to)`. */
   readonly active: boolean;
-  /** Закреплённая версия условий оплаты; `null` — «Не согласована». */
+  /** Версия условий оплаты на эту дату; `null` — «Не согласована». */
   readonly paymentTermId: string | null;
 }
 

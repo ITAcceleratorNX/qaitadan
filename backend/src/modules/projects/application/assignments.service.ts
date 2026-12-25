@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { type AccessContext, P, type Permission } from '../../../access/policy';
 import { DomainError } from '../../../platform/errors/domain-error';
 import { ProjectDirectory } from '../../directory';
-import { AdwaveRates, PaymentTermPins } from '../../finance';
+import {
+  AdwaveRates,
+  boundedSegments,
+  PaymentTermPins,
+  segmentOn,
+} from '../../finance';
 import { createHash } from 'node:crypto';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
@@ -85,42 +90,6 @@ export class AssignmentsService {
         });
         await this.audit.assignment(null, after);
         await this.rates.bind(after.id, access.userId);
-        return after;
-      },
-    );
-  }
-  /**
-   * Опер. директор выбирает условия оплаты назначения: базовые сотрудника или
-   * индивидуальные этого назначения (ручная ставка). null — «Не согласована».
-   */
-  setPaymentTerm(
-    access: AccessContext,
-    id: string,
-    version: number,
-    paymentTermId: string | null,
-    reason: string,
-  ) {
-    return this.locks.withAssignment(
-      access,
-      id,
-      P.COMPENSATION_WRITE,
-      version,
-      async (before, project) => {
-        assertAssignmentOpen(before.endReason);
-        if (!project || before.stage !== 'CONFIRMED')
-          throw new DomainError('NOT_FOUND');
-        assertOpenProject(project.status);
-        if (paymentTermId)
-          await this.terms.assertPinnable(
-            before.employeeId,
-            paymentTermId,
-            before.id,
-            before.validFrom > requestDate(access)
-              ? before.validFrom
-              : requestDate(access),
-          );
-        const after = await this.projects.setPaymentTerm(id, paymentTermId);
-        await this.audit.assignment(before, after, reason);
         return after;
       },
     );
@@ -345,12 +314,22 @@ export class AssignmentsService {
           transferSourceId: before.id,
         };
         if (share.lt(own)) {
-          const rest = await this.projects.createAssignment(access.userId, {
+          let rest = await this.projects.createAssignment(access.userId, {
             ...base,
             employeeId: before.employeeId,
             sharePercent: own.minus(share).toFixed(),
-            paymentTermId: before.paymentTermId,
+            paymentTermId:
+              segmentOn(boundedSegments(before, before.termSegments), from)
+                ?.paymentTermId ?? null,
           });
+          // Уже назначенные будущие ставки остаются за прежним исполнителем
+          for (const next of before.termSegments)
+            if (next.validFrom > from)
+              rest = await this.projects.addTermSegment(
+                rest,
+                next.paymentTermId,
+                next.validFrom,
+              );
           await this.audit.assignment(null, rest);
           touched.push(rest);
         }

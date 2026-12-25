@@ -33,6 +33,7 @@ import { ProjectQueries } from './application/project-queries';
 import { ProjectsService } from './application/projects.service';
 import { ProjectPeriodsService } from './application/project-periods.service';
 import { ProlongationSource } from './application/prolongation-source';
+import { AssignmentTermsService } from './application/assignment-terms.service';
 import { AssignmentsService } from './application/assignments.service';
 import { AssignmentShares } from './application/assignment-shares';
 import { PeriodFactsService } from './application/period-facts.service';
@@ -77,6 +78,7 @@ import { ProlongationsController } from './api/prolongations.controller';
     ProjectAudit,
     ProjectBootstrap,
     AssignmentConversion,
+    AssignmentTermsService,
     AssignmentRateFill,
     LaunchProjectUseCase,
     LaunchQueue,

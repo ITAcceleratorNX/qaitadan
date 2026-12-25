@@ -4,16 +4,16 @@
 
 Какие правила ТЗ закрывают ограничения — каталог инвариантов §5.4 [плана](TZ01_ARCHITECTURE_AND_PLAN.md) и [ADR-3](adr/0003-database-invariants.md). Понятный ответ API при нарушении — `src/platform/errors/constraint-errors.ts`. Права ролей базы на таблицы — `infra/db/grants.sql`. Первичные ключи и NOT NULL не перечислены: они видны в `schema.prisma`.
 
-Таблиц с ограничениями: 106.
+Таблиц с ограничениями: 107.
 
 | Вид | Сколько |
 |---|---|
 | CHECK | 245 |
 | EXCLUDE | 14 |
 | UNIQUE | 2 |
-| UNIQUE (индекс) | 82 |
-| FK | 338 |
-| Триггер | 39 |
+| UNIQUE (индекс) | 83 |
+| FK | 340 |
+| Триггер | 41 |
 
 ## accrual_periods
 
@@ -814,6 +814,15 @@
 | `fk_period_prolongations_period` | FK | `FOREIGN KEY (period_id) REFERENCES project_periods(id) ON DELETE RESTRICT` |
 | `fk_period_prolongations_updated_by` | FK | `FOREIGN KEY (updated_by_id) REFERENCES users(id) ON DELETE RESTRICT` |
 
+## project_assignment_terms
+
+| Имя | Вид | Определение |
+|---|---|---|
+| `uq_assignment_terms_start` | UNIQUE (индекс) | `(assignment_id, valid_from)` |
+| `fk_assignment_terms_assignment` | FK | `FOREIGN KEY (assignment_id, employee_id) REFERENCES project_assignments(id, employee_id) ON DELETE RESTRICT` |
+| `fk_assignment_terms_payment_term` | FK | `FOREIGN KEY (payment_term_id, employee_id) REFERENCES payment_terms(id, employee_id) ON DELETE RESTRICT` |
+| `trg_assignment_terms_order` | Триггер | `BEFORE INSERT OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_assignment_terms()` |
+
 ## project_assignments
 
 | Имя | Вид | Определение |
@@ -837,6 +846,7 @@
 | `fk_assignments_transfer_source` | FK | `FOREIGN KEY (transfer_source_id) REFERENCES project_assignments(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `project_assignments_employee_id_fkey` | FK | `FOREIGN KEY (employee_id) REFERENCES employees(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `trg_assignments_history` | Триггер | `BEFORE INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION protect_project_assignment_history()` |
+| `trg_assignments_terms_sync` | Триггер | `AFTER INSERT OR UPDATE OF payment_term_id FOR EACH ROW EXECUTE FUNCTION sync_assignment_terms()` |
 
 ## project_complexity_levels
 

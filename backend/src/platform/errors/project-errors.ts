@@ -99,6 +99,11 @@ export const PROJECT_ERRORS = {
     message:
       'Выберите условия оплаты этого сотрудника, действующие на дату назначения',
   },
+  ASSIGNMENT_TERM_DATE_INVALID: {
+    status: 422,
+    message:
+      'Дата смены условий — не раньше последней смены и до конца участия в проекте',
+  },
   ASSIGNMENT_REPLACEMENT_REASON_REQUIRED: {
     status: 422,
     message: 'Укажите причину замены',

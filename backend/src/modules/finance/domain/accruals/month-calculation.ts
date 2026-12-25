@@ -30,6 +30,7 @@ export interface MonthSources {
     readonly validFrom: BusinessDate;
     readonly validTo: BusinessDate | null;
     readonly term: ProjectRateTerm | null;
+    readonly termsChanged: boolean;
     /** Договорные периоды проекта, пересекающие месяц. */
     readonly periods: readonly ContractPeriod[];
   }[];
@@ -77,6 +78,7 @@ export function calculateMonth(sources: MonthSources): MonthLine[] {
       assignment,
       periods,
       term: assignment.term,
+      termsChanged: assignment.termsChanged,
     });
     if (line)
       lines.push({

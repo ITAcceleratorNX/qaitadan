@@ -37,7 +37,7 @@ const FIELDS = {
   ],
 } as const;
 /** Закреплённые условия оплаты — только при compensation.read (ADR-27 D5). */
-const COMPENSATION_FIELDS = ['paymentTermId'] as const;
+const COMPENSATION_FIELDS = ['paymentTermId', 'paymentTermFrom'] as const;
 const PROLONGATION_FIELDS = [
   'prolongationDueOn',
   'prolongationResult',

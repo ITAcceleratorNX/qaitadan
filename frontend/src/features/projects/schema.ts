@@ -1,6 +1,7 @@
 import { addDays } from '../../shared/lib/days';
 import { z } from 'zod';
 import { compare } from '../../shared/lib/decimal';
+import { formatDate } from '../../shared/lib/format';
 import {
   decimalOrNull,
   money,
@@ -98,45 +99,52 @@ export const endBody = (values: EndForm) => ({
  * Условия оплаты участника: выбрать из имеющихся (пусто — «Не согласована») или завести
  * индивидуальную ставку назначения. Основание обязательно в обоих случаях.
  */
-export const paymentTermSchema = z
-  .object({
-    mode: z.enum(['pick', 'individual']),
-    paymentTermId: z.string(),
-    scheme: z.enum(['FIXED', 'PER_PROJECT', 'MANUAL']),
-    amount: z.string(),
-    comment: optionalText(500),
-    reason: requiredText(1000),
-  })
-  .superRefine((values, ctx) => {
-    if (values.mode !== 'individual') return;
-    if (values.scheme === 'MANUAL') {
-      if (!values.comment.trim())
+export const paymentTermSchemaFrom = (earliest: string) =>
+  z
+    .object({
+      mode: z.enum(['pick', 'individual']),
+      validFrom: z
+        .string()
+        .min(1, 'Укажите дату')
+        .refine(
+          (day) => !day || day >= earliest,
+          `Не раньше последней смены условий: ${formatDate(earliest)}`,
+        ),
+      paymentTermId: z.string(),
+      scheme: z.enum(['FIXED', 'PER_PROJECT', 'MANUAL']),
+      amount: z.string(),
+      comment: optionalText(500),
+      reason: requiredText(1000),
+    })
+    .superRefine((values, ctx) => {
+      if (values.mode !== 'individual') return;
+      if (values.scheme === 'MANUAL') {
+        if (!values.comment.trim())
+          ctx.addIssue({
+            code: 'custom',
+            path: ['comment'],
+            message: 'Опишите, как считается ставка',
+          });
+        return;
+      }
+      if (!money().safeParse(values.amount).success || !values.amount.trim())
         ctx.addIssue({
           code: 'custom',
-          path: ['comment'],
-          message: 'Опишите, как считается ставка',
+          path: ['amount'],
+          message: 'Сумма: число, до 2 знаков после точки',
         });
-      return;
-    }
-    if (!money().safeParse(values.amount).success || !values.amount.trim())
-      ctx.addIssue({
-        code: 'custom',
-        path: ['amount'],
-        message: 'Сумма: число, до 2 знаков после точки',
-      });
-  });
-export type PaymentTermForm = z.infer<typeof paymentTermSchema>;
+    });
+export type PaymentTermForm = z.infer<ReturnType<typeof paymentTermSchemaFrom>>;
 
-/** Тело создания индивидуальной ставки: с начала назначения, чтобы её можно было выбрать. */
+/** Тело создания индивидуальной ставки: с даты смены, чтобы её можно было выбрать. */
 export const individualTermBody = (
   values: PaymentTermForm,
   assignmentId: string,
-  validFrom: string,
 ) => {
   const amount = toDecimal(values.amount);
   return {
     assignmentId,
-    validFrom,
+    validFrom: values.validFrom,
     scheme: values.scheme,
     reason: values.reason.trim(),
     ...(values.scheme === 'FIXED' ? { fixedAmount: amount } : {}),

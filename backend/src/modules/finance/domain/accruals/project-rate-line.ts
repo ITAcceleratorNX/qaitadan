@@ -40,6 +40,8 @@ export interface ProjectRateInput {
   readonly periods: readonly RatePeriod[];
   /** null — в назначении нет условий: ставка «Не согласована». */
   readonly term: ProjectRateTerm | null;
+  /** В этом месяце у назначения больше одного отрезка условий (ADR-35 п. 4). */
+  readonly termsChanged?: boolean;
 }
 
 /** Ставка за проект: у PER_PROJECT и FIXED_PLUS_PER_PROJECT — доплата, у MANUAL — сумма. */
@@ -97,6 +99,8 @@ export function projectRateLine(input: ProjectRateInput): AccrualLine | null {
 
   const blockers: AccrualBlockerCode[] = [];
   if (rate === null) blockers.push('RATE_NOT_AGREED');
+  // Месяц по отрезкам считает запуск Production (3.2)
+  if (input.termsChanged) blockers.push('TERMS_CHANGED_IN_MONTH');
   if (term && !calculable(term)) blockers.push('PRODUCTION_RUN_REQUIRED');
   // Сколько платить за остаток длинного договора короче месяца, не утверждено
   if (slices.some((slice) => slice.partial))

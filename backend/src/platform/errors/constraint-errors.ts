@@ -11,6 +11,10 @@ import type { ErrorCode } from './error-catalog';
 export const CONSTRAINT_ERRORS: Readonly<Record<string, ErrorCode>> = {
   'Role(name)': 'ROLE_NAME_TAKEN',
   trg_payroll_rules_locked: 'PAYROLL_RULES_PUBLISHED',
+  trg_assignment_terms_order: 'ASSIGNMENT_TERM_DATE_INVALID',
+  'ProjectAssignmentTerm(assignment_id,valid_from)': 'CONCURRENT_MODIFICATION',
+  fk_assignment_terms_assignment: 'ASSIGNMENT_PAYMENT_TERM_INVALID',
+  fk_assignment_terms_payment_term: 'ASSIGNMENT_PAYMENT_TERM_INVALID',
   'PayrollRuleSet(direction_id)': 'PAYROLL_RULES_DRAFT_EXISTS',
   'PayrollRuleSet(direction_id,effective_month)': 'CONCURRENT_MODIFICATION',
   'PayrollRuleSet(direction_id,version_no)': 'CONCURRENT_MODIFICATION',

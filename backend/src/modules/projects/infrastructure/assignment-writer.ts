@@ -6,7 +6,10 @@ import {
   ownProjectAssignment,
 } from '../../../access/policy';
 import { businessDateToUtc } from '../../../platform/time/business-date';
-import type { NewAssignment } from '../application/project.types';
+import type {
+  AssignmentRecord,
+  NewAssignment,
+} from '../application/project.types';
 import type { AssignmentEnd } from '../domain/project-policy';
 import { ASSIGNMENT_INCLUDE, toAssignment } from './project-mapping';
 @Injectable()
@@ -73,6 +76,23 @@ export class AssignmentWriter {
         AND end_reason IS NULL AND payment_term_id IS NULL
       ORDER BY id FOR UPDATE`;
   }
+  /** Новый отрезок: часть до `validFrom` остаётся с прежними условиями. */
+  async addTermSegment(
+    { id, employeeId }: AssignmentRecord,
+    paymentTermId: string | null,
+    validFrom: string,
+  ) {
+    await this.txHost.tx.projectAssignmentTerm.create({
+      data: {
+        assignmentId: id,
+        employeeId,
+        paymentTermId,
+        validFrom: businessDateToUtc(validFrom),
+      },
+    });
+    return this.setPaymentTerm(id, paymentTermId);
+  }
+  /** Условия последнего отрезка: сам отрезок обновляет trg_assignments_terms_sync. */
   async setPaymentTerm(id: string, paymentTermId: string | null) {
     return toAssignment(
       await this.txHost.tx.projectAssignment.update({

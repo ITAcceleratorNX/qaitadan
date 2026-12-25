@@ -357,7 +357,7 @@
 | `GET /projects/:id/target-candidates` | `project.target.assign` | Тимлид: таргетологи своей команды для переданного проекта |
 | `GET /projects/:id/assignments` | `team.read` | Команда проекта с историей назначений; условия оплаты — только при compensation.read |
 | `POST /projects/:id/assignments` | `project.team.write` | Опер. директор: назначить участника; version — проекта |
-| `PUT /project-assignments/:id/payment-term` | `compensation.write` | Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения) |
+| `PUT /project-assignments/:id/payment-term` | `compensation.write` | Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения) с даты |
 | `POST /projects/:id/target-assignments` | `project.target.assign` | Тимлид: взять переданный проект и назначить своего таргетолога |
 | `POST /project-assignments/:id/replace` | `project.team.write` | Опер. директор: заменить участника, сохранив прежнее назначение |
 | `POST /project-assignments/:id/replace-target` | `project.target.assign` | Тимлид: заменить только своего таргетолога |
@@ -546,7 +546,7 @@
 
 Ответ: `{ "success": false, "error": { "code", "message", "details?", "requestId" } }`. Код стабилен, текст — для пользователя. Источник — `src/platform/errors/error-catalog.ts` и файлы модулей рядом с ним; ошибки ограничений БД переводит `constraint-errors.ts`.
 
-Всего кодов: 270.
+Всего кодов: 271.
 
 | Код | HTTP | Сообщение |
 |---|---|---|
@@ -590,6 +590,7 @@
 | `ASSIGNMENT_REPLACEMENT_REASON_REQUIRED` | 422 | Укажите причину замены |
 | `ASSIGNMENT_SHARE_EXCEEDED` | 409 | Сумма долей по роли превышает 100 %. Уменьшите долю или измените даты |
 | `ASSIGNMENT_SHARE_INVALID` | 422 | Доля участия — больше 0 и не выше 100 %, до четырёх знаков после запятой |
+| `ASSIGNMENT_TERM_DATE_INVALID` | 422 | Дата смены условий — не раньше последней смены и до конца участия в проекте |
 | `BAD_REQUEST` | 400 | Некорректный запрос |
 | `BASE_RATE_EXISTS` | 409 | Базовая ставка с этой даты уже существует в этой области |
 | `BASE_RATE_FIELDS_INVALID` | 422 | Суммы и плановое число проектов не соответствуют выбранной схеме |

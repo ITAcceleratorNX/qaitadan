@@ -1572,16 +1572,17 @@ model PaymentTerm {
   createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  employee          Employee            @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_payment_terms_employee_id")
-  assignment        ProjectAssignment?  @relation("PaymentTermAssignment", fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, map: "fk_payment_terms_assignment_employee")
+  employee          Employee                @relation(fields: [employeeId], references: [id], onDelete: Restrict, map: "fk_payment_terms_employee_id")
+  assignment        ProjectAssignment?      @relation("PaymentTermAssignment", fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, map: "fk_payment_terms_assignment_employee")
   /// Назначения, в которых закреплены эти условия
-  pinnedAssignments ProjectAssignment[] @relation("AssignmentPaymentTerm")
-  specialization    Specialization?     @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_payment_terms_specialization_id")
-  direction         Direction?          @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_payment_terms_direction_id")
-  tierUnit          WorkUnit?           @relation("PaymentTierUnit", fields: [tierUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_tier_unit_id")
-  baseRateCard      RoleRateCard?       @relation(fields: [baseRateCardId], references: [id], onDelete: Restrict, map: "fk_payment_terms_base_rate_card_id")
-  workUnit          WorkUnit?           @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_work_unit_id")
-  createdBy         User?               @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_payment_terms_created_by_id")
+  pinnedAssignments ProjectAssignment[]     @relation("AssignmentPaymentTerm")
+  assignmentTerms   ProjectAssignmentTerm[]
+  specialization    Specialization?         @relation(fields: [specializationId], references: [id], onDelete: Restrict, map: "fk_payment_terms_specialization_id")
+  direction         Direction?              @relation(fields: [directionId], references: [id], onDelete: Restrict, map: "fk_payment_terms_direction_id")
+  tierUnit          WorkUnit?               @relation("PaymentTierUnit", fields: [tierUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_tier_unit_id")
+  baseRateCard      RoleRateCard?           @relation(fields: [baseRateCardId], references: [id], onDelete: Restrict, map: "fk_payment_terms_base_rate_card_id")
+  workUnit          WorkUnit?               @relation(fields: [workUnitId], references: [id], onDelete: Restrict, map: "fk_payment_terms_work_unit_id")
+  createdBy         User?                   @relation(fields: [createdById], references: [id], onDelete: SetNull, map: "fk_payment_terms_created_by_id")
   tiers             PaymentTermTier[]
 
   @@unique([id, employeeId], map: "uq_payment_terms_id_employee")
@@ -1787,6 +1788,8 @@ model ProjectAssignment {
   paymentTerms           PaymentTerm[]                @relation("PaymentTermAssignment")
   paymentTerm            PaymentTerm?                 @relation("AssignmentPaymentTerm", fields: [paymentTermId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_assignments_payment_term_employee")
   adwaveCarryovers       AdwavePayrollCarryover[]
+  /// Отрезки условий; payment_term_id равен последнему (ADR-35)
+  terms                  ProjectAssignmentTerm[]
 
   @@unique([id, employeeId], map: "uq_project_assignments_id_employee_id")
   @@unique([id, projectId], map: "uq_assignments_id_project_id")
@@ -1800,6 +1803,24 @@ model ProjectAssignment {
   @@index([paymentTermId, employeeId], map: "ix_assignments_payment_term_employee")
   @@index([transferSourceId], map: "ix_assignments_transfer_source")
   @@map("project_assignments")
+}
+
+/// Условия оплаты назначения с даты до начала следующего отрезка (ADR-35). NULL — «Не согласована»
+model ProjectAssignmentTerm {
+  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assignmentId  String            @map("assignment_id") @db.Uuid
+  employeeId    String            @map("employee_id") @db.Uuid
+  paymentTermId String?           @map("payment_term_id") @db.Uuid
+  validFrom     DateTime          @map("valid_from") @db.Date
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignment    ProjectAssignment @relation(fields: [assignmentId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_assignment_terms_assignment")
+  paymentTerm   PaymentTerm?      @relation(fields: [paymentTermId, employeeId], references: [id, employeeId], onDelete: Restrict, onUpdate: NoAction, map: "fk_assignment_terms_payment_term")
+
+  @@unique([assignmentId, validFrom], map: "uq_assignment_terms_start")
+  @@index([assignmentId, employeeId], map: "ix_assignment_terms_assignment")
+  @@index([paymentTermId, employeeId], map: "ix_assignment_terms_payment_term")
+  @@map("project_assignment_terms")
 }
 
 // ─── Reporting ───────────────────────────────────────────────────────────────

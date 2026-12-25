@@ -190,7 +190,101 @@ describe('команда проекта', () => {
     expect(pinned).toEqual({
       version: 2,
       paymentTermId: 'term-own',
+      validFrom: '2026-12-01',
       reason: 'Согласовано с CEO',
+    });
+  });
+
+  it('новая ставка с даты: условия берутся на неё, раньше последней смены нельзя', async () => {
+    let pinned: unknown;
+    const days: (string | null)[] = [];
+    const pin = (id: string) => ({
+      ...termFixture({ id, scheme: 'PER_PROJECT' }),
+      individual: false,
+      workUnitId: null,
+    });
+    server.use(
+      http.get(`${API}/projects/${project.id}/assignments`, () =>
+        ok(
+          page([
+            member({
+              paymentTerm: pin('term-old'),
+              rateStatus: 'AGREED',
+              paymentTermSegments: [
+                {
+                  validFrom: '2026-12-01',
+                  validTo: '2026-12-10',
+                  paymentTerm: null,
+                },
+                {
+                  validFrom: '2026-12-10',
+                  validTo: null,
+                  paymentTerm: pin('term-old'),
+                },
+              ],
+            }),
+          ]),
+        ),
+      ),
+      http.get(`${API}/employees/e-1/payment-terms`, ({ request }) => {
+        const { searchParams } = new URL(request.url);
+        if (searchParams.has('assignmentId')) return ok(page([]));
+        days.push(searchParams.get('date'));
+        return ok(
+          page([
+            termFixture({
+              id: 'term-new',
+              scheme: 'PER_PROJECT',
+              fixedAmount: null,
+              perProjectAmount: '100000.00',
+            }),
+          ]),
+        );
+      }),
+      http.put(
+        `${API}/project-assignments/a-1/payment-term`,
+        async ({ request }) => {
+          pinned = await request.json();
+          return ok(member());
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    open('team', ['team.read', 'compensation.read', 'compensation.write']);
+    await user.click(await screen.findByRole('button', { name: 'Ставка' }));
+    const dialog = await screen.findByRole('dialog');
+    const date = within(dialog).getByLabelText(/^Действует с/);
+    const setDate = async (day: string) => {
+      await user.clear(date);
+      await user.type(date, day);
+    };
+    await user.type(within(dialog).getByLabelText(/Основание/), 'Индексация');
+    const save = within(dialog).getByRole('button', { name: 'Сохранить' });
+    await setDate('2026-12-09');
+    await user.click(save);
+    expect(
+      await within(dialog).findByText(
+        'Не раньше последней смены условий: 10.12.2026',
+      ),
+    ).toBeVisible();
+    expect(pinned).toBeUndefined();
+
+    await setDate('2026-12-16');
+    expect(
+      within(dialog).getByText(/До 15.12.2026 включительно/),
+    ).toBeVisible();
+    await user.click(
+      within(dialog).getByRole('button', { name: /Условия оплаты/ }),
+    );
+    await user.click(await screen.findByRole('option', { name: /100\s000/ }));
+    expect(days).toContain('2026-12-16');
+    await user.click(save);
+    await screen.findByText('Условия оплаты сохранены');
+    expect(pinned).toEqual({
+      version: 2,
+      paymentTermId: 'term-new',
+      validFrom: '2026-12-16',
+      reason: 'Индексация',
     });
   });
 

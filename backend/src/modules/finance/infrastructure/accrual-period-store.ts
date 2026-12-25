@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import {
+  addDays,
   addMonths,
   businessDateToUtc,
   utcToBusinessDate,
@@ -14,11 +15,51 @@ import {
   type PeriodRow,
 } from '../application/accrual-period-store';
 import type { MonthSources } from '../domain/accruals/month-calculation';
+import type { ProjectRateTerm } from '../domain/accruals/project-rate-line';
+import { boundedSegments, segmentsWithin } from '../domain/term-segments';
 import type { StoredMonthLine } from '../domain/accruals/month-preview';
 
 const CALCULATED_KINDS = ['SALARY', 'PROJECT_RATE'] as const;
 const day = utcToBusinessDate;
 const decimal = (value: Prisma.Decimal | null) => value?.toFixed(2) ?? null;
+
+type AssignmentWithTerms = Prisma.ProjectAssignmentGetPayload<{
+  include: { terms: { include: { paymentTerm: true } } };
+}>;
+/**
+ * Условия назначения в этом месяце. Ставка следующего месяца на него не влияет; у месяца с
+ * двумя отрезками берётся последний, а строка ждёт расчёта Production.
+ */
+function monthTerm(row: AssignmentWithTerms, month: string) {
+  const segments = segmentsWithin(
+    boundedSegments(
+      {
+        validFrom: day(row.validFrom),
+        validTo: row.validTo && day(row.validTo),
+      },
+      row.terms.map((term) => ({ ...term, validFrom: day(term.validFrom) })),
+    ),
+    month,
+    addDays(addMonths(month, 1), -1),
+  );
+  const id = segments.at(-1)?.paymentTermId;
+  const term = row.terms.find((segment) => segment.paymentTermId === id);
+  return {
+    term: term?.paymentTerm ? rateTerm(term.paymentTerm) : null,
+    termsChanged: new Set(segments.map((s) => s.paymentTermId)).size > 1,
+  };
+}
+const rateTerm = (
+  term: Prisma.PaymentTermGetPayload<object>,
+): ProjectRateTerm => ({
+  id: term.id,
+  scheme: term.scheme,
+  currency: term.currency,
+  fixedAmount: decimal(term.fixedAmount),
+  perProjectAmount: decimal(term.perProjectAmount),
+  rateBasis: term.rateBasis,
+  payPercentSource: term.payPercentSource,
+});
 
 export function presentPeriod(
   row: Prisma.AccrualPeriodGetPayload<object>,
@@ -70,7 +111,10 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
           OR: [{ validTo: null }, { validTo: { gt: first } }],
         },
         include: {
-          paymentTerm: true,
+          terms: {
+            orderBy: { validFrom: 'asc' },
+            include: { paymentTerm: true },
+          },
           project: {
             select: {
               periods: {
@@ -118,15 +162,7 @@ export class PrismaAccrualPeriodStore extends AccrualPeriodStore {
                 projectId: row.projectId,
                 validFrom: day(row.validFrom),
                 validTo: row.validTo && day(row.validTo),
-                term: row.paymentTerm && {
-                  id: row.paymentTerm.id,
-                  scheme: row.paymentTerm.scheme,
-                  currency: row.paymentTerm.currency,
-                  fixedAmount: decimal(row.paymentTerm.fixedAmount),
-                  perProjectAmount: decimal(row.paymentTerm.perProjectAmount),
-                  rateBasis: row.paymentTerm.rateBasis,
-                  payPercentSource: row.paymentTerm.payPercentSource,
-                },
+                ...monthTerm(row, month),
                 periods: (row.project?.periods ?? []).map((period) => ({
                   id: period.id,
                   startsOn: day(period.startsOn),

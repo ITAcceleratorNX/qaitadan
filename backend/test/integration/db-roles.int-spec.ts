@@ -31,6 +31,8 @@ const RUNTIME_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   events: ['SELECT', 'INSERT', 'UPDATE'],
   communication_channels: ['SELECT', 'INSERT', 'UPDATE'],
   project_scope_items: ['SELECT', 'INSERT'],
+  // UPDATE — только условия последнего отрезка
+  project_assignment_terms: ['SELECT', 'INSERT'],
   adwave_pay_schemes: ['SELECT', 'INSERT', 'UPDATE'],
   adwave_period_facts: ['SELECT', 'INSERT', 'UPDATE'],
   adwave_employee_terms: ['SELECT', 'INSERT'],
@@ -185,6 +187,8 @@ describe('Роли PostgreSQL (SEC-10, infra/db)', () => {
     `DELETE FROM "adwave_payroll_statement_events"`,
     `UPDATE "adwave_payroll_carryovers" SET "amount" = 0`,
     `UPDATE "adwave_payroll_changes" SET "source_type" = 'X'`,
+    `UPDATE "project_assignment_terms" SET "valid_from" = '2026-01-01'`,
+    `DELETE FROM "project_assignment_terms"`,
     `DELETE FROM "adwave_payroll_refreshes"`,
     'SET ROLE app_migrator',
   ])('приложению запрещено: %s', async (statement) => {

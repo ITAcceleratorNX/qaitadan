@@ -44,11 +44,13 @@ export class ProjectQueries {
     )
       ? await this.terms.summaries(
           rows.items.flatMap((row) =>
-            row.paymentTermId ? [row.paymentTermId] : [],
+            row.termSegments.flatMap(
+              ({ paymentTermId }) => paymentTermId ?? [],
+            ),
           ),
         )
       : null;
-    return { ...rows, terms };
+    return { ...rows, terms, today: this.today(access) };
   }
   /**
    * Проект, команду которого читатель видит: по team.read (все или свой проект) или, в
@@ -71,6 +73,9 @@ export class ProjectQueries {
         throw error;
       return project;
     }
+  }
+  private today(access: AccessContext) {
+    return access.businessDate ?? toBusinessDate(this.clock.now());
   }
   /** Варианты фильтра «Ответственный» реестра: только из видимых проектов. */
   responsibles(access: AccessContext) {
@@ -106,9 +111,7 @@ export class ProjectQueries {
     periodId: string | null,
     employeeId: string | null,
   ) {
-    const day = businessDateToUtc(
-      access.businessDate ?? toBusinessDate(this.clock.now()),
-    );
+    const day = businessDateToUtc(this.today(access));
     const rows = await this.taskVolumes.allocations(
       projectId,
       periodId,

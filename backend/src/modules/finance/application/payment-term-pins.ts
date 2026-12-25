@@ -20,6 +20,11 @@ export interface PinnedPaymentTerm {
   readonly validTo: string | null;
   /** Индивидуальные условия этого назначения (ручная ставка), а не базовые */
   readonly individual: boolean;
+  readonly tierBasis: string;
+  /** Правила ставки (ADR-35 п. 3); null — не выбрано */
+  readonly rateBasis: string | null;
+  readonly payPercentSource: string | null;
+  readonly overLimitRule: string | null;
 }
 
 const active = (day: Date) => ({
@@ -104,6 +109,10 @@ export class PaymentTermPins {
         validFrom: true,
         validTo: true,
         assignmentId: true,
+        tierBasis: true,
+        rateBasis: true,
+        payPercentSource: true,
+        overLimitRule: true,
       },
     });
     return new Map(
@@ -120,6 +129,10 @@ export class PaymentTermPins {
           validFrom: utcToBusinessDate(row.validFrom),
           validTo: row.validTo && utcToBusinessDate(row.validTo),
           individual: row.assignmentId !== null,
+          tierBasis: row.tierBasis,
+          rateBasis: row.rateBasis,
+          payPercentSource: row.payPercentSource,
+          overLimitRule: row.overLimitRule,
         },
       ]),
     );

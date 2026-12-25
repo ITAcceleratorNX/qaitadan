@@ -214,6 +214,11 @@ describe('Ставка за проект', () => {
       'PRODUCTION_RUN_REQUIRED',
     ],
     [
+      'ставка сменилась внутри месяца',
+      { termsChanged: true },
+      'TERMS_CHANGED_IN_MONTH',
+    ],
+    [
       'остаток длинного периода короче месяца',
       { periods: [{ startsOn: '2027-01-10', endsOn: '2027-02-20' }] },
       'ASSIGNMENT_ENDS_IN_MONTH',

@@ -4,6 +4,7 @@ import { fetchAll, type PageRequest } from '../../shared/api/page';
 import type {
   AssignmentDto,
   EndAssignmentDto,
+  PaymentTermChoiceDto,
   ReplaceAssignmentDto,
   TransferAssignmentDto,
   TeamAssignmentResponse,
@@ -94,16 +95,11 @@ export const teamApi = {
         { ...byId(id), body },
       ),
     ),
-  paymentTerm: (
-    id: string,
-    version: number,
-    paymentTermId: string | null,
-    reason: string,
-  ) =>
+  paymentTerm: (id: string, body: PaymentTermChoiceDto) =>
     unwrap(
       api.PUT('/api/v1/project-assignments/{id}/payment-term', {
         ...byId(id),
-        body: { version, paymentTermId, reason },
+        body,
       }),
     ),
   scopeItems: (projectId: string, signal?: AbortSignal) =>

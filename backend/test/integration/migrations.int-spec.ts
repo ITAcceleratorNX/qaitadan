@@ -6,6 +6,7 @@ import {
   createClient,
   createDeal,
   createProjectWithoutTerms,
+  createSnapshotProject,
 } from '../support/factories';
 
 /**
@@ -567,6 +568,40 @@ describe('Миграция причины замены и условий опл�
           },
         ]),
       );
+    } finally {
+      await prisma.$disconnect();
+      await database.drop();
+    }
+  });
+});
+
+describe('Миграция отрезков условий назначения', () => {
+  it('у назначения со ставкой — один отрезок с начала участия, без ставки отрезков нет', async () => {
+    const database = await createEmptyDatabase();
+    const prisma = new PrismaClient({ datasourceUrl: database.url });
+    try {
+      applyMigrations(database.url, { before: 'assignment_term_segments' });
+      const { project, paymentTerm } = await createSnapshotProject(prisma);
+      await createSnapshotProject(prisma);
+      const pinned = await prisma.projectAssignment.findFirstOrThrow({
+        where: { projectId: project.id },
+      });
+      await prisma.projectAssignment.update({
+        where: { id: pinned.id },
+        data: { paymentTermId: paymentTerm.id },
+      });
+      applyMigrations(database.url);
+      expect(
+        await prisma.projectAssignmentTerm.findMany({
+          select: { assignmentId: true, paymentTermId: true, validFrom: true },
+        }),
+      ).toEqual([
+        {
+          assignmentId: pinned.id,
+          paymentTermId: paymentTerm.id,
+          validFrom: pinned.validFrom,
+        },
+      ]);
     } finally {
       await prisma.$disconnect();
       await database.drop();

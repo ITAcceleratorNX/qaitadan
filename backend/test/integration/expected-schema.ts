@@ -309,6 +309,8 @@ export const EXPECTED_TRIGGERS: readonly string[] = [
   'projects.trg_projects_origin',
   'project_periods.trg_periods_chain',
   'project_assignments.trg_assignments_history',
+  'project_assignments.trg_assignments_terms_sync',
+  'project_assignment_terms.trg_assignment_terms_order',
   'contracts.trg_contracts_signed',
   'contract_versions.trg_contract_versions_locked',
   'contract_items.trg_contract_items_locked',

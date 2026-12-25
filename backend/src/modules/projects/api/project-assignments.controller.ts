@@ -21,6 +21,7 @@ import {
   ApiErrors,
 } from '../../../platform/http/api-data-response.decorator';
 import { PageQueryDto } from '../../../platform/http/page';
+import { AssignmentTermsService } from '../application/assignment-terms.service';
 import { AssignmentsService } from '../application/assignments.service';
 import { ProjectQueries } from '../application/project-queries';
 import { TeamCandidates } from '../application/team-candidates';
@@ -50,6 +51,7 @@ import {
 export class ProjectAssignmentsController {
   constructor(
     private readonly assignments: AssignmentsService,
+    private readonly terms: AssignmentTermsService,
     private readonly queries: ProjectQueries,
     private readonly candidates: TeamCandidates,
   ) {}
@@ -92,10 +94,10 @@ export class ProjectAssignmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query() dto: PageQueryDto,
   ) {
-    const { terms, ...page } = await this.queries.team(access, id, dto);
+    const { terms, today, ...page } = await this.queries.team(access, id, dto);
     return {
       ...page,
-      items: page.items.map((row) => presentTeamAssignment(row, terms)),
+      items: page.items.map((row) => presentTeamAssignment(row, terms, today)),
     };
   }
   @Put('project-assignments/:id/payment-term')
@@ -103,21 +105,19 @@ export class ProjectAssignmentsController {
   @ApiDataResponse(AssignmentResponse)
   @ApiOperation({
     summary:
-      'Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения)',
+      'Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения) с даты',
   })
   async paymentTerm(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PaymentTermChoiceDto,
   ) {
+    const { version, ...choice } = dto;
     return presentAssignment(
-      await this.assignments.setPaymentTerm(
-        access,
-        id,
-        dto.version,
-        dto.paymentTermId ?? null,
-        dto.reason,
-      ),
+      await this.terms.choose(access, id, version, {
+        ...choice,
+        paymentTermId: choice.paymentTermId ?? null,
+      }),
     );
   }
   @Post('projects/:id/assignments')

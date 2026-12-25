@@ -24403,7 +24403,7 @@
             "bearer": []
           }
         ],
-        "summary": "Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения)",
+        "summary": "Опер. директор: выбрать условия оплаты участника (базовые или ручная ставка назначения) с даты",
         "tags": [
           "project-team"
         ]
@@ -59892,6 +59892,39 @@
           "individual": {
             "type": "boolean",
             "description": "Ручная ставка этого назначения"
+          },
+          "tierBasis": {
+            "type": "string",
+            "enum": [
+              "VOLUME",
+              "ITEM_DURATION"
+            ]
+          },
+          "rateBasis": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_PERIOD",
+              "MONTH"
+            ],
+            "nullable": true
+          },
+          "payPercentSource": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLIED",
+              "PLAN_COMPLETION",
+              "VOLUME_SHARE",
+              "MANUAL"
+            ],
+            "nullable": true
+          },
+          "overLimitRule": {
+            "type": "string",
+            "enum": [
+              "CAP_AT_100",
+              "ACTUAL"
+            ],
+            "nullable": true
           }
         },
         "required": [
@@ -59904,7 +59937,41 @@
           "currency",
           "validFrom",
           "validTo",
-          "individual"
+          "individual",
+          "tierBasis",
+          "rateBasis",
+          "payPercentSource",
+          "overLimitRule"
+        ]
+      },
+      "PaymentTermSegmentResponse": {
+        "type": "object",
+        "properties": {
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Первый день без этих условий; null — до конца участия"
+          },
+          "paymentTerm": {
+            "nullable": true,
+            "description": "null — ставка в этом отрезке не согласована",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PinnedPaymentTermResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "validFrom",
+          "validTo",
+          "paymentTerm"
         ]
       },
       "TeamAssignmentResponse": {
@@ -59991,13 +60058,20 @@
           },
           "paymentTerm": {
             "nullable": true,
-            "description": "Только при compensation.read; null — ставка не согласована",
+            "description": "Условия на сегодня. Только при compensation.read; null — ставка не согласована",
             "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PinnedPaymentTermResponse"
               }
             ]
+          },
+          "paymentTermSegments": {
+            "description": "Всё участие по отрезкам условий; только при compensation.read",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentTermSegmentResponse"
+            }
           },
           "rateStatus": {
             "type": "string",
@@ -60147,6 +60221,11 @@
             "type": "string",
             "nullable": true,
             "description": "Условия оплаты сотрудника: базовые или индивидуальные этого назначения; null — «Не согласована»"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "С какой даты: прежние условия остаются до неё. Без даты исправляются условия с последней смены"
           },
           "reason": {
             "type": "string",
@@ -73679,6 +73758,7 @@
                   "PROJECT_STRATEGY_SESSION_REQUIRED",
                   "PROJECT_RESPONSIBLE_INVALID",
                   "ASSIGNMENT_PAYMENT_TERM_INVALID",
+                  "ASSIGNMENT_TERM_DATE_INVALID",
                   "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED",
                   "STRATEGY_SESSION_STATE_INVALID",
                   "STRATEGY_SESSION_OWNER_REQUIRED",

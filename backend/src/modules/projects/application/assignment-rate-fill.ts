@@ -19,7 +19,7 @@ const PROJECT_RATE_SCHEMES = new Set(['PER_PROJECT', 'FIXED_PLUS_PER_PROJECT']);
 /**
  * Сотрудника назначили раньше, чем согласовали ставку: новые условия закрепляются в его
  * назначениях без ставки (ADR-27 D5). Правило то же, что при назначении: условия действуют
- * на его начало и подходят однозначно. Закреплённые ставки не меняются.
+ * на его начало (или на дату, с которой ставку сняли) и подходят однозначно. Закреплённые ставки не меняются.
  */
 @Injectable()
 export class AssignmentRateFill implements OnModuleInit {
@@ -47,7 +47,7 @@ export class AssignmentRateFill implements OnModuleInit {
           term.employeeId,
           specializationId,
           directionId,
-          assignment.validFrom,
+          assignment.termSegments.at(-1)?.validFrom ?? assignment.validFrom,
         );
         if (suitable !== term.id) continue;
         await this.projects.claimAssignment(assignment.id, assignment.version);
