@@ -62,7 +62,7 @@ export function payIssueLabel(kind: DirectionKind | undefined, code: string) {
     ? reasonLabel({ code })
     : {
         text: blockers[code] ?? code,
-        fix: 'Финансы → Начисления Production',
+        fix: 'Финансы → Зарплата → Production',
       };
 }
 

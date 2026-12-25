@@ -1,10 +1,23 @@
 import { lazy } from 'react';
 import type { Section } from './sectionTypes';
 
-export type { Grant, Need, Section, Tab } from './sectionTypes';
+export type { Grant, Need, Section, Tab, TabGroup } from './sectionTypes';
 
 const CATALOG_HINT =
   'Перетащите карточку между колонками. На карточке — сотрудник и срок действия.';
+
+const REPORTS = {
+  label: 'Отчёты',
+  description: 'Маржа проектов и начисления: по направлениям и вместе.',
+};
+const PAYROLL = {
+  label: 'Зарплата',
+  description: 'Расчёт месяца и ведомости AdWave и Production.',
+};
+const FINANCE_SETTINGS = {
+  label: 'Настройки',
+  description: 'Финансовый профиль, правила зарплаты и рабочие дни.',
+};
 
 /** Меню CRM (§3 ТЗ). Калькулятор — внутри сделки, пролонгация — внутри проекта. */
 export const SECTIONS: readonly Section[] = [
@@ -137,66 +150,8 @@ export const SECTIONS: readonly Section[] = [
     description: 'Себестоимость, начисления и маржа.',
     tabs: [
       {
-        slug: 'overview',
-        label: 'Обзор',
-        description: 'Себестоимость, начисления и маржа.',
-        anyOf: [
-          'accrual.read',
-          'invoice.read',
-          'project.finance.read',
-          'compensation.read',
-        ],
-      },
-      {
-        slug: 'accruals',
-        label: 'Начисления',
-        description: 'Начисления за месяц: расчёт, подтверждение, закрытие.',
-        anyOf: ['accrual.read'],
-        page: lazy(() => import('../features/accruals/AccrualsPage')),
-      },
-      {
-        slug: 'adwave-payroll',
-        label: 'Зарплата AdWave',
-        description:
-          'Предварительный расчёт зарплаты AdWave за месяц: итоги, расшифровка до источников и поправки.',
-        anyOf: ['accrual.basis.read'],
-        page: lazy(
-          () => import('../features/adwave-payroll/AdwavePayrollPage'),
-        ),
-      },
-      {
-        slug: 'production-payroll',
-        label: 'Начисления Production',
-        description:
-          'Зарплата Production за месяц: оклады, проекты, сдельные работы и комиссии с расшифровкой до источника.',
-        // Свои начисления открыты в карточке сотрудника, реестр — только по всему направлению
-        anyOf: [{ permission: 'accrual.read', scopes: ['ALL'] }],
-        page: lazy(
-          () => import('../features/production-payroll/ProductionPayrollPage'),
-        ),
-      },
-      {
-        slug: 'production-statements',
-        label: 'Ведомости Production',
-        description:
-          'Ведомость зарплаты Production за месяц: проверка, утверждение, остатки следующих месяцев и выгрузка в Excel.',
-        anyOf: [{ permission: 'accrual.read', scopes: ['ALL'] }],
-        page: lazy(
-          () =>
-            import('../features/production-statements/ProductionStatementsPage'),
-        ),
-      },
-      {
-        slug: 'economics',
-        label: 'Экономика проектов',
-        description: 'План против расчётного факта по периодам договора.',
-        anyOf: ['project.finance.read'],
-        page: lazy(
-          () => import('../features/project-economics/ProjectEconomicsPage'),
-        ),
-      },
-      {
         slug: 'consolidated-report',
+        group: REPORTS,
         label: 'Сводный отчёт',
         description:
           'AdWave и Production вместе: маржа проектов и начисления за месяц, состав итогов и выгрузка в Excel.',
@@ -213,6 +168,7 @@ export const SECTIONS: readonly Section[] = [
       },
       {
         slug: 'adwave-report',
+        group: REPORTS,
         label: 'Отчёт AdWave',
         description:
           'Экономика договорных периодов и начисления за месяц: итоги, расшифровка и выгрузка в Excel.',
@@ -222,6 +178,7 @@ export const SECTIONS: readonly Section[] = [
       },
       {
         slug: 'production-report',
+        group: REPORTS,
         label: 'Отчёт Production',
         description:
           'Маржа проектов Qaitadan Production: план, факт, причины отклонений и выгрузка в Excel.',
@@ -232,19 +189,82 @@ export const SECTIONS: readonly Section[] = [
         ),
       },
       {
-        slug: 'calendar',
-        label: 'Производственный календарь',
-        description: 'Рабочие дни месяцев для пропорции окладов.',
-        anyOf: ['finance.calendar.read'],
-        page: lazy(() => import('../features/work-calendar/WorkCalendarPage')),
+        slug: 'adwave-payroll',
+        group: { ...PAYROLL, choice: 'AdWave', pays: 'ADWAVE' },
+        label: 'Зарплата AdWave',
+        description:
+          'Предварительный расчёт зарплаты AdWave за месяц: итоги, расшифровка до источников и поправки.',
+        anyOf: ['accrual.basis.read'],
+        page: lazy(
+          () => import('../features/adwave-payroll/AdwavePayrollPage'),
+        ),
+      },
+      {
+        slug: 'production-payroll',
+        group: {
+          ...PAYROLL,
+          choice: 'Production',
+          pays: 'PRODUCTION',
+          view: 'Расчёт',
+        },
+        label: 'Начисления Production',
+        description:
+          'Зарплата Production за месяц: оклады, проекты, сдельные работы и комиссии с расшифровкой до источника.',
+        // Свои начисления открыты в карточке сотрудника, реестр — только по всему направлению
+        anyOf: [{ permission: 'accrual.read', scopes: ['ALL'] }],
+        page: lazy(
+          () => import('../features/production-payroll/ProductionPayrollPage'),
+        ),
+      },
+      {
+        slug: 'production-statements',
+        group: {
+          ...PAYROLL,
+          choice: 'Production',
+          pays: 'PRODUCTION',
+          view: 'Ведомости',
+        },
+        label: 'Ведомости Production',
+        description:
+          'Ведомость зарплаты Production за месяц: проверка, утверждение, остатки следующих месяцев и выгрузка в Excel.',
+        anyOf: [{ permission: 'accrual.read', scopes: ['ALL'] }],
+        page: lazy(
+          () =>
+            import('../features/production-statements/ProductionStatementsPage'),
+        ),
+      },
+      {
+        slug: 'accruals',
+        label: 'Начисления',
+        description: 'Начисления за месяц: расчёт, подтверждение, закрытие.',
+        anyOf: ['accrual.read'],
+        page: lazy(() => import('../features/accruals/AccrualsPage')),
+      },
+      {
+        slug: 'economics',
+        label: 'Экономика проектов',
+        description: 'План против расчётного факта по периодам договора.',
+        anyOf: ['project.finance.read'],
+        page: lazy(
+          () => import('../features/project-economics/ProjectEconomicsPage'),
+        ),
       },
       {
         slug: 'settings',
+        group: { ...FINANCE_SETTINGS, choice: 'Профиль и правила' },
         label: 'Финансовые настройки',
         description:
           'Финансовый профиль агентства и схемы оплаты AdWave: действующие версии, выбор на дату и история.',
         anyOf: ['finance.parameters.read', 'base_rates.read'],
         page: lazy(() => import('../features/finance/FinanceSettingsPage')),
+      },
+      {
+        slug: 'calendar',
+        group: { ...FINANCE_SETTINGS, choice: 'Производственный календарь' },
+        label: 'Производственный календарь',
+        description: 'Рабочие дни месяцев для пропорции окладов.',
+        anyOf: ['finance.calendar.read'],
+        page: lazy(() => import('../features/work-calendar/WorkCalendarPage')),
       },
     ],
   },

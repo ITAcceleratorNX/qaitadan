@@ -4,13 +4,10 @@ const REASONS: Readonly<Record<string, readonly [string, string]>> = {
     'Нет суммы договора',
     'Договор или «Данные периода» в карточке проекта',
   ],
-  PARAMETERS_MISSING: [
-    'Нет финансового профиля',
-    'Финансы → Финансовые настройки',
-  ],
+  PARAMETERS_MISSING: ['Нет финансового профиля', 'Финансы → Настройки'],
   ADMIN_BASE_MISSING: [
     'В финансовом профиле нет плановой выручки',
-    'Финансы → Финансовые настройки',
+    'Финансы → Настройки',
   ],
   SALARY_BASE_MISSING: [
     'Нет норматива проектов тимлида',
@@ -22,7 +19,7 @@ const REASONS: Readonly<Record<string, readonly [string, string]>> = {
   ],
   MONTH_NOT_CALCULATED: [
     'Месяц ещё не рассчитан',
-    'Финансы → Зарплата AdWave → «Рассчитать»',
+    'Финансы → Зарплата → AdWave → «Рассчитать»',
   ],
   SALARY_SPLIT_RULE_MISSING: [
     'Нет правила, как делить оклад между двумя периодами месяца',
@@ -30,7 +27,7 @@ const REASONS: Readonly<Record<string, readonly [string, string]>> = {
   ],
   ADJUSTMENT_PERIOD_AMBIGUOUS: [
     'Неясно, к какому периоду отнести поправку',
-    'Поправки в разделе «Зарплата AdWave»',
+    'Поправки в разделе «Зарплата → AdWave»',
   ],
 };
 
@@ -58,7 +55,7 @@ const ISSUES: Readonly<Record<string, readonly [string, string]>> = {
   ],
   CALENDAR_ZERO_DAYS: [
     'В периоде нет рабочих дней',
-    'Финансы → Производственный календарь',
+    'Финансы → Настройки → Производственный календарь',
   ],
   SUSPENSION_RULE_MISSING: [
     'Нет правила для приостановки проекта',
@@ -70,7 +67,7 @@ const ISSUES: Readonly<Record<string, readonly [string, string]>> = {
   ],
   OPENING_BALANCE_UNKNOWN: [
     'Не внесён входящий остаток прежнего реестра',
-    'Входящий остаток в разделе «Зарплата AdWave»',
+    'Входящий остаток в разделе «Зарплата → AdWave»',
   ],
 };
 

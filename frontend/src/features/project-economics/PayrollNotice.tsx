@@ -70,7 +70,7 @@ export function PayrollNotice({ project }: { project: Project }) {
     return (
       <p className="hint is-warning" role="status">
         Изменения сохранены, но начисления обновить не удалось: показан прежний
-        результат. Повторить можно в «Финансы → Зарплата AdWave».
+        результат. Повторить можно в «Финансы → Зарплата → AdWave».
       </p>
     );
   if (!change) return null;

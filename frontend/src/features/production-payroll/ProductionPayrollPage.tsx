@@ -19,7 +19,7 @@ import { useRegistryParams, type RegistryParams } from './useRegistryParams';
 import { VersionSelect } from './VersionSelect';
 
 /**
- * Финансы → Начисления Production (ТЗ 3.2 §7): расчёт месяца, реестр получателей и расшифровка
+ * Финансы → Зарплата → Production (ТЗ 3.2 §7): расчёт месяца, реестр получателей и расшифровка
  * до источника. Согласование и закрытие месяца — на соседнем экране «Ведомости».
  */
 export default function ProductionPayrollPage() {

@@ -15,9 +15,22 @@ export type Need =
 /** Код страницы загружается, только когда её открыли. Без страницы — «Раздел в разработке». */
 type Page = LazyExoticComponent<ComponentType>;
 
+/** Несколько вкладок под одним пунктом меню: адреса и права у каждой свои. */
+export type TabGroup = {
+  label: string;
+  description: string;
+  /** Кнопка над страницей: «AdWave», «Production». Не задана — страница рисует выбор сама */
+  choice?: string;
+  /** Выбор — направление: вместо `choice` показано его название из справочника */
+  pays?: 'ADWAVE' | 'PRODUCTION';
+  /** Шаг внутри выбора: «Расчёт», «Ведомости» */
+  view?: string;
+};
+
 /** Вкладка раздела: свой адрес, своё право и своя страница. */
 export type Tab = {
   slug: string;
+  group?: TabGroup;
   label: string;
   description: string;
   /** Вкладка видна, если есть хотя бы одно из прав */

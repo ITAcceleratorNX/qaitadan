@@ -39,13 +39,13 @@ const SECTIONS: SectionCheck[] = [
   { label: 'Документы', path: '/documents' },
   {
     label: 'Финансы',
-    path: '/finance/overview',
+    path: '/finance/consolidated-report',
     tabs: [
-      'Обзор',
+      'Отчёты',
+      'Зарплата',
       'Начисления',
       'Экономика проектов',
-      'Производственный календарь',
-      'Финансовые настройки',
+      'Настройки',
     ],
   },
   {
