@@ -189,6 +189,36 @@ describe('Задачи: файлы, комментарии, лента, заме
     expect(errorOf(onReview).code).toBe('TASK_REASSIGN_ON_REVIEW');
   });
 
+  it('заменяет исполнителя ещё не начатой задачи: статус прежний, причина в истории', async () => {
+    const f = await workFixture(t, ops, accountant);
+    const next = await projectActor(t, Role.PERFORMER);
+    const assignment = await assignProject(ops, f.project.id, next);
+    await allocate(ops, f.project.id, f.item.id, assignment.id, '1.5');
+    const task = await workTask(f);
+    const moved = dataOf<WorkTaskView>(
+      await ops
+        .post(`/tasks/${task.id}/reassign-assignee`, {
+          version: task.version,
+          assigneeEmployeeId: next.employee.id,
+          reason: 'Сменил направление',
+        })
+        .expect(200),
+    );
+    expect(moved).toMatchObject({
+      status: 'ASSIGNED',
+      assigneeEmployeeId: next.employee.id,
+    });
+    const timeline = dataOf<TimelineView[]>(
+      await ops.get(`/tasks/${task.id}/timeline`).expect(200),
+    );
+    expect(timeline.filter((e) => e.kind === 'STATUS').at(-1)).toMatchObject({
+      fromStatus: 'ASSIGNED',
+      toStatus: 'ASSIGNED',
+      comment: 'Сменил направление',
+    });
+    await submitTask(next.api, moved);
+  });
+
   it('фильтры: мои задачи, статусы, просрочка и сортировка по сроку', async () => {
     const f = await workFixture(t, ops, accountant);
     const late = dataOf<WorkTaskView>(

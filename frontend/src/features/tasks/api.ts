@@ -106,6 +106,14 @@ export const tasksApi = {
         body: { version, reason },
       }),
     ),
+  /** Взять задачу себе вместо постановщика, который выбыл. */
+  takeOver: (id: string, version: number, assignerUserId: string) =>
+    unwrap(
+      api.POST('/api/v1/tasks/{id}/reassign-assigner', {
+        ...byId(id),
+        body: { version, assignerUserId },
+      }),
+    ),
   reassign: (id: string, body: ReassignTaskDto) =>
     unwrap(
       api.POST('/api/v1/tasks/{id}/reassign-assignee', { ...byId(id), body }),

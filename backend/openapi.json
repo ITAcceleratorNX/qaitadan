@@ -53756,7 +53756,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/TaskResponse"
+                      "$ref": "#/components/schemas/TaskCardResponse"
                     }
                   }
                 }
@@ -54888,7 +54888,7 @@
             "bearer": []
           }
         ],
-        "summary": "Передать задачу уволенного или отключённого постановщика",
+        "summary": "Передать задачу постановщика, который уволен, отключён или не участвует в проекте",
         "tags": [
           "tasks"
         ]
@@ -86919,6 +86919,166 @@
           "employeeId",
           "fullName",
           "allocations"
+        ]
+      },
+      "TaskCardResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "GENERAL",
+              "PROLONGATION_REPORT",
+              "PROLONGATION_CALL",
+              "STRATEGY_SESSION"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ASSIGNED",
+              "IN_PROGRESS",
+              "ON_REVIEW",
+              "REWORK",
+              "ACCEPTED",
+              "CANCELLED"
+            ]
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dealId": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectPeriodId": {
+            "type": "string",
+            "nullable": true
+          },
+          "scopeItemId": {
+            "type": "string",
+            "nullable": true
+          },
+          "assignerUserId": {
+            "type": "string"
+          },
+          "assignerName": {
+            "type": "string"
+          },
+          "assigneeEmployeeId": {
+            "type": "string"
+          },
+          "assigneeName": {
+            "type": "string"
+          },
+          "assigneeHasAccount": {
+            "type": "boolean",
+            "description": "У исполнителя есть учётная запись; без неё версию вносит постановщик"
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedVolume": {
+            "type": "string",
+            "nullable": true
+          },
+          "workUnitId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "acceptedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "context": {
+            "$ref": "#/components/schemas/TaskContextResponse"
+          },
+          "acceptance": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskAcceptanceResponse"
+              }
+            ]
+          },
+          "canTakeOver": {
+            "type": "boolean",
+            "description": "Постановщик выбыл или не участвует в проекте: текущий пользователь может взять задачу себе"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "type",
+          "status",
+          "projectId",
+          "dealId",
+          "projectPeriodId",
+          "scopeItemId",
+          "assignerUserId",
+          "assignerName",
+          "assigneeEmployeeId",
+          "assigneeName",
+          "assigneeHasAccount",
+          "assignmentId",
+          "plannedVolume",
+          "workUnitId",
+          "dueAt",
+          "submittedAt",
+          "acceptedAt",
+          "cancelledAt",
+          "cancelReason",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "context",
+          "acceptance",
+          "canTakeOver"
         ]
       },
       "TaskHistoryResponse": {

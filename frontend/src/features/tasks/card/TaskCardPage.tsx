@@ -132,6 +132,28 @@ export default function TaskCardPage() {
     actions.review,
   );
   add(
+    'takeOver',
+    <Button
+      variant="secondary"
+      disabled={act.isPending}
+      onClick={() => {
+        void confirm({
+          title: 'Стать постановщиком задачи?',
+          message: `${task.assignerName} больше не ведёт этот проект. Проверять, править и отменять задачу будете вы.`,
+          confirmLabel: 'Стать постановщиком',
+        }).then(async (ok) => {
+          if (!ok || !user) return;
+          await run('Теперь вы постановщик', (t) =>
+            tasksApi.takeOver(t.id, t.version, user.id),
+          );
+        });
+      }}
+    >
+      Стать постановщиком
+    </Button>,
+    task.canTakeOver,
+  );
+  add(
     'edit',
     <Button variant="secondary" onClick={open('edit')}>
       Изменить

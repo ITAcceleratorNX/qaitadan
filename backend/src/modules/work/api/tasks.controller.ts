@@ -211,7 +211,8 @@ export class TasksController {
   @RequirePermission(P.TASK_REASSIGN)
   @ApiDataResponse(TaskResponse)
   @ApiOperation({
-    summary: 'Передать задачу уволенного или отключённого постановщика',
+    summary:
+      'Передать задачу постановщика, который уволен, отключён или не участвует в проекте',
   })
   async reassign(
     @CurrentAccess() access: AccessContext,

@@ -34,6 +34,7 @@ import { TaskMaterialsController } from './api/task-materials.controller';
 import { PrivateFilesModule } from '../../platform/files/private-files.module';
 import { WorkMetrics } from './application/work-metrics';
 import { TransferTaskUseCase } from './application/transfer-task.use-case';
+import { TaskTakeover } from './application/task-takeover';
 import { TaskLocks } from './application/task-locks';
 import { TaskAudit } from './application/task-audit';
 import { WorkParents } from './application/work-parent';
@@ -80,6 +81,7 @@ import { TaskWriter } from './infrastructure/task-writer';
     { provide: AccrualBases, useClass: PrismaAccrualBases },
     WorkMetrics,
     TransferTaskUseCase,
+    TaskTakeover,
     TaskLocks,
     TaskAudit,
     WorkParents,

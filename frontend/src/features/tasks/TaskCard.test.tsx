@@ -429,4 +429,30 @@ describe('карточка задачи', () => {
       expect(cancelled).toEqual({ version: 3, reason: 'Дождь' });
     });
   });
+
+  it('постановщик выбыл — директор берёт задачу себе', async () => {
+    serve(taskFixture({ status: 'ON_REVIEW', version: 3, canTakeOver: true }));
+    const sent = vi.fn();
+    server.use(
+      http.post(`${API}/tasks/t-1/reassign-assigner`, async ({ request }) => {
+        sent(await request.json());
+        return ok(taskFixture({ status: 'ON_REVIEW', version: 4 }));
+      }),
+    );
+    const { user } = renderWithProviders(<App />, {
+      route: '/tasks/t-1',
+      session: sessionOf('e-ops', ['task.reassign']),
+    });
+    const name = 'Стать постановщиком';
+    await user.click(await screen.findByRole('button', { name }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name }),
+    );
+    await vi.waitFor(() => {
+      expect(sent).toHaveBeenCalledWith({
+        version: 3,
+        assignerUserId: SESSION_USER,
+      });
+    });
+  });
 });

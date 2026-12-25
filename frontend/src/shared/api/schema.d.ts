@@ -5703,7 +5703,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Передать задачу уволенного или отключённого постановщика */
+        /** Передать задачу постановщика, который уволен, отключён или не участвует в проекте */
         post: operations["TasksController_reassign"];
         delete?: never;
         options?: never;
@@ -14204,6 +14204,46 @@ export interface components {
             fullName: string;
             allocations: components["schemas"]["TaskOptionAllocationResponse"][];
         };
+        TaskCardResponse: {
+            id: string;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            type: "GENERAL" | "PROLONGATION_REPORT" | "PROLONGATION_CALL" | "STRATEGY_SESSION";
+            /** @enum {string} */
+            status: "ASSIGNED" | "IN_PROGRESS" | "ON_REVIEW" | "REWORK" | "ACCEPTED" | "CANCELLED";
+            projectId: string | null;
+            dealId: string | null;
+            projectPeriodId: string | null;
+            scopeItemId: string | null;
+            assignerUserId: string;
+            assignerName: string;
+            assigneeEmployeeId: string;
+            assigneeName: string;
+            /** @description У исполнителя есть учётная запись; без неё версию вносит постановщик */
+            assigneeHasAccount: boolean;
+            assignmentId: string | null;
+            plannedVolume: string | null;
+            workUnitId: string | null;
+            /** Format: date-time */
+            dueAt: string | null;
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            acceptedAt: string | null;
+            /** Format: date-time */
+            cancelledAt: string | null;
+            cancelReason: string | null;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            context: components["schemas"]["TaskContextResponse"];
+            acceptance: components["schemas"]["TaskAcceptanceResponse"] | null;
+            /** @description Постановщик выбыл или не участвует в проекте: текущий пользователь может взять задачу себе */
+            canTakeOver: boolean;
+        };
         TaskHistoryResponse: {
             id: string;
             taskId: string;
@@ -15196,6 +15236,7 @@ export type DeletedTaskResponse = components['schemas']['DeletedTaskResponse'];
 export type TaskTransferDto = components['schemas']['TaskTransferDto'];
 export type TaskOptionAllocationResponse = components['schemas']['TaskOptionAllocationResponse'];
 export type TaskOptionResponse = components['schemas']['TaskOptionResponse'];
+export type TaskCardResponse = components['schemas']['TaskCardResponse'];
 export type TaskHistoryResponse = components['schemas']['TaskHistoryResponse'];
 export type TaskSubmissionItemResponse = components['schemas']['TaskSubmissionItemResponse'];
 export type TaskFileResponse = components['schemas']['TaskFileResponse'];
@@ -46657,7 +46698,7 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         success: true;
-                        data: components["schemas"]["TaskResponse"];
+                        data: components["schemas"]["TaskCardResponse"];
                     };
                 };
             };

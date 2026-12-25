@@ -13,6 +13,7 @@ import {
 } from '../../../platform/http/api-data-response.decorator';
 import { TaskRepository } from '../application/task.repository';
 import { TaskOptionsQuery } from '../application/task-options.query';
+import { TaskTakeover } from '../application/task-takeover';
 import {
   TaskQueryDto,
   TaskHistoryQueryDto,
@@ -20,6 +21,7 @@ import {
 } from './dto/task.dto';
 import {
   TaskResponse,
+  TaskCardResponse,
   TaskHistoryResponse,
   TaskAcceptanceResponse,
   TaskSubmissionResponse,
@@ -38,6 +40,7 @@ export class TaskQueriesController {
   constructor(
     private readonly tasks: TaskRepository,
     private readonly optionsQuery: TaskOptionsQuery,
+    private readonly takeover: TaskTakeover,
   ) {}
   @Get()
   @RequirePermission(P.TASK_READ)
@@ -70,13 +73,17 @@ export class TaskQueriesController {
   }
   @Get(':id')
   @RequirePermission(P.TASK_READ)
-  @ApiDataResponse(TaskResponse)
+  @ApiDataResponse(TaskCardResponse)
   @ApiOperation({ summary: 'Задача и минимальный контекст' })
   async get(
     @CurrentAccess() access: AccessContext,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return presentTask(access, await this.tasks.get(access, id));
+    const task = await this.tasks.get(access, id);
+    return {
+      ...presentTask(access, task),
+      canTakeOver: await this.takeover.offered(access, task),
+    };
   }
   @Get(':id/history')
   @RequirePermission(P.TASK_READ)

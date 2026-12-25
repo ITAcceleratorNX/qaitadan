@@ -7,6 +7,7 @@ import { assertTaskOpen } from '../domain/task-policy';
 import { TaskLocks } from './task-locks';
 import { TaskRepository } from './task.repository';
 import { TaskAudit } from './task-audit';
+import { TaskTakeover } from './task-takeover';
 import { taskActor } from './work-actors';
 import { WorkParents } from './work-parent';
 @Injectable()
@@ -17,6 +18,7 @@ export class TransferTaskUseCase {
     private readonly directory: WorkDirectory,
     private readonly audit: TaskAudit,
     private readonly parents: WorkParents,
+    private readonly takeover: TaskTakeover,
   ) {}
   execute(access: AccessContext, id: string, version: number, userId: string) {
     return this.locks.run(access, id, async (before) => {
@@ -27,7 +29,8 @@ export class TransferTaskUseCase {
         [before.assignerUserId, userId],
         access.businessDate,
       );
-      if (actors.find((a) => a.id === before.assignerUserId)?.available)
+      const assigner = actors.find((a) => a.id === before.assignerUserId);
+      if (await this.takeover.assignerLeads(before, assigner))
         throw new DomainError('TASK_ASSIGNER_AVAILABLE');
       const candidate = actors.find((a) => a.id === userId);
       if (!candidate?.available || !candidate.access.can(P.TASK_CREATE))

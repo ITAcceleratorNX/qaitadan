@@ -2,7 +2,7 @@ import { AuditWriter } from '../../src/platform/audit/audit-writer';
 import { Role } from '../support/roles';
 import { FixedClock } from '../../src/platform/time/clock';
 import { type TestApp, createTestApp } from '../support/app';
-import { type ApiClient, dataOf } from '../support/http';
+import { type ApiClient, dataOf, errorOf } from '../support/http';
 import { salesActor } from '../support/sales';
 import { projectActor, assignProject } from '../support/projects';
 import {
@@ -192,6 +192,38 @@ describe('Задачи: конкуренция, передача постано�
     await next.api
       .post(`/tasks/${task.id}/accept`, {
         version: after.version,
+      })
+      .expect(200);
+  });
+  it('постановщик вне проекта: директор берёт задачу себе и возвращает на доработку', async () => {
+    const f = await workFixture(t, ops, accountant);
+    const task = await submitTask(f.worker.api, await workTask(f));
+    const director = await salesActor(t, [Role.OPERATIONS_DIRECTOR]);
+    const offered = async (api: ApiClient) =>
+      dataOf<{ canTakeOver: boolean }>(
+        await api.get(`/tasks/${task.id}`).expect(200),
+      ).canTakeOver;
+    const take = () =>
+      director.api.post(`/tasks/${task.id}/reassign-assigner`, {
+        version: task.version,
+        assignerUserId: director.user.id,
+      });
+    expect(await offered(director.api)).toBe(false);
+    expect(errorOf(await take().expect(422)).code).toBe(
+      'TASK_ASSIGNER_AVAILABLE',
+    );
+    await t.prisma.projectAssignment.updateMany({
+      where: { projectId: f.project.id, employeeId: f.owner.employee.id },
+      data: { validTo: new Date('2026-12-02'), endReason: 'REMOVED' },
+    });
+    expect(await offered(director.api)).toBe(true);
+    expect(await offered(f.worker.api)).toBe(false);
+    const taken = dataOf<WorkTaskView>(await take().expect(200));
+    expect(await offered(director.api)).toBe(false);
+    await director.api
+      .post(`/tasks/${task.id}/rework`, {
+        version: taken.version,
+        comment: 'Меняется исполнитель',
       })
       .expect(200);
   });

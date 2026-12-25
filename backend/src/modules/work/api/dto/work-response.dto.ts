@@ -101,6 +101,14 @@ export class TaskResponse {
   @ApiProperty({ type: TaskAcceptanceResponse, nullable: true })
   acceptance!: TaskAcceptanceResponse | null;
 }
+/** Карточка задачи: та же задача и подсказка, доступная не каждому. */
+export class TaskCardResponse extends TaskResponse {
+  @ApiProperty({
+    description:
+      'Постановщик выбыл или не участвует в проекте: текущий пользователь может взять задачу себе',
+  })
+  canTakeOver!: boolean;
+}
 export class TaskHistoryResponse {
   @ApiProperty() id!: string;
   @ApiProperty() taskId!: string;
