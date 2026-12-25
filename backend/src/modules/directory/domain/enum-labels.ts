@@ -216,16 +216,16 @@ export const ENUM_LABELS = {
     ARCHIVED: 'Архив',
   },
   payrollCalendar: {
-    WEEKDAYS: 'Все будни, праздники не вычитаются',
-    PRODUCTION_CALENDAR: 'По производственному календарю, без праздников',
+    WEEKDAYS: 'Все будни, пн–пт',
+    PRODUCTION_CALENDAR: 'Рабочие дни без праздников',
   },
   partialMonthSalary: {
     WORKING_DAYS: 'Пропорционально рабочим дням',
     MANUAL: 'Сумму вносит финансист',
   },
   percentCarryover: {
-    RECALCULATE: 'Сумму посчитать в месяце выплаты по итоговому проценту',
-    FIX_AT_CLOSE: 'Зафиксировать сумму при закрытии месяца',
+    RECALCULATE: 'Посчитать в месяце выплаты',
+    FIX_AT_CLOSE: 'Зафиксировать при закрытии',
   },
   manualPercentNextPeriod: {
     REENTER: 'Вносить заново',

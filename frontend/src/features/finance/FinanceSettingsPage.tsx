@@ -15,6 +15,7 @@ import { useAuth } from '../auth/AuthContext';
 import { ActivateModal } from './ActivateModal';
 import { profileApi, type Profile } from './api';
 import { asVersion, ProfileDetails, ProfileStatus } from './ProfileDetails';
+import { PayrollRulesPanel } from './payroll-rules/PayrollRulesPanel';
 import { ProfileModal } from './ProfileModal';
 import { SENSITIVE } from '../../shared/api/sensitive';
 
@@ -44,6 +45,7 @@ export default function FinanceSettingsPage() {
   return (
     <>
       {can('base_rates.read') && <SchemesPanel />}
+      {can('finance.parameters.read') && <PayrollRulesPanel />}
       {can('finance.parameters.read') && <ProfileSettings />}
     </>
   );
