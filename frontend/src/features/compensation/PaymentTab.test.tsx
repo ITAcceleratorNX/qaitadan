@@ -1,6 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import { App } from '../../app/App';
-import type { Permission } from '../../shared/api/schema';
+import type {
+  Permission,
+  SalaryDirectionsResponse,
+} from '../../shared/api/schema';
 import { ADWAVE, normFixture, QAITADAN } from '../../test/capacityNorm';
 import { employeeFixture } from '../../test/employee';
 import { termFixture, USUAL_RATE } from '../../test/paymentTerm';
@@ -64,6 +67,21 @@ const OTHER_ROLE = roleCard('designer', 'Дизайнер', 's-2');
 const OWN_ROLE = roleCard('motion', 'Моушн-дизайнер', 's-1');
 const LEAD_ROLE = roleCard('lead', 'Тимлид', null);
 
+const salaryDirections = (
+  fields: Partial<SalaryDirectionsResponse> = {},
+): SalaryDirectionsResponse => ({
+  employeeId: employee.id,
+  month: '2026-12-01',
+  directions: [
+    { id: QAITADAN.id, name: QAITADAN.name, adwavePay: false },
+    { id: ADWAVE.id, name: ADWAVE.name, adwavePay: true },
+  ],
+  isRequired: true,
+  currentDirectionId: null,
+  versions: [],
+  ...fields,
+});
+
 const PROJECTS_NORM = normFixture({
   metric: 'MAX_ACTIVE_PROJECTS',
   workUnit: null,
@@ -77,13 +95,23 @@ function setup(
   who = employee,
   terms = [SALARY, PER_PROJECT],
   query = '',
+  salary: Partial<SalaryDirectionsResponse> = {},
 ) {
+  const chosen: unknown[] = [];
   const lists: URLSearchParams[] = [];
   const created: unknown[] = [];
   const versions: unknown[] = [];
   server.use(
     http.get(`${API}/references/directions`, () =>
-      ok(page([QAITADAN, ADWAVE].map((d) => ({ ...d, isActive: true })))),
+      ok(
+        page(
+          [QAITADAN, ADWAVE].map((d) => ({
+            ...d,
+            isActive: true,
+            adwavePay: d === ADWAVE,
+          })),
+        ),
+      ),
     ),
     http.get(`${API}/references/work-units`, () => ok(page([]))),
     http.get(`${API}/references/enums`, () =>
@@ -131,6 +159,16 @@ function setup(
         ),
       ),
     ),
+    http.get(`${API}/employees/${employee.id}/salary-directions`, () =>
+      ok(salaryDirections(salary)),
+    ),
+    http.post(
+      `${API}/employees/${employee.id}/salary-directions`,
+      async ({ request }) => {
+        chosen.push(await request.json());
+        return ok(salaryDirections({ currentDirectionId: QAITADAN.id }), 201);
+      },
+    ),
     http.get(`${API}/capacity-norms/applicable`, () => ok(PROJECTS_NORM)),
     http.get(`${API}/employees/${employee.id}`, () => ok(who)),
     http.get(`${API}/users/assignees`, () => ok({ items: [] })),
@@ -165,7 +203,7 @@ function setup(
     route: `/team/employees/${employee.id}?tab=payment${query}`,
     session: sessionWith(['references.read', 'employees.read', ...permissions]),
   });
-  return { ...view, lists, created, versions };
+  return { ...view, lists, created, versions, chosen };
 }
 
 const table = () => screen.findByRole('region', { name: 'Версии условий' });
@@ -522,5 +560,62 @@ describe('вкладка «Оплата»', () => {
       reason: 'Индексация',
     });
     expect(versions[0]).not.toHaveProperty('specializationId');
+  });
+
+  it('место общего оклада: предупреждает, пока не выбрано, и сохраняет выбор', async () => {
+    const { user, chosen } = setup(['compensation.read', 'compensation.write']);
+    const block = await screen.findByRole('region', {
+      name: 'Кто выплачивает оклад',
+    });
+    expect(
+      await within(block).findByText(/ведомость Production нельзя/),
+    ).toBeInTheDocument();
+    await user.click(
+      within(block).getByRole('button', { name: 'Выбрать направление' }),
+    );
+    const dialog = screen.getByRole('dialog');
+    const choose = async (name: string) => {
+      await user.click(
+        within(dialog).getByRole('button', { name: /^Направление/ }),
+      );
+      await user.click(within(dialog).getByRole('option', { name }));
+    };
+    await choose('Adwave');
+    expect(
+      within(dialog).getByText(/только оклад по шкале проектов/),
+    ).toBeInTheDocument();
+    await choose('Qaitadan');
+    await user.type(within(dialog).getByLabelText(/Основание/), 'Решение CEO');
+    await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    expect(
+      await screen.findByText('Направление оклада сохранено'),
+    ).toBeInTheDocument();
+    expect(chosen).toEqual([
+      {
+        directionId: QAITADAN.id,
+        effectiveMonth: '2026-12-01',
+        reason: 'Решение CEO',
+        expectedVersion: null,
+      },
+    ]);
+  });
+
+  it('место оклада видно и без права менять его; одному направлению выбор не нужен', async () => {
+    const view = setup(['compensation.read'], employee, [SALARY], '', {
+      currentDirectionId: QAITADAN.id,
+    });
+    const block = await screen.findByRole('region', {
+      name: 'Кто выплачивает оклад',
+    });
+    expect(
+      await within(block).findByText(/Оклад за декабрь 2026/),
+    ).toBeInTheDocument();
+    expect(within(block).queryByRole('button')).not.toBeInTheDocument();
+    view.unmount();
+    setup(['compensation.read'], { ...employee, directions: [QAITADAN] });
+    await table();
+    expect(
+      screen.queryByRole('region', { name: 'Кто выплачивает оклад' }),
+    ).not.toBeInTheDocument();
   });
 });

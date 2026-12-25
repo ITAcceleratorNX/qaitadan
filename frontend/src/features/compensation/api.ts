@@ -4,6 +4,7 @@ import type {
   CreatePaymentTermDto,
   CreatePaymentTermVersionDto,
   PaymentTermDto,
+  SalaryDirectionDto,
 } from '../../shared/api/schema';
 import { EMPLOYEES_KEY } from '../employees/api';
 
@@ -99,6 +100,29 @@ export const paymentTermsApi = {
     unwrap(
       api.PUT('/api/v1/employees/{employeeId}/payment-terms/{id}', {
         ...byId(employeeId, id),
+        body,
+      }),
+    ),
+};
+
+/** Чья ведомость учитывает общий оклад сотрудника нескольких направлений (ТЗ 3.3 §4). */
+export const salaryDirectionsApi = {
+  key: (employeeId: string) => [
+    ...EMPLOYEES_KEY,
+    employeeId,
+    'salary-directions',
+  ],
+  view: (employeeId: string, signal?: AbortSignal) =>
+    unwrap(
+      api.GET('/api/v1/employees/{employeeId}/salary-directions', {
+        params: path(employeeId),
+        signal,
+      }),
+    ),
+  choose: (employeeId: string, body: SalaryDirectionDto) =>
+    unwrap(
+      api.POST('/api/v1/employees/{employeeId}/salary-directions', {
+        params: path(employeeId),
         body,
       }),
     ),

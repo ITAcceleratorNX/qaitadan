@@ -22,6 +22,7 @@ import { NormSummary } from '../capacity/NormSummary';
 import { useCanEditPayment, useCanSeeNorms } from '../employees/access';
 import { useReferences } from '../references/ReferencesContext';
 import { paymentTermsApi } from './api';
+import { SalaryDirectionSection } from './SalaryDirectionSection';
 import { scopeText, TermAmounts } from './format';
 import { TermFilters } from './TermFilters';
 import { TermHistoryModal } from './TermHistoryModal';
@@ -135,6 +136,7 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
 
   return (
     <>
+      <SalaryDirectionSection employee={employee} canWrite={canWrite} />
       <section className="card-section" aria-labelledby="payment-terms">
         <div className="card-section-head">
           <h3 id="payment-terms">Условия оплаты</h3>
