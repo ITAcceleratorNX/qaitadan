@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 
 /**
  * Демо нормативов загрузки (ТЗ №3): базовые по специализации и направлению и личные
- * у двух сотрудников, чтобы в карточке были видны все источники применимого значения.
+ * у нескольких сотрудников, чтобы в карточке были видны все источники применимого значения.
  * Значения — пример для стенда, а не нормы агентства. Как и весь seed, только создаёт
  * недостающее: если нормативы уже есть, ничего не меняет.
  */
@@ -48,6 +48,13 @@ const NORMS: readonly DemoNorm[] = [
   },
   { specialization: 'Таргетолог', metric: 'MAX_ACTIVE_PROJECTS', value: '10' },
   {
+    specialization: 'Таргетолог',
+    direction: 'ADWAVE',
+    metric: 'UNITS_PER_MONTH',
+    workUnit: 'AD_CAMPAIGN',
+    value: '12',
+  },
+  {
     specialization: 'Видеограф',
     metric: 'MAX_ACTIVE_PROJECTS',
     comment: 'Демо: зависит от графика съёмок, согласуется с тимлидом',
@@ -65,6 +72,12 @@ const NORMS: readonly DemoNorm[] = [
     specialization: 'Монтажёр',
     metric: 'MAX_ACTIVE_PROJECTS',
     value: '6',
+  },
+  {
+    employee: 'Данияр Абенов',
+    specialization: 'Таргетолог',
+    metric: 'MAX_ACTIVE_PROJECTS',
+    value: '8',
   },
 ];
 
