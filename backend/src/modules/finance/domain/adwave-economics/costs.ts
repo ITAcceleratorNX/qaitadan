@@ -12,7 +12,9 @@ export type CostGap =
   | 'LINES_NEED_REVIEW'
   | 'SALARY_BASE_MISSING'
   | 'SALARY_SPLIT_RULE_MISSING'
-  | 'ADJUSTMENT_PERIOD_AMBIGUOUS';
+  | 'ADJUSTMENT_PERIOD_AMBIGUOUS'
+  /** Роли нет в расчёте 2.2, а другого начисления за проект у сотрудника нет */
+  | 'ROLE_NOT_CALCULATED';
 
 export interface CostProblem {
   readonly code: CostGap;
@@ -79,6 +81,18 @@ export interface CostData {
     readonly employeeId: string;
     readonly validFrom: BusinessDate;
     readonly lastDay: BusinessDate | null;
+  }[];
+  /**
+   * Участники с ролью вне расчёта 2.2 (дизайнер, монтажёр) и без сдельных условий.
+   * `coveredPeriodIds` — периоды, где у сотрудника уже есть строка общего реестра.
+   */
+  readonly outsiders: readonly {
+    readonly projectId: string;
+    readonly employeeId: string;
+    readonly assignmentId: string;
+    readonly validFrom: BusinessDate;
+    readonly lastDay: BusinessDate | null;
+    readonly coveredPeriodIds: readonly string[];
   }[];
   /** Плановое число проектов из условий тимлида на месяц; null — не согласовано */
   readonly plannedProjects: (
@@ -176,7 +190,34 @@ export function periodCosts(period: PeriodSpan, data: CostData): PeriodCosts {
   const corrections = adjustmentLines(period, runOf, data);
   lines.push(...corrections.lines);
   problems.push(...corrections.problems);
+  problems.push(...outsiderProblems(period, corrections.lines, data));
   return { lines, problems: unique(problems), runIds: [...used] };
+}
+
+/**
+ * Участник, чью работу не считает ни 2.2, ни приёмка: без предупреждения ФОТ проекта
+ * выглядел бы полным. Доплата поправкой по проекту закрывает пропуск, штраф — нет.
+ */
+function outsiderProblems(
+  period: PeriodSpan,
+  corrections: readonly CostLine[],
+  data: CostData,
+): CostProblem[] {
+  return data.outsiders
+    .filter(
+      (o) =>
+        o.projectId === period.projectId &&
+        overlap(o.validFrom, o.lastDay, period.startsOn, period.endsOn) &&
+        !o.coveredPeriodIds.includes(period.id) &&
+        !corrections.some(
+          (l) => l.employeeId === o.employeeId && !l.amount.startsWith('-'),
+        ),
+    )
+    .map((o) => ({
+      code: 'ROLE_NOT_CALCULATED' as const,
+      employeeId: o.employeeId,
+      assignmentId: o.assignmentId,
+    }));
 }
 
 function parts(

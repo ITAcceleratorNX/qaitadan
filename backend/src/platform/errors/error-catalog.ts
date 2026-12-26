@@ -221,6 +221,11 @@ export const ERRORS = {
     message:
       'Заполните только поля выбранной схемы оплаты. Если расчёт ручной, нужен комментарий',
   },
+  ADWAVE_TERMS_ONLY: {
+    status: 422,
+    message:
+      'Обычные условия оплаты в AdWave не действуют. Заполните «Условия оплаты AdWave» в карточке сотрудника',
+  },
   PAYMENT_TERMS_ASSIGNMENT_INVALID: {
     status: 422,
     message:

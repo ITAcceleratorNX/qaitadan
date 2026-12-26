@@ -50,6 +50,8 @@ export function assertCalculable(deal: DealState): void {
 export interface AdvanceChecks {
   readonly hasFinalProposal: boolean;
   readonly hasFixedCalculation: boolean;
+  /** Индивидуальное КП отправлено из CRM или отмечено как подготовленное вне её */
+  readonly hasSentProposal: boolean;
 }
 export function advanceDeal(
   deal: DealState,
@@ -67,6 +69,8 @@ export function advanceDeal(
     !checks.hasFixedCalculation
   )
     throw new DomainError('CALCULATION_REQUIRED');
+  if (to === 'SECOND_CALL' && !checks.hasSentProposal)
+    throw new DomainError('SENT_PROPOSAL_REQUIRED');
   if (to === 'CONTRACT_APPROVAL' && !checks.hasFinalProposal)
     throw new DomainError('FINAL_PROPOSAL_REQUIRED');
   return to;

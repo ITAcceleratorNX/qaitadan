@@ -8,6 +8,7 @@ export {
   ENUM_LABELS,
 } from './domain/enum-labels';
 
+export { ADWAVE_ROLES, isAdwaveRole } from './domain/adwave-roles';
 export { CatalogSelection } from './application/catalog-selection';
 export { ExchangeRateSnapshots } from './application/exchange-rate-snapshots';
 export { DocumentNumberPrefixes } from './application/document-number-prefixes';

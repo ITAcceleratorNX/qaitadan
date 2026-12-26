@@ -10,13 +10,13 @@ import { Button } from '../../shared/ui/Button';
 import { Disclosure } from '../../shared/ui/Disclosure';
 import { Loading, ProtectedError } from '../../shared/ui/QueryState';
 import { formatMonth } from '../accruals/format';
-import { useReferences } from '../references/ReferencesContext';
 import { salaryDirectionsApi } from './api';
+import { useTermDirections } from './useTermDirections';
 import { SalaryDirectionDialog } from './SalaryDirectionDialog';
 
 /**
  * В чьей ведомости учитывается общий оклад (ТЗ 3.3 §4). Блок нужен, только если у сотрудника
- * несколько направлений и хотя бы одно платит по ведомости Production.
+ * несколько направлений с обычными условиями оплаты.
  */
 export function SalaryDirectionSection({
   employee,
@@ -25,12 +25,8 @@ export function SalaryDirectionSection({
   employee: EmployeeResponse;
   canWrite: boolean;
 }) {
-  const { directions } = useReferences();
-  const isNeeded =
-    employee.directions.length > 1 &&
-    employee.directions.some(({ id }) =>
-      directions.some((d) => d.id === id && !d.adwavePay),
-    );
+  // AdWave обычный оклад не платит, поэтому в выборе не участвует
+  const isNeeded = useTermDirections(employee).ordinary.length > 1;
   const query = useQuery({
     ...SENSITIVE,
     queryKey: salaryDirectionsApi.key(employee.id),

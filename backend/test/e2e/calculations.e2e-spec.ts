@@ -1,6 +1,10 @@
 import { Role } from '../support/roles';
 import { type TestApp, createTestApp } from '../support/app';
-import { calculationSetup, fixedCalculation } from '../support/calculations';
+import {
+  calculationSetup,
+  fixedCalculation,
+  sentIndividual,
+} from '../support/calculations';
 import { createDeal, createService } from '../support/factories';
 import { dataOf, errorOf } from '../support/http';
 import { salesActor } from '../support/sales';
@@ -198,7 +202,12 @@ describe('Калькулятор проекта: контрольный прим
     let current = dataOf<Deal>(
       await move(await reload(), 'INDIVIDUAL_PROPOSAL'),
     );
-    current = dataOf<Deal>(await move(current, 'SECOND_CALL'));
+    // Черновик КП клиент не видел: на 1.6 — только после отправки
+    expect(errorOf(await move(current, 'SECOND_CALL', 422)).code).toBe(
+      'SENT_PROPOSAL_REQUIRED',
+    );
+    await sentIndividual(api, deal.id, first.id);
+    current = dataOf<Deal>(await move(await reload(), 'SECOND_CALL'));
     const second = await fixedCalculation(t, api, deal.id);
     current = await reload();
     const history = dataOf<Calculation[]>(

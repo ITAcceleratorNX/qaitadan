@@ -44,7 +44,7 @@ export const WORK_ERRORS = {
   TASK_ASSIGNER_AVAILABLE: {
     status: 422,
     message:
-      'Передать задачу можно только от уволенного или отключённого постановщика',
+      'Постановщик работает и участвует в проекте: проверить задачу может только он',
   },
   TASK_ACCEPTANCE_IMMUTABLE: {
     status: 409,

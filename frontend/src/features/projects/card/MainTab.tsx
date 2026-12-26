@@ -61,16 +61,18 @@ export function MainTab({
               )}
             </dd>
           </div>
-          <div>
-            <dt>Ответственный</dt>
-            <dd>
-              {project.responsibleName ? (
-                <MemberBadge fullName={project.responsibleName} />
-              ) : (
-                <NotSet />
-              )}
-            </dd>
-          </div>
+          {project.responsibleName !== undefined && (
+            <div>
+              <dt>Ответственный</dt>
+              <dd>
+                {project.responsibleName ? (
+                  <MemberBadge fullName={project.responsibleName} />
+                ) : (
+                  <NotSet />
+                )}
+              </dd>
+            </div>
+          )}
           {project.code !== undefined && (
             <div>
               <dt>Код</dt>

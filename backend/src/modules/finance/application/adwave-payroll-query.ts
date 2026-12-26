@@ -9,12 +9,15 @@ import {
   type PageRequest,
 } from '../../../platform/http/page';
 import {
+  addMonths,
   businessDateToUtc,
   firstDayOfMonth,
   utcToBusinessDate,
   type BusinessDate,
 } from '../../../platform/time/business-date';
+import { periodCosts } from '../domain/adwave-economics';
 import { toTenge } from '../domain/adwave-payroll';
+import { AdwaveEconomicsSources } from './adwave-economics-source';
 import { AdwavePayrollService, presentIssue } from './adwave-payroll.service';
 
 export interface PayrollFilter {
@@ -38,6 +41,7 @@ export class AdwavePayrollQuery {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
     private readonly payroll: AdwavePayrollService,
+    private readonly economics: AdwaveEconomicsSources,
   ) {}
 
   /**
@@ -83,7 +87,47 @@ export class AdwavePayrollQuery {
     return {
       current: history.find((r) => r.status !== 'SUPERSEDED') ?? null,
       history,
+      uncovered: await this.uncovered(id, firstDayOfMonth(month)),
     };
+  }
+
+  /**
+   * Участники проектов месяца, которым расчёт ничего не начисляет: роли нет в 2.2, а
+   * сдельных условий и поправки по проекту нет. Правило то же, что в экономике проекта.
+   */
+  private async uncovered(directionId: string, month: BusinessDate) {
+    const rows = await this.txHost.tx.projectPeriod.findMany({
+      where: {
+        project: { directionId },
+        startsOn: { lt: businessDateToUtc(addMonths(month, 1)) },
+        endsOn: { gte: businessDateToUtc(month) },
+      },
+      select: { id: true, projectId: true, startsOn: true, endsOn: true },
+      orderBy: [{ startsOn: 'asc' }, { id: 'asc' }],
+    });
+    const periods = rows.map((r) => ({
+      ...r,
+      directionId,
+      startsOn: day(r.startsOn),
+      endsOn: day(r.endsOn),
+    }));
+    const sources = await this.economics.load(periods);
+    const issues = periods.flatMap((period) => {
+      const source = sources.get(period.id);
+      if (!source) return [];
+      return periodCosts(period, source.data)
+        .problems.filter((p) => p.code === 'ROLE_NOT_CALCULATED')
+        .map(({ code, employeeId, assignmentId }) =>
+          presentIssue({
+            code,
+            employeeId,
+            assignmentId,
+            periodId: period.id,
+            projectId: period.projectId,
+          }),
+        );
+    });
+    return this.payroll.named(issues);
   }
 
   async employees(

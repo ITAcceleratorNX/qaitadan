@@ -54,6 +54,9 @@ export function useProjectColumns(): Column<Project>[] {
       render: ({ responsibleName }) =>
         responsibleName ? (
           <MemberBadge fullName={responsibleName} />
+        ) : responsibleName === undefined ? (
+          // Поле не пришло: сервер скрыл его по правам, а не «не назначен»
+          <span className="muted-line">Нет доступа</span>
         ) : (
           <NotSet />
         ),

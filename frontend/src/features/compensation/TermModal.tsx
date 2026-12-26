@@ -27,6 +27,7 @@ import {
 } from './schema';
 import { templateValues } from './template';
 import { TermFields } from './TermFields';
+import { useTermDirections } from './useTermDirections';
 import { useTermSaved } from './useTermSaved';
 import { SENSITIVE } from '../../shared/api/sensitive';
 import { compare } from '../../shared/lib/decimal';
@@ -47,7 +48,7 @@ function templateLabel(card: RoleRateCardResponse, scheme: string) {
     card.projectRole?.name,
     card.specialization?.name ??
       (card.projectRole ? null : 'Без специализации'),
-    card.direction?.name ?? 'все направления',
+    card.direction?.name,
     scheme,
     amounts.join(' + '),
   ]
@@ -69,6 +70,8 @@ export function TermModal({
   const { can } = useAuth();
   const onSaved = useTermSaved(employee.id);
   const { label, workUnits } = useReferences();
+  const { ordinary, hasAdwave } = useTermDirections(employee);
+  const names = ordinary.map(({ name }) => name).join(', ');
   const form = useForm<TermForm>({
     resolver: zodResolver(termSchemaFor(workUnits)),
     defaultValues: termValues(),
@@ -101,8 +104,7 @@ export function TermModal({
   const own = (card: RoleRateCardResponse) =>
     (!card.specialization || hasSpecialization(card.specialization.id)) &&
     ownRole(card.projectRole) &&
-    (!card.direction ||
-      employee.directions.some(({ id }) => id === card.direction?.id));
+    (!card.direction || ordinary.some(({ id }) => id === card.direction?.id));
   const suitable = (templates.data ?? []).filter(own);
   const template = suitable.find(({ id }) => id === baseRateCardId);
 
@@ -113,7 +115,7 @@ export function TermModal({
       (!template?.specialization || template.specialization.id === id),
   );
   const limited = reference(specializationId)?.directionIds ?? [];
-  const directionOptions = employee.directions.filter(
+  const directionOptions = ordinary.filter(
     ({ id }) =>
       (!limited.length || limited.includes(id)) &&
       (!template?.direction || template.direction.id === id),
@@ -134,7 +136,7 @@ export function TermModal({
     (existing.data ?? []).some((term) => term[key] !== null);
   const asked = {
     specialization: askScope('specialization', employee.specializations.length),
-    direction: askScope('direction', employee.directions.length),
+    direction: askScope('direction', ordinary.length),
   };
 
   const save = useMutation({
@@ -160,6 +162,12 @@ export function TermModal({
 
   return (
     <Modal title="Новые условия оплаты" onClose={onClose}>
+      {hasAdwave && (
+        <p className="hint">
+          Действуют только в проектах {names}. Для AdWave заполните «Условия
+          оплаты AdWave».
+        </p>
+      )}
       <Form form={form} onSubmit={save.mutateAsync}>
         {can('base_rates.read') && (
           <>
@@ -224,11 +232,18 @@ export function TermModal({
                   options={[
                     ...(template?.direction
                       ? []
-                      : [{ value: '', label: 'Все направления' }]),
-                    ...directionOptions.map(({ id, name }) => ({
-                      value: id,
-                      label: name,
-                    })),
+                      : [
+                          {
+                            value: '',
+                            // Одно направление — это и есть «все»
+                            label:
+                              ordinary.length > 1 ? 'Все направления' : names,
+                          },
+                        ]),
+                    ...(ordinary.length > 1 || template?.direction
+                      ? directionOptions
+                      : []
+                    ).map(({ id, name }) => ({ value: id, label: name })),
                   ]}
                 />
               )}

@@ -74,7 +74,7 @@ test('опер. директор: проекты Qaitadan и Adwave, очере�
   await openTab(page, 'Команда');
   await expect(
     page.getByRole('region', { name: 'Участники проекта', exact: true }),
-  ).toContainText('Ерлан Беков');
+  ).toContainText('Данияр Абенов');
   await shot(page, 'projects-adwave-team');
 
   for (const [slug, heading] of [

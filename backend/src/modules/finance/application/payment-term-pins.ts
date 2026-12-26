@@ -47,6 +47,7 @@ export class PaymentTermPins {
   /**
    * Базовые условия сотрудника на дату для специализации и направления. Берутся самые точные;
    * если на этом уровне вариантов несколько (разные схемы), выбирать за человека нельзя — null.
+   * В направлении с оплатой AdWave обычных условий нет: там свои ставки (`AdwaveRates`).
    */
   async pinnable(
     employeeId: string,
@@ -54,6 +55,10 @@ export class PaymentTermPins {
     directionId: string,
     date: string,
   ): Promise<string | null> {
+    const adwave = await this.txHost.tx.direction.count({
+      where: { id: directionId, adwavePay: true },
+    });
+    if (adwave) return null;
     const rows = await this.txHost.tx.paymentTerm.findMany({
       where: {
         AND: [

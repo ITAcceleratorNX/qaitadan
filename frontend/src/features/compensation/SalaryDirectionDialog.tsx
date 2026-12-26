@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { SalaryDirectionsResponse } from '../../shared/api/schema';
 import { useEditedVersion } from '../../shared/lib/editedVersion';
@@ -39,8 +39,6 @@ export function SalaryDirectionDialog({
       reason: '',
     },
   });
-  const chosenId = useWatch({ control: form.control, name: 'directionId' });
-  const chosen = data.directions.find(({ id }) => id === chosenId);
   const save = useMutation({
     mutationFn: ({ reason, ...choice }: ChoiceForm) =>
       salaryDirectionsApi.choose(data.employeeId, {
@@ -79,13 +77,6 @@ export function SalaryDirectionDialog({
             label: name,
           }))}
         />
-        {chosen?.adwavePay && (
-          <p className="hint is-warning">
-            Ведомость {chosen.name} пока учитывает только оклад по шкале
-            проектов. Обычный оклад в неё не попадёт: проверьте, что его там
-            выплатят.
-          </p>
-        )}
         <SelectField
           control={form.control}
           name="effectiveMonth"

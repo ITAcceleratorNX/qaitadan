@@ -21,11 +21,14 @@ import { useRefreshTeam } from './useRefreshTeam';
  */
 export function ReplaceModal({
   row,
+  adwave,
   volumes,
   target,
   onClose,
 }: {
   row: TeamRow;
+  /** Проект с оплатой AdWave: роли ограничены */
+  adwave: boolean;
   /** Планы участника в периоде; у AdWave пусто */
   volumes: VolumeRow[];
   target: boolean;
@@ -79,6 +82,7 @@ export function ReplaceModal({
         <CandidatePicker
           control={form.control}
           projectId={row.projectId ?? ''}
+          adwave={adwave}
           target={target}
           exclude={row.employeeId}
         />

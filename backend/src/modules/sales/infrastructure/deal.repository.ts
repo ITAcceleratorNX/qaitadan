@@ -249,6 +249,18 @@ export class PrismaDealRepository extends DealRepository {
       })) === 1
     );
   }
+  async hasSentIndividual(dealId: string) {
+    const db = this.txHost.tx;
+    // locked_at ставит отправка: отказ клиента от КП её не отменяет
+    const sent = await db.proposal.count({
+      where: { dealId, kind: 'INDIVIDUAL', lockedAt: { not: null } },
+    });
+    if (sent > 0) return true;
+    const external = await db.dealNote.count({
+      where: { dealId, kind: 'EXTERNAL_DATA', stage: 'INDIVIDUAL_PROPOSAL' },
+    });
+    return external > 0;
+  }
   async recordStage(
     before: DealRecord | null,
     after: DealRecord,

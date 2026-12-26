@@ -85,6 +85,22 @@ describe('Сделки: переходы, ответственность, кон
         await fixedCalculation(t, api, deal.id);
         deal = dataOf<Deal>(await api.get(`/deals/${deal.id}`).expect(200));
       }
+      // КП вне CRM: отметка на 1.5 заменяет отправку из системы
+      if (stage === 'SECOND_CALL') {
+        expect(
+          errorOf(
+            await api
+              .post(`/deals/${deal.id}/stage`, { version: deal.version, stage })
+              .expect(422),
+          ).code,
+        ).toBe('SENT_PROPOSAL_REQUIRED');
+        await api
+          .post(`/deals/${deal.id}/notes`, {
+            kind: 'EXTERNAL_DATA',
+            text: 'КП отправлено клиенту письмом',
+          })
+          .expect(201);
+      }
       deal = dataOf<Deal>(
         await api
           .post(`/deals/${deal.id}/stage`, { version: deal.version, stage })

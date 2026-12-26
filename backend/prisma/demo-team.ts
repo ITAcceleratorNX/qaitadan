@@ -27,7 +27,7 @@ export const DEMO_ACCOUNTS: readonly {
     name: 'editor',
     fullName: 'Самал Ержанова',
     role: 'PERFORMER',
-    directions: ['ADWAVE'],
+    directions: ['QAITADAN'],
   },
   /** Отключённая учётная запись: видно статус и действие «Включить». */
   {
@@ -54,7 +54,8 @@ export interface DemoTeamMember {
   /** Коды направлений. */
   directions: readonly string[];
   isActive?: boolean;
-  paymentTerm: Pick<
+  /** Только направления с обычной оплатой: AdWave задаёт свои условия */
+  paymentTerm?: Pick<
     Prisma.PaymentTermCreateWithoutEmployeeInput,
     | 'scheme'
     | 'fixedAmount'
@@ -84,10 +85,10 @@ export const DEMO_TEAM: readonly DemoTeamMember[] = [
     position: 'Монтажёр',
     email: 'samal@example.com',
     phone: '+7 700 000 00 04',
-    manager: 'lead',
+    manager: 'ops',
     account: 'editor',
     specializations: ['Монтажёр'],
-    directions: ['ADWAVE'],
+    directions: ['QAITADAN'],
     paymentTerm: { scheme: PaymentScheme.FIXED, fixedAmount: '220000.00' },
   },
   {
@@ -99,11 +100,6 @@ export const DEMO_TEAM: readonly DemoTeamMember[] = [
     manager: 'lead',
     specializations: ['Таргетолог'],
     directions: ['ADWAVE'],
-    paymentTerm: {
-      scheme: PaymentScheme.FIXED_PLUS_PER_PROJECT,
-      fixedAmount: '200000.00',
-      perProjectAmount: '50000.00',
-    },
   },
   {
     fullName: 'Камила Ахметжанова',
@@ -140,7 +136,7 @@ export const DEMO_TEAM: readonly DemoTeamMember[] = [
     phone: '+7 700 000 00 08',
     manager: null,
     specializations: ['Сайтолог'],
-    directions: ['ADWAVE'],
+    directions: ['QAITADAN'],
     paymentTerm: {
       scheme: PaymentScheme.PER_PROJECT,
       perProjectAmount: '450000.00',

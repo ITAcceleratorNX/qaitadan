@@ -118,7 +118,7 @@
 
 | Термин | Что значит | В коде | Таблица | API |
 |---|---|---|---|---|
-| Условия оплаты | Как платят сотруднику: оклад, за проект, за единицу, вручную, комиссия с продаж. Действуют с даты, не переписываются | `PaymentTerm`, `PaymentScheme` | `payment_terms`, `payment_term_tiers` | `/employees/:employeeId/payment-terms` |
+| Условия оплаты | Как платят сотруднику: оклад, за проект, за единицу, вручную, комиссия с продаж. В AdWave не действуют: там «Условия оплаты AdWave» (ADR-39). Действуют с даты, не переписываются | `PaymentTerm`, `PaymentScheme` | `payment_terms`, `payment_term_tiers` | `/employees/:employeeId/payment-terms` |
 | Базовая ставка роли | Ставка роли в проекте по умолчанию на период | `RoleRateCard` | `role_rate_cards` | `/role-rate-cards` |
 | Финансовые параметры | Налоги, комиссии и доли для расчёта экономики. Активная версия не меняется | `FinancialParameterSet` | `financial_parameter_sets`, `admin_expense_items` | `/finance/parameter-sets` |
 | ФОТ, маржа, юнит-экономика | Плановый расчёт проекта: фонд оплаты труда, расходы и маржа, как в Excel агентства | `EconomicsCalculation`, `economics-formula.ts` | `economics_calculations`, `economics_fot_lines` | — |
@@ -197,7 +197,7 @@
 | Версия ведомости Production | Неизменяемые строки, собранные из одного расчёта. Новая появляется, только если содержание изменилось | `buildStatement` | `payroll_statement_versions`, `payroll_statement_lines` | `/statements/:id/versions` |
 | Раздел строки ведомости | Входит ли строка в выплату: начисление месяца и входящий остаток — да; будущий остаток и оклад другого направления — нет; оклад без направления — нет и мешает согласованию | `StatementSection` | `payroll_statement_lines.section` | `section` |
 | Входящий и будущий остаток | Части одной ставки за договорный период в разных месяцах. Перенос — ссылка на ту же часть, а не новое начисление | `carryoverPlan` | `payroll_carryovers` | `/statements/:id/carryovers` |
-| Направление общего оклада | В чью ведомость входит оклад сотрудника нескольких направлений: с какого месяца и почему. Пока не выбрано, ведомость не согласуется | `SalaryDirectionsService` | `salary_statement_directions` | `/employees/:id/salary-directions` |
+| Направление общего оклада | В чью ведомость входит оклад сотрудника нескольких направлений с обычной оплатой (AdWave не в счёт): с какого месяца и почему. Пока не выбрано, ведомость не согласуется | `SalaryDirectionsService` | `salary_statement_directions` | `/employees/:id/salary-directions` |
 | Расхождение ведомости Production | Разница утверждённой суммы (вместе с переданным остатком) и нового расчёта за вычетом связанных поправок. Закрывает её поправка в открытом месяце | `statementDiscrepancies` | `payroll_statement_corrections` | `/statements/:id/discrepancies`, `/corrections` |
 | Часть расхода | Основание начисления для экономики проектов: одно и то же в расчёте, ведомости и переносе. Подтверждена, закреплена или предварительна | `StatementPartsQuery` | `payroll_statement_lines` | `/finance/production-payroll/parts` |
 | Сводный отчёт | AdWave и Production вместе: готовые суммы двух отчётов без новой формулы. Общая маржинальность — сумма маржи, делённая на чеки тех же периодов | `ConsolidatedProjects`, `ConsolidatedAccruals` | — | `/analytics/consolidated-finance` |

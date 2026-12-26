@@ -18,6 +18,7 @@ import { Issues } from './Issues';
 import { RUN_STATUS } from './labels';
 import { RefreshStatus } from './RefreshStatus';
 import { StatementsPanel } from './statements/StatementsPanel';
+import { Uncovered } from './Uncovered';
 
 type Row = Awaited<ReturnType<typeof payrollApi.employees>>['items'][number];
 
@@ -40,6 +41,7 @@ export default function AdwavePayrollPage() {
     queryFn: ({ signal }) => payrollApi.month(month, signal),
   });
   const run = state.data?.current ?? null;
+  const uncovered = state.data?.uncovered ?? [];
   const rows = useQuery({
     ...SENSITIVE,
     queryKey: [...payrollKey(month), 'employees', run?.id],
@@ -174,11 +176,24 @@ export default function AdwavePayrollPage() {
       {adjusting && (
         <AdjustmentModal
           month={month}
-          employees={(rows.data?.items ?? []).map((r) => ({
-            id: r.employeeId,
-            name: r.employeeName,
-            preliminary: r.preliminary,
-          }))}
+          employees={[
+            ...(rows.data?.items ?? []).map((r) => ({
+              id: r.employeeId,
+              name: r.employeeName,
+              preliminary: r.preliminary,
+            })),
+            ...uncovered.flatMap((i) =>
+              i.employeeId && i.projectId
+                ? [
+                    {
+                      id: i.employeeId,
+                      name: i.employeeName ?? '',
+                      project: { id: i.projectId, name: i.projectName ?? '' },
+                    },
+                  ]
+                : [],
+            ),
+          ]}
           onClose={() => {
             setAdjusting(false);
           }}
@@ -201,6 +216,7 @@ export default function AdwavePayrollPage() {
         />
       </div>
       <RefreshStatus key={month} month={month} />
+      <Uncovered issues={uncovered} canAdjust={can('accrual.adjust')} />
       <RecordTabs
         label="Зарплата AdWave"
         active={get('tab')}

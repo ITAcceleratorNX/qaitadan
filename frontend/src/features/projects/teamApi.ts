@@ -11,6 +11,7 @@ import type {
   TeamAssignmentResponse,
   TeamCandidateResponse,
 } from '../../shared/api/schema';
+import { roles as adwaveRoles } from '../finance/adwave/model';
 import { PROJECTS_KEY } from './api';
 
 export type TeamRow = TeamAssignmentResponse;
@@ -178,6 +179,15 @@ export const projectRolesQuery = queryOptions({
     ),
   staleTime: 5 * 60_000,
 });
+
+/** Роли, которым платит AdWave: других в его проект сервер не примет. */
+const ADWAVE_ROLES = new Set(Object.keys(adwaveRoles));
+export const ADWAVE_ROLES_HINT =
+  'В проектах AdWave — только таргетолог, тимлид и копирайтер.';
+export const projectRolesFor = <T extends { code: string }>(
+  roles: readonly T[],
+  adwavePay: boolean,
+) => roles.filter(({ code }) => !adwavePay || ADWAVE_ROLES.has(code));
 
 /** Подбор по сделкам до подписания (1.8). */
 export const preliminaryApi = {

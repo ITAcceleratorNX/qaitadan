@@ -14,7 +14,14 @@ import { useAuth } from '../../auth/AuthContext';
 import { employeesApi } from '../../employees/api';
 import { dealsApi } from '../../sales/api';
 import { PROJECTS_KEY } from '../api';
-import { isOpen, preliminaryApi, projectRolesQuery } from '../teamApi';
+import { useReferences } from '../../references/ReferencesContext';
+import {
+  ADWAVE_ROLES_HINT,
+  isOpen,
+  preliminaryApi,
+  projectRolesFor,
+  projectRolesQuery,
+} from '../teamApi';
 
 const addSchema = z.object({
   projectRoleId: z.string().min(1, 'Выберите роль'),
@@ -34,6 +41,10 @@ export function DealCandidatesModal({
   onClose: () => void;
 }) {
   const { can } = useAuth();
+  const { directions } = useReferences();
+  const adwave = directions.some(
+    ({ id, adwavePay }) => id === deal.directionId && adwavePay,
+  );
   const toast = useToast();
   const confirm = useConfirm();
   const client = useQueryClient();
@@ -129,8 +140,12 @@ export function DealCandidatesModal({
             name="projectRoleId"
             label="Роль"
             required
-            options={roles.map(({ id, name }) => ({ value: id, label: name }))}
+            options={projectRolesFor(roles, adwave).map(({ id, name }) => ({
+              value: id,
+              label: name,
+            }))}
           />
+          {adwave && <p className="hint">{ADWAVE_ROLES_HINT}</p>}
           <SelectField
             control={form.control}
             name="employeeId"

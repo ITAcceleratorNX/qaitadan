@@ -68,10 +68,17 @@ function Entry({ entry }: { entry: TaskTimelineEntryResponse }) {
     <li className="timeline-entry">
       {head}
       <p>
-        {entry.fromStatus
-          ? `${label('taskStatus', entry.fromStatus)} → `
-          : 'Поставлена: '}
-        {label('taskStatus', entry.toStatus ?? '')}
+        {entry.fromStatus === entry.toStatus ? (
+          // Замена до начала работы: статус прежний, запись хранит причину
+          'Исполнитель заменён'
+        ) : (
+          <>
+            {entry.fromStatus
+              ? `${label('taskStatus', entry.fromStatus)} → `
+              : 'Поставлена: '}
+            {label('taskStatus', entry.toStatus ?? '')}
+          </>
+        )}
       </p>
       {entry.comment && <p className="pre-line">{entry.comment}</p>}
     </li>

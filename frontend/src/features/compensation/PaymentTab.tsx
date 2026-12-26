@@ -14,7 +14,7 @@ import {
   type Column,
   type RowAction,
 } from '../../shared/ui/DataTable';
-import { EmptyState } from '../../shared/ui/Feedback';
+import { EmptyState, StatusBadge } from '../../shared/ui/Feedback';
 import { LoadMore } from '../../shared/ui/LoadMore';
 import { ErrorBanner, ProtectedError } from '../../shared/ui/QueryState';
 import { OrNotSet, periodText, VersionBadge } from '../../shared/ui/Versions';
@@ -28,6 +28,7 @@ import { TermFilters } from './TermFilters';
 import { TermHistoryModal } from './TermHistoryModal';
 import { TermModal } from './TermModal';
 import { TermVersionModal } from './TermVersionModal';
+import { useTermDirections } from './useTermDirections';
 import { useTermFilter } from './useTermFilter';
 import { AdwaveTermsSection } from '../finance/adwave/AdwaveTermsSection';
 
@@ -46,6 +47,9 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
     useCanEditPayment()(employee) &&
     employee.isActive &&
     !employee.anonymizedAt;
+  const { ordinary, hasAdwave, adwaveOnly } = useTermDirections(employee);
+  // Обычные условия в AdWave не считаются: прежние остаются только для истории
+  const canEditTerms = canWrite && !adwaveOnly;
   const canSeeNorms = useCanSeeNorms()(employee);
   const filter = useTermFilter();
   const { date, specializationId, directionId } = filter;
@@ -99,7 +103,11 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
       render: (term) => (
         <>
           {periodText(term)}{' '}
-          <VersionBadge period={term} on={date || undefined} />
+          {adwaveOnly ? (
+            <StatusBadge tone="neutral">В AdWave не действует</StatusBadge>
+          ) : (
+            <VersionBadge period={term} on={date || undefined} />
+          )}
         </>
       ),
     },
@@ -122,7 +130,7 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
       setDialog({ kind, term });
     };
     // Завершённую версию не продолжают: новые условия — с новой даты
-    const editable = canWrite && (!term.validTo || term.validTo >= today());
+    const editable = canEditTerms && (!term.validTo || term.validTo >= today());
     return [
       { label: 'История', onClick: open('history') },
       ...(editable
@@ -139,7 +147,11 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
       <SalaryDirectionSection employee={employee} canWrite={canWrite} />
       <section className="card-section" aria-labelledby="payment-terms">
         <div className="card-section-head">
-          <h3 id="payment-terms">Условия оплаты</h3>
+          <h3 id="payment-terms">
+            {hasAdwave && !adwaveOnly
+              ? `Условия оплаты ${ordinary.map(({ name }) => name).join(', ')}`
+              : 'Условия оплаты'}
+          </h3>
           <div className="button-row">
             {canSeeNorms && (
               <Link
@@ -149,7 +161,7 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
                 Открыть назначения
               </Link>
             )}
-            {canWrite && (
+            {canEditTerms && (
               <Button
                 size="sm"
                 icon="plus"
@@ -162,11 +174,23 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
             )}
           </div>
         </div>
-        <p className="hint">
-          Суммы в тенге. Каждое изменение — новая версия: прежние условия
-          остаются в истории.
-        </p>
-        <TermFilters employee={employee} filter={filter} />
+        {adwaveOnly ? (
+          <p className="hint">
+            Сотрудник работает только в AdWave: его оплату задают «Условия
+            оплаты AdWave» ниже.
+            {total > 0 &&
+              ' Обычные условия в списке не действуют, они остались для истории.'}
+          </p>
+        ) : (
+          <>
+            <p className="hint">
+              Суммы в тенге. Каждое изменение — новая версия: прежние условия
+              остаются в истории.
+              {hasAdwave && ' В проектах AdWave эти условия не действуют.'}
+            </p>
+            <TermFilters employee={employee} filter={filter} />
+          </>
+        )}
         {canSeeNorms && (
           <NormSummary
             employee={employee}
@@ -177,7 +201,7 @@ export function PaymentTab({ employee }: { employee: EmployeeResponse }) {
         )}
         {isAccessDenied(error) ? (
           <ProtectedError error={error} />
-        ) : (
+        ) : adwaveOnly && !error && total === 0 ? null : (
           <>
             <ErrorBanner error={error} />
             <DataTable

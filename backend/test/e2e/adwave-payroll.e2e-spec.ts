@@ -489,6 +489,68 @@ describe('AdWave 2.2: расчёт зарплаты за месяц', () => {
       .expect(403);
   });
 
+  it('роль вне расчёта: участник назван, экономика неполная; поправка по проекту закрывает', async () => {
+    const designer = await projectActor(t, Role.PERFORMER, {
+      directionId: t.directions.ADWAVE,
+      projectRoleCode: 'DESIGNER',
+    });
+    const uncovered = async (month = '2026-11-01') =>
+      dataOf<{ uncovered: { employeeId: string }[] }>(
+        await financier.get(`/adwave-payroll/months/${month}`).expect(200),
+      ).uncovered;
+    const reasons = async () =>
+      dataOf<{ actual: { reasons?: string[] } }>(
+        await ops
+          .get(`/finance/project-economics/${project.latestPeriod.id}`)
+          .expect(200),
+      ).actual.reasons;
+    expect(await uncovered()).toEqual([]);
+    expect(await reasons()).not.toContain('ROLE_NOT_CALCULATED');
+    // Сейчас такую роль не назначить (ADR-39): участник остался с прежних времён
+    await t.prisma.projectAssignment.create({
+      data: {
+        projectId: project.id,
+        employeeId: designer.employee.id,
+        projectRoleId: designer.projectRole.id,
+        stage: 'CONFIRMED',
+        validFrom: new Date('2026-11-02'),
+        assignedById: ceoUserId,
+      },
+    });
+    expect(await uncovered()).toEqual([
+      expect.objectContaining({
+        code: 'ROLE_NOT_CALCULATED',
+        action: 'ADD_ADJUSTMENT',
+        employeeId: designer.employee.id,
+        employeeName: designer.employee.fullName,
+        projectId: project.id,
+      }),
+    ]);
+    // Период заканчивается 01.12: в январе участника уже нет
+    expect(await uncovered('2027-01-01')).toEqual([]);
+    expect(await reasons()).toContain('ROLE_NOT_CALCULATED');
+
+    await adjuster
+      .post('/adwave-payroll/adjustments', {
+        employeeId: designer.employee.id,
+        projectId: project.id,
+        targetMonth: '2026-11-01',
+        kind: 'ADJUSTMENT',
+        amount: '180000',
+        reason: 'Дизайн проекта',
+      })
+      .expect(201);
+    const active = dataOf<{ current: Run }>(
+      await financier.get('/adwave-payroll/months/2026-11-01').expect(200),
+    ).current;
+    const next = dataOf<Run>(await run('nov-designer', active.version));
+    expect(
+      (await rows(next.id)).find((r) => r.employeeId === designer.employee.id),
+    ).toMatchObject({ monthTotal: '180000' });
+    expect(await uncovered()).toEqual([]);
+    expect(await reasons()).not.toContain('ROLE_NOT_CALCULATED');
+  });
+
   it('12: подтверждённый месяц — только для чтения', async () => {
     await ensureAccrualPeriod(t.prisma, '2026-10-01');
     await t.prisma.accrualPeriod.update({

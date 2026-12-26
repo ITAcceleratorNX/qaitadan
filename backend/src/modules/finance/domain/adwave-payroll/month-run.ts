@@ -160,7 +160,7 @@ export interface MonthRun {
   }[];
 }
 
-const isAdwaveRole = (code: string): code is AdwaveRole =>
+const isPaidRole = (code: string): code is AdwaveRole =>
   (ADWAVE_ROLES as readonly string[]).includes(code);
 
 const overlaps = (a: RunAssignment, from: BusinessDate, to: BusinessDate) =>
@@ -184,7 +184,7 @@ export function calculateMonthRun(input: MonthRunInput): MonthRun {
     const members = input.assignments.filter(
       (a) =>
         a.projectId === period.projectId &&
-        isAdwaveRole(a.roleCode) &&
+        isPaidRole(a.roleCode) &&
         overlaps(a, period.startsOn, period.endsOn),
     );
     const periodItems = members.map((a) => item(period, facts, a, input));

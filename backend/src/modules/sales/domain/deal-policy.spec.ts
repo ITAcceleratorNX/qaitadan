@@ -19,6 +19,7 @@ const open = (
 const checks = (hasFinalProposal: boolean, hasFixedCalculation = true) => ({
   hasFinalProposal,
   hasFixedCalculation,
+  hasSentProposal: true,
 });
 
 describe('Правила сделки (§5.4 №3–5, №26)', () => {
@@ -107,6 +108,17 @@ describe('Правила сделки (§5.4 №3–5, №26)', () => {
       );
       expect(advanceDeal(open(from), to, checks(false))).toBe(to);
     }
+  });
+  it('на 1.6 нужно отправленное индивидуальное КП или отметка «вне CRM»', () => {
+    const move = (hasSentProposal: boolean) =>
+      advanceDeal(open('INDIVIDUAL_PROPOSAL'), 'SECOND_CALL', {
+        ...checks(false),
+        hasSentProposal,
+      });
+    expect(() => move(false)).toThrow(
+      new DomainError('SENT_PROPOSAL_REQUIRED'),
+    );
+    expect(move(true)).toBe('SECOND_CALL');
   });
   it('расчёт меняют только на 1.4–1.6 открытой сделки', () => {
     DEAL_STAGES.forEach((stage, at) => {

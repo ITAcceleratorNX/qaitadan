@@ -1,3 +1,4 @@
+import { secondProduction } from '../support/payroll-statements';
 import { Role } from '../support/roles';
 import { type TestApp, createTestApp } from '../support/app';
 import { auditChanges } from '../support/audit';
@@ -256,10 +257,11 @@ describe('Условия оплаты сотрудника (e2e)', () => {
   });
 
   it('отбор по направлению показывает и общие условия, если их попросили', async () => {
-    const { QAITADAN, ADWAVE } = t.directions;
+    const { QAITADAN } = t.directions;
+    const { id: SECOND } = await secondProduction(t);
     const { id } = await createEmployee(t.prisma, {
       directions: {
-        create: [{ directionId: QAITADAN }, { directionId: ADWAVE }],
+        create: [{ directionId: QAITADAN }, { directionId: SECOND }],
       },
     });
     const rate = (perProjectAmount: string, directionId: string | null) =>
@@ -274,7 +276,7 @@ describe('Условия оплаты сотрудника (e2e)', () => {
         .expect(201);
     await rate('10000', null);
     await rate('20000', QAITADAN);
-    await rate('30000', ADWAVE);
+    await rate('30000', SECOND);
     const amounts = async (query: string) =>
       dataOf<{ items: TermView[] }>(
         await ops

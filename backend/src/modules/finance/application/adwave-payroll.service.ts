@@ -55,12 +55,15 @@ const ACTIONS: Record<string, string> = {
   SHARE_EXCEEDED: 'EDIT_TEAM',
   CALENDAR_ZERO_DAYS: 'EDIT_CALENDAR',
   OPENING_BALANCE_UNKNOWN: 'ENTER_OPENING_BALANCE',
+  ROLE_NOT_CALCULATED: 'ADD_ADJUSTMENT',
 };
 
 /** Ключ запуска по заданию: редакция источников даёт ровно один запуск. */
 export const REFRESH_KEY_PREFIX = 'refresh:';
 
-export const presentIssue = (issue: RunIssue) => ({
+export const presentIssue = (
+  issue: Omit<RunIssue, 'code'> & { readonly code: string },
+) => ({
   ...issue,
   status: 'NEEDS_CLARIFICATION' as const,
   action: ACTIONS[issue.code] ?? null,
@@ -150,7 +153,7 @@ export class AdwavePayrollService {
    * Имена сотрудника и проекта к пропускам: в списке видно, кого и какой проект
    * исправлять. Только для читателя с правом расчёта, имена — не суммы.
    */
-  private async named<T extends { employeeId?: string; projectId?: string }>(
+  async named<T extends { employeeId?: string; projectId?: string }>(
     issues: readonly T[],
   ) {
     const db = this.txHost.tx;

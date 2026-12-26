@@ -28,7 +28,7 @@ export function EditProjectModal({
 }) {
   const toast = useToast();
   const refresh = useRefreshProjects();
-  const { data: candidates = [] } = useQuery({
+  const { data: candidates = [], isSuccess } = useQuery({
     queryKey: [...PROJECTS_KEY, 'responsible-candidates', project.id],
     queryFn: ({ signal }) =>
       projectsApi.responsibleCandidates(project.id, signal),
@@ -94,6 +94,13 @@ export function EditProjectModal({
           placeholder="Не назначен"
           options={options}
         />
+        {isSuccess && candidates.length === 0 && (
+          <p className="hint">
+            Выбрать некого: ответственному нужна роль в CRM в направлении
+            проекта, а его учётная запись должна быть связана с карточкой
+            сотрудника. Связь задают в карточке сотрудника.
+          </p>
+        )}
         <FormActions onCancel={onClose} submitLabel="Сохранить" />
       </Form>
     </Modal>

@@ -53756,7 +53756,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/TaskResponse"
+                      "$ref": "#/components/schemas/TaskCardResponse"
                     }
                   }
                 }
@@ -54888,7 +54888,7 @@
             "bearer": []
           }
         ],
-        "summary": "Передать задачу уволенного или отключённого постановщика",
+        "summary": "Передать задачу постановщика, который уволен, отключён или не участвует в проекте",
         "tags": [
           "tasks"
         ]
@@ -71963,11 +71963,19 @@
             "items": {
               "$ref": "#/components/schemas/PayrollRunResponse"
             }
+          },
+          "uncovered": {
+            "description": "Участники проектов, которым расчёт ничего не начисляет: роли нет в расчёте AdWave, сдельных условий и поправки по проекту нет. Ведомость это не блокирует",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollIssueResponse"
+            }
           }
         },
         "required": [
           "current",
-          "history"
+          "history",
+          "uncovered"
         ]
       },
       "PayrollChangeResponse": {
@@ -79828,16 +79836,11 @@
           },
           "name": {
             "type": "string"
-          },
-          "adwavePay": {
-            "type": "boolean",
-            "description": "Зарплату считает AdWave: его ведомость пока учитывает только оклад по шкале проектов"
           }
         },
         "required": [
           "id",
-          "name",
-          "adwavePay"
+          "name"
         ]
       },
       "SalaryDirectionVersionResponse": {
@@ -79888,6 +79891,7 @@
             "description": "Текущий месяц, к которому относится currentDirectionId"
           },
           "directions": {
+            "description": "Направления с обычными условиями оплаты; AdWave сюда не входит",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SalaryDirectionOptionResponse"
@@ -79895,7 +79899,7 @@
           },
           "isRequired": {
             "type": "boolean",
-            "description": "false — направление одно, выбирать не нужно"
+            "description": "false — такое направление одно или его нет, выбирать не нужно"
           },
           "currentDirectionId": {
             "type": "string",
@@ -84467,6 +84471,7 @@
                 "MONTH_NOT_CALCULATED",
                 "SALARY_SPLIT_RULE_MISSING",
                 "ADJUSTMENT_PERIOD_AMBIGUOUS",
+                "ROLE_NOT_CALCULATED",
                 "ADMIN_BASE_MISSING",
                 "ADMIN_SALARY_SPLIT_MISSING",
                 "PERIOD_UNKNOWN",
@@ -86916,6 +86921,166 @@
           "allocations"
         ]
       },
+      "TaskCardResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "GENERAL",
+              "PROLONGATION_REPORT",
+              "PROLONGATION_CALL",
+              "STRATEGY_SESSION"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ASSIGNED",
+              "IN_PROGRESS",
+              "ON_REVIEW",
+              "REWORK",
+              "ACCEPTED",
+              "CANCELLED"
+            ]
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dealId": {
+            "type": "string",
+            "nullable": true
+          },
+          "projectPeriodId": {
+            "type": "string",
+            "nullable": true
+          },
+          "scopeItemId": {
+            "type": "string",
+            "nullable": true
+          },
+          "assignerUserId": {
+            "type": "string"
+          },
+          "assignerName": {
+            "type": "string"
+          },
+          "assigneeEmployeeId": {
+            "type": "string"
+          },
+          "assigneeName": {
+            "type": "string"
+          },
+          "assigneeHasAccount": {
+            "type": "boolean",
+            "description": "У исполнителя есть учётная запись; без неё версию вносит постановщик"
+          },
+          "assignmentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "plannedVolume": {
+            "type": "string",
+            "nullable": true
+          },
+          "workUnitId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "acceptedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "context": {
+            "$ref": "#/components/schemas/TaskContextResponse"
+          },
+          "acceptance": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskAcceptanceResponse"
+              }
+            ]
+          },
+          "canTakeOver": {
+            "type": "boolean",
+            "description": "Постановщик выбыл или не участвует в проекте: текущий пользователь может взять задачу себе"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "type",
+          "status",
+          "projectId",
+          "dealId",
+          "projectPeriodId",
+          "scopeItemId",
+          "assignerUserId",
+          "assignerName",
+          "assigneeEmployeeId",
+          "assigneeName",
+          "assigneeHasAccount",
+          "assignmentId",
+          "plannedVolume",
+          "workUnitId",
+          "dueAt",
+          "submittedAt",
+          "acceptedAt",
+          "cancelledAt",
+          "cancelReason",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "context",
+          "acceptance",
+          "canTakeOver"
+        ]
+      },
       "TaskHistoryResponse": {
         "type": "object",
         "properties": {
@@ -88427,6 +88592,7 @@
                   "ASSIGNMENT_REPLACEMENT_REASON_REQUIRED",
                   "STRATEGY_SESSION_STATE_INVALID",
                   "STRATEGY_SESSION_OWNER_REQUIRED",
+                  "ADWAVE_ROLE_NOT_ALLOWED",
                   "ASSIGNMENT_EMPLOYEE_INVALID",
                   "ASSIGNMENT_PERIOD_INVALID",
                   "ASSIGNMENT_SHARE_INVALID",
@@ -88515,6 +88681,7 @@
                   "EMPLOYEE_ACTIVE",
                   "EMPLOYEE_ANONYMIZED",
                   "PAYMENT_TERMS_FIELDS_INVALID",
+                  "ADWAVE_TERMS_ONLY",
                   "PAYMENT_TERMS_ASSIGNMENT_INVALID",
                   "CAPACITY_NORM_SUBJECT_REQUIRED",
                   "CAPACITY_NORM_UNIT_INVALID",
@@ -88546,6 +88713,7 @@
                   "DEAL_NOTE_EXTERNAL_STAGE",
                   "DEAL_LOSS_NOT_ALLOWED",
                   "DEAL_LOSS_REASON_REQUIRED",
+                  "SENT_PROPOSAL_REQUIRED",
                   "FINAL_PROPOSAL_REQUIRED",
                   "DEAL_AMOUNT_FROM_PROPOSAL",
                   "PROPOSAL_LOCKED",

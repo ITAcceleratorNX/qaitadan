@@ -197,28 +197,13 @@ describe('Сводные начисления AdWave и Production (e2e)', () =>
     await t.close();
   });
 
-  it('пока ведомость оклада не выбрана — причина, а не догадка', async () => {
+  it('AdWave рядом с Production: обычный оклад — в Production, выбирать не нужно', async () => {
     const row = await rowOf();
-    expect(row).toMatchObject({
-      conflicts: ['SALARY_UNDECIDED'],
-      payable: null,
-      state: 'NEEDS_REVIEW',
-    });
-    const report = await summary();
-    expect(report.conflicts).toBe(1);
-    const payable = report.employees.total?.payable;
-    expect(payable?.included).toBeLessThan(payable?.total ?? 0);
+    expect(row).toMatchObject({ salary: '300000.00', conflicts: [] });
+    expect((await summary()).conflicts).toBe(0);
   });
 
-  it('оклад закреплён за Production: выплата — сумма двух ведомостей', async () => {
-    await pr.ops
-      .post(`/employees/${worker.employee.id}/salary-directions`, {
-        expectedVersion: null,
-        directionId: pr.directionId,
-        effectiveMonth: NOV,
-        reason: 'Основная работа',
-      })
-      .expect(201);
+  it('выплата — сумма двух ведомостей', async () => {
     await pr.compose(NOV);
     const adwave = await adwavePayable();
     expect(Number(adwave)).toBeGreaterThan(0);

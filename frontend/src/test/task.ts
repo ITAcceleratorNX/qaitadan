@@ -1,13 +1,13 @@
 import type {
   TaskOptionResponse,
-  TaskResponse,
+  TaskCardResponse,
   WorkUnitResponse,
 } from '../shared/api/schema';
 
 /** Задача по проекту «Тест-Маркета»: монтаж двух роликов. Данные вымышленные. */
 export function taskFixture(
-  overrides: Partial<TaskResponse> = {},
-): TaskResponse {
+  overrides: Partial<TaskCardResponse> = {},
+): TaskCardResponse {
   return {
     id: 't-1',
     title: 'Смонтировать 2 ролика',
@@ -41,6 +41,7 @@ export function taskFixture(
       linked: true,
     },
     acceptance: null,
+    canTakeOver: false,
     ...overrides,
   };
 }

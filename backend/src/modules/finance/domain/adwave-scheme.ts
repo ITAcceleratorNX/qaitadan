@@ -1,10 +1,7 @@
 import { DomainError } from '../../../platform/errors/domain-error';
+import { ADWAVE_ROLES } from '../../directory';
 
-export const ADWAVE_ROLES = [
-  'TARGETOLOGIST',
-  'TEAM_LEAD',
-  'COPYWRITER',
-] as const;
+export { ADWAVE_ROLES };
 export const ADWAVE_GRADES = ['JUNIOR', 'MIDDLE', 'SENIOR'] as const;
 export const ADWAVE_STATES = [
   'SET',

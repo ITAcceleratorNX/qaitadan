@@ -1308,7 +1308,7 @@
 
 | Имя | Вид | Определение |
 |---|---|---|
-| `ck_task_history_transition` | CHECK | `CHECK (((from_status IS NULL) OR (from_status <> to_status)))` |
+| `ck_task_history_transition` | CHECK | `CHECK (((from_status IS NULL) OR (from_status <> to_status) OR ((to_status = 'ASSIGNED'::"TaskStatus") AND (comment IS NOT NULL))))` |
 | `uq_task_history_sequence` | UNIQUE (индекс) | `(task_id, seq_no)` |
 | `fk_task_history_actor` | FK | `FOREIGN KEY (changed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT` |
 | `fk_task_history_submission` | FK | `FOREIGN KEY (submission_id, task_id) REFERENCES task_submissions(id, task_id) ON DELETE RESTRICT` |

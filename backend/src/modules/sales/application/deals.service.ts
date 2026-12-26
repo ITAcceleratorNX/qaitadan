@@ -95,6 +95,7 @@ export class DealsService {
         stage: advanceDeal(before, to, {
           hasFinalProposal: await this.deals.hasApprovedFinal(before),
           hasFixedCalculation: await this.calculations.hasFixed(before.id),
+          hasSentProposal: await this.deals.hasSentIndividual(before.id),
         }),
       }),
       comment,

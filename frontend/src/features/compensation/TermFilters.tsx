@@ -3,6 +3,7 @@ import { today } from '../../shared/lib/format';
 import { AsOfDate } from '../../shared/ui/AsOfDate';
 import { Button } from '../../shared/ui/Button';
 import { FilterBar, FilterSelect } from '../../shared/ui/FilterBar';
+import { useTermDirections } from './useTermDirections';
 import type { TermFilter } from './useTermFilter';
 
 type Option = { id: string; name: string };
@@ -22,6 +23,7 @@ export function TermFilters({
   filter: TermFilter;
 }) {
   const { date, setDate, specializationId, directionId } = filter;
+  const { ordinary } = useTermDirections(employee);
   return (
     <>
       <FilterBar
@@ -66,7 +68,7 @@ export function TermFilters({
           any="Все направления"
           value={directionId}
           onChange={filter.setDirectionId}
-          options={choices(employee.directions, directionId)}
+          options={choices(ordinary, directionId)}
         />
       </FilterBar>
       {(specializationId || directionId) && (

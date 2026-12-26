@@ -10,7 +10,13 @@ import {
 import { StatusBadge } from '../../../shared/ui/Feedback';
 import { SelectField } from '../../../shared/ui/form';
 import { ErrorBanner, Loading } from '../../../shared/ui/QueryState';
-import { projectRolesQuery, teamApi, teamKey } from '../teamApi';
+import {
+  ADWAVE_ROLES_HINT,
+  projectRolesFor,
+  projectRolesQuery,
+  teamApi,
+  teamKey,
+} from '../teamApi';
 
 type PickerValues = FieldValues & { projectRoleId: string; employeeId: string };
 
@@ -22,12 +28,15 @@ type PickerValues = FieldValues & { projectRoleId: string; employeeId: string };
 export function CandidatePicker<T extends PickerValues>({
   control,
   projectId,
+  adwave = false,
   target,
   exclude,
   fixedRole = false,
 }: {
   control: Control<T>;
   projectId: string;
+  /** Проект с оплатой AdWave: только роли, которым он платит */
+  adwave?: boolean;
   /** Тимлид Adwave: только свои таргетологи */
   target: boolean;
   /** Кого не предлагать: например, заменяемого */
@@ -68,12 +77,15 @@ export function CandidatePicker<T extends PickerValues>({
           name={'projectRoleId' as Path<T>}
           label="Роль в проекте"
           required
-          options={roles.map(({ id: value, name }) => ({ value, label: name }))}
+          options={projectRolesFor(roles, adwave).map(
+            ({ id: value, name }) => ({ value, label: name }),
+          )}
           onSelect={() => {
             field.onChange('');
           }}
         />
       )}
+      {!fixedRole && adwave && <p className="hint">{ADWAVE_ROLES_HINT}</p>}
       {roleId && (
         <fieldset className="field" aria-describedby={`${id}-error`}>
           <legend className="field-label">Специалист *</legend>

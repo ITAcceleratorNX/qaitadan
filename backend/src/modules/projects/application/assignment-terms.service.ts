@@ -47,6 +47,8 @@ export class AssignmentTermsService {
           before.termSegments.at(-1)?.validFrom ?? before.validFrom;
         const from = validFrom ?? latest;
         assertChangeDate(before, latest, from);
+        if (paymentTermId && project.rules.adwavePay)
+          throw new DomainError('ADWAVE_TERMS_ONLY');
         if (paymentTermId)
           await this.terms.assertPinnable(
             before.employeeId,

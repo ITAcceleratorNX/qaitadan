@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { api, unwrap } from '../../../shared/api/client';
+import { ApiError } from '../../../shared/api/errors';
 import type { QualityMemberResponse } from '../../../shared/api/schema';
 import { formatDate } from '../../../shared/lib/format';
 import { Button } from '../../../shared/ui/Button';
@@ -66,7 +67,9 @@ export function QualitySection({ project }: { project: Project }) {
       ),
     enabled: show,
   });
-  if (!show) return null;
+  // Тимлид оценивает только свои проекты: в чужом сервер отвечает 404 — блока нет
+  const foreign = list.error instanceof ApiError && list.error.status === 404;
+  if (!show || foreign) return null;
   const canWrite = can('project.quality.write');
   return (
     <Section id="project-quality" title="Оценка качества">

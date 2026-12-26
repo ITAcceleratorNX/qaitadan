@@ -165,12 +165,17 @@ export class WorkDirectory {
       id,
     ]);
   }
+  /** Для изменения задачи: учётные записи блокируются в одном порядке. */
   async actors(ids: readonly string[], businessDate: string | null) {
     const ordered = [...new Set(ids)].sort();
     await this.txHost.tx
       .$queryRaw`SELECT id FROM users WHERE id=ANY(${ordered}::uuid[]) ORDER BY id FOR UPDATE`;
+    return this.readActors(ordered, businessDate);
+  }
+  /** Те же сведения для чтения, без блокировки. */
+  async readActors(ids: readonly string[], businessDate: string | null) {
     const rows = await this.txHost.tx.user.findMany({
-      where: { id: { in: ordered } },
+      where: { id: { in: [...ids] } },
       select: actorSelect,
     });
     return rows.map((row) => ({

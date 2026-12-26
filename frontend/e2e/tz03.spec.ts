@@ -172,7 +172,7 @@ test('тимлид Adwave: нормативы своей команды, опл�
   const consoleErrors = watchConsole(page);
   await signIn(page, PROFILES.lead);
 
-  await openEmployee(page, 'Самал Ержанова');
+  await openEmployee(page, 'Данияр Абенов');
   await openTab(page, 'Нормативы');
   const applicable = panel(page).getByRole('region', {
     name: 'Применимые нормативы',
